@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "note": "Phase 1: region mosaics from the own client terrain cache. Not connected to the live map.",
+  "lod": 4,
+  "source": "~/.cache/llb-terrain/public/413a712f64bb",
+  "output_dir": "~/.cache/llb-weltkarte",
+  "surfaces": [
+    {
+      "key": "r2",
+      "label": "Rhovanion",
+      "regions": [2],
+      "priority": [2],
+      "offset": [0, 0],
+      "note": "Own coordinate space. Includes Rohan, Mirkwood, Erebor and Gundabad."
+    },
+    {
+      "key": "r3r4",
+      "label": "Gondor + Mordor",
+      "regions": [3, 4],
+      "priority": [3, 4],
+      "offset": [0, 0],
+      "note": "Shared coordinate space (Minas Tirith anchor is identical). r4 is drawn over r3 where present."
+    }
+  ],
+  "unplaced": [
+    {"region": 1, "label": "Eriador", "reason": "Separate frame; 40.4% landscape coverage."},
+    {"region": 5, "label": "Haradwaith", "reason": "Separate frame; no shared anchor with r6."},
+    {"region": 6, "label": "New region (Draugardh, Heledhris, ...)", "reason": "Separate frame; no shared anchor with r5."},
+    {"region": 14, "label": "Tales of Yore", "reason": "Separate frame."}
+  ]
+}
