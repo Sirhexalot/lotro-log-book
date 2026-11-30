@@ -16,15 +16,19 @@ MANIFEST_SCHEMA = 1
 
 _DATA_FILE = re.compile(
     r"^(?:abenteuer|belohnungen|daten|daten-taten|gebiete|gegenstaende|"
-    r"karten-start-taten|karten-start|karten-kurz-taten|karten-kurz|notizen|reise|rezepte|ruf-quellen|suche|vorkommen|ersetzt)"
+    r"gegenstand-wertarten|"
+    r"karten-start-taten|karten-start|karten-kurz-taten|karten-kurz|"
+    r"kartenebenen|notizen|reise|rezepte|ruf-quellen|suche|vorkommen|ersetzt)"
     r"-(?:de|en|fr)\.js$")
+# Language-neutral data files that belong to the same family.
+_EINZELDATEN = {"kartenebenen-uebersicht.js", "gegenstand-werte.js"}
 _ASSET_EXTENSIONS = {".gif", ".ico", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 _PROGRAM_EXTENSIONS = {
     ".css", ".html", ".htaccess", ".js", ".json", ".php", ".txt", ".xml",
 }
 _KNOWN_DIRS = {
     "bild", "erkennung", "fonts", "gelaende", "karten", "karten-daten",
-    "listen", "notizen", "php", "phpdata", "vendor", "vorkommen",
+    "kartenebenen", "listen", "notizen", "php", "phpdata", "vendor", "vorkommen",
 }
 _EXCLUDED_DIRS = {"phptmp", ".git", "__pycache__", "tests"}
 _CONFLICT_COPY = re.compile(r" \d+\.[^/]+$")
@@ -75,7 +79,7 @@ def classify(relative: str | Path) -> str | None:
         return "assets"
     # The recognition shards are generated data (tools/build_gegenstand_erkennung.py),
     # like the map and note shards.
-    if top in {"phpdata", "karten-daten", "notizen", "vorkommen", "erkennung"}:
+    if top in {"phpdata", "karten-daten", "notizen", "vorkommen", "erkennung", "kartenebenen"}:
         return "daten"
     if top in {"php", "vendor"}:
         return "programm"
@@ -86,7 +90,7 @@ def classify(relative: str | Path) -> str | None:
     if suffix not in _PROGRAM_EXTENSIONS:
         raise ReleaseError(f"Unbekannter Releasepfad: {path}")
     name = parts[-1]
-    if _DATA_FILE.fullmatch(name):
+    if _DATA_FILE.fullmatch(name) or name in _EINZELDATEN:
         return "daten"
     return "programm"
 

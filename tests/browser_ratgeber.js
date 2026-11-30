@@ -33,8 +33,8 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 		<equipmentSlot name="HEAD">
 			<item key="1879113729" name="Helm der Probe" level="42" minLevel="40" durability="100" instanceId="01" boundTo="02">
 				<stats mode="AUTO">
-					<defautStats><stat name="AGILITY" value="120"/></defautStats>
-					<resultStats><stat name="AGILITY" value="120"/><stat name="MORALE" value="300"/></resultStats>
+					<defautStats><stat name="AGILITY" value="12000"/></defautStats>
+					<resultStats><stat name="AGILITY" value="12000"/><stat name="MORALE" value="30000"/></resultStats>
 				</stats>
 			</item>
 		</equipmentSlot>

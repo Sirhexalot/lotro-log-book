@@ -1,11 +1,18 @@
 'use strict';
-/* Ratgeber-Vergleich: Bezugsstufe, Vergleichsart, Skalierung, Umschmieden.
+/* Ratgeber-Vergleich: Bezugsstufe, Vergleichsart, Skalierung, Umschmieden und
+ * der Vergleich über die Werte statt nur über die Gegenstandsstufe.
  *
  *   node tests/browser_ratgeber_vergleich.js http://127.0.0.1:8817
  *
- * The import folder is synthesised: a level-123 hunter wearing a catalogue leg
- * piece whose item level is missing in the export (402 comes from the client
- * reference) and a legendary weapon. No personal export is read.
+ * The import folder is synthesised from the generated stat table
+ * (`web/gegenstand-werte.js`): a level-123 hunter wearing a catalogue leg piece
+ * whose item level is missing in the export (402 comes from the client
+ * reference), a legendary weapon, and three armour pieces –
+ *   HEAD  = catalogue values ×0.7  → the comparison runs, nothing may be lost;
+ *   BREAST= catalogue values plus one stat no candidate has → trade list;
+ *   HANDS = catalogue values ×100  → import and catalogue disagree, so the
+ *           advisor must refuse the comparison instead of inventing numbers.
+ * No personal export is read.
  */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,6 +22,24 @@ const { chromium } = require('playwright');
 
 const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817').replace(/\/$/, '');
 
+/* Die erzeugte Wertetabelle: was der Katalog dem Stück zuschreibt. */
+const werteDatei = path.join(__dirname, '..', 'web', 'gegenstand-werte.js');
+assert.ok(fs.existsSync(werteDatei), 'web/gegenstand-werte.js fehlt (tools/build_ratwerte.py)');
+const werteSandbox = {};
+new Function('window', fs.readFileSync(werteDatei, 'utf8'))(werteSandbox);
+const WERTE = werteSandbox.MQL_GEGENSTAND_WERTE;
+
+/** Werte eines Katalogstücks als XML-Statblock, mit Faktor und Zusatz. */
+function statBlock(id, faktor, zusatz, nur) {
+	const eintrag = WERTE.items[id];
+	assert.ok(eintrag, 'Werte fehlen für ' + id);
+	const stats = (eintrag[1] || [])
+		.map(([nummer, wert]) => ({name: WERTE.keys[nummer], value: Math.round(wert * faktor)}))
+		.filter((s) => !nur || nur.indexOf(s.name) >= 0);
+	if (zusatz) { stats.push(zusatz); }
+	return stats.map((s) => `<stat name="${s.name}" value="${s.value}"/>`).join('');
+}
+
 const SUMMARY = `<?xml version="1.0" encoding="UTF-8"?>
 <character name="Vergleich" server="Testserver" account="Testkonto" class="Hunter" race="hobbit" level="123" importDate="1795366744469"/>`;
 
@@ -22,6 +47,11 @@ const QUESTS = `<?xml version="1.0" encoding="UTF-8"?>
 <questsStatus>
 	<questStatus key="1879048193" name="Auftrag der Probe" state="COMPLETED" completionCount="1"/>
 </questsStatus>`;
+
+/* Der Import rechnet in Hundertsteln; 70 entspricht dem Katalogwert ×0,7.
+   Nur Werte, die jedes Kandidatenstück ebenfalls trägt: so kann die bessere
+   Liste entstehen, ohne dass ein fehlender Wert als Verlust zählt. */
+const kopfWerte = statBlock('700471D7', 70, null, ['AGILITY', 'VITALITY', 'ARMOUR']);
 
 const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 <character name="Vergleich" level="123" date="1795366744469" version="1">
@@ -34,6 +64,21 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 		</equipmentSlot>
 		<equipmentSlot name="OTHER_MELEE">
 			<item key="1879397674" name="Dolch des Helden" durability="68" instanceId="03"/>
+		</equipmentSlot>
+		<equipmentSlot name="HEAD">
+			<item key="1879339479" name="Fellgefütterter Helm" durability="60" instanceId="04">
+				<stats mode="AUTO"><resultStats>${kopfWerte}</resultStats></stats>
+			</item>
+		</equipmentSlot>
+		<equipmentSlot name="BREAST">
+			<item key="1879339465" name="Kette des Klammbewohners" durability="60" instanceId="05">
+				<stats mode="AUTO"><resultStats>${statBlock('700471C9', 100, {name: 'LIGHT_OF_EARENDIL', value: 500000})}</resultStats></stats>
+			</item>
+		</equipmentSlot>
+		<equipmentSlot name="HANDS">
+			<item key="1879339484" name="Handschuhe der Altkönige" durability="60" instanceId="06">
+				<stats mode="AUTO"><resultStats>${statBlock('700471DC', 10000)}</resultStats></stats>
+			</item>
 		</equipmentSlot>
 	</equipment>
 </character>`;
@@ -52,6 +97,11 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 		const page = await context.newPage();
 		const fehler = [];
 		page.on('pageerror', (e) => fehler.push(String(e)));
+		/* Die Wertedatei darf erst kommen, wenn jemand Kandidaten anfragt. */
+		const wertAnfragen = [];
+		page.on('request', (anfrage) => {
+			if (anfrage.url().includes('/gegenstand-werte.js')) { wertAnfragen.push(anfrage.url()); }
+		});
 
 		await page.goto(base + '/de/spielstand/', { waitUntil: 'load' });
 		await page.setInputFiles('#ordner', ordner);
@@ -63,6 +113,15 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 			() => !/laden|Loading|Chargement/.test(
 				document.getElementById('rat-kandidaten-hinweis').textContent),
 			{ timeout: 90000 });
+
+		const zeilen = (wahl) => page.evaluate((sel) => Array
+			.from(document.querySelectorAll(sel + ' li.mql-row'))
+			.map((li) => ({
+				text: li.textContent.trim(),
+				besser: li.querySelectorAll('.mql-delta-besser').length,
+				schlechter: li.querySelectorAll('.mql-delta-schlechter').length,
+				meta: (li.querySelector('.mql-row-meta') || {}).textContent || ''
+			})), wahl);
 
 		const oeffne = async (platz) => {
 			await page.locator(`.rat-platz[data-platz="${platz}"]`).click();
@@ -77,6 +136,8 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 					.map((li) => li.textContent.trim())
 			}));
 		};
+
+		assert.equal(wertAnfragen.length, 0, 'Werte werden schon ohne Klick geladen');
 
 		/* The export has no item level for this piece; the client reference does. */
 		const beine = await oeffne('LEGS');
@@ -142,6 +203,54 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 		/* A dagger in the client is EITHER_HAND: the off hand must offer items. */
 		const neben = await oeffne('OTHER_MELEE');
 		assert.ok(neben.zeilen.length > 0, 'Nebenhand bleibt leer');
+
+		/* Werte statt nur Stufe. Der getragene Helm liegt mit dem Katalog in
+		   derselben Größenordnung: der Vergleich läuft, und die bessere Liste
+		   darf keinen Verlust enthalten. */
+		assert.ok(wertAnfragen.length > 0, 'Werte wurden nie geladen');
+		const kopf = await oeffne('HEAD');
+		assert.match(kopf.hinweis, /Verglichen/, 'Hinweis nennt den Wertevergleich nicht');
+		assert.ok(!/nur ein erster Vergleich/.test(kopf.hinweis),
+			'alter Vorbehalt steht noch im Hinweis: ' + kopf.hinweis);
+		assert.ok(!/nicht mit dem Katalog/.test(kopf.hinweis),
+			'Vergleich wird verweigert, obwohl die Quellen übereinstimmen: ' + kopf.hinweis);
+		const kopfBesser = (await zeilen('#rat-kandidaten-liste'))
+			.filter((zeile) => !/kein Wertvergleich/.test(zeile.meta));
+		kopfBesser.forEach((zeile) => {
+			assert.equal(zeile.schlechter, 0, 'Verlust in der besseren Liste: ' + zeile.text);
+			assert.ok(zeile.besser > 0, 'Zeile ohne Wertgewinn: ' + zeile.text);
+		});
+
+		/* Stücke mit eigener Stufenkurve werden nur über die Stufe verglichen –
+		   ihre Werte gelten auf der genannten Stufe. */
+		const kurvig = (await zeilen('#rat-kandidaten-liste'))
+			.filter((zeile) => /skaliert auf Stufe/.test(zeile.meta));
+		assert.ok(kurvig.length > 0, 'kein Stück mit eigener Stufenkurve in der Liste');
+		kurvig.forEach((zeile) => {
+			assert.match(zeile.meta, /kein Wertvergleich/, 'Wertebasis fehlt: ' + zeile.meta);
+			assert.equal(zeile.besser + zeile.schlechter, 0, 'Kurve wird doch verglichen: ' + zeile.text);
+		});
+
+		/* Ein Wert, den kein Kandidat trägt: jede Zeile gehört in den Tausch. */
+		await oeffne('BREAST');
+		const brustTausch = await zeilen('#rat-tausch-liste');
+		assert.ok(brustTausch.length > 0, 'Tausch-Liste bleibt leer');
+		brustTausch.forEach((zeile) => assert.ok(zeile.besser > 0 && zeile.schlechter > 0,
+			'Tausch-Zeile ohne Gewinn und Verlust: ' + zeile.text));
+		const brustBesser = (await zeilen('#rat-kandidaten-liste'))
+			.filter((zeile) => !/kein Wertvergleich/.test(zeile.meta));
+		brustBesser.forEach((zeile) => assert.equal(zeile.schlechter, 0,
+			'Verlust in der besseren Liste: ' + zeile.text));
+
+		/* Import und Katalog in verschiedenen Einheiten (Faktor 100): der
+		   Ratgeber darf nicht vergleichen und keine Zahlen erfinden. */
+		const hand = await oeffne('HANDS');
+		assert.match(hand.hinweis, /nicht mit dem Katalog/, 'Hinweis fehlt: ' + hand.hinweis);
+		assert.equal((await zeilen('#rat-kandidaten-liste'))
+			.filter((zeile) => zeile.besser + zeile.schlechter > 0).length, 0,
+			'Werte werden trotz verschiedener Einheiten verglichen');
+		assert.equal(await page.locator('#rat-kandidaten-tausch').evaluate((n) => n.hidden), true,
+			'Tausch-Block bei verweigertem Vergleich sichtbar');
 
 		/* Mobile stays inside the screen. */
 		await page.setViewportSize({ width: 390, height: 844 });

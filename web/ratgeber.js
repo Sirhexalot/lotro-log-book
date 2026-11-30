@@ -100,6 +100,7 @@
 	var umschmieden = null;
 	var skalierung = null;
 	var letzterPlatz = null;
+	var wertDatei = null;
 
 	function eigeneVersion() {
 		var quelle = Array.prototype.find.call(document.scripts, function (geladen) {
@@ -192,6 +193,165 @@
 		return umschmieden;
 	}
 
+	/** Ein Skript nachladen; ein Fehler bleibt beim Aufrufer, nie hier. */
+	function ladeSkript(pfad) {
+		return new Promise(function (resolve) {
+			var script = document.createElement('script');
+			script.src = pfad + eigeneVersion();
+			script.onload = resolve;
+			script.onerror = resolve;
+			document.head.appendChild(script);
+		});
+	}
+
+	/**
+	 * Die Werte der Katalogstücke.
+	 *
+	 * Der Gegenstandskatalog trägt nur die Gegenstandsstufe. Die Werte stehen in
+	 * einer eigenen Datei (tools/build_ratwerte.py) und werden erst geladen, wenn
+	 * der Spieler Kandidaten anfragt. Fehlt sie, bleibt der Stufenvergleich.
+	 */
+	function ladeWerte() {
+		if (window.MQL_GEGENSTAND_WERTE && window.MQL_GEGENSTAND_WERTE.namen) {
+			return Promise.resolve(window.MQL_GEGENSTAND_WERTE);
+		}
+		if (!wertDatei) {
+			wertDatei = Promise.all([
+				ladeSkript('/gegenstand-werte.js'),
+				ladeSkript('/gegenstand-wertarten-' + sprache + '.js')
+			]).then(function () {
+				var werte = window.MQL_GEGENSTAND_WERTE;
+				if (!werte) { return null; }
+				/* Werte und Namen stehen in zwei Dateien: die Zahlen sind
+				   sprachunabhängig, die Beschriftungen nicht. */
+				var arten = window.MQL_WERTARTEN || {};
+				werte.namen = arten.namen || {};
+				werte.prozent = arten.prozent || {};
+				werte.niedriger = arten.niedriger || {};
+				return werte;
+			});
+		}
+		return wertDatei;
+	}
+
+	/** Werte eines Katalogstücks als {Schlüssel: Zahl}; null ohne Eintrag. */
+	function werteEintrag(tabelle, id) {
+		if (!tabelle || !id) { return null; }
+		var eintrag = tabelle.items[id];
+		if (!eintrag) { return null; }
+		var werte = {};
+		(eintrag[1] || []).forEach(function (paar) {
+			var key = tabelle.keys[paar[0]];
+			if (key) { werte[key] = Number(paar[1]) || 0; }
+		});
+		return {stufe: eintrag[0], werte: werte};
+	}
+
+	/**
+	 * Die Werte des getragenen Stücks.
+	 *
+	 * Der Import schreibt Werte in Hundertsteln: „Helm des Helden“ trägt dort
+	 * 41.900 Beweglichkeit, das Spiel zeigt 419. Verglichen wird deshalb nur mit
+	 * den angezeigten Werten. Import und Katalog stimmen überein, solange ein
+	 * Stück nicht über eine eigene Stufenkurve auf die Charakterstufe wächst;
+	 * sonst zeigt das Spiel Werte einer anderen Stufe – dann bleibt es beim
+	 * Stufenvergleich.
+	 */
+	function eigeneWerte(tabelle, ref, eintrag) {
+		if (!tabelle || !ref || !ref.id) { return null; }
+		var katalog = werteEintrag(tabelle, ref.id);
+		var werte = {}, quelle = 'import';
+		((eintrag && eintrag[6]) || []).forEach(function (paar) {
+			if (paar && paar[0] != null) { werte[String(paar[0])] = wertAnzeige(paar[1]); }
+		});
+		if (eintrag && Number(eintrag[4])) { werte.DPS = Number(eintrag[4]); }
+		if (!Object.keys(werte).length) {
+			if (ref.sc || !katalog) { return null; }
+			return {werte: katalog.werte, quelle: 'katalog'};
+		}
+		if (!katalog || !werteStimmen(werte, katalog.werte)) { return null; }
+		return {werte: werte, quelle: quelle};
+	}
+
+	/** Der Import rechnet in Hundertsteln; angezeigt wird der ganze Wert. */
+	function wertAnzeige(wert) {
+		var n = Number(wert);
+		return isFinite(n) ? Math.round(n / 100) : 0;
+	}
+
+	/** Zeigen Import und Katalog für dasselbe Stück dieselbe Größenordnung? */
+	function werteStimmen(importWerte, katalogWerte) {
+		var geprueft = 0, passt = true;
+		Object.keys(katalogWerte).forEach(function (key) {
+			if (!(key in importWerte)) { return; }
+			var a = Math.abs(Number(importWerte[key])), b = Math.abs(Number(katalogWerte[key]));
+			if (!a || !b) { return; }
+			geprueft++;
+			if (a / b > 1.5 || b / a > 1.5) { passt = false; }
+		});
+		return geprueft === 0 || passt;
+	}
+
+	/**
+	 * Was ein Kandidat gegenüber dem getragenen Stück gewinnt und verliert.
+	 *
+	 * Verglichen wird jeder Wert, den eine der beiden Seiten nennt. Fehlt er auf
+	 * einer Seite, zählt er als 0 – ein Wert, den nur das getragene Stück hat,
+	 * geht also als Verlust ein. „Niedriger ist besser“ gilt nur, wo der
+	 * Schlüssel es sagt (Zeiten, Kraftkosten).
+	 */
+	function wertDelta(eigene, kandidat, tabelle) {
+		if (!eigene || !kandidat) { return null; }
+		var besser = [], schlechter = [], gesehen = {}, reihenfolge = [];
+		[Object.keys(eigene.werte), Object.keys(kandidat.werte)].forEach(function (liste) {
+			liste.forEach(function (key) {
+				if (!gesehen[key]) { gesehen[key] = true; reihenfolge.push(key); }
+			});
+		});
+		reihenfolge.forEach(function (key) {
+			/* Was die Wertedatei nicht kennt, bleibt außen vor: sonst stünde
+			   ein Schlüssel wie „HOPE“ als roher Name in der Zeile. */
+			if (!tabelle.namen || !tabelle.namen[key]) { return; }
+			var unterschied = Number(kandidat.werte[key] || 0) - Number(eigene.werte[key] || 0);
+			if (!unterschied) { return; }
+			var richtung = (tabelle.niedriger && tabelle.niedriger[key]) ? -1 : 1;
+			var posten = {
+				key: key, wert: unterschied, besser: (unterschied * richtung) > 0,
+				prozent: !!(tabelle.prozent && tabelle.prozent[key])
+			};
+			(posten.besser ? besser : schlechter).push(posten);
+		});
+		return {besser: besser, schlechter: schlechter};
+	}
+
+	/** Ein Vergleichsposten als Text: „Moral +1.234“, „Beweglichkeit −30“. */
+	function deltaText(tabelle, posten) {
+		var name = (tabelle.namen && tabelle.namen[posten.key]) || posten.key;
+		return name + ' ' + (posten.wert > 0 ? '+' : '−') + zahl(Math.abs(posten.wert)) +
+			(posten.prozent ? ' %' : '');
+	}
+
+	/**
+	 * Die Zeilen unter dem Namen: die stärksten Unterschiede je Seite.
+	 *
+	 * Beide Seiten bekommen Platz, damit ein kleiner Verlust nicht hinter fünf
+	 * Gewinnen verschwindet – im Tausch soll man sehen, was man hergibt. Der
+	 * Titel der Zeile nennt alle Unterschiede.
+	 */
+	function deltaZeilen(tabelle, delta) {
+		function nachGroesse(a, b) { return Math.abs(b.wert) - Math.abs(a.wert); }
+		var besser = (delta.besser || []).slice().sort(nachGroesse);
+		var schlechter = (delta.schlechter || []).slice().sort(nachGroesse);
+		var alle = besser.concat(schlechter);
+		var gezeigt = besser.slice(0, 4).concat(schlechter.slice(0, 4));
+		return {
+			zeilen: gezeigt.map(function (posten) {
+				return {text: deltaText(tabelle, posten), besser: posten.besser};
+			}),
+			titel: alle.map(function (posten) { return deltaText(tabelle, posten); }).join(' · ')
+		};
+	}
+
 	var KATALOG_PLATZ = {
 		HEAD: ['HEAD'], SHOULDER: ['SHOULDER'], BACK: ['BACK'], BREAST: ['CHEST'],
 		HANDS: ['HAND'], LEGS: ['LEGS'], FEET: ['FEET'],
@@ -280,7 +440,8 @@
 			liste.className = 'rat-werte';
 			eintrag[6].forEach(function (paar) {
 				var li = document.createElement('li');
-				li.textContent = wertName(paar[0]) + ' +' + zahl(paar[1]);
+				var wert = wertAnzeige(paar[1]);
+				li.textContent = wertName(paar[0]) + ' ' + (wert < 0 ? '−' : '+') + zahl(Math.abs(wert));
 				liste.appendChild(li);
 			});
 			werte.appendChild(liste);
@@ -400,12 +561,13 @@
 	/**
 	 * Die Auswahl für einen Platz, getrennt von der Darstellung.
 	 *
-	 * `kandidaten` sind tragbar und besser als die Bezugsstufe. `gesperrt` sind
-	 * besser, aber noch nicht tragbar – zu hohe Mindeststufe, andere Klasse oder
-	 * anderes Volk. Beide Listen sind nach wirksamer Gegenstandsstufe sortiert.
+	 * `kandidaten` sind tragbar, schlagen die Bezugsstufe und verlieren in keinem
+	 * Wert. `tausch` verliert in mindestens einem Wert, gewinnt aber in einem
+	 * anderen – das entscheidet der Spieler. `gesperrt` wäre besser, ist aber noch
+	 * nicht tragbar. `deltas` hält je Kennung, was der Vergleich ergeben hat.
 	 */
-	function waehleKandidaten(daten, ref, stufe, plaetze) {
-		var kandidaten = [], gesperrt = [], gesehen = {}, gesehenSperr = {};
+	function waehleKandidaten(daten, ref, stufe, plaetze, vergleich) {
+		var kandidaten = [], tausch = [], gesperrt = [], deltas = {}, gesehen = {}, gesehenSperr = {};
 		daten.e.forEach(function (row) {
 			if (row[5] < 0 || plaetze.indexOf(daten.platzKey[row[5]]) < 0) { return; }
 			// Ohne Mindeststufe ist keine Tragevoraussetzung belegt: kein Vorschlag.
@@ -439,6 +601,20 @@
 			if (ref.level && wirksam <= ref.level) { return; }
 			if (gesehen[schluessel]) { return; }
 			gesehen[schluessel] = true;
+			/* Mit Werten entscheidet der Vergleich, nicht die Stufe: ein Stück,
+			   das nur in Werten verliert, wird nicht als Verbesserung verkauft.
+			   Stücke mit eigener Stufenkurve bleiben außen vor: ihre Werte gelten
+			   auf der genannten Stufe, nicht auf der wirksamen. */
+			if (vergleich && row[18] >= 0) { kandidaten.push(row); return; }
+			var katalogWerte = vergleich ? werteEintrag(vergleich.tabelle, row[0]) : null;
+			var delta = katalogWerte ? wertDelta(vergleich.eigene, katalogWerte, vergleich.tabelle) : null;
+			if (vergleich && vergleich.eigene && delta) {
+				deltas[row[0]] = delta;
+				if (!delta.besser.length) { return; }
+				if (delta.schlechter.length) { tausch.push(row); return; }
+				kandidaten.push(row);
+				return;
+			}
 			kandidaten.push(row);
 		});
 		function reihenfolge(a, b) {
@@ -449,6 +625,7 @@
 				String((a.row || a)[1]).localeCompare(String((b.row || b)[1]), sprache);
 		}
 		kandidaten.sort(reihenfolge);
+		tausch.sort(reihenfolge);
 		// Stücke einer fremden Klasse oder eines fremden Volkes passen nie; sie
 		// stehen nur dann da, wenn es sonst nichts Höheres gibt.
 		var spaeter = gesperrt.filter(function (eintrag) { return !eintrag.nieTragbar; });
@@ -459,7 +636,7 @@
 				(Number(a.row[14]) || 0) - (Number(b.row[14]) || 0) ||
 				String(a.row[1]).localeCompare(String(b.row[1]), sprache);
 		});
-		return {kandidaten: kandidaten, gesperrt: gesperrt};
+		return {kandidaten: kandidaten, tausch: tausch, gesperrt: gesperrt, deltas: deltas};
 	}
 
 	/** „Höher, aber noch nicht tragbar“: was der Katalog bietet und warum es wartet. */
@@ -526,6 +703,66 @@
 		});
 	}
 
+	/** Eine Kandidatenzeile im gemeinsamen Baustein, mit ihren Wertunterschieden. */
+	function kandidatenZeile(rowUI, ziel, row, daten, stufe, ref, delta, tabelle) {
+		var wirksam = wirksameStufe(row, stufe);
+		var meta = [];
+		// Art bzw. Gattung aus den Beschriftungen des Katalogs.
+		if (row[6] >= 0 && daten.art[row[6]]) { meta.push(daten.art[row[6]]); }
+		if (row[9] >= 0 && daten.gattung[row[9]]) { meta.push(daten.gattung[row[9]]); }
+		if (row[4]) { meta.push(t('gs_qual_' + row[4])); }
+		if (row[18] >= 0) { meta.push(t('rat_skaliert').replace('{stufe}', zahl(stufe))); }
+		if (row[14]) { meta.push(t('rat_mindeststufe') + ' ' + zahl(row[14])); }
+		if (ref.level && wirksam > ref.level) {
+			meta.push('+' + zahl(wirksam - ref.level) + ' ' + t('rat_zur_bezugsstufe'));
+		}
+		var optionen = {
+			href: '/' + sprache + '/gegenstand/' + row[0] + '/',
+			image: row[2] || null,
+			icon: 'gegenstand',
+			name: sauber(row[1]),
+			meta: meta.filter(Boolean).join(' · '),
+			levelHeading: rowUI.words.itemLevel,
+			values: [{label: rowUI.words.itemLevel, value: zahl(wirksam)}],
+			eignung: null,
+			progress: null
+		};
+		if (tabelle && delta) {
+			var werte = deltaZeilen(tabelle, delta);
+			optionen.deltas = werte.zeilen;
+			optionen.deltasTitel = werte.titel;
+		} else if (tabelle) {
+			// Nicht vergleichbar: eigene Stufenkurve oder keine Werte belegt.
+			optionen.meta = [optionen.meta, t('rat_werte_fehlt')].filter(Boolean).join(' · ');
+		}
+		/* Kein Eignungs-Chip: er misst den Abstand der Mindeststufe und würde
+		 * ein skaliertes Stück mit Stufe 411 als „überholt“ beschriften,
+		 * obwohl es die Bezugsstufe schlägt. Hier zählt die Stufe. */
+		return rowUI.row(ziel, optionen);
+	}
+
+	/** „Andere Werte im Tausch“: Gewinne und Verluste, die der Spieler abwägt. */
+	function zeigeTausch(auswahl, daten, stufe, ref, tabelle) {
+		var abschnitt = el('rat-kandidaten-tausch');
+		var liste = el('rat-tausch-liste');
+		if (!abschnitt || !liste) { return; }
+		liste.textContent = '';
+		var zeilen = (auswahl.tausch || []).slice(0, 5);
+		var rowUI = window.MQL_TREFFERZEILE;
+		if (!zeilen.length || !rowUI || !tabelle) { abschnitt.hidden = true; return; }
+		abschnitt.hidden = false;
+		text('rat-tausch-titel', t('rat_tausch_titel'));
+		text('rat-tausch-hinweis', t('rat_tausch_hinweis'));
+		text('rat-tausch-anzahl', t('rat_tausch_anzahl')
+			.replace('{gezeigt}', zahl(zeilen.length))
+			.replace('{gesamt}', zahl((auswahl.tausch || []).length)));
+		rowUI.header(liste, {progress: false, levelHeading: rowUI.words.itemLevel});
+		zeilen.forEach(function (row) {
+			liste.appendChild(kandidatenZeile(rowUI, liste, row, daten, stufe, ref,
+				auswahl.deltas[row[0]] || null, tabelle));
+		});
+	}
+
 	function zeigeKandidaten() {
 		var bereich = el('rat-kandidaten');
 		var liste = el('rat-kandidaten-liste');
@@ -535,72 +772,68 @@
 		liste.textContent = '';
 		var gesperrt = el('rat-kandidaten-gesperrt');
 		if (gesperrt) { gesperrt.hidden = true; }
+		var tauschFeld = el('rat-kandidaten-tausch');
+		if (tauschFeld) { tauschFeld.hidden = true; }
 		var aktuell = aktuelleAusrustung;
-		Promise.all([ladeGegenstandskatalog(), ladeSkalierung()]).then(function (geladen) {
+		Promise.all([ladeGegenstandskatalog(), ladeSkalierung(), ladeWerte()]).then(function (geladen) {
 			var daten = geladen[0];
+			var tabelle = geladen[2] || null;
 			/* The full catalogue loads only after the player asks for candidates. */
 			if (!bereich.isConnected || bereich.hidden || !charakter) { return; }
 			var ref = bezug(aktuell && aktuell[1], aktuell, daten);
 			var stufe = Number(charakter.level) || 0;
 			if (ref.kat === 'LEGENDARY_WEAPON' || ref.kat === 'LEGENDARY_WEAPON2') {
 				text('rat-kandidaten-titel', t('rat_umschmieden_titel'));
+				/* Der Zähler der letzten Liste darf hier nicht stehen bleiben. */
+				text('rat-kandidaten-anzahl', '');
 				zeigeUmschmieden(ref, liste, 'rat-kandidaten-hinweis');
 				// Höhere Katalogware gibt es trotzdem; sie wird genannt, nicht verschwiegen.
 				zeigeGesperrt(daten, ref, stufe);
 				return;
 			}
-			text('rat-kandidaten-titel', t(ref.level
-				? 'rat_kandidaten_titel' : 'rat_kandidaten_titel_platz'));
 			var erlaubtePlaetze = KATALOG_PLATZ[gewaehlterPlatz] || [];
-			var kandidaten = waehleKandidaten(daten, ref, stufe, erlaubtePlaetze).kandidaten;
+			var eigene = tabelle ? eigeneWerte(tabelle, ref, aktuell) : null;
+			var vergleich = eigene ? {tabelle: tabelle, eigene: eigene} : null;
+			var auswahl = waehleKandidaten(daten, ref, stufe, erlaubtePlaetze, vergleich);
+			var kandidaten = auswahl.kandidaten;
+			var tausch = auswahl.tausch || [];
 			var gesamt = kandidaten.length;
 			kandidaten = kandidaten.slice(0, 8);
+			/* Der Titel sagt, was die Liste zeigt: ohne Stück in der besseren
+			   Liste bleibt sie neutral, statt eine leere Behauptung zu tragen. */
+			text('rat-kandidaten-titel', t(!ref.level || (!kandidaten.length && tausch.length)
+				? 'rat_kandidaten_titel_platz' : 'rat_kandidaten_titel'));
 			/* Die Zeilen kommen aus demselben Baustein wie jede andere Liste:
 			 * Symbolkachel, Name, Meta-Zeile, Stufenspalte, Eignungs-Chip. */
 			var rowUI = window.MQL_TREFFERZEILE;
 			liste.textContent = '';
-			if (!kandidaten.length) {
+			if (!kandidaten.length && !(auswahl.tausch || []).length) {
 				text('rat-kandidaten-anzahl', '');
 				text('rat-kandidaten-hinweis', t(!ref.level ? 'rat_kandidaten_ohne_stand'
-					: (ref.stufeQuelle === 'import' ? 'rat_kandidaten_ohne' : 'rat_kandidaten_ohne_ref')));
+					: (vergleich ? 'rat_kandidaten_ohne_werte'
+						: (ref.stufeQuelle === 'import' ? 'rat_kandidaten_ohne' : 'rat_kandidaten_ohne_ref'))));
 				// Auch ohne Vorschlag bleibt sichtbar, was der Katalog Höheres hat.
 				zeigeGesperrt(daten, ref, stufe);
 				return;
 			}
-			text('rat-kandidaten-hinweis', t(ref.level ? 'rat_kandidaten_hinweis'
-				: 'rat_kandidaten_ohne_vergleich'));
+			var hinweis = t(ref.level ? 'rat_kandidaten_hinweis'
+				: 'rat_kandidaten_ohne_vergleich');
+			/* Woher die Vergleichswerte stammen, steht am Vergleich selbst. */
+			if (tabelle && !eigene) { hinweis = t('rat_vergleich_stufe'); }
+			if (eigene && eigene.quelle === 'katalog') { hinweis += ' ' + t('rat_werte_quelle'); }
+			text('rat-kandidaten-hinweis', hinweis);
 			zeigeGesperrt(daten, ref, stufe);
-			text('rat-kandidaten-anzahl', t('rat_kandidaten_anzahl')
+			zeigeTausch(auswahl, daten, stufe, ref, tabelle);
+			text('rat-kandidaten-anzahl', kandidaten.length ? t('rat_kandidaten_anzahl')
 				.replace('{gezeigt}', zahl(kandidaten.length))
-				.replace('{gesamt}', zahl(gesamt)));
+				.replace('{gesamt}', zahl(gesamt)) : '');
 			if (!rowUI) { return; }
-			rowUI.header(liste, {progress: false, levelHeading: rowUI.words.itemLevel});
+			if (kandidaten.length) {
+				rowUI.header(liste, {progress: false, levelHeading: rowUI.words.itemLevel});
+			}
 			kandidaten.forEach(function (row) {
-				var wirksam = wirksameStufe(row, stufe);
-				var meta = [];
-				// Art bzw. Gattung aus den Beschriftungen des Katalogs.
-				if (row[6] >= 0 && daten.art[row[6]]) { meta.push(daten.art[row[6]]); }
-				if (row[9] >= 0 && daten.gattung[row[9]]) { meta.push(daten.gattung[row[9]]); }
-				if (row[4]) { meta.push(t('gs_qual_' + row[4])); }
-				if (row[18] >= 0) { meta.push(t('rat_skaliert').replace('{stufe}', zahl(stufe))); }
-				if (row[14]) { meta.push(t('rat_mindeststufe') + ' ' + zahl(row[14])); }
-				if (ref.level && wirksam > ref.level) {
-					meta.push('+' + zahl(wirksam - ref.level) + ' ' + t('rat_zur_bezugsstufe'));
-				}
-				/* Kein Eignungs-Chip: er misst den Abstand der Mindeststufe und würde
-				 * ein skaliertes Stück mit Stufe 411 als „überholt“ beschriften,
-				 * obwohl es die Bezugsstufe schlägt. Hier zählt die Stufe. */
-				liste.appendChild(rowUI.row(liste, {
-					href: '/' + sprache + '/gegenstand/' + row[0] + '/',
-					image: row[2] || null,
-					icon: 'gegenstand',
-					name: sauber(row[1]),
-					meta: meta.filter(Boolean).join(' · '),
-					levelHeading: rowUI.words.itemLevel,
-					values: [{label: rowUI.words.itemLevel, value: zahl(wirksam)}],
-					eignung: null,
-					progress: null
-				}));
+				liste.appendChild(kandidatenZeile(rowUI, liste, row, daten, stufe, ref,
+					auswahl.deltas[row[0]] || null, tabelle));
 			});
 		}).catch(function () {
 			text('rat-kandidaten-hinweis', t('rat_kandidaten_ohne_stand'));

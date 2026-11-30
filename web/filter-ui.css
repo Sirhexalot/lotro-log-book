@@ -51,6 +51,11 @@
 .mql-row .mql-row-name { display:block; color:var(--text); font-weight: var(--gewicht-medium); line-height: var(--zeile-label); overflow-wrap:anywhere; }
 .mql-row-hit:focus-visible .mql-row-name,.mql-row-hit:hover .mql-row-name { color:var(--gold); }
 .mql-row-meta { display:block; margin-top:4px; color:var(--schwach); font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); }
+/* Wertunterschiede des Ratgebers: ein Posten je Wert, Gewinn und Verlust getrennt. */
+.mql-row-deltas { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:4px; font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); }
+.mql-row-delta { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.mql-delta-besser { color:var(--fertig); }
+.mql-delta-schlechter { color:var(--offen); }
 .mql-row-levels { display:grid; gap:4px; min-width:0; }
 .mql-row-value { display:block; color:var(--schwach); font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); overflow-wrap:anywhere; }
 .mql-row-value b { color:var(--text); font-variant-numeric:tabular-nums; }

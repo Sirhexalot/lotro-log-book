@@ -102,6 +102,17 @@
 		var body = node('span', 'mql-row-body');
 		body.appendChild(node('strong', 'mql-row-name', options.name));
 		if (options.meta) { body.appendChild(node('small', 'mql-row-meta', options.meta)); }
+		/* Value differences of the advisor: sign and amount per stat, grouped by
+		 * better and worse. Other lists leave the option unset. */
+		if (options.deltas && options.deltas.length) {
+			var werte = node('span', 'mql-row-deltas');
+			if (options.deltasTitel) { werte.title = options.deltasTitel; }
+			options.deltas.forEach(function (posten) {
+				werte.appendChild(node('span', 'mql-row-delta ' +
+					(posten.besser ? 'mql-delta-besser' : 'mql-delta-schlechter'), posten.text));
+			});
+			body.appendChild(werte);
+		}
 		/* The state is a chip on its own line under the name: left, where the
 		 * item is described — not on the numbers, which stay neutral. */
 		if (options.eignung && window.MQL_EIGNUNG) {

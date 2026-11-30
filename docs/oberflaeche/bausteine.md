@@ -46,22 +46,33 @@ side by side.
 
 **The form follows the number of places, never the page:**
 
-- `block(lang, place, labels, titel, map_link)` — **exactly one place**: map
-  cut, area and chain, coordinates, the map action, and the quiet second row
-  with route and resource occurrences.
-- `wahl(lang, orte, labels)` — **two or more places**: one map, one row per
-  place, a row switches the map. The active row carries the gold bar. Without
+- `block(lang, place, labels, titel, map_link, rahmen)` — **exactly one place**:
+  the place's name (a room name when the landblock has one), the map cut, area
+  and chain, coordinates, the map action, and the quiet second row with route and
+  resource occurrences. The picture keeps 640 px, so the name and the action do
+  not fall a screen below it.
+- `wahl(lang, orte, labels, rahmen)` — **two or more places**: one map, one row
+  per place, a row switches the map. The active row carries the gold bar. Without
   JavaScript the first map stays and every row is readable.
-- `quellen(lang, orte, labels)` — the collapsed "Wo" of a short source list:
-  name, chain, coordinates and both actions, **without a map**. The map belongs
-  to the detail pages, where the place is the subject; inside a source row it
-  would take over the page.
+- `rahmen = false` drops the surface (`llb-ort-eingebettet`), so the same block or
+  picker can stand under an item's vendor row without a second card. Inside a row
+  it keeps a reading width and aligns under the row's name. A single place does
+  not use it — that one moves into the page overview.
+- `quellen(lang, orte, labels)` — the collapsed "Wo" of a recipe's short source
+  list: name, chain, coordinates and both actions, **without a map**. A recipe can
+  name a dozen sources; a map per source would take over its page.
 
-A filtered source list never carries the "Wo", because every row would repeat
-it. The map cut itself stays `components/karte.twig`; `ort` composes it and
-never redraws it. The switching lives in `web/ort.js` and binds every
+A filtered source list never carries a place block, because every row would
+repeat it. The map cut itself stays `components/karte.twig`; `ort` composes it
+and never redraws it. The switching lives in `web/ort.js` and binds every
 `[data-ort-karte]`, so several pickers on one page (an item with several
 sources) work without ids.
+
+**Exactly one place sits in the page overview** (26.11.2026): item and vendor
+pages call `.entity-detail-place-pair` and put the place next to their details —
+the description spans 12 columns, the values or vendor details take 7, the place
+5 from column 8. Without values the place takes the full width instead of
+leaving half the row empty. Below 768 px the three stack in reading order.
 
 ## Rewards
 
@@ -151,7 +162,7 @@ the quest, so it never stands open and never enters a search snippet.
 
 - **Tabs:** `components/reiter.twig`, `web/reiter.css`, `web/reiter.js` — contract in [`reiter.md`](reiter.md).
 - **Filter:** `web/filter-ui.js`, `filter-ui.css`, `filterzustand.js`, `filteradapter.js` with page configurations (`aufgaben-filter.js`, `gegenstaende-filter.js`, `handwerk-filter.js`, `karten-aufgabenfilter.js`).
-- **Result row:** `php/templates/entity/_result_row.twig` (server-side) and `web/treffer-zeile.js` (in the browser); both map the same contract.
+- **Result row:** `php/templates/entity/_result_row.twig` (server-side) and `web/treffer-zeile.js` (in the browser); both map the same contract. The browser row takes an optional `deltas` list (text, better/worse) for the advisor's stat comparison (`.mql-row-deltas` in `filter-ui.css`); no other list sets it.
 - **Status choice:** `web/status.js` (`MQL_STATUS_UI`).
 - **Symbol tile:** `.mql-row-icon` in `web/filter-ui.css`, sizes 64/54 px.
 

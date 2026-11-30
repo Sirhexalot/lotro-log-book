@@ -100,9 +100,56 @@ class RatgeberImportTests(unittest.TestCase):
         self.assertEqual(texte.count('rat_einleitung:'), 3)
         for schluessel in ('rat_kandidaten_knopf', 'rat_kandidaten_titel',
                            'rat_kandidaten_titel_platz', 'rat_kandidaten_hinweis',
-                           'rat_kandidaten_ohne', 'rat_kandidaten_ohne_stand'):
+                           'rat_kandidaten_ohne', 'rat_kandidaten_ohne_stand',
+                           'rat_kandidaten_ohne_werte', 'rat_tausch_titel',
+                           'rat_tausch_hinweis', 'rat_tausch_anzahl', 'rat_werte_fehlt',
+                           'rat_werte_quelle', 'rat_vergleich_stufe'):
             with self.subTest(schluessel=schluessel):
                 self.assertEqual(texte.count(schluessel + ':'), 3)
+
+
+class RatgeberWerteTests(unittest.TestCase):
+    """Values decide the comparison; the item level stays the gate (30.11.2026).
+
+    The stat file is generated (tools/build_ratwerte.py) and loads only when a
+    player asks for candidates, so the page keeps working without it.
+    """
+
+    def test_values_load_only_with_the_candidates(self):
+        seite = read('web/ratgeber.js')
+        self.assertIn("'/gegenstand-werte.js'", seite)
+        self.assertIn("gegenstand-wertarten-' + sprache", seite)
+        self.assertIn('ladeWerte()', seite)
+        self.assertIn('wertDelta', seite)
+        self.assertIn('eigeneWerte', seite)
+        # The item-level gate stays; the comparison decides the grouping.
+        self.assertIn('wirksam <= ref.level', seite)
+
+    def test_page_shows_a_second_list_for_trade_offs(self):
+        template = read('php/templates/app/ratgeber.twig')
+        for kennung in ('rat-kandidaten-tausch', 'rat-tausch-titel',
+                        'rat-tausch-hinweis', 'rat-tausch-liste'):
+            with self.subTest(kennung=kennung):
+                self.assertIn(kennung, template)
+
+    def test_row_component_carries_value_differences(self):
+        zeile = read('web/treffer-zeile.js')
+        self.assertIn('mql-row-deltas', zeile)
+        self.assertIn('mql-delta-besser', zeile)
+        css = read('web/filter-ui.css')
+        for name in ('.mql-row-deltas', '.mql-delta-besser', '.mql-delta-schlechter'):
+            with self.subTest(name=name):
+                self.assertIn(name, css)
+
+    def test_release_and_classification_know_the_files(self):
+        ignore = read('.gitignore')
+        self.assertIn('web/gegenstand-werte.js', ignore)
+        self.assertIn('web/gegenstand-wertarten-*.js', ignore)
+        teile = read('tools/release_components.py')
+        self.assertIn('gegenstand-wertarten', teile)
+        self.assertIn('gegenstand-werte.js', teile)
+        release = read('tools/build_release.py')
+        self.assertIn('baue_ratwerte', release)
 
 
 if __name__ == '__main__':
