@@ -31,6 +31,11 @@ header { flex-wrap: wrap; }
   user-select: none;
 }
 .questbar input { accent-color: #e8c86a; }
+#filter-button {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+}
+#filter-count { color: #e8c86a; }
 #quest-counts { margin-left: auto; color: #ece2cf; }
 .quest-legende {
   display: flex;
@@ -48,6 +53,8 @@ header { flex-wrap: wrap; }
 .quest-legende .geber { background: #e8c86a; }
 .quest-legende .ziel { border: 2px solid #e8c86a; }
 .quest-legende .tat { background: #6fc8b0; border-radius: 2px; }
+.quest-legende .jagd { border: 2px dashed #6fc8b0; }
+.quest-legende .bezug { border: 2px dotted #6fc8b0; }
 
 #quest-layer {
   position: absolute;
@@ -79,6 +86,16 @@ header { flex-wrap: wrap; }
 .quest-dot.tat {
   background: #6fc8b0;
   border-radius: 2px;
+}
+.quest-dot.jagd {
+  background: transparent;
+  border: 2px dashed #6fc8b0;
+  box-shadow: 0 0 0 2px #17140f;
+}
+.quest-dot.bezug {
+  background: transparent;
+  border: 2px dotted #6fc8b0;
+  box-shadow: 0 0 0 2px #17140f;
 }
 .quest-cluster {
   min-width: 28px;
@@ -168,6 +185,95 @@ header { flex-wrap: wrap; }
   font-size: 0.78rem;
 }
 
+#filter-panel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 7;
+  width: 330px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  background: #17140f;
+  border: 1px solid #5a4c38;
+  border-radius: 8px;
+  box-shadow: 0 12px 34px #000a;
+  color: #ece2cf;
+  font-size: 0.85rem;
+}
+.filter-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid #3a3226;
+  background: #17140f;
+}
+.filter-head strong { font-size: 0.95rem; }
+.filter-head span { display: flex; align-items: center; gap: 8px; }
+.filter-head button {
+  border: 0;
+  background: transparent;
+  color: #b9a98c;
+  cursor: pointer;
+  font: inherit;
+}
+#filter-reset { color: #e8c86a; }
+#filter-close { font-size: 1.2rem; padding: 0 4px; }
+.filter-body { padding: 10px 12px 14px; }
+.filter-body section { margin-bottom: 12px; }
+.filter-body h3 {
+  margin: 0 0 5px;
+  color: #b9a98c;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.level-range { display: flex; align-items: center; gap: 6px; }
+.level-range input,
+#filter-search {
+  width: 100%;
+  background: #241f17;
+  border: 1px solid #5a4c38;
+  border-radius: 5px;
+  color: #ece2cf;
+  padding: 6px 8px;
+  font: inherit;
+}
+.level-range input { width: 72px; }
+.filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow: auto;
+}
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.filter-option:hover { background: #241f17; }
+.filter-option input { accent-color: #e8c86a; }
+.filter-option .filter-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-option .filter-number {
+  color: #8f8068;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.filter-option[data-leer="1"] { opacity: 0.45; }
+
 @media (max-width: 760px) {
   #stage { height: auto; }
   #quest-counts {
@@ -177,5 +283,12 @@ header { flex-wrap: wrap; }
   }
   .quest-legende {
     order: 11;
+  }
+  #filter-panel {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: calc(100% - 16px);
   }
 }

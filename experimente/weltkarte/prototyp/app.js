@@ -385,6 +385,7 @@ document.querySelector('[data-act="terrain"]').addEventListener('click', () => z
 stage.addEventListener(
   'wheel',
   (event) => {
+    if (event.target.closest('[data-no-drag]')) return;
     event.preventDefault();
     const rect = stage.getBoundingClientRect();
     const mx = event.clientX - rect.left;
@@ -460,6 +461,7 @@ stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('dblclick', fit);
 stage.addEventListener('keydown', (event) => {
+  if (event.target.closest('input, select, textarea, button, a')) return;
   const z = scale / minScale;
   if (event.key === '+' || event.key === '=') {
     zoomTo(z * 1.25);

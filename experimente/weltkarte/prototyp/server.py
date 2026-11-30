@@ -129,7 +129,28 @@ def compact(entry: dict, fields: tuple[str, ...]) -> dict:
     return {field: entry[field] for field in fields if field in entry}
 
 
-def build_quest_data(areas: list[dict], shards: Path, language: str) -> tuple[list[dict], dict, dict]:
+def load_catalogue(path: Path) -> dict[str, dict]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data.get("quests") or data.get("taten") or []
+    return {str(row.get("i", "")).upper(): row for row in rows if row.get("i")}
+
+
+def enrich(entry: dict, fields: tuple[str, ...], extra: dict, extra_fields: tuple[str, ...]) -> dict:
+    result = compact(entry, fields)
+    for field in extra_fields:
+        value = extra.get(field) or entry.get(field)
+        if value:
+            result[field] = value
+    return result
+
+
+def build_quest_data(
+    areas: list[dict],
+    shards: Path,
+    language: str,
+    quest_catalogue: dict[str, dict],
+    deed_catalogue: dict[str, dict],
+) -> tuple[list[dict], dict, dict]:
     area_data: dict[int, str] = {}
     find_index: dict[str, dict] = {}
     counts = []
@@ -141,12 +162,28 @@ def build_quest_data(areas: list[dict], shards: Path, language: str) -> tuple[li
         deed_path = shards / "taten" / language / f"map-{identifier}.js"
         if quest_path.is_file():
             try:
-                quests = [compact(entry, QUEST_FIELDS) for entry in read_shard(quest_path)]
+                quests = [
+                    enrich(
+                        entry,
+                        QUEST_FIELDS,
+                        quest_catalogue.get(str(entry.get("i", "")).upper(), {}),
+                        ("tp", "rw", "g"),
+                    )
+                    for entry in read_shard(quest_path)
+                ]
             except Exception as error:  # noqa: BLE001
                 print(f"quest shard {quest_path}: {error}", flush=True)
         if deed_path.is_file():
             try:
-                deeds = [compact(entry, DEED_FIELDS) for entry in read_shard(deed_path)]
+                deeds = [
+                    enrich(
+                        entry,
+                        DEED_FIELDS,
+                        deed_catalogue.get(str(entry.get("i", "")).upper(), {}),
+                        ("rw", "h", "hz"),
+                    )
+                    for entry in read_shard(deed_path)
+                ]
             except Exception as error:  # noqa: BLE001
                 print(f"deed shard {deed_path}: {error}", flush=True)
         area_data[identifier] = json.dumps(
@@ -304,6 +341,8 @@ def main() -> None:
     parser.add_argument("--bilder", default="/Users/adrian/Developer/Lotro/lotro-log-book")
     parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
     parser.add_argument("--shards", default="/Users/adrian/Developer/Lotro/lotro-log-book/web/karten-daten")
+    parser.add_argument("--quests", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/quests-de.json")
+    parser.add_argument("--taten", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/taten-de.json")
     parser.add_argument("--sprache", default="de")
     parser.add_argument("--prototyp", default=str(Path(__file__).resolve().parent))
     args = parser.parse_args()
@@ -313,8 +352,21 @@ def main() -> None:
     areas = build_areas(expand(args.karten), expand(args.labels))
     markers = build_markers(expand(args.landmarken), {area["id"] for area in areas})
     print(f"areas: {len(areas)}, markers: {len(markers)}", flush=True)
+    print("loading quest and deed catalogues …", flush=True)
+    quest_catalogue = load_catalogue(expand(args.quests))
+    deed_catalogue = load_catalogue(expand(args.taten))
+    print(
+        f"catalogues: {len(quest_catalogue)} quests, {len(deed_catalogue)} deeds",
+        flush=True,
+    )
     print("scanning quest and deed shards …", flush=True)
-    counts, find_index, area_data = build_quest_data(areas, expand(args.shards), args.sprache)
+    counts, find_index, area_data = build_quest_data(
+        areas,
+        expand(args.shards),
+        args.sprache,
+        quest_catalogue,
+        deed_catalogue,
+    )
     print(
         f"shards: {sum(row['quests'] for row in counts)} quests, "
         f"{sum(row['deeds'] for row in counts)} deeds, {len(find_index)} lookup ids",

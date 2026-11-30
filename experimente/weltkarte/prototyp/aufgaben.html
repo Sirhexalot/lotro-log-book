@@ -29,11 +29,14 @@
     <label><input type="checkbox" id="layer-quests" checked> Aufgaben</label>
     <label><input type="checkbox" id="layer-objectives"> Ziele</label>
     <label><input type="checkbox" id="layer-deeds"> Taten</label>
+    <button type="button" id="filter-button" aria-expanded="false" aria-controls="filter-panel">Filter<span id="filter-count"></span></button>
     <span id="quest-counts" aria-live="polite">Lade …</span>
     <span class="quest-legende" aria-hidden="true">
       <i class="geber"></i> Geber
       <i class="ziel"></i> Ziel
       <i class="tat"></i> Tat
+      <i class="jagd"></i> Jagd
+      <i class="bezug"></i> Bezug
     </span>
   </div>
 
@@ -45,6 +48,45 @@
     <div id="marker-screen"></div>
     <div id="quest-layer"></div>
     <div id="quest-popup" hidden></div>
+    <div id="filter-panel" data-no-drag hidden>
+      <div class="filter-head">
+        <strong>Filter</strong>
+        <span>
+          <button type="button" id="filter-reset">Zurücksetzen</button>
+          <button type="button" id="filter-close" aria-label="Filter schließen">×</button>
+        </span>
+      </div>
+      <div class="filter-body">
+        <section>
+          <h3>Stufe</h3>
+          <div class="level-range">
+            <input id="level-min" type="number" min="1" max="160" placeholder="von">
+            <span>–</span>
+            <input id="level-max" type="number" min="1" max="160" placeholder="bis">
+          </div>
+        </section>
+        <section id="group-themes" hidden>
+          <h3>Thema (Aufgaben)</h3>
+          <div id="options-themes" class="filter-options"></div>
+        </section>
+        <section id="group-classes" hidden>
+          <h3>Klasse (Aufgaben)</h3>
+          <div id="options-classes" class="filter-options"></div>
+        </section>
+        <section id="group-origins" hidden>
+          <h3>Herkunft (Aufgaben)</h3>
+          <div id="options-origins" class="filter-options"></div>
+        </section>
+        <section id="group-rewards" hidden>
+          <h3>Belohnung</h3>
+          <div id="options-rewards" class="filter-options"></div>
+        </section>
+        <section>
+          <h3>Suche</h3>
+          <input id="filter-search" type="search" placeholder="Name oder Auftraggeber">
+        </section>
+      </div>
+    </div>
     <div id="hud">
       <span><b id="mode">Karte</b></span>
       <span id="zoom">1.0×</span>

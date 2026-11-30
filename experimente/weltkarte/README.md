@@ -192,10 +192,11 @@ Checked in Chromium:
 - Tile seams were hidden with the 0.75-px overlap; without it, fractional CSS
   scaling left a visible grid.
 
-## Stage A: quests and deeds at `/aufgaben`
+## Stage A + B: quests and deeds at `/aufgaben`
 
 `/aufgaben` sits next to `/` on the same server. It reuses the tile stage and
-area selector, and adds a quest/deed layer without touching the live map.
+area selector, and adds quest/deed layers and a filter panel without touching
+the live map.
 
 ```bash
 open http://127.0.0.1:8820/aufgaben
@@ -210,12 +211,33 @@ Layers and defaults:
 - Clicking a point or cluster opens a popup with name, kind, level and two
   links: the existing detail page (`/de/aufgabe/<ID>/` or `/de/tat/<ID>/`) and
   the existing map (`/de/karte/?id=<ID>`, deeds with `?art=taten&id=`).
+- **Taten** draws exact deed locations (`t`), hunting places (`h`, dashed) and
+  places of related quests (`hz`, dotted). The popup names the type.
+
+Filter panel (Stage B):
+
+- **Filter** opens a panel over the map. Groups: **Stufe** (from/to),
+  **Thema (Aufgaben)**, **Klasse (Aufgaben)**, **Herkunft (Aufgaben)**,
+  **Belohnung** and **Suche** (name or giver).
+- Each option carries its count from the current base set. Selections within a
+  group are OR, groups are AND. Empty groups are hidden.
+- Theme, class and origin come from the `tp` theme path of the quest catalogue;
+  a deed cannot match them, so an active quest-only group excludes deed points.
+- Belohnung uses the reward rows (`i` item, `v` virtue, `t` title, `tr` other)
+  for quests and deeds.
+- The filter is written to the address (`stufe_von`, `stufe_bis`, `thema`,
+  `klasse`, `herkunft`, `belohnung`, `q`) and restored on reload. The area stays
+  in `#area=…`, so a filter link keeps its area.
+- Progress is not in the panel: it needs the imported character state, and the
+  prototype has its own origin. The existing map keeps that filter.
 
 Data endpoints:
 
 - `/data/counts.json` — quest and deed counts for all named areas.
 - `/data/area/<id>` — compact quests and deeds for one area, from
-  `web/karten-daten/aufgaben|taten/de/map-<id>.js`.
+  `web/karten-daten/aufgaben|taten/de/map-<id>.js`, enriched with `tp`, `rw`
+  and `g` for quests and `rw`, `h`, `hz` for deeds from
+  `daten/quests-de.json` and `daten/taten-de.json`.
 - `/data/find/<id>` — id lookup (`kind`, area, name, level).
 
 Deep links accepted by the page:
@@ -231,11 +253,12 @@ Deep links accepted by the page:
 Measured against the current shards:
 
 - 167 named areas (technical "Karte 268…" fragments are filtered out).
-- 12.853 quests and 2.179 deeds in those area shards; 15.032 lookup ids.
-- 2.265 quests live in shards outside the named areas; they stay searchable in
+- 12.726 quests and 2.155 deeds in those area shards; 14.881 lookup ids.
+- 2.392 quests live in shards outside the named areas; they stay searchable in
   the existing catalogue and map, but `/data/find` cannot resolve them.
-- Most deeds have no exact location; the deed layer shows only evidenced points
-  (Breeland: 3 points among 62 deeds; Angmar: 14 among 172).
+- Most deeds have no exact location. The deed layer therefore draws the
+  evidenced `t`, `h` and `hz` points only; a deed without one stays without a
+  dot. Angmar's 172 deeds alone produce 112 clusters at 3.2×.
 
 Checks in Chromium:
 
@@ -247,13 +270,19 @@ Checks in Chromium:
   "Raus aus den Schwierigkeiten".
 - `?id=70005BB6` opens Breeland, enables the deed layer, zooms to 3.2× and
   opens "Die Hügelgräberhöhen".
-- Mobile 390 × 844: no horizontal overflow; the layer bar wraps.
-- The area selector and the selected option stay in sync when a deep link
-  switches the area.
+- `?id=70005C10` opens Angmar, enables the deed layer, zooms to 3.2× and shows
+  a popup with "Tat · Jagdort · Stufe 41" (a deed with only `h` points).
+- Filter checks in Norhofen: "Epische Geschichte" 7 / 67; level from 80 17 / 67;
+  reward "Titel" 1 / 67; search "Wett" 1 / 67. The address carries the filter
+  and a reload restores it.
+- Angmar with **Taten** on: 325 quests / 172 deeds, 112 clusters at 3.2×; the
+  clusters open entry lists and name hunting places as such.
+- Mobile 390 × 844: no horizontal overflow; the layer bar wraps; the filter
+  panel is 366 px wide inside the stage.
 
-Stage B (filter panel: level, theme/class/origin, features, search, counts) is
-not built yet. The popup already links into the existing map, so details,
-progress, interiors, resources and vendors remain in their current views.
+Stage C is still open: progress from the import, the detail column, and layers
+for resources, vendors and interiors. The popup already links into the existing
+map, so those views remain in place.
 
 ## Limits
 
