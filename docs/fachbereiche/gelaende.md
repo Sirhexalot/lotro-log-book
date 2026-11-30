@@ -150,7 +150,9 @@ build the application remains usable with game maps.
 The terrain blend went live in the full website release. The address check
 passed for all 366,361 URLs and the functional live checks passed. The
 marker fix was published separately as a `gelaende.css` update after the
-full upload.
+full upload. A second CSS-only update placed the terrain at the same stack
+level as the underlying image, after it in document order, so the other
+overlays also remain visible.
 
 The follow-up visual check (`tests/visual_live.js`) matched the Adventure
 desktop reference. It still differed on the three home pages (DE, EN, FR),
