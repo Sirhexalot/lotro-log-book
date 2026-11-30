@@ -219,6 +219,7 @@ def build_quest_data(
 
 def build_world(maps: dict, areas: list[dict], counts: list[dict], links_path: Path) -> dict:
     by_area = {row["id"]: row for row in counts}
+    areas_by_id = {area["id"]: area for area in areas}
     grouped: dict[int, list[dict]] = defaultdict(list)
     other: list[dict] = []
     for area in areas:
@@ -255,13 +256,39 @@ def build_world(maps: dict, areas: list[dict], counts: list[dict], links_path: P
     other.sort(key=lambda area: area["name"].casefold())
 
     regions = []
+    children_by_parent: dict[int, list[dict]] = defaultdict(list)
     for link in ET.parse(links_path).getroot().findall("link"):
-        if link.get("parentId") != "268437554":
-            continue
         try:
+            parent = int(link.get("parentId") or 0)
             target = int(link.get("target"))
             x, y = (float(value) for value in link.get("from").split("/"))
         except (TypeError, ValueError):
+            continue
+        if parent in WORLD_ROOTS:
+            if target not in areas_by_id:
+                continue
+            ancestor = target
+            seen = set()
+            while ancestor and ancestor != parent and ancestor not in seen:
+                seen.add(ancestor)
+                ancestor_entry = maps.get(ancestor)
+                ancestor = int(ancestor_entry.get("eltern") or 0) if ancestor_entry else 0
+            if ancestor != parent:
+                continue
+            map_entry = maps.get(target)
+            if not map_entry:
+                continue
+            area = areas_by_id[target]
+            children_by_parent[parent].append(
+                {
+                    "id": target,
+                    "name": area["name"],
+                    "x": x,
+                    "y": -y,
+                }
+            )
+            continue
+        if parent != 268437554:
             continue
         if target not in WORLD_ROOTS:
             continue
@@ -274,6 +301,8 @@ def build_world(maps: dict, areas: list[dict], counts: list[dict], links_path: P
                 "areas": grouped.get(target, []),
             }
         )
+    for region in regions:
+        region["children"] = children_by_parent.get(region["id"], [])
     regions.sort(key=lambda region: WORLD_ORDER.index(region["id"]) if region["id"] in WORLD_ORDER else 99)
     return {
         "root": 268437554,

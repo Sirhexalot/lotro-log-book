@@ -7,6 +7,7 @@
   const BASIS = params.get('basis');
   const image = document.getElementById('world-image');
   const marks = document.getElementById('region-marks');
+  const areaMarks = document.getElementById('area-marks');
   const backButton = document.getElementById('world-back');
   const zoomControls = document.getElementById('map-zoom');
   const zoomLevel = document.getElementById('zoom-level');
@@ -39,6 +40,7 @@
   function renderZoom() {
     clampPan();
     image.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    areaMarks.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
     zoomLevel.textContent = `${zoom.toFixed(1)}×`;
     stage.dataset.zoomed = String(zoom > 1);
   }
@@ -126,17 +128,33 @@
     }
   }
 
+  function renderAreaMarks(region) {
+    areaMarks.replaceChildren();
+    for (const area of region.children || []) {
+      const link = document.createElement('a');
+      link.className = 'area-mark';
+      link.href = areaHref(area.id, true);
+      link.style.left = `${(area.x / 1024) * 100}%`;
+      link.style.top = `${(area.y / 768) * 100}%`;
+      link.textContent = area.name;
+      link.title = `${area.name} öffnen`;
+      areaMarks.appendChild(link);
+    }
+    areaMarks.hidden = !areaMarks.childElementCount;
+  }
+
   function selectRegion(region) {
     selected = region.id;
     currentView = 'region';
     zoomControls.hidden = false;
-    zoom = 1.5;
+    zoom = 1;
     panX = 0;
     panY = 0;
     image.alt = region.name;
     image.src = `/karte/${region.id}`;
     renderZoom();
     marks.hidden = true;
+    renderAreaMarks(region);
     backButton.hidden = false;
     for (const mark of marks.querySelectorAll('.region-mark')) {
       mark.setAttribute('aria-pressed', String(Number(mark.dataset.region) === region.id));
@@ -190,6 +208,8 @@
     fitMap();
     zoomControls.hidden = true;
     marks.hidden = false;
+    areaMarks.hidden = true;
+    areaMarks.replaceChildren();
     backButton.hidden = true;
     for (const mark of marks.querySelectorAll('.region-mark')) {
       mark.setAttribute('aria-pressed', 'false');
