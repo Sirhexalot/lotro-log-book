@@ -1,0 +1,181 @@
+[hidden] { display: none !important; }
+header { flex-wrap: wrap; }
+.brand { flex: 1 1 320px; min-width: 0; }
+.toolbar { flex: 1 1 auto; }
+.zurueck {
+  color: #b9a98c;
+  font-size: 0.82rem;
+  text-decoration: none;
+  border-bottom: 1px dotted #5a4c38;
+  white-space: nowrap;
+}
+.zurueck:hover { color: #ece2cf; }
+
+.questbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 1px solid #3a3226;
+  background: #17140f;
+  color: #b9a98c;
+  font-size: 0.85rem;
+  flex: 0 0 auto;
+}
+.questbar label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+}
+.questbar input { accent-color: #e8c86a; }
+#quest-counts { margin-left: auto; color: #ece2cf; }
+.quest-legende {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8f8068;
+  font-size: 0.78rem;
+}
+.quest-legende i {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  border-radius: 50%;
+}
+.quest-legende .geber { background: #e8c86a; }
+.quest-legende .ziel { border: 2px solid #e8c86a; }
+.quest-legende .tat { background: #6fc8b0; border-radius: 2px; }
+
+#quest-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.quest-dot,
+.quest-cluster {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.quest-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #e8c86a;
+  box-shadow: 0 0 0 2px #17140f, 0 0 0 3px #e8c86a55;
+}
+.quest-dot.ziel {
+  background: transparent;
+  border: 2px solid #e8c86a;
+  box-shadow: 0 0 0 2px #17140f;
+}
+.quest-dot.tat {
+  background: #6fc8b0;
+  border-radius: 2px;
+}
+.quest-cluster {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 14px;
+  background: #e8c86a;
+  color: #17140f;
+  font: 600 0.78rem/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  border: 2px solid #17140f;
+  box-shadow: 0 0 0 2px #e8c86a55;
+}
+
+#quest-popup {
+  position: absolute;
+  z-index: 6;
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  background: #17140f;
+  border: 1px solid #5a4c38;
+  border-radius: 8px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 34px #000a;
+  color: #ece2cf;
+  font-size: 0.85rem;
+}
+#quest-popup strong {
+  display: block;
+  padding-right: 24px;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+#quest-popup a {
+  color: #e8c86a;
+}
+.quest-popup-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: #b9a98c;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.quest-popup-close:hover { color: #ece2cf; }
+.quest-popup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.quest-popup-row {
+  border-top: 1px solid #3a3226;
+  padding-top: 8px;
+}
+.quest-popup-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.quest-popup-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.quest-popup-meta {
+  color: #b9a98c;
+  font-size: 0.78rem;
+}
+.quest-popup-links {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+.quest-popup-links a {
+  text-decoration: none;
+  border-bottom: 1px dotted #e8c86a88;
+}
+.quest-popup-links a:hover { border-bottom-style: solid; }
+.quest-popup-more {
+  margin: 8px 0 0;
+  color: #8f8068;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 760px) {
+  #stage { height: auto; }
+  #quest-counts {
+    margin-left: 0;
+    width: 100%;
+    order: 10;
+  }
+  .quest-legende {
+    order: 11;
+  }
+}

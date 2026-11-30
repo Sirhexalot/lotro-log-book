@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Serve the standalone area-zoom prototype (experiment only).
+"""Serve the standalone area-zoom prototypes (experiment only).
 
 Routes:
-  /                     prototype page
-  /app.js, /app.css     prototype assets
+  /                     area zoom prototype
+  /aufgaben             area zoom prototype with quest and deed layers
+  /app.js, /app.css     shared prototype assets
+  /aufgaben.js, /aufgaben.css
   /data/areas.json      landscape areas with georeferenced frames
   /data/markers.json    positioned landmarks keyed by map id
+  /data/counts.json     quest/deed counts per area
+  /data/area/<id>       compact quests and deeds for one area
+  /data/find/<id>       lookup a quest or deed id to its area
   /karte/<id>           drawn map image for an area
   /gelaende/r<R>/<L>/<Y>_<X>.webp   terrain tile from the local cache
 
@@ -33,6 +38,11 @@ REGION_LABELS = {
 }
 TILE_PATTERN = re.compile(r"^/gelaende/r(\d+)/(\d+)/(\d+)_(\d+)\.webp$")
 MAP_PATTERN = re.compile(r"^/karte/(\d+)$")
+AREA_DATA_PATTERN = re.compile(r"^/data/area/(\d+)$")
+FIND_PATTERN = re.compile(r"^/data/find/([0-9A-Fa-f]+)$")
+SHARD_PREFIX = re.compile(r"^window\.MQL_GEBIETS_DATEN\s*=\s*")
+QUEST_FIELDS = ("i", "n", "l", "a", "z", "gt", "t")
+DEED_FIELDS = ("i", "n", "l", "z", "t")
 
 
 def expand(path: str) -> Path:
@@ -60,10 +70,13 @@ def build_areas(maps_path: Path, labels_path: Path) -> list[dict]:
         if not entry.get("bounds") or entry.get("tier") not in (2, 3):
             continue
         identifier = int(entry["id"])
+        name = labels.get(identifier) or entry.get("name") or ""
+        if not name or name == str(identifier) or re.match(r"^(Karte|Map|Carte)\s+\d+$", name):
+            continue
         areas.append(
             {
                 "id": identifier,
-                "name": labels.get(identifier) or entry.get("name") or str(identifier),
+                "name": name,
                 "name_en": entry.get("name") or "",
                 "region": int(entry["region"]),
                 "region_label": REGION_LABELS.get(int(entry["region"]), f"Region {entry['region']}"),
@@ -72,6 +85,7 @@ def build_areas(maps_path: Path, labels_path: Path) -> list[dict]:
                 "east": float(entry["east"]),
                 "south": float(entry["south"]),
                 "north": float(entry["north"]),
+                "parent": int(entry.get("eltern") or 0),
                 "bild": entry.get("bild") or "",
             }
         )
@@ -103,8 +117,61 @@ def build_markers(landmarks_path: Path, area_ids: set[int]) -> list[dict]:
     return markers
 
 
+def read_shard(path: Path) -> list[dict]:
+    text = path.read_text(encoding="utf-8")
+    text = SHARD_PREFIX.sub("", text).strip()
+    if text.endswith(";"):
+        text = text[:-1]
+    return json.loads(text)
+
+
+def compact(entry: dict, fields: tuple[str, ...]) -> dict:
+    return {field: entry[field] for field in fields if field in entry}
+
+
+def build_quest_data(areas: list[dict], shards: Path, language: str) -> tuple[list[dict], dict, dict]:
+    area_data: dict[int, str] = {}
+    find_index: dict[str, dict] = {}
+    counts = []
+    for index, area in enumerate(areas, start=1):
+        identifier = area["id"]
+        quests: list[dict] = []
+        deeds: list[dict] = []
+        quest_path = shards / "aufgaben" / language / f"map-{identifier}.js"
+        deed_path = shards / "taten" / language / f"map-{identifier}.js"
+        if quest_path.is_file():
+            try:
+                quests = [compact(entry, QUEST_FIELDS) for entry in read_shard(quest_path)]
+            except Exception as error:  # noqa: BLE001
+                print(f"quest shard {quest_path}: {error}", flush=True)
+        if deed_path.is_file():
+            try:
+                deeds = [compact(entry, DEED_FIELDS) for entry in read_shard(deed_path)]
+            except Exception as error:  # noqa: BLE001
+                print(f"deed shard {deed_path}: {error}", flush=True)
+        area_data[identifier] = json.dumps(
+            {"area": identifier, "quests": quests, "deeds": deeds},
+            ensure_ascii=False,
+        )
+        counts.append({"id": identifier, "quests": len(quests), "deeds": len(deeds)})
+        for kind, rows in (("quest", quests), ("deed", deeds)):
+            for entry in rows:
+                key = str(entry.get("i", "")).upper()
+                if key and key not in find_index:
+                    find_index[key] = {
+                        "id": key,
+                        "kind": kind,
+                        "area": identifier,
+                        "name": entry.get("n", ""),
+                        "level": entry.get("l", ""),
+                    }
+        if index % 40 == 0:
+            print(f"  scanned {index}/{len(areas)} areas", flush=True)
+    return counts, find_index, area_data
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version = "WeltkartePrototyp/0.1"
+    server_version = "WeltkartePrototyp/0.2"
 
     def __init__(self, *args, **kwargs):
         self.prototyp = kwargs.pop("prototyp")
@@ -113,6 +180,9 @@ class Handler(BaseHTTPRequestHandler):
         self.areas = kwargs.pop("areas")
         self.markers = kwargs.pop("markers")
         self.maps = kwargs.pop("maps")
+        self.counts = kwargs.pop("counts")
+        self.find_index = kwargs.pop("find_index")
+        self.area_data = kwargs.pop("area_data")
         super().__init__(*args, **kwargs)
 
     def do_GET(self) -> None:  # noqa: N802
@@ -120,17 +190,47 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/prototyp.html"):
             self.send_file(self.prototyp / "index.html", "text/html; charset=utf-8")
             return
+        if path in ("/aufgaben", "/aufgaben.html"):
+            self.send_file(self.prototyp / "aufgaben.html", "text/html; charset=utf-8")
+            return
         if path == "/app.js":
             self.send_file(self.prototyp / "app.js", "text/javascript; charset=utf-8")
             return
         if path == "/app.css":
             self.send_file(self.prototyp / "app.css", "text/css; charset=utf-8")
             return
+        if path == "/aufgaben.js":
+            self.send_file(self.prototyp / "aufgaben.js", "text/javascript; charset=utf-8")
+            return
+        if path == "/aufgaben.css":
+            self.send_file(self.prototyp / "aufgaben.css", "text/css; charset=utf-8")
+            return
         if path == "/data/areas.json":
             self.send_json(self.areas)
             return
         if path == "/data/markers.json":
             self.send_json(self.markers)
+            return
+        if path == "/data/counts.json":
+            self.send_json(self.counts)
+            return
+
+        match = AREA_DATA_PATTERN.match(path)
+        if match:
+            body = self.area_data.get(int(match.group(1)))
+            if body is None:
+                self.send_error(404)
+            else:
+                self.send_body(body.encode("utf-8"), "application/json; charset=utf-8")
+            return
+
+        match = FIND_PATTERN.match(path)
+        if match:
+            entry = self.find_index.get(match.group(1).upper())
+            if entry is None:
+                self.send_error(404)
+            else:
+                self.send_json(entry)
             return
 
         match = MAP_PATTERN.match(path)
@@ -167,8 +267,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_json(self, payload: object) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_body(body, "application/json; charset=utf-8")
+
+    def send_body(self, body: bytes, content_type: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -200,6 +303,8 @@ def main() -> None:
     parser.add_argument("--labels", default="/Users/adrian/Developer/Lotro/companion/lotro-data/lore/labels/de/parchmentMaps.xml")
     parser.add_argument("--bilder", default="/Users/adrian/Developer/Lotro/lotro-log-book")
     parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
+    parser.add_argument("--shards", default="/Users/adrian/Developer/Lotro/lotro-log-book/web/karten-daten")
+    parser.add_argument("--sprache", default="de")
     parser.add_argument("--prototyp", default=str(Path(__file__).resolve().parent))
     args = parser.parse_args()
 
@@ -207,6 +312,14 @@ def main() -> None:
     maps = {int(entry["id"]): entry for entry in maps_list}
     areas = build_areas(expand(args.karten), expand(args.labels))
     markers = build_markers(expand(args.landmarken), {area["id"] for area in areas})
+    print(f"areas: {len(areas)}, markers: {len(markers)}", flush=True)
+    print("scanning quest and deed shards …", flush=True)
+    counts, find_index, area_data = build_quest_data(areas, expand(args.shards), args.sprache)
+    print(
+        f"shards: {sum(row['quests'] for row in counts)} quests, "
+        f"{sum(row['deeds'] for row in counts)} deeds, {len(find_index)} lookup ids",
+        flush=True,
+    )
 
     handler = lambda *handler_args, **handler_kwargs: Handler(  # noqa: E731
         *handler_args,
@@ -216,11 +329,14 @@ def main() -> None:
         areas=areas,
         markers=markers,
         maps=maps,
+        counts=counts,
+        find_index=find_index,
+        area_data=area_data,
         **handler_kwargs,
     )
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     print(f"prototype: http://127.0.0.1:{args.port}/", flush=True)
-    print(f"areas: {len(areas)}, markers: {len(markers)}", flush=True)
+    print(f"quests:   http://127.0.0.1:{args.port}/aufgaben", flush=True)
     server.serve_forever()
 
 

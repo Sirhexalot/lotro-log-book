@@ -192,6 +192,69 @@ Checked in Chromium:
 - Tile seams were hidden with the 0.75-px overlap; without it, fractional CSS
   scaling left a visible grid.
 
+## Stage A: quests and deeds at `/aufgaben`
+
+`/aufgaben` sits next to `/` on the same server. It reuses the tile stage and
+area selector, and adds a quest/deed layer without touching the live map.
+
+```bash
+open http://127.0.0.1:8820/aufgaben
+```
+
+Layers and defaults:
+
+- **Aufgaben** on, **Ziele** off, **Taten** off.
+- At fit: only the area counts and the drawn map, no dots.
+- From 1.4× to 2.6×: clusters of quest givers and deed locations (56-px cells).
+- From 2.6×: individual points, points within 14 px are bundled.
+- Clicking a point or cluster opens a popup with name, kind, level and two
+  links: the existing detail page (`/de/aufgabe/<ID>/` or `/de/tat/<ID>/`) and
+  the existing map (`/de/karte/?id=<ID>`, deeds with `?art=taten&id=`).
+
+Data endpoints:
+
+- `/data/counts.json` — quest and deed counts for all named areas.
+- `/data/area/<id>` — compact quests and deeds for one area, from
+  `web/karten-daten/aufgaben|taten/de/map-<id>.js`.
+- `/data/find/<id>` — id lookup (`kind`, area, name, level).
+
+Deep links accepted by the page:
+
+- `?vorkarte=<map>` — area preselection, also a region id (first named child).
+- `#map-<id>` — direct map address.
+- `?id=<ID>` — quest or deed; the page opens its area, switches the layer on,
+  centres the point and opens the popup.
+- `?lang=de|en|fr` — language of the link-out paths.
+- `?basis=<url>` — base for the link-out; default `https://llb.sirhexalot.de`,
+  use `?basis=http://127.0.0.1:8817` for a local preview.
+
+Measured against the current shards:
+
+- 167 named areas (technical "Karte 268…" fragments are filtered out).
+- 12.853 quests and 2.179 deeds in those area shards; 15.032 lookup ids.
+- 2.265 quests live in shards outside the named areas; they stay searchable in
+  the existing catalogue and map, but `/data/find` cannot resolve them.
+- Most deeds have no exact location; the deed layer shows only evidenced points
+  (Breeland: 3 points among 62 deeds; Angmar: 14 among 172).
+
+Checks in Chromium:
+
+- `/aufgaben`: 67 quests / 0 deeds in Norhofen; 0 dots at fit; 6 dots and 2
+  clusters at 3.2×; popup with detail and map links.
+- `?vorkarte=268453621` resolves to the named "Der Große Fluss", not a numeric
+  Karte id.
+- `?id=7002EEF7` opens Norhofen, enables objectives, zooms to 3.2× and opens
+  "Raus aus den Schwierigkeiten".
+- `?id=70005BB6` opens Breeland, enables the deed layer, zooms to 3.2× and
+  opens "Die Hügelgräberhöhen".
+- Mobile 390 × 844: no horizontal overflow; the layer bar wraps.
+- The area selector and the selected option stay in sync when a deep link
+  switches the area.
+
+Stage B (filter panel: level, theme/class/origin, features, search, counts) is
+not built yet. The popup already links into the existing map, so details,
+progress, interiors, resources and vendors remain in their current views.
+
 ## Limits
 
 - Holes are real missing client terrain, not export errors.

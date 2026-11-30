@@ -47,15 +47,25 @@ async function init() {
   areas = areasResponse;
   allMarkers = markersResponse;
   buildAreaSelect();
-  const hash = new URLSearchParams(location.hash.slice(1));
-  const wanted = Number(hash.get('area')) || 268448419;
-  const initial = areas.find((entry) => entry.id === wanted) || areas[0];
+  const params = new URLSearchParams(location.search);
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const mapHash = /^#map-(\d+)/.exec(location.hash);
+  const wanted =
+    Number(params.get('vorkarte')) ||
+    (mapHash ? Number(mapHash[1]) : 0) ||
+    Number(hash.get('area')) ||
+    268448419;
+  const direct = areas.find((entry) => entry.id === wanted);
+  const child = areas.find((entry) => entry.parent === wanted);
+  const initial = direct || child || areas.find((entry) => entry.id === 268448419) || areas[0];
   if (!initial) {
     statusEl.textContent = 'Keine Gebiete';
     return;
   }
   areaSelect.value = String(initial.id);
   loadArea(initial.id);
+  window.MQL_PROTOTYP_READY = true;
+  window.dispatchEvent(new CustomEvent('mql:ready'));
 }
 
 function buildAreaSelect() {
@@ -80,6 +90,7 @@ function buildAreaSelect() {
 function loadArea(identifier) {
   area = areas.find((entry) => String(entry.id) === String(identifier));
   if (!area) return;
+  if (areaSelect.value !== String(area.id)) areaSelect.value = String(area.id);
   worldW = (area.east - area.west) * PX_PER_UNIT;
   worldH = (area.north - area.south) * PX_PER_UNIT;
   world.style.width = `${worldW}px`;
@@ -89,6 +100,7 @@ function loadArea(identifier) {
   preloadDrawn(area);
   clearTiles();
   buildMarkers();
+  window.dispatchEvent(new CustomEvent('mql:area', { detail: { area } }));
   requestAnimationFrame(() => {
     fit();
     scheduleTiles();
@@ -169,6 +181,11 @@ function apply() {
     marker.element.style.display =
       sx < -24 || sy < -24 || sx > stage.clientWidth + 24 || sy > stage.clientHeight + 24 ? 'none' : 'block';
   }
+  window.dispatchEvent(
+    new CustomEvent('mql:view', {
+      detail: { area, scale, minScale, x, y, worldW, worldH },
+    }),
+  );
   scheduleTiles();
 }
 
@@ -347,6 +364,18 @@ function zoomTo(z) {
   apply();
 }
 
+function focus(lat, lon, z = 3.2) {
+  if (!area) return;
+  const width = stage.clientWidth;
+  const height = stage.clientHeight;
+  const wx = ((lon - area.west) / (area.east - area.west)) * worldW;
+  const wy = ((area.north - lat) / (area.north - area.south)) * worldH;
+  scale = clamp(minScale * z, minScale, maxScale);
+  x = width / 2 - wx * scale;
+  y = height / 2 - wy * scale;
+  apply();
+}
+
 areaSelect.addEventListener('change', () => loadArea(areaSelect.value));
 markerToggle.addEventListener('change', apply);
 document.querySelector('[data-act="fit"]').addEventListener('click', fit);
@@ -376,7 +405,7 @@ let drag = null;
 let pinch = null;
 
 stage.addEventListener('pointerdown', (event) => {
-  if (event.target.closest('.marker')) return;
+  if (event.target.closest('.marker, [data-no-drag]')) return;
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   stage.setPointerCapture(event.pointerId);
   if (pointers.size === 1) {
@@ -475,6 +504,12 @@ drawn.addEventListener('load', () => {
 drawn.addEventListener('error', () => {
   statusEl.textContent = 'Karte nicht verfügbar';
 });
+
+window.MQL_PROTOTYP = {
+  goToArea: (identifier) => loadArea(identifier),
+  focus,
+  state: () => ({ area, scale, minScale, x, y, worldW, worldH }),
+};
 
 init().catch((error) => {
   statusEl.textContent = `Fehler: ${error.message}`;

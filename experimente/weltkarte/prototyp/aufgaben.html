@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gebietszoom — Aufgaben und Taten (Prototyp)</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/aufgaben.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>Gebietszoom · Aufgaben</strong>
+      <span>Prototyp · Aufgaben und Taten · getrennt von der Live-Karte</span>
+    </div>
+    <div class="toolbar">
+      <label class="picker">Gebiet
+        <select id="area"></select>
+      </label>
+      <button data-act="fit">Einpassen</button>
+      <button data-act="map">Karte</button>
+      <button data-act="terrain">Gelände</button>
+      <label class="toggle" hidden><input type="checkbox" id="markers"> Orte</label>
+      <a class="zurueck" href="/">Zur Karte</a>
+    </div>
+  </header>
+
+  <div class="questbar">
+    <label><input type="checkbox" id="layer-quests" checked> Aufgaben</label>
+    <label><input type="checkbox" id="layer-objectives"> Ziele</label>
+    <label><input type="checkbox" id="layer-deeds"> Taten</label>
+    <span id="quest-counts" aria-live="polite">Lade …</span>
+    <span class="quest-legende" aria-hidden="true">
+      <i class="geber"></i> Geber
+      <i class="ziel"></i> Ziel
+      <i class="tat"></i> Tat
+    </span>
+  </div>
+
+  <main id="stage" tabindex="0" aria-label="Kartenfläche: ziehen, Mausrad oder Plus und Minus zum Zoomen">
+    <div id="world">
+      <div id="tiles"></div>
+      <img id="drawn" alt="">
+    </div>
+    <div id="marker-screen"></div>
+    <div id="quest-layer"></div>
+    <div id="quest-popup" hidden></div>
+    <div id="hud">
+      <span><b id="mode">Karte</b></span>
+      <span id="zoom">1.0×</span>
+      <span id="status">Lade …</span>
+    </div>
+  </main>
+
+  <p class="note">Gezeichnete Gebietskarte und Gelände liegen im selben georeferenzierten Rahmen.
+  Aufgaben und Taten erscheinen erst beim Reinzoomen: erst Cluster, dann Einzelpunkte.
+  Ein Klick öffnet den Eintrag und den Weg in die bestehende Karte. Ziehen, Mausrad, +/− und 0 funktionieren.
+  Schraffierte Kacheln bedeuten: für diese Fläche gibt es im Client kein Gelände.</p>
+
+  <script src="/app.js"></script>
+  <script src="/aufgaben.js"></script>
+</body>
+</html>
