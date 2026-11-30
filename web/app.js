@@ -4272,6 +4272,36 @@
 		// Game map IDs survive language changes; no English names are guessed.
 		return (eintrag.karte != null ? 'map-' + eintrag.karte : 'section-' + encodeURIComponent(eintrag.knoten.schluessel));
 	}
+	function mapPathSlug(name) {
+		var slug = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+			.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+		return slug || 'map';
+	}
+	function mapPathSegments() {
+		var paths = sprache === 'en' ? [['en', 'map', 'deeds'], ['en', 'map']]
+			: sprache === 'fr' ? [['fr', 'carte', 'prouesses'], ['fr', 'carte']]
+				: [['de', 'karte', 'taten'], ['de', 'karte']];
+		var parts = window.location.pathname.split('/').filter(Boolean);
+		return paths.find(function (path) {
+			return path.every(function (segment, index) { return parts[index] === segment; });
+		}) || paths[paths.length - 1];
+	}
+	function mapFromPath() {
+		var parts = window.location.pathname.split('/').filter(Boolean);
+		var base = mapPathSegments();
+		var segment = parts[base.length] || '';
+		try { segment = decodeURIComponent(segment); } catch (err) { segment = ''; }
+		var wanted = mapPathSlug(segment);
+		return karten.find(function (karte) {
+			return wanted === mapPathSlug(karte.name) ||
+				wanted === mapPathSlug(karte.name) + '-' + karte.idx;
+		}) || null;
+	}
+	function mapPageview(url, title) {
+		window.dataLayer = window.dataLayer || [];
+		window.dataLayer.push({ event: 'llb_virtual_page_view', page_path: url.pathname + url.search,
+			page_title: title });
+	}
 	function landschaftFinde(knoten) {
 		function enthaelt(k) { return k.schluessel === knoten.schluessel || k.reihenfolge.some(enthaelt); }
 		return landschaften.find(function (e) { return enthaelt(e.knoten); });
@@ -4279,8 +4309,22 @@
 	function landschaftAdresse(eintrag, ort, ersetzen) {
 		var url = new URL(window.location.href);
 		url.searchParams.delete('gebiet'); url.searchParams.delete('id');
-		url.hash = eintrag ? landschaftSlug(eintrag) + (ort != null && ort !== eintrag.karte ? '/' + ort : '') : '';
+		var vorher = window.location.pathname + window.location.search;
+		if (eintrag && eintrag.karte != null) {
+			var zielKarte = karteNachIndex[ort != null ? ort : eintrag.karte] || karteNachIndex[eintrag.karte];
+			var segment = mapPathSlug(zielKarte && zielKarte.name || eintrag.knoten.name);
+			var gleich = karten.filter(function (k) { return mapPathSlug(k.name) === segment; });
+			if (gleich.length > 1) { segment += '-' + (ort != null ? ort : eintrag.karte); }
+			var routeParts = mapPathSegments();
+			url.pathname = '/' + routeParts.join('/') + '/' + encodeURIComponent(segment) + '/';
+			url.hash = '';
+		} else {
+			url.hash = eintrag ? landschaftSlug(eintrag) + (ort != null && ort !== eintrag.karte ? '/' + ort : '') : '';
+		}
 		window.history[ersetzen ? 'replaceState' : 'pushState']({ landschaft: true }, '', url);
+		if (!ersetzen && eintrag && vorher !== url.pathname + url.search) {
+			mapPageview(url, (karteNachIndex[ort != null ? ort : eintrag.karte] || {}).name || eintrag.knoten.name);
+		}
 	}
 	var vorschauBeobachter = window.IntersectionObserver ? new IntersectionObserver(function (eintraege) {
 		eintraege.forEach(function (eintrag) {
@@ -4805,6 +4849,17 @@
 		});
 	}
 	function landschaftAusAdresse() {
+		var pathParts = window.location.pathname.split('/').filter(Boolean);
+		var mapBase = mapPathSegments();
+		var direct = mapFromPath();
+		if (direct) {
+			var parentEntry = landschaften.find(function (entry) {
+				function contains(k) { return k.karte === direct.idx || k.reihenfolge.some(contains); }
+				return contains(entry.knoten);
+			});
+			if (!parentEntry) { parentEntry = landschaften.find(function (entry) { return Number(entry.karte) === Number(direct.eltern); }); }
+			if (parentEntry) { landschaftOeffnen(parentEntry, direct.idx, true); return; }
+		}
 		var hash = window.location.hash.slice(1).split('/');
 		var e = landschaften.find(function (e) { return landschaftSlug(e) === hash[0]; });
 		if (!e && /^map-\d+$/.test(hash[0])) {
@@ -4828,7 +4883,11 @@
 		if (e) { landschaftOeffnen(e, hash[1] ? (hash[1].indexOf('group-') === 0 ? hash[1] : Number(hash[1])) : null, true); }
 		else { landschaftUebersicht(true); }
 	}
-	window.addEventListener('popstate', function () { landschaftAusAdresse(); });
+	window.addEventListener('popstate', function () {
+		landschaftAusAdresse();
+		var gewaehlte = mapFromPath();
+		if (gewaehlte) { mapPageview(new URL(window.location.href), gewaehlte.name); }
+	});
 	window.addEventListener('hashchange', landschaftAusAdresse);
 	var altZurueck = document.getElementById('zum-baum');
 	if (altZurueck) {
@@ -4916,6 +4975,8 @@
 	// opens exactly that map. It wins over the area in the address, which is
 	// only the leftovers of the map the visitor looked at before; otherwise a
 	// shared link would land somewhere else after one visit of the map.
+	var pfadKarte = mapFromPath();
+	if (pfadKarte) { start = knotenMitKarte(WURZEL, pfadKarte.idx) || start; }
 	var wunschkarte = 0;
 	try { wunschkarte = parseInt(new URLSearchParams(window.location.search).get('vorkarte'), 10) || 0; } catch (fehler) { wunschkarte = 0; }
 	if (wunschkarte) { start = knotenMitKarte(WURZEL, wunschkarte) || start; }
@@ -4955,7 +5016,7 @@
 		offen[pfad] = true;
 	});
 	baueBaum();
-	var mitAdresse = !!gewuenscht || !!auswahlNachLaden || !!knotenAusAdresse() || !!wunschkarte;
+	var mitAdresse = !!gewuenscht || !!auswahlNachLaden || !!knotenAusAdresse() || !!pfadKarte || !!wunschkarte;
 	// A hash link already names its landscape. Starting the default area as well
 	// let its late shards overwrite the linked list (Breeland above Isengart).
 	var hashOeffnet = !!window.location.hash && !gewuenscht;
@@ -4970,6 +5031,7 @@
 		if (zeilen[gewuenscht.i]) { zeilen[gewuenscht.i].scrollIntoView({ block: 'center' }); }
 	}
 	if (hashOeffnet) { landschaftAusAdresse(); }
+	else if (pfadKarte) { landschaftAusAdresse(); }
 	else if (!mitAdresse && !vorgabeSuche) { landschaftUebersicht(true); }
 	haupt.classList.remove('karte-laedt');
 	}

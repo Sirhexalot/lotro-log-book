@@ -81,6 +81,21 @@ final class Router
                 return ['status' => 200, 'app' => $app, 'lang' => $m[1]];
             }
         }
+        // Readable map selections are application states, not catalogue pages.
+        // Resolve the name server-side too, so arbitrary paths remain real 404s.
+        foreach ([
+            'de' => ['karte', 'karte/taten'],
+            'en' => ['map', 'map/deeds'],
+            'fr' => ['carte', 'carte/prouesses'],
+        ] as $lang => $routes) {
+            foreach ($routes as $route) {
+                if (preg_match('~^/' . $lang . '/' . $route . '/([^/]+)/$~u', $path, $m)
+                    && $this->knownMapPath($lang, $m[1])) {
+                    return ['status' => 200, 'app' => str_contains($route, '/') ? 'taten' : 'karte',
+                        'lang' => $lang];
+                }
+            }
+        }
         // /de/aufgabe/700005C0.html → 301 to the canonical directory form.
         if (preg_match('~^/([a-z]{2})/([a-z0-9-]+)/([0-9A-Za-z_]+)\.html$~', $path, $m)) {
             return $this->canonical($m[1], $m[2], $m[3], true);
@@ -109,6 +124,56 @@ final class Router
         }
 
         return ['status' => 404];
+    }
+
+    private function knownMapPath(string $lang, string $segment): bool
+    {
+        $root = dirname(__DIR__, 2);
+        $script = null;
+        foreach ([$root . '/karten-start-' . $lang . '.js',
+            $root . '/web/karten-start-' . $lang . '.js'] as $candidate) {
+            if (is_file($candidate)) {
+                $script = file_get_contents($candidate);
+                break;
+            }
+        }
+        if ($script === false || $script === null
+            || !preg_match('~window\.MQL_KARTEN\s*=\s*(\[[\s\S]*?\]);~', $script, $m)) {
+            return false;
+        }
+        $maps = json_decode($m[1], true);
+        if (!is_array($maps)) {
+            return false;
+        }
+        $wanted = $this->mapSlug(rawurldecode($segment));
+        $matches = [];
+        foreach ($maps as $map) {
+            if (!isset($map['name'], $map['idx'])) {
+                continue;
+            }
+            $matches[$this->mapSlug((string) $map['name'])][] = (string) $map['idx'];
+        }
+        foreach ($matches as $slug => $ids) {
+            if (count($ids) === 1 && $wanted === $slug) {
+                return true;
+            }
+            foreach ($ids as $id) {
+                if (count($ids) > 1 && $wanted === $slug . '-' . $id) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private function mapSlug(string $name): string
+    {
+        $ascii = function_exists('iconv')
+            ? iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name)
+            : false;
+        $slug = strtolower((string) ($ascii === false ? $name : $ascii));
+        $slug = preg_replace('~[^a-z0-9]+~', '-', $slug) ?? '';
+        return trim($slug, '-') ?: 'map';
     }
 
     /**

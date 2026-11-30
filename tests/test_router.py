@@ -118,6 +118,28 @@ class RouterTest(unittest.TestCase):
         self.assertEqual(antworten['/de/tat/%s.html' % alt], [301, ziel])
         self.assertEqual(antworten[ziel][0], 200)
 
+
+    def test_readable_map_state_paths_serve_the_existing_map_application(self):
+        paths = ['/de/karte/Cardolan/', '/en/map/Cardolan/', '/fr/carte/Cardolan/']
+        answers = self.aufloesen(paths)
+        for path in paths:
+            self.assertEqual(answers[path][0], 200, path)
+
+    def test_unknown_readable_map_paths_remain_real_404s(self):
+        paths = ['/de/karte/not-a-map/', '/en/map/not-a-map/', '/fr/carte/not-a-map/']
+        answers = self.aufloesen(paths)
+        for path in paths:
+            self.assertEqual(answers[path], [404, None], path)
+
+    def test_duplicate_map_slugs_are_validated_with_the_id_suffix(self):
+        paths = ['/de/karte/helms-klamm-268450268/', '/de/karte/helms-klamm-268450269/',
+                 '/fr/carte/Trou%C3%A9e-des-Trolls/']
+        answers = self.aufloesen(paths)
+        for path in paths:
+            self.assertEqual(answers[path][0], 200, path)
+        self.assertEqual(self.aufloesen(['/de/karte/helms-klamm/'])
+                         ['/de/karte/helms-klamm/'], [404, None])
+
     def test_unknown_paths_stay_404(self):
         antworten = self.aufloesen(['/de/gibtsnicht/', '/de/aufgabe/70000000/'])
         self.assertEqual(antworten['/de/gibtsnicht/'][0], 404)
