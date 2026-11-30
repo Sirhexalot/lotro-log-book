@@ -5,7 +5,8 @@ live map application, its routes, data, images or release files.
 
 ## Goal
 
-Build continuous region mosaics from the own client terrain cache and measure
+Build continuous region mosaics from the own client terrain cache, test area
+surfaces at a dense zoom, and try a hybrid of drawn map and terrain. Measure
 what a "zoom from Middle-earth down to the ground" would actually look like
 with the radar tiles alone.
 
@@ -36,6 +37,11 @@ Written only to `~/.cache/llb-weltkarte/`:
 - `r3r4_lod4.webp` and `r3r4_lod4_thumb.webp`
 - `report.json`
 - `vorschau.html` (drag, wheel, double-click)
+- `norcrofts_karte.webp`, `norcrofts_gelaende.webp`, `norcrofts_hybrid.webp`
+- `breeland_karte.webp`, `breeland_gelaende.webp`, `breeland_hybrid.webp`
+- `ausschnitt_report.json` and `vorschau_ausschnitt.html`
+- `r2_karte_gewarped.webp`, `r2_region_hybrid.webp`, `r2_region_hybrid50.webp`
+- `hybrid_report.json`
 
 ## Method
 
@@ -70,6 +76,46 @@ state seam between r3 and r4 is visible where r4 takes over.
 At area zoom the terrain is dense. The Google-Maps feeling can therefore work
 from the area level downwards; at region level it needs a filled base behind
 the terrain (the drawn region map, a stylised fill, or hand-painted gaps).
+
+## Area surfaces (LOD 2)
+
+```bash
+python3 experimente/weltkarte/build_ausschnitt.py \
+  --karten /Users/adrian/Developer/Lotro/lotro-log-book/daten/karten.json \
+  --gelaende ~/.cache/llb-terrain/public/413a712f64bb \
+  --bilder /Users/adrian/Developer/Lotro/lotro-log-book \
+  --ziel ~/.cache/llb-weltkarte --lod 2
+```
+
+| Area | Image | Tiles | Frame covered |
+|---|---|---|---|
+| Die Norhofen (East Rohan) | 1359 × 1019 px | 48 / 48 | 100.0 % |
+| Breeland | 1932 × 1449 px | 99 / 99 | 99.8 % |
+
+Each area writes three images: the drawn area map, the terrain and a 50 %
+overlay. The overlays align: roads, rivers, towns and mountains sit on top of
+each other. Area maps are georeferenced, so this bridge is exact.
+
+## Region hybrid (r2)
+
+```bash
+python3 experimente/weltkarte/build_hybrid.py \
+  --report ~/.cache/llb-weltkarte/report.json \
+  --gelaende ~/.cache/llb-terrain/public/413a712f64bb \
+  --bild /Users/adrian/Developer/Lotro/lotro-log-book/Karten/268453619.png \
+  --ziel ~/.cache/llb-weltkarte
+```
+
+Six manual control points (Gundabad, Erebor, Lake-town, Felegoth, Caras
+Galadhon, Dol Guldur) give an affine fit with residuals of 0.59–2.44 game
+units. The landmarks fit, but the picture does not: the drawn Rhovanion map
+lands as a tilted patch and its interior does not sit on the terrain. The
+region map is an illustration, not a projection; a few control points cannot
+turn it into one.
+
+Consequence: use the **area maps** as the georeferenced bridge, not the region
+map. The region map stays the overview picture; the terrain takes over at the
+area level.
 
 ## Limits
 

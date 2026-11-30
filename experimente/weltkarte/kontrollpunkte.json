@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "parent_map": 268453619,
+  "note": "Manual control points on the drawn Rhovanion map. Pixel coordinates use a top-left origin.",
+  "points": [
+    {"label": "Gundabad", "px": 200, "py": 105, "lon": -68.43, "lat": 38.07, "source": "landmark Gates of Gundabad"},
+    {"label": "Erebor", "px": 690, "py": 160, "lon": -25.57, "lat": 29.19, "source": "landmark Erebor"},
+    {"label": "Lake-town", "px": 700, "py": 290, "lon": -27.56, "lat": 17.14, "source": "landmark Lake-town"},
+    {"label": "Felegoth", "px": 610, "py": 245, "lon": -36.80, "lat": 20.99, "source": "landmark Felegoth"},
+    {"label": "Caras Galadhon", "px": 210, "py": 700, "lon": -67.15, "lat": -15.07, "source": "center of the Caras Galadhon map frame"},
+    {"label": "Dol Guldur", "px": 470, "py": 630, "lon": -46.00, "lat": -15.00, "source": "estimated from the known in-game position"}
+  ]
+}
