@@ -61,6 +61,22 @@
 .rat-stueckname { min-width: 0; flex: 1 1 auto; }
 .rat-stueck .rat-quiet { flex: none; }
 
+/* --- Sets ----------------------------------------------------------------- */
+.rat-sets { margin-top: 14px; background: var(--fläche-hell); border-radius: 4px; padding: 10px 12px; }
+.rat-sets > summary { cursor: pointer; font-weight: var(--gewicht-medium); list-style-position: inside; }
+.rat-set-liste { list-style: none; margin: 8px 0 0; padding: 0; }
+.rat-set { padding: 6px 0; border-bottom: 1px solid var(--rand); font-size: var(--text-klein); }
+.rat-set:last-child { border-bottom: 0; }
+.rat-set-kopf { margin: 0; }
+.rat-set-kopf a { font-weight: var(--gewicht-medium); }
+.rat-set-stand { color: var(--schwach); }
+.rat-set-bonus { margin: 2px 0 0; font-size: var(--text-klein); }
+.rat-set-naechster { color: var(--schwach); }
+#rat-sets-pruefen { margin-top: 10px; }
+#rat-sets-ergebnis { margin-top: 12px; }
+#rat-sets-vorschlaege, #rat-sets-besser { margin-top: 12px; }
+#rat-sets-vorschlaege h5, #rat-sets-besser h5 { margin: 0; font-size: var(--text-klein); color: var(--gold); }
+
 /* --- Continue playing ----------------------------------------------------- */
 .rat-wege { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 10px 0; }
 .rat-wege article { background: var(--fläche-hell); border-radius: 4px; padding: 10px; }

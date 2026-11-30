@@ -38,6 +38,8 @@ web/erkennung/
 # Werte für den Ratgeber (tools/build_ratwerte.py), erst beim Kandidatenabruf geladen.
 web/gegenstand-werte.js
 web/gegenstand-wertarten-*.js
+# Set-Kontext des Ratgebers (tools/build_rat_sets.py), erst beim Öffnen geladen.
+web/rat-sets.js
 
 # Gebautes
 dist-web/

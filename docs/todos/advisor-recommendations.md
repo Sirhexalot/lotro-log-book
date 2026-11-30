@@ -7,7 +7,9 @@
 - [x] Compare item level only as an initial signal; label the limitation and do not claim that a candidate is a definite upgrade.
 - [x] Keep the full item catalogue lazy-loaded until the player asks for candidates.
 - [x] Compare the stats (30.11.2026): candidates are split into “better in every stat” and “other stats in exchange”; the item level stays the gate and the tie-breaker. Values come from `tools/build_ratwerte.py` (`web/gegenstand-werte.js`, labels in `web/gegenstand-wertarten-<sprache>.js`), loaded only when candidates are requested. The Companion import and the exporter use the same symbolic stat keys, so both sides need no mapping table.
+- [x] Set check (30.11.2026): a folded block in the gear panel names the sets the character wears (piece count, bonus tiers reached, next bonus) and, on a button, the sets among the suggestions plus a “better set?” list. Data from `tools/build_rat_sets.py` (`web/rat-sets.js`, generated and ignored by git), loaded only when the block is opened. Only sets with at least two catalogue members and names without client markers are kept; a bonus stat without a label is not shown. “Fits” is stated, not scored: wearable, pieces above the worn effective level, bonus threshold reached, and the bonus names one of the character’s three strongest offensive stats from the import.
 - [ ] Verify the candidate list on the real local character in German, English and French.
+- [ ] Verify the set check on a real character that wears actual set pieces; the local import (Feldobar) wears “Helden” gear outside every set, so only the “no set” wording was seen live.
 
 ## Remaining work
 

@@ -843,6 +843,7 @@
 	function zeichneAusruestung() {
 		var vorhanden = !!(charakter && charakter.gear && charakter.gear.slots && charakter.gear.slots.length);
 		zeige('rat-blatt', vorhanden);
+		zeige('rat-sets', vorhanden);
 		zeige('rat-gear-hinweis', !vorhanden);
 		if (!vorhanden) { text('rat-gear-hinweis', t('rat_nicht_importiert')); return; }
 		zeichneSpalte(el('rat-spalte-links'), 'links', LINKS);
@@ -857,6 +858,386 @@
 		ladeErkennung(ids).then(function (gefunden) {
 			erkennungStand = gefunden || {};
 			if (letzterPlatz) { zeigePlatz(letzterPlatz.key, letzterPlatz.eintrag, letzterPlatz.knopf); }
+		});
+	}
+
+	// --- Sets -----------------------------------------------------------
+	/* Set-Vervollständigung und Set-Vorschlag. Die Set-Datei entsteht in
+	 * tools/build_rat_sets.py; sie wird erst geladen, wenn der Block geöffnet
+	 * wird. Der Vergleich mit dem Katalog läuft erst auf Knopfdruck, weil der
+	 * Gegenstandskatalog groß ist. */
+	var setDaten = null;
+	var setDatenPromise = null;
+	var setIndexTabelle = null;
+
+	/* Angriffswerte, die ein Set-Bonus nennen kann. Die Kennungen stammen aus
+	 * den Client-Werten; der Name steht in der Set-Datei. */
+	var SET_ANGRIFF = {
+		MIGHT: '268436928', AGILITY: '268438502', WILL: '268435981',
+		PHYSICAL_MASTERY: '268452234', TACTICAL_MASTERY: '268452193',
+		CRITICAL_RATING: '268451602', FINESSE: '268451747',
+		OUTGOING_HEALING: '268448148'
+	};
+
+	function ladeSets() {
+		if (setDaten) { return Promise.resolve(setDaten); }
+		if (setDatenPromise) { return setDatenPromise; }
+		setDatenPromise = new Promise(function (fertig) {
+			var script = document.createElement('script');
+			script.src = '/rat-sets.js' + eigeneVersion();
+			script.onload = function () {
+				setDaten = window.MQL_RAT_SETS || null;
+				fertig(setDaten);
+			};
+			script.onerror = function () { fertig(null); };
+			document.body.appendChild(script);
+		});
+		return setDatenPromise;
+	}
+
+	/** Die Adresse einer Set-Seite in der Sprache der Seite. */
+	function setWeg(id) {
+		return '/' + sprache + '/' + (sprache === 'fr' ? 'ensemble' : 'set')
+			+ '/' + id + '/';
+	}
+
+	/** Gegenstands-ID → Set-IDs. */
+	function setIndexVon(daten) {
+		if (setIndexTabelle) { return setIndexTabelle; }
+		setIndexTabelle = {};
+		Object.keys(daten.sets).forEach(function (id) {
+			(daten.sets[id].i || []).forEach(function (teil) {
+				(setIndexTabelle[teil] = setIndexTabelle[teil] || []).push(id);
+			});
+		});
+		return setIndexTabelle;
+	}
+
+	/** Ein Bonus-Wert mit Namen, z. B. „+61 Maximale Moral“. */
+	function setWertText(daten, paar) {
+		var wert = daten.labels[sprache] && daten.labels[sprache][paar[0]];
+		if (!wert) { return ''; }
+		var zahlWert = Number(paar[1]) || 0;
+		if (!zahlWert) { return ''; }
+		return (zahlWert > 0 ? '+' : '−') + zahl(zahlWert) + ' ' + wert[0]
+			+ (wert[1] ? ' %' : '');
+	}
+
+	/** Eine Bonus-Stufe als Text, z. B. „+61 Maximale Moral · +15 Wille“. */
+	function setBonusText(daten, bonus) {
+		var teile = [];
+		(bonus[1] || []).forEach(function (paar) {
+			var text = setWertText(daten, paar);
+			if (text) { teile.push(text); }
+		});
+		return teile.join(' · ');
+	}
+
+	/** Eine Zeile im Set-Block: Name, Stand, geltende und nächste Boni. */
+	function setZeile(daten, setId, stand, abAnzahl) {
+		var eintrag = daten.sets[setId];
+		var li = document.createElement('li');
+		li.className = 'rat-set';
+		var kopf = document.createElement('p');
+		kopf.className = 'rat-set-kopf';
+		var link = document.createElement('a');
+		link.href = setWeg(setId);
+		link.textContent = eintrag.n[sprache] || eintrag.n.de || '';
+		kopf.appendChild(link);
+		var standSpan = document.createElement('span');
+		standSpan.className = 'rat-set-stand';
+		standSpan.textContent = ' · ' + stand;
+		kopf.appendChild(standSpan);
+		li.appendChild(kopf);
+		var boni = (eintrag.b || []).slice().sort(function (a, b) { return a[0] - b[0]; });
+		var naechster = null;
+		boni.forEach(function (bonus) {
+			var text = setBonusText(daten, bonus);
+			if (!text) { return; }
+			if (bonus[0] <= abAnzahl) {
+				var p = document.createElement('p');
+				p.className = 'rat-set-bonus';
+				p.textContent = t('rat_sets_ab').replace('{n}', zahl(bonus[0])) + ' ' + text;
+				li.appendChild(p);
+			} else if (!naechster) {
+				naechster = bonus;
+			}
+		});
+		if (naechster) {
+			var p = document.createElement('p');
+			p.className = 'rat-set-bonus rat-set-naechster';
+			p.textContent = t('rat_sets_naechster').replace('{n}', zahl(naechster[0]))
+				+ ' ' + setBonusText(daten, naechster);
+			li.appendChild(p);
+		}
+		return li;
+	}
+
+	/** Die getragenen Sets, sofort aus der Set-Datei. */
+	function zeichneGetrageneSets(daten) {
+		var liste = el('rat-sets-liste');
+		var hinweis = el('rat-sets-hinweis');
+		if (!liste) { return; }
+		liste.innerHTML = '';
+		var index = setIndexVon(daten);
+		var getragen = {};
+		(charakter.gear.slots || []).forEach(function (eintrag) {
+			var id = eintrag[1];
+			if (!id) { return; }
+			(index[id] || []).forEach(function (setId) {
+				getragen[setId] = (getragen[setId] || 0) + 1;
+			});
+		});
+		var ids = Object.keys(getragen).sort(function (a, b) {
+			var ea = daten.sets[a], eb = daten.sets[b];
+			var va = getragen[a] / (ea.i.length || 1), vb = getragen[b] / (eb.i.length || 1);
+			if (va !== vb) { return vb - va; }
+			return getragen[b] - getragen[a];
+		});
+		if (hinweis) {
+			hinweis.textContent = ids.length ? t('rat_sets_hinweis') : t('rat_sets_keine');
+		}
+		ids.forEach(function (setId) {
+			liste.appendChild(setZeile(daten, setId, t('rat_sets_stand')
+				.replace('{haben}', zahl(getragen[setId]))
+				.replace('{gesamt}', zahl(daten.sets[setId].i.length)), getragen[setId]));
+		});
+	}
+
+	/** Die Werte, die der Import am getragenen Stück nennt, je Platz. */
+	function platzWerte(stand) {
+		var summen = {};
+		Object.keys(stand).forEach(function (platz) {
+			var eintrag = stand[platz].eintrag;
+			((eintrag && eintrag[6]) || []).forEach(function (paar) {
+				if (!paar || paar[0] == null) { return; }
+				var key = String(paar[0]);
+				summen[key] = (summen[key] || 0) + wertAnzeige(paar[1]);
+			});
+		});
+		return summen;
+	}
+
+	/** Die drei stärksten Angriffswerte als Set-Bonus-Kennungen. */
+	function passendeWerte(stand) {
+		var summen = platzWerte(stand);
+		var keys = Object.keys(summen).sort(function (a, b) { return summen[b] - summen[a]; });
+		var passende = [];
+		keys.forEach(function (key) {
+			var id = SET_ANGRIFF[key];
+			if (id && passende.indexOf(id) < 0) { passende.push(id); }
+		});
+		return passende.slice(0, 3);
+	}
+
+	/** Nennt ein Set einen der stärksten Werte? */
+	function setPasst(eintrag, passende) {
+		if (!passende || !passende.length) { return null; }
+		var treffer = false;
+		(eintrag.b || []).forEach(function (bonus) {
+			(bonus[1] || []).forEach(function (paar) {
+				if (passende.indexOf(String(paar[0])) >= 0) { treffer = true; }
+			});
+		});
+		return treffer;
+	}
+
+	/** Die je Platz getragenen Stücke mit Bezugsstufe. */
+	function setStand(katalog, zeilen) {
+		var stand = {};
+		(charakter.gear.slots || []).forEach(function (eintrag) {
+			var id = eintrag[1];
+			if (!id) { return; }
+			var ref = bezug(id, eintrag, katalog);
+			if (!ref.level) {
+				var row = zeilen[id];
+				if (row) { ref.level = row[7]; }
+			}
+			stand[eintrag[0]] = { eintrag: eintrag, ref: ref };
+		});
+		return stand;
+	}
+
+	/** Sets, die der Ratgeber für einen Platz vorschlagen würde. */
+	function setVorschlaege(katalog, stand, daten) {
+		var treffer = {};
+		var index = setIndexVon(daten);
+		Object.keys(stand).forEach(function (platz) {
+			var ref = stand[platz].ref;
+			if (!ref.level) { return; }
+			var plaetze = KATALOG_PLATZ[platz];
+			if (!plaetze) { return; }
+			var auswahl = waehleKandidaten(katalog, ref, charakter.level, plaetze, null);
+			(auswahl.kandidaten || []).concat(auswahl.tausch || []).forEach(function (row) {
+				(index[row[0]] || []).forEach(function (setId) {
+					treffer[setId] = treffer[setId] || { plaetze: {}, anzahl: 0 };
+					if (!treffer[setId].plaetze[platz]) {
+						treffer[setId].plaetze[platz] = true;
+						treffer[setId].anzahl++;
+					}
+				});
+			});
+		});
+		return treffer;
+	}
+
+	/** Der getragene Platz, der zu einem Katalogplatz gehört (BREAST → CHEST). */
+	function standFuer(stand, katalogPlatz) {
+		var keys = Object.keys(stand);
+		for (var i = 0; i < keys.length; i++) {
+			var plaetze = KATALOG_PLATZ[keys[i]] || [];
+			if (plaetze.indexOf(katalogPlatz) >= 0) { return stand[keys[i]]; }
+		}
+		return null;
+	}
+
+	/** Sets mit Teilen, die das getragene Stück schlagen. */
+	function setBesser(katalog, zeilen, stand, daten, passende) {
+		var treffer = [];
+		Object.keys(daten.sets).forEach(function (setId) {
+			var eintrag = daten.sets[setId];
+			var plaetze = {}, best = 0;
+			(eintrag.i || []).forEach(function (teil) {
+				var row = zeilen[teil];
+				if (!row) { return; }
+				var platz = row[5] >= 0 ? katalog.platzKey[row[5]] : null;
+				if (!platz) { return; }
+				var getragen = standFuer(stand, platz);
+				if (!getragen) { return; }
+				var ref = getragen.ref;
+				if (!artPasst(row, katalog, ref)) { return; }
+				if (row[14] && row[14] > charakter.level) { return; }
+				var eignung = window.MQL_EIGNUNG && window.MQL_EIGNUNG.zeile(row, {
+					stufe: charakter.level, klasse: charakter.klasse || '',
+					volk: charakter.race || ''
+				});
+				if (eignung && ['falsch', 'zu-hoch', 'unklar'].indexOf(eignung.code) >= 0) { return; }
+				var wirksam = wirksameStufe(row, charakter.level);
+				if (ref.level && wirksam <= ref.level) { return; }
+				plaetze[platz] = true;
+				if (wirksam > best) { best = wirksam; }
+			});
+			var anzahl = Object.keys(plaetze).length;
+			if (!anzahl) { return; }
+			var bonus = null;
+			(eintrag.b || []).forEach(function (b) {
+				if (b[0] <= anzahl && (!bonus || b[0] > bonus[0])) { bonus = b; }
+			});
+			treffer.push({ id: setId, anzahl: anzahl, best: best, bonus: bonus,
+				passt: setPasst(eintrag, passende) });
+		});
+		treffer.sort(function (a, b) {
+			if (a.passt !== b.passt) { return a.passt ? -1 : 1; }
+			if (a.anzahl !== b.anzahl) { return b.anzahl - a.anzahl; }
+			return b.best - a.best;
+		});
+		return treffer;
+	}
+
+	/** Die Prüfung auf Knopfdruck: Vorschläge und bessere Sets. */
+	function pruefeSets() {
+		var knopf = el('rat-sets-pruefen');
+		var ergebnis = el('rat-sets-ergebnis');
+		if (!ergebnis) { return; }
+		if (knopf) { knopf.disabled = true; }
+		ergebnis.hidden = false;
+		var hinweis = el('rat-sets-ergebnis-hinweis');
+		if (hinweis) { hinweis.textContent = t('rat_sets_prueft'); }
+		Promise.all([ladeSets(), ladeGegenstandskatalog(), ladeSkalierung()]).then(function (geladen) {
+			var daten = geladen[0];
+			var katalog = geladen[1];
+			if (!daten || !katalog) {
+				if (hinweis) { hinweis.textContent = t('rat_sets_fehlt'); }
+				return;
+			}
+			var zeilen = {};
+			(katalog.e || []).forEach(function (row) { zeilen[row[0]] = row; });
+			var stand = setStand(katalog, zeilen);
+			var passende = passendeWerte(stand);
+			var vorschlaege = setVorschlaege(katalog, stand, daten);
+			var besser = setBesser(katalog, zeilen, stand, daten, passende);
+			if (hinweis) { hinweis.textContent = ''; }
+			zeichneVorschlaege(daten, vorschlaege);
+			zeichneBesser(daten, besser);
+			if (knopf) { knopf.disabled = false; }
+		}).catch(function () {
+			if (hinweis) { hinweis.textContent = t('rat_sets_fehlt'); }
+			if (knopf) { knopf.disabled = false; }
+		});
+	}
+
+	/** Sets, die unter den Vorschlägen auftauchen. */
+	function zeichneVorschlaege(daten, treffer) {
+		var bereich = el('rat-sets-vorschlaege');
+		var liste = el('rat-sets-vorschlaege-liste');
+		if (!bereich || !liste) { return; }
+		liste.innerHTML = '';
+		var ids = Object.keys(treffer).filter(function (id) { return treffer[id].anzahl >= 2; })
+			.sort(function (a, b) { return treffer[b].anzahl - treffer[a].anzahl; });
+		if (!ids.length) {
+			bereich.hidden = false;
+			var p = document.createElement('p');
+			p.className = 'rat-quiet';
+			p.textContent = t('rat_sets_vorschlaege_keine');
+			liste.appendChild(p);
+			return;
+		}
+		bereich.hidden = false;
+		ids.slice(0, 5).forEach(function (id) {
+			liste.appendChild(setZeile(daten, id, t('rat_sets_vorschlag_stand')
+				.replace('{n}', zahl(treffer[id].anzahl)), treffer[id].anzahl));
+		});
+	}
+
+	/** Die besseren Sets, mit ehrlichem Befund. */
+	function zeichneBesser(daten, treffer) {
+		var bereich = el('rat-sets-besser');
+		var liste = el('rat-sets-besser-liste');
+		if (!bereich || !liste) { return; }
+		liste.innerHTML = '';
+		bereich.hidden = false;
+		var passend = treffer.filter(function (t) { return t.passt; });
+		var gewaehlt = (passend.length ? passend : treffer).slice(0, 5);
+		if (!gewaehlt.length) {
+			var p = document.createElement('p');
+			p.className = 'rat-quiet';
+			p.textContent = t('rat_sets_besser_keine');
+			liste.appendChild(p);
+			return;
+		}
+		gewaehlt.forEach(function (eintrag) {
+			var zeile = setZeile(daten, eintrag.id, eintrag.passt === false
+				? t('rat_sets_andere_stand').replace('{n}', zahl(eintrag.anzahl))
+				: t('rat_sets_besser_stand').replace('{n}', zahl(eintrag.anzahl)), eintrag.anzahl);
+			liste.appendChild(zeile);
+		});
+	}
+
+	function starteSets() {
+		var block = el('rat-sets');
+		if (!block) { return; }
+		var titel = el('rat-sets-titel');
+		if (titel) { titel.textContent = t('rat_sets_titel'); }
+		text('rat-sets-vorschlaege-titel', t('rat_sets_vorschlaege'));
+		text('rat-sets-besser-titel', t('rat_sets_besser'));
+		var knopf = el('rat-sets-pruefen');
+		if (knopf) {
+			knopf.textContent = t('rat_sets_pruefen');
+			knopf.addEventListener('click', pruefeSets);
+		}
+		var geoeffnet = false;
+		block.addEventListener('toggle', function () {
+			if (!block.open || geoeffnet) { return; }
+			geoeffnet = true;
+			var hinweis = el('rat-sets-hinweis');
+			if (hinweis) { hinweis.textContent = t('rat_sets_laedt'); }
+			ladeSets().then(function (daten) {
+				if (!daten) {
+					if (hinweis) { hinweis.textContent = t('rat_sets_fehlt'); }
+					return;
+				}
+				zeichneGetrageneSets(daten);
+			});
 		});
 	}
 
@@ -1018,6 +1399,7 @@
 		if (vorschlagsknopf) { vorschlagsknopf.addEventListener('click', zeigeKandidaten); }
 		var feld = el('rat-suche-feld');
 		if (feld) { feld.addEventListener('input', zeichneListe); }
+		starteSets();
 	}
 
 	if (document.readyState === 'loading') {

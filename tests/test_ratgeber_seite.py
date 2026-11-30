@@ -152,5 +152,52 @@ class RatgeberWerteTests(unittest.TestCase):
         self.assertIn('baue_ratwerte', release)
 
 
+class RatgeberSetsTests(unittest.TestCase):
+    """Set check: worn sets, sets among the suggestions, a better set.
+
+    The set file is generated (tools/build_rat_sets.py) and loads only when the
+    folded block is opened, so the page pays nothing for it on load.
+    """
+
+    def test_template_carries_the_folded_set_block(self):
+        template = read('php/templates/app/ratgeber.twig')
+        for kennung in ('id="rat-sets"', 'rat-sets-liste', 'rat-sets-hinweis',
+                        'rat-sets-pruefen', 'rat-sets-ergebnis',
+                        'rat-sets-vorschlaege-liste', 'rat-sets-besser-liste'):
+            with self.subTest(kennung=kennung):
+                self.assertIn(kennung, template)
+
+    def test_page_loads_the_set_file_only_when_the_block_opens(self):
+        seite = read('web/ratgeber.js')
+        self.assertIn("'/rat-sets.js'", seite)
+        self.assertIn("block.addEventListener('toggle'", seite)
+        self.assertIn('ladeSets()', seite)
+        for name in ('setIndexVon', 'setPasst', 'setVorschlaege', 'setBesser',
+                     'pruefeSets', 'starteSets'):
+            with self.subTest(name=name):
+                self.assertIn('function ' + name, seite)
+        # Only worn pieces count; no set is invented from a name.
+        self.assertIn('charakter.gear.slots', seite)
+
+    def test_set_texts_exist_in_three_languages(self):
+        texte = read('web/texte-ratgeber.js')
+        for schluessel in ('rat_sets_titel', 'rat_sets_hinweis', 'rat_sets_keine',
+                           'rat_sets_stand', 'rat_sets_ab', 'rat_sets_naechster',
+                           'rat_sets_laedt', 'rat_sets_fehlt', 'rat_sets_pruefen',
+                           'rat_sets_vorschlaege', 'rat_sets_vorschlaege_keine',
+                           'rat_sets_vorschlag_stand', 'rat_sets_besser',
+                           'rat_sets_besser_keine', 'rat_sets_besser_stand'):
+            with self.subTest(schluessel=schluessel):
+                self.assertEqual(texte.count(schluessel + ':'), 3)
+
+    def test_release_knows_the_generated_file(self):
+        ignore = read('.gitignore')
+        self.assertIn('web/rat-sets.js', ignore)
+        teile = read('tools/release_components.py')
+        self.assertIn('rat-sets.js', teile)
+        release = read('tools/build_release.py')
+        self.assertIn('baue_rat_sets', release)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -103,6 +103,14 @@ def baue_ratwerte() -> None:
                    cwd=str(HIER), check=True)
 
 
+def baue_rat_sets() -> None:
+    """Set-Namen, Teile und Boni für den Ratgeber (tools/build_rat_sets.py).
+
+    Der Ratgeber lädt sie erst, wenn der Set-Block geöffnet wird."""
+    subprocess.run([sys.executable, str(HIER / 'tools' / 'build_rat_sets.py')],
+                   cwd=str(HIER), check=True)
+
+
 def baue_erkennung() -> None:
     """Die Erkennungsbasis und ihre Teilladungen gehören in jeden Bau.
 
@@ -280,7 +288,7 @@ def pruefen(ziel: Path) -> list[str]:
                   'klassen.css', 'klassen.js', 'php/templates/app/klassen.twig',
                  'skalierung.js', 'umschmieden.js', 'ratgeber.js', 'ratgeber.css',
                  'texte-ratgeber.js', 'eignung.js', 'klassen-proficiency.js',
-                 'gegenstand-werte.js',
+                 'gegenstand-werte.js', 'rat-sets.js',
                  'php/templates/app/ratgeber.twig', 'erkennung/de/000.js',
                  'flaeche.css', 'php/templates/components/flaeche.twig', 'fakten.css', 'kachel.css', 'hinweis.css', 'knopf.css', 'karte.css',
                  'php/templates/components/karte.twig',
@@ -390,6 +398,7 @@ def main() -> int:
     # Otherwise a release could contain stale shards from the previous build.
     baue_gegenstandssuche()
     baue_ratwerte()
+    baue_rat_sets()
     baue_erkennung()
     baue_klassen()
     kopiere_web(ziel)

@@ -160,3 +160,20 @@ The general live URL checks pass as well. The visitor counters were
 blocked in the isolated browser test; their actual transmission was
 therefore not tested. An additional home page announcement was not part of
 this release.
+
+## Advisor set context (30.11.2026)
+
+`tools/build_rat_sets.py` writes `daten/rat-sets.json` and the generated,
+git-ignored `web/rat-sets.js` (`window.MQL_RAT_SETS`, about 0.5 MB raw) for the
+advisor's **Sets** block. It keeps only sets with at least two catalogue
+members, cleans the names like item names (including the exporter's `/n`,
+`[p]` and „Höchststufe“/„Niveau max.“ markers), turns the decimal set IDs into
+the eight-character hex spelling of the page address and keeps only bonus
+stats that carry a label — a stat without a name would be an invented one.
+Level fields are not shipped: the source's `level` and `maxLevel` disagree for
+about half the sets, so the advisor shows no level instead of a wrong one.
+
+The block loads the file only when it is opened. Worn sets come from the
+imported gear IDs; the suggestions use the same candidate selection as the
+gear sheet. The set page remains the place that lists missing pieces.
+Tests: `tests/test_ratsets.py`, `tests/browser_ratgeber_sets.js`.
