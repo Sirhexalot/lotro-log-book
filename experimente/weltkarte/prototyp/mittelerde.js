@@ -7,6 +7,7 @@
   const BASIS = params.get('basis');
   const image = document.getElementById('world-image');
   const marks = document.getElementById('region-marks');
+  const backButton = document.getElementById('world-back');
   const status = document.getElementById('world-status');
   const panelHint = document.getElementById('region-hint');
   const hintHead = document.getElementById('region-hint-head');
@@ -18,6 +19,7 @@
   let world = null;
   let selected = 0;
   let loaded = false;
+  let currentView = 'world';
 
   const sum = (areas, key) => areas.reduce((total, area) => total + (area[key] || 0), 0);
 
@@ -85,6 +87,11 @@
 
   function selectRegion(region) {
     selected = region.id;
+    currentView = 'region';
+    image.alt = region.name;
+    image.src = `/karte/${region.id}`;
+    marks.hidden = true;
+    backButton.hidden = false;
     for (const mark of marks.querySelectorAll('.region-mark')) {
       mark.setAttribute('aria-pressed', String(Number(mark.dataset.region) === region.id));
     }
@@ -128,6 +135,26 @@
     }
   }
 
+  function showWorld() {
+    if (!world) return;
+    currentView = 'world';
+    selected = 0;
+    image.alt = 'Mittelerde';
+    image.src = world.image;
+    marks.hidden = false;
+    backButton.hidden = true;
+    for (const mark of marks.querySelectorAll('.region-mark')) {
+      mark.setAttribute('aria-pressed', 'false');
+    }
+    hintHead.hidden = false;
+    panelHint.hidden = false;
+    quick.hidden = false;
+    content.hidden = true;
+    const next = new URLSearchParams(location.search);
+    next.delete('region');
+    history.replaceState(null, '', `${location.pathname}${next.size ? `?${next.toString()}` : ''}`);
+  }
+
   function renderOther() {
     if (!world.other || !world.other.length) {
       otherSection.hidden = true;
@@ -153,6 +180,7 @@
       const response = await fetch('/data/world.json');
       if (!response.ok) throw new Error(String(response.status));
       world = await response.json();
+      backButton.addEventListener('click', showWorld);
       image.addEventListener('load', onImageLoad, { once: true });
       image.addEventListener('error', () => {
         status.textContent = 'Weltkarte nicht verfügbar.';
