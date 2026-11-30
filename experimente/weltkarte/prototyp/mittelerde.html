@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mittelerde — Prototyp</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/mittelerde.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>Mittelerde</strong>
+      <span>Weltkarte · Region wählen · dann Gebiet und Gelände</span>
+    </div>
+    <div class="toolbar">
+      <a class="zurueck" href="/">Gebiete</a>
+      <a class="zurueck" href="/aufgaben">Aufgaben</a>
+    </div>
+  </header>
+
+  <main class="world">
+    <div class="map-column">
+      <section class="world-stage" id="world-stage">
+        <img id="world-image" alt="Mittelerde">
+        <div id="region-marks"></div>
+      </section>
+      <p class="world-status" id="world-status">Lade …</p>
+
+      <section class="other" id="other" hidden>
+        <h2>Weitere Gebiete</h2>
+        <p class="region-meta">Ohne Link auf der Weltkarte; erreichbar über die Gebietsauswahl.</p>
+        <div id="other-list" class="area-list"></div>
+      </section>
+    </div>
+
+    <section class="region-panel" id="region-panel">
+      <p class="region-hint-head" id="region-hint-head">Region wählen</p>
+      <p class="region-hint" id="region-hint">Klick auf eine Regionsmarke oder einen Namen.</p>
+      <div class="region-quick" id="region-quick"></div>
+      <div id="region-content" hidden></div>
+    </section>
+  </main>
+
+  <p class="note">Die gezeichnete Weltkarte ist die oberste Stufe. Ein Klick auf eine Regionsmarke zeigt ihre Gebiete;
+  von dort geht es in den Gebietszoom mit Karte, Gelände, Aufgaben und Taten. Keine Verbindung zur Live-Karte.</p>
+
+  <script src="/mittelerde.js"></script>
+</body>
+</html>

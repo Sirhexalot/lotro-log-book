@@ -1,6 +1,6 @@
 [hidden] { display: none !important; }
 header { flex-wrap: wrap; }
-.brand { flex: 1 1 320px; min-width: 0; }
+.brand { flex: 1 1 auto; min-width: 0; }
 .toolbar { flex: 1 1 auto; }
 .zurueck {
   color: #b9a98c;
@@ -10,6 +10,9 @@ header { flex-wrap: wrap; }
   white-space: nowrap;
 }
 .zurueck:hover { color: #ece2cf; }
+@media (min-width: 761px) {
+  .zurueck + .zurueck { margin-left: 10px; }
+}
 
 .questbar {
   display: flex;

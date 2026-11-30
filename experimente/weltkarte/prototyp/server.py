@@ -23,6 +23,7 @@ import argparse
 import json
 import re
 import xml.etree.ElementTree as ET
+from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -36,6 +37,15 @@ REGION_LABELS = {
     6: "Neue Region",
     14: "Tales of Yore",
 }
+WORLD_ROOTS = {
+    268437557: "Eriador",
+    268453619: "Rhovanion",
+    268453621: "Rohan",
+    268450901: "Gondor",
+    268453620: "Mordor",
+    268454369: "Haradwaith",
+}
+WORLD_ORDER = [268437557, 268453619, 268453621, 268450901, 268453620, 268454369]
 TILE_PATTERN = re.compile(r"^/gelaende/r(\d+)/(\d+)/(\d+)_(\d+)\.webp$")
 MAP_PATTERN = re.compile(r"^/karte/(\d+)$")
 AREA_DATA_PATTERN = re.compile(r"^/data/area/(\d+)$")
@@ -207,6 +217,74 @@ def build_quest_data(
     return counts, find_index, area_data
 
 
+def build_world(maps: dict, areas: list[dict], counts: list[dict], links_path: Path) -> dict:
+    by_area = {row["id"]: row for row in counts}
+    grouped: dict[int, list[dict]] = defaultdict(list)
+    other: list[dict] = []
+    for area in areas:
+        seen = set()
+        current = area["id"]
+        root = None
+        while current:
+            if current in WORLD_ROOTS:
+                root = current
+                break
+            if current in seen:
+                break
+            seen.add(current)
+            entry = maps.get(current)
+            if not entry:
+                break
+            current = int(entry.get("eltern") or 0)
+        row = by_area.get(area["id"], {})
+        item = {
+            "id": area["id"],
+            "name": area["name"],
+            "region": area["region"],
+            "tier": area["tier"],
+            "parent": area["parent"],
+            "quests": row.get("quests", 0),
+            "deeds": row.get("deeds", 0),
+        }
+        if root in WORLD_ROOTS:
+            grouped[root].append(item)
+        else:
+            other.append(item)
+    for entries in grouped.values():
+        entries.sort(key=lambda area: area["name"].casefold())
+    other.sort(key=lambda area: area["name"].casefold())
+
+    regions = []
+    for link in ET.parse(links_path).getroot().findall("link"):
+        if link.get("parentId") != "268437554":
+            continue
+        try:
+            target = int(link.get("target"))
+            x, y = (float(value) for value in link.get("from").split("/"))
+        except (TypeError, ValueError):
+            continue
+        if target not in WORLD_ROOTS:
+            continue
+        regions.append(
+            {
+                "id": target,
+                "name": WORLD_ROOTS[target],
+                "x": x,
+                "y": -y,
+                "areas": grouped.get(target, []),
+            }
+        )
+    regions.sort(key=lambda region: WORLD_ORDER.index(region["id"]) if region["id"] in WORLD_ORDER else 99)
+    return {
+        "root": 268437554,
+        "image": "/karte/268437554",
+        "width": 1024,
+        "height": 768,
+        "regions": regions,
+        "other": other,
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "WeltkartePrototyp/0.2"
 
@@ -220,6 +298,7 @@ class Handler(BaseHTTPRequestHandler):
         self.counts = kwargs.pop("counts")
         self.find_index = kwargs.pop("find_index")
         self.area_data = kwargs.pop("area_data")
+        self.world = kwargs.pop("world")
         super().__init__(*args, **kwargs)
 
     def do_GET(self) -> None:  # noqa: N802
@@ -229,6 +308,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in ("/aufgaben", "/aufgaben.html"):
             self.send_file(self.prototyp / "aufgaben.html", "text/html; charset=utf-8")
+            return
+        if path in ("/mittelerde", "/mittelerde.html"):
+            self.send_file(self.prototyp / "mittelerde.html", "text/html; charset=utf-8")
+            return
+        if path == "/mittelerde.js":
+            self.send_file(self.prototyp / "mittelerde.js", "text/javascript; charset=utf-8")
+            return
+        if path == "/mittelerde.css":
+            self.send_file(self.prototyp / "mittelerde.css", "text/css; charset=utf-8")
             return
         if path == "/app.js":
             self.send_file(self.prototyp / "app.js", "text/javascript; charset=utf-8")
@@ -250,6 +338,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/data/counts.json":
             self.send_json(self.counts)
+            return
+        if path == "/data/world.json":
+            self.send_json(self.world)
             return
 
         match = AREA_DATA_PATTERN.match(path)
@@ -273,10 +364,7 @@ class Handler(BaseHTTPRequestHandler):
         match = MAP_PATTERN.match(path)
         if match:
             identifier = int(match.group(1))
-            entry = self.maps.get(identifier)
-            if not entry:
-                self.send_error(404)
-                return
+            entry = self.maps.get(identifier) or {}
             candidates = [
                 self.images / "webp" / "de" / f"{identifier}.webp",
                 self.images / "Karten" / entry.get("bild", ""),
@@ -338,6 +426,7 @@ def main() -> None:
     parser.add_argument("--karten", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/karten.json")
     parser.add_argument("--landmarken", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/landmarken.json")
     parser.add_argument("--labels", default="/Users/adrian/Developer/Lotro/companion/lotro-data/lore/labels/de/parchmentMaps.xml")
+    parser.add_argument("--links", default="/Users/adrian/Developer/Lotro/companion/lotro-maps-db/links.xml")
     parser.add_argument("--bilder", default="/Users/adrian/Developer/Lotro/lotro-log-book")
     parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
     parser.add_argument("--shards", default="/Users/adrian/Developer/Lotro/lotro-log-book/web/karten-daten")
@@ -372,6 +461,11 @@ def main() -> None:
         f"{sum(row['deeds'] for row in counts)} deeds, {len(find_index)} lookup ids",
         flush=True,
     )
+    world = build_world(maps, areas, counts, expand(args.links))
+    print(
+        "world: " + ", ".join(f"{region['name']} {len(region['areas'])}" for region in world["regions"]),
+        flush=True,
+    )
 
     handler = lambda *handler_args, **handler_kwargs: Handler(  # noqa: E731
         *handler_args,
@@ -384,11 +478,13 @@ def main() -> None:
         counts=counts,
         find_index=find_index,
         area_data=area_data,
+        world=world,
         **handler_kwargs,
     )
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     print(f"prototype: http://127.0.0.1:{args.port}/", flush=True)
-    print(f"quests:   http://127.0.0.1:{args.port}/aufgaben", flush=True)
+    print(f"world:     http://127.0.0.1:{args.port}/mittelerde", flush=True)
+    print(f"quests:    http://127.0.0.1:{args.port}/aufgaben", flush=True)
     server.serve_forever()
 
 

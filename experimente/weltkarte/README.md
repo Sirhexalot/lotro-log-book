@@ -152,10 +152,16 @@ python3 experimente/weltkarte/prototyp/server.py --port 8820
 Routes:
 
 - `/` — prototype page
-- `/app.js`, `/app.css` — prototype assets
-- `/data/areas.json` — 180 landscape areas (tier 2/3 with a georeferenced frame)
+- `/mittelerde` — world stage with the drawn Middle-earth map
+- `/aufgaben` — area stage with quests, deeds and filters
+- `/app.js`, `/app.css`, `/mittelerde.*`, `/aufgaben.*` — prototype assets
+- `/data/areas.json` — 167 named landscape areas (tier 2/3 with a
+  georeferenced frame)
+- `/data/world.json` — six regions, their marks and area lists
+- `/data/counts.json` — quest and deed counts per area
 - `/data/markers.json` — positioned landmarks keyed by map id
-- `/karte/<id>` — drawn area map, German WebP first, PNG fallback
+- `/karte/<id>` — drawn map (world, region or area), German WebP first, PNG
+  fallback
 - `/gelaende/r<R>/<L>/<Y>_<X>.webp` — terrain tile from the local cache
 
 The page picks the LOD from the current scale (target tile size about 256 px),
@@ -181,7 +187,7 @@ Hardening:
 
 Checked in Chromium:
 
-- 180 areas in the selector, German names from `labels/de/parchmentMaps.xml`.
+- 167 areas in the selector, German names from `labels/de/parchmentMaps.xml`.
 - Norhofen: 15 tiles at LOD 3 on fit; 30 tiles at LOD 1 at 3.2×; 20 tiles at
   LOD 0 at 7.5×; mode "Gelände", drawn layer at opacity 0.
 - Breeland: 35 tiles at LOD 3 on fit, 51 in-frame markers when enabled.
@@ -191,6 +197,50 @@ Checked in Chromium:
 - Mobile 390 × 844: no horizontal overflow, 8 tiles at LOD 4 on fit.
 - Tile seams were hidden with the 0.75-px overlap; without it, fractional CSS
   scaling left a visible grid.
+
+## World stage: `/mittelerde`
+
+`/mittelerde` is the top level next to `/` and `/aufgaben`. It shows the drawn
+world map `268437554` (1024 × 768) and six region marks from
+`/data/world.json`. A mark opens the region's area list beside the map; every
+area links into the area stage (`/aufgaben?vorkarte=<area>`) and to the map
+alone (`/?vorkarte=<area>`). `?region=<id>` restores a region, the address
+follows every selection. The language and basis parameters (`lang`, `basis`)
+travel into both target links.
+
+The regions are the six children of the world map in
+`companion/lotro-maps-db/links.xml`; positions are the link coordinates scaled
+to the 1024 × 768 image. All 167 named areas resolve through their parent chain
+to one of them:
+
+| Region | Areas | Quests | Deeds |
+|---|---|---|---|
+| Eriador | 38 | 5.263 | 996 |
+| Rhovanion | 36 | 2.395 | 468 |
+| Rohan | 25 | 1.711 | 78 |
+| Gondor | 34 | 873 | 173 |
+| Mordor | 19 | 1.132 | 137 |
+| Haradwaith | 15 | 1.352 | 303 |
+
+The area list carries the existing counts; nothing is summed from a new data
+source. A region without areas shows a note instead of an empty list; the
+current data assigns every named area.
+
+Checked in Chromium:
+
+- Six marks on the image, all inside the parchment frame; names and area counts
+  match the lists.
+- Clicking "Rohan" shows 25 areas, 1.711 quests and 78 deeds; "Gondor" 34 areas
+  and links such as `/aufgaben?vorkarte=268451115&lang=de`.
+- The first area link opens the area stage on that area (Entholz, 20 tiles).
+- `?region=268450901` restores Gondor and marks it.
+- Mobile 390 × 844: the panel moves below the map and scrolls into view after a
+  selection; no horizontal overflow. Region marks drop their counts below
+  600 px so Gondor and Mordor stay separate.
+- `/` and `/aufgaben` link to the world stage; both pages stay error-free.
+- The shared header no longer forces a 320-px height in its column layout
+  (`.brand` uses `flex: 1 1 auto`): `/aufgaben` is 188 px high at 390 px, not
+  452 px.
 
 ## Stage A + B: quests and deeds at `/aufgaben`
 

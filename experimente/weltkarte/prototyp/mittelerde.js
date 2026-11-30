@@ -1,0 +1,169 @@
+(() => {
+  'use strict';
+
+  const params = new URLSearchParams(location.search);
+  const requestedLanguage = (params.get('lang') || 'de').toLowerCase();
+  const LANG = ['de', 'en', 'fr'].includes(requestedLanguage) ? requestedLanguage : null;
+  const BASIS = params.get('basis');
+  const image = document.getElementById('world-image');
+  const marks = document.getElementById('region-marks');
+  const status = document.getElementById('world-status');
+  const panelHint = document.getElementById('region-hint');
+  const hintHead = document.getElementById('region-hint-head');
+  const quick = document.getElementById('region-quick');
+  const content = document.getElementById('region-content');
+  const otherSection = document.getElementById('other');
+  const otherList = document.getElementById('other-list');
+
+  let world = null;
+  let selected = 0;
+  let loaded = false;
+
+  const sum = (areas, key) => areas.reduce((total, area) => total + (area[key] || 0), 0);
+
+  function areaHref(identifier, withQuests) {
+    const query = new URLSearchParams({ vorkarte: String(identifier) });
+    if (LANG) query.set('lang', LANG);
+    if (BASIS) query.set('basis', BASIS);
+    return `${withQuests ? '/aufgaben' : '/'}?${query.toString()}`;
+  }
+
+  function areaRows(areas) {
+    const list = document.createElement('div');
+    list.className = 'area-list';
+    for (const area of areas) {
+      const row = document.createElement('div');
+      row.className = 'area-row';
+      const name = document.createElement('a');
+      name.className = 'area-name';
+      name.href = areaHref(area.id, true);
+      name.textContent = area.name;
+      const counts = document.createElement('span');
+      counts.className = 'area-counts';
+      counts.textContent = `${area.quests} Aufgaben · ${area.deeds} Taten`;
+      const map = document.createElement('a');
+      map.className = 'area-map';
+      map.href = areaHref(area.id, false);
+      map.textContent = 'nur Karte';
+      row.append(name, counts, map);
+      list.appendChild(row);
+    }
+    return list;
+  }
+
+  function renderMarks() {
+    marks.replaceChildren();
+    for (const region of world.regions) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'region-mark';
+      button.style.left = `${(region.x / world.width) * 100}%`;
+      button.style.top = `${(region.y / world.height) * 100}%`;
+      button.dataset.region = String(region.id);
+      button.setAttribute('aria-pressed', String(region.id === selected));
+      const name = document.createElement('span');
+      name.textContent = region.name;
+      const count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = String(region.areas.length);
+      button.append(name, count);
+      button.addEventListener('click', () => selectRegion(region));
+      marks.appendChild(button);
+    }
+  }
+
+  function renderQuick() {
+    quick.replaceChildren();
+    for (const region of world.regions) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = `${region.name} (${region.areas.length})`;
+      button.addEventListener('click', () => selectRegion(region));
+      quick.appendChild(button);
+    }
+  }
+
+  function selectRegion(region) {
+    selected = region.id;
+    for (const mark of marks.querySelectorAll('.region-mark')) {
+      mark.setAttribute('aria-pressed', String(Number(mark.dataset.region) === region.id));
+    }
+    hintHead.hidden = true;
+    panelHint.hidden = true;
+    quick.hidden = true;
+    content.hidden = false;
+    content.replaceChildren();
+
+    const head = document.createElement('div');
+    head.className = 'region-head';
+    const title = document.createElement('h2');
+    title.textContent = region.name;
+    const meta = document.createElement('p');
+    meta.className = 'region-meta';
+    meta.textContent = `${region.areas.length} Gebiete · ${sum(region.areas, 'quests')} Aufgaben · ${sum(
+      region.areas,
+      'deeds',
+    )} Taten`;
+    head.append(title, meta);
+    content.appendChild(head);
+
+    const layout = document.createElement('div');
+    layout.className = 'region-layout';
+    if (region.areas.length) {
+      layout.appendChild(areaRows(region.areas));
+    } else {
+      const empty = document.createElement('p');
+      empty.className = 'region-meta';
+      empty.textContent = 'Keine benannten Gebiete in dieser Region.';
+      layout.appendChild(empty);
+    }
+    content.appendChild(layout);
+
+    const next = new URLSearchParams(location.search);
+    next.set('region', String(region.id));
+    history.replaceState(null, '', `${location.pathname}?${next.toString()}`);
+
+    if (window.matchMedia('(max-width: 980px)').matches) {
+      document.getElementById('region-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function renderOther() {
+    if (!world.other || !world.other.length) {
+      otherSection.hidden = true;
+      return;
+    }
+    otherSection.hidden = false;
+    otherList.replaceChildren(areaRows(world.other));
+  }
+
+  function onImageLoad() {
+    if (loaded) return;
+    loaded = true;
+    renderMarks();
+    renderQuick();
+    status.textContent = '';
+    const wanted = Number(params.get('region'));
+    const found = world.regions.find((region) => region.id === wanted);
+    if (found) selectRegion(found);
+  }
+
+  async function init() {
+    try {
+      const response = await fetch('/data/world.json');
+      if (!response.ok) throw new Error(String(response.status));
+      world = await response.json();
+      image.addEventListener('load', onImageLoad, { once: true });
+      image.addEventListener('error', () => {
+        status.textContent = 'Weltkarte nicht verfügbar.';
+      });
+      image.src = world.image;
+      if (image.complete && image.naturalWidth) onImageLoad();
+      renderOther();
+    } catch {
+      status.textContent = 'Weltkarte nicht verfügbar.';
+    }
+  }
+
+  init();
+})();

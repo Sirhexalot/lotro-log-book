@@ -54,6 +54,14 @@ button {
   cursor: pointer;
 }
 button:hover { background: #332b1f; }
+.zurueck {
+  color: #b9a98c;
+  font-size: 0.82rem;
+  text-decoration: none;
+  border-bottom: 1px dotted #5a4c38;
+  white-space: nowrap;
+}
+.zurueck:hover { color: #ece2cf; }
 .toggle {
   display: flex;
   align-items: center;
