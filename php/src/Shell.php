@@ -161,6 +161,7 @@ final class Shell
                  ['giver', $app('givers'), Givers::words($lang)['title'], $w['d_auftraggeber']],
                 ['l', $this->catalogue->route($lang, 'l'), $w['menue_landmarken'], $w['d_landmarken']],
                 ['instances', $app('instances'), $w['menue_instanzen'], $w['d_instanzen']],
+                ['bosses', $app('bosses'), $w['menue_bosse'], $w['d_bosse']],
             ]],
             ['key' => 'gegenstaende', 'text' => $w['familie_gegenstaende'], 'tabs' => [
                 ['i', $app('gegenstandssuche'), $w['menue_gegenstandssuche'], $w['d_gegenstand']],
@@ -191,7 +192,7 @@ final class Shell
             'questfinder' => 'welt',
             'klassen' => 'charakter',
             'ratgeber', 'spielstand' => 'charakter',
-            'giver', 'instances' => 'welt',
+            'giver', 'instances', 'bosses' => 'welt',
             'vendor' => 'gegenstaende',
             default => $this->catalogue->famille()[$kind] ?? null,
         };
@@ -225,7 +226,6 @@ final class Shell
     public function familyTarget(string $family): string
     {
         return match ($family) {
-            // Items have no list page any more; the search page is the way in.
             'gegenstaende' => $this->catalogue->appRoute($this->lang, 'gegenstandssuche'),
             'erfolge' => $this->catalogue->appRoute($this->lang, 'belohnungen'),
             'charakter' => $this->catalogue->appRoute($this->lang, 'spielstand'),
@@ -244,7 +244,6 @@ final class Shell
             ['text' => $w['familie_' . $family], 'url' => null],
         ];
         if ($kind === 'i') {
-            // Items have no list of their own any more: the search is the way in.
             $parts[] = ['text' => $w['menue_gegenstandssuche'],
                         'url' => $this->catalogue->appRoute($this->lang, 'gegenstandssuche')];
         } elseif ($kind !== 'catalog' && $w[$kind . 'list'] !== $w['familie_' . $family]) {
@@ -305,6 +304,7 @@ final class Shell
             'factions' => ['erfolge', Factions::words($lang)['title']],
             'titles' => ['erfolge', Titles::words($lang)['title']],
             'instances' => ['welt', $w['menue_instanzen']],
+            'bosses' => ['welt', $w['menue_bosse']],
             'gegenstandssuche' => ['gegenstaende', $w['menue_gegenstandssuche']],
             'sets' => ['gegenstaende', Sets::words($lang)['title']],
             'handwerk' => ['gegenstaende', $w['menue_handwerk']],
