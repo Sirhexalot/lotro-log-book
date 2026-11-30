@@ -152,7 +152,9 @@ passed for all 366,361 URLs and the functional live checks passed. The
 marker fix was published separately as a `gelaende.css` update after the
 full upload. A second CSS-only update placed the terrain at the same stack
 level as the underlying image, after it in document order, so the other
-overlays also remain visible.
+overlays also remain visible. The full `tests/browser_gelaende.js` suite
+then passed against production, including the DE/EN/FR checks at 1440 and
+390 px and the resource-point click.
 
 The follow-up visual check (`tests/visual_live.js`) matched the Adventure
 desktop reference. It still differed on the three home pages (DE, EN, FR),
