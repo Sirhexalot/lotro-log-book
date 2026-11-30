@@ -163,13 +163,33 @@ loads only visible tiles, and reuses them while panning. The drawn map fades
 between 1.4× and 2.6× fit. Markers are off by default and use the area map id;
 they are clipped to the area frame.
 
-Checked in Chromium at 1440 × 1000:
+Hardening:
+
+- Tiles are `div` backgrounds, not `<img>` elements. A failed request becomes a
+  hatched "no terrain in the client" cell instead of a broken image.
+- The current LOD stays in the DOM for 900 ms after a change, so a fast zoom
+  does not blank the surface while the next LOD loads.
+- The next finer LOD and a one-tile margin around the view are prefetched after
+  500 ms of quiet.
+- Tile keys include the region; the cache survives area switches.
+- Zoom is capped by native tile size (about 420 px per LOD-0 tile) instead of a
+  fixed factor.
+- Pinch zoom, keyboard `+`/`-`/`0`/arrows, resize handling and a 0.75-px tile
+  overlap are in place.
+- The drawn map is preloaded on area change; the old image stays until the new
+  one is ready.
+
+Checked in Chromium:
 
 - 180 areas in the selector, German names from `labels/de/parchmentMaps.xml`.
-- Norhofen: 15 tiles at LOD 3 on fit; 30 tiles at LOD 1 at 3.2×; mode
-  "Gelände", drawn layer at opacity 0; no failed requests.
+- Norhofen: 15 tiles at LOD 3 on fit; 30 tiles at LOD 1 at 3.2×; 20 tiles at
+  LOD 0 at 7.5×; mode "Gelände", drawn layer at opacity 0.
 - Breeland: 35 tiles at LOD 3 on fit, 51 in-frame markers when enabled.
-- Tile seams were hidden with a 0.75-px overlap; without it, fractional CSS
+- Nud-melek T.A. 1981: 20 tiles at LOD 2 on fit, 12 hatched holes; the status
+  names them ("12 Lücken"). The holes are real missing client terrain.
+- Angmar at 7.5×: 28 LOD-0 tiles, no holes.
+- Mobile 390 × 844: no horizontal overflow, 8 tiles at LOD 4 on fit.
+- Tile seams were hidden with the 0.75-px overlap; without it, fractional CSS
   scaling left a visible grid.
 
 ## Limits

@@ -22,7 +22,7 @@
       <label class="toggle"><input type="checkbox" id="markers"> Marker</label>
     </div>
   </header>
-  <main id="stage">
+  <main id="stage" tabindex="0" aria-label="Kartenfläche: ziehen, Mausrad oder Plus und Minus zum Zoomen">
     <div id="world">
       <div id="tiles"></div>
       <img id="drawn" alt="">
@@ -35,8 +35,9 @@
     </div>
   </main>
   <p class="note">Gezeichnete Gebietskarte und Gelände liegen im selben georeferenzierten Rahmen.
-  Die Karte blendet beim Reinzoomen ins Gelände über. Marker stammen aus echten Spielkoordinaten.
-  Keine Verbindung zur bestehenden Karte.</p>
+  Die Karte blendet beim Reinzoomen ins Gelände über. Ziehen, Mausrad, +/− und 0 funktionieren;
+  schraffierte Kacheln bedeuten: für diese Fläche gibt es im Client kein Gelände.
+  Marker stammen aus echten Spielkoordinaten. Keine Verbindung zur bestehenden Karte.</p>
   <script src="/app.js"></script>
 </body>
 </html>

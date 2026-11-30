@@ -2,6 +2,8 @@ const ORIGIN_WEST = -146.8;
 const ORIGIN_NORTH = -124.4;
 const UNIT_PER_TILE = 0.8;
 const PX_PER_UNIT = 100;
+const MAX_TILE_PX = 420;
+const RETIRE_MS = 900;
 
 const stage = document.getElementById('stage');
 const world = document.getElementById('world');
@@ -26,7 +28,14 @@ let x = 0;
 let y = 0;
 let markerEls = [];
 let tileTimer = null;
+let statusTimer = null;
+let lastLod = 0;
+let prefetchTimer = null;
+let resizeTimer = null;
+let drawnReady = false;
+let wantedKeys = new Set();
 const tileEls = new Map();
+const preloaded = new Set();
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -75,17 +84,43 @@ function loadArea(identifier) {
   worldH = (area.north - area.south) * PX_PER_UNIT;
   world.style.width = `${worldW}px`;
   world.style.height = `${worldH}px`;
-  drawn.style.opacity = '0';
-  drawn.src = `/karte/${area.id}`;
-  tileEls.forEach((image) => image.remove());
-  tileEls.clear();
+  drawnReady = false;
+  statusEl.textContent = 'Lade Karte …';
+  preloadDrawn(area);
+  clearTiles();
   buildMarkers();
-  statusEl.textContent = 'Lade …';
   requestAnimationFrame(() => {
     fit();
     scheduleTiles();
   });
   location.hash = `area=${area.id}`;
+}
+
+function preloadDrawn(entry) {
+  const source = `/karte/${entry.id}`;
+  const image = new Image();
+  image.onload = () => {
+    if (!area || String(area.id) !== String(entry.id)) return;
+    drawn.src = source;
+    drawnReady = true;
+    apply();
+  };
+  image.onerror = () => {
+    if (!area || String(area.id) !== String(entry.id)) return;
+    statusEl.textContent = 'Karte nicht verfügbar';
+  };
+  image.src = source;
+}
+
+function clearTiles() {
+  if (tileTimer) clearTimeout(tileTimer);
+  if (prefetchTimer) clearTimeout(prefetchTimer);
+  for (const tile of tileEls.values()) {
+    if (tile.retire) clearTimeout(tile.retire);
+    tile.element.remove();
+  }
+  tileEls.clear();
+  wantedKeys = new Set();
 }
 
 function buildMarkers() {
@@ -94,15 +129,13 @@ function buildMarkers() {
   if (!area) return;
   for (const marker of allMarkers) {
     if (String(marker.map) !== String(area.id)) continue;
-    const element = document.createElement('div');
-    element.className = 'marker';
-    element.title = marker.name;
     const relX = (marker.lon - area.west) / (area.east - area.west);
     const relY = (area.north - marker.lat) / (area.north - area.south);
     if (relX < -0.01 || relX > 1.01 || relY < -0.01 || relY > 1.01) continue;
-    const wx = relX * worldW;
-    const wy = relY * worldH;
-    markerEls.push({ element, wx, wy, name: marker.name });
+    const element = document.createElement('div');
+    element.className = 'marker';
+    element.title = marker.name;
+    markerEls.push({ element, wx: relX * worldW, wy: relY * worldH, name: marker.name });
     markerScreen.appendChild(element);
   }
 }
@@ -113,7 +146,7 @@ function fit() {
   const height = stage.clientHeight;
   if (!width || !height) return;
   minScale = Math.min(width / worldW, height / worldH);
-  maxScale = minScale * 8;
+  maxScale = Math.max(minScale * 3.2, Math.min(minScale * 8, 5));
   scale = minScale;
   x = (width - worldW * scale) / 2;
   y = (height - worldH * scale) / 2;
@@ -144,13 +177,57 @@ function scheduleTiles() {
   tileTimer = setTimeout(updateTiles, 60);
 }
 
+function chooseLod(pixelsPerUnit) {
+  let lod = Math.round(Math.log2(256 / (UNIT_PER_TILE * pixelsPerUnit)));
+  return clamp(lod, 0, 8);
+}
+
+function ensureTile(key, url, left, top, size) {
+  let tile = tileEls.get(key);
+  if (tile && tile.retire) {
+    clearTimeout(tile.retire);
+    tile.retire = null;
+  }
+  if (!tile) {
+    const element = document.createElement('div');
+    element.className = 'tile loading';
+    element.title = 'Geländekachel';
+    const image = new Image();
+    tile = { element, image, state: 'loading', retire: null, url };
+    image.onload = () => {
+      if (tile.state === 'missing') return;
+      element.style.backgroundImage = `url("${url}")`;
+      element.classList.remove('loading');
+      tile.state = 'ok';
+    };
+    image.onerror = () => {
+      element.classList.remove('loading');
+      element.classList.add('missing');
+      element.style.backgroundImage = '';
+      element.title = 'Kein Gelände im Client';
+      tile.state = 'missing';
+      scheduleStatus();
+    };
+    image.src = url;
+    tiles.appendChild(element);
+    tileEls.set(key, tile);
+  }
+  const node = tile.element;
+  node.style.left = `${left}px`;
+  node.style.top = `${top}px`;
+  // A hair of overlap hides the 1-px seams that fractional CSS scaling
+  // leaves between adjacent tiles.
+  node.style.width = `${size + 0.75}px`;
+  node.style.height = `${size + 0.75}px`;
+  return tile;
+}
+
 function updateTiles() {
   if (!area || !worldW) return;
   const width = stage.clientWidth;
   const height = stage.clientHeight;
   const pixelsPerUnit = PX_PER_UNIT * scale;
-  let lod = Math.round(Math.log2(256 / (UNIT_PER_TILE * pixelsPerUnit)));
-  lod = clamp(lod, 0, 8);
+  const lod = chooseLod(pixelsPerUnit);
   const tileUnits = UNIT_PER_TILE * 2 ** lod;
 
   const west = area.west + (0 - x) / scale / PX_PER_UNIT;
@@ -166,41 +243,96 @@ function updateTiles() {
   const wanted = new Set();
   for (let ty = ty0; ty <= ty1 && wanted.size < 400; ty += 1) {
     for (let tx = tx0; tx <= tx1 && wanted.size < 400; tx += 1) {
-      const key = `${lod}:${ty}:${tx}`;
+      const key = `${area.region}:${lod}:${ty}:${tx}`;
       wanted.add(key);
-      let image = tileEls.get(key);
-      if (!image) {
-        image = document.createElement('img');
-        image.className = 'tile';
-        image.alt = '';
-        image.draggable = false;
-        image.loading = 'lazy';
-        image.src = `/gelaende/r${area.region}/${lod}/${ty}_${tx}.webp`;
-        image.addEventListener('error', () => {
-          image.style.visibility = 'hidden';
-        });
-        tiles.appendChild(image);
-        tileEls.set(key, image);
-      }
       const left = (ORIGIN_WEST + tx * tileUnits - area.west) * PX_PER_UNIT;
       const top = (area.north - (ORIGIN_NORTH + (ty + 1) * tileUnits)) * PX_PER_UNIT;
       const size = tileUnits * PX_PER_UNIT;
-      // A hair of overlap hides the 1-px seams that fractional CSS scaling
-      // leaves between adjacent tiles.
-      image.style.left = `${left}px`;
-      image.style.top = `${top}px`;
-      image.style.width = `${size + 0.75}px`;
-      image.style.height = `${size + 0.75}px`;
+      ensureTile(
+        key,
+        `/gelaende/r${area.region}/${lod}/${ty}_${tx}.webp`,
+        left,
+        top,
+        size,
+      );
     }
   }
 
-  for (const [key, image] of [...tileEls]) {
-    if (!wanted.has(key)) {
-      image.remove();
+  wantedKeys = wanted;
+  for (const [key, tile] of tileEls) {
+    if (wanted.has(key)) continue;
+    if (tile.retire) continue;
+    tile.retire = setTimeout(() => {
+      if (wantedKeys.has(key)) return;
+      tile.element.remove();
       tileEls.delete(key);
-    }
+    }, RETIRE_MS);
   }
-  statusEl.textContent = `${area.name} · ${tileEls.size} Kacheln · LOD ${lod}`;
+  trimTiles();
+
+  lastLod = lod;
+  updateStatus();
+  schedulePrefetch(lod, west, east, north, south);
+}
+
+function scheduleStatus() {
+  if (statusTimer) clearTimeout(statusTimer);
+  statusTimer = setTimeout(updateStatus, 80);
+}
+
+function updateStatus() {
+  if (!area) return;
+  let missing = 0;
+  for (const key of wantedKeys) {
+    const tile = tileEls.get(key);
+    if (tile && tile.state === 'missing') missing += 1;
+  }
+  const loading = drawnReady ? '' : ' · Karte lädt';
+  statusEl.textContent = wantedKeys.size
+    ? `${area.name} · ${wantedKeys.size} Kacheln · LOD ${lastLod}${missing > 0 ? ` · ${missing} Lücken` : ''}${loading}`
+    : `${area.name} · kein Gelände in diesem Ausschnitt${loading}`;
+}
+
+function trimTiles(limit = 700) {
+  if (tileEls.size <= limit) return;
+  for (const [key, tile] of tileEls) {
+    if (wantedKeys.has(key)) continue;
+    if (tile.retire) clearTimeout(tile.retire);
+    tile.element.remove();
+    tileEls.delete(key);
+    if (tileEls.size <= limit) break;
+  }
+}
+
+function schedulePrefetch(lod, west, east, north, south) {
+  if (prefetchTimer) clearTimeout(prefetchTimer);
+  prefetchTimer = setTimeout(() => prefetch(lod, west, east, north, south), 500);
+}
+
+function prefetch(lod, west, east, north, south) {
+  if (!area || document.hidden) return;
+  const jobs = [];
+  const addRange = (level, w, e, n, s, limit) => {
+    const units = UNIT_PER_TILE * 2 ** level;
+    const tx0 = Math.floor((w - ORIGIN_WEST) / units);
+    const tx1 = Math.ceil((e - ORIGIN_WEST) / units) - 1;
+    const ty0 = Math.floor((s - ORIGIN_NORTH) / units);
+    const ty1 = Math.ceil((n - ORIGIN_NORTH) / units) - 1;
+    for (let ty = ty0; ty <= ty1 && jobs.length < limit; ty += 1) {
+      for (let tx = tx0; tx <= tx1 && jobs.length < limit; tx += 1) {
+        jobs.push(`/gelaende/r${area.region}/${level}/${ty}_${tx}.webp`);
+      }
+    }
+  };
+  const margin = UNIT_PER_TILE * 2 ** lod;
+  addRange(lod, west - margin, east + margin, north + margin, south - margin, 24);
+  if (lod > 0) addRange(lod - 1, west, east, north, south, 24);
+  for (const url of jobs) {
+    if (preloaded.has(url)) continue;
+    preloaded.add(url);
+    const image = new Image();
+    image.src = url;
+  }
 }
 
 function zoomTo(z) {
@@ -239,33 +371,105 @@ stage.addEventListener(
   { passive: false },
 );
 
+const pointers = new Map();
 let drag = null;
+let pinch = null;
+
 stage.addEventListener('pointerdown', (event) => {
   if (event.target.closest('.marker')) return;
-  drag = { x: event.clientX - x, y: event.clientY - y };
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   stage.setPointerCapture(event.pointerId);
+  if (pointers.size === 1) {
+    drag = { x: event.clientX - x, y: event.clientY - y };
+    pinch = null;
+  } else if (pointers.size === 2) {
+    const [first, second] = [...pointers.values()];
+    drag = null;
+    pinch = { distance: Math.hypot(first.x - second.x, first.y - second.y) };
+  }
 });
+
 stage.addEventListener('pointermove', (event) => {
+  if (!pointers.has(event.pointerId)) return;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pinch && pointers.size === 2) {
+    const [first, second] = [...pointers.values()];
+    const distance = Math.hypot(first.x - second.x, first.y - second.y);
+    if (pinch.distance > 0) {
+      const rect = stage.getBoundingClientRect();
+      const mx = (first.x + second.x) / 2 - rect.left;
+      const my = (first.y + second.y) / 2 - rect.top;
+      const wx = (mx - x) / scale;
+      const wy = (my - y) / scale;
+      const next = clamp(scale * (distance / pinch.distance), minScale, maxScale);
+      x = mx - wx * next;
+      y = my - wy * next;
+      scale = next;
+      apply();
+    }
+    pinch.distance = distance;
+    return;
+  }
   if (!drag) return;
   x = event.clientX - drag.x;
   y = event.clientY - drag.y;
   apply();
 });
-stage.addEventListener('pointerup', () => {
-  drag = null;
-});
-stage.addEventListener('pointercancel', () => {
-  drag = null;
-});
+
+function endPointer(event) {
+  pointers.delete(event.pointerId);
+  if (pointers.size === 1) {
+    const remaining = [...pointers.values()][0];
+    drag = { x: remaining.x - x, y: remaining.y - y };
+  } else {
+    drag = null;
+  }
+  if (pointers.size < 2) pinch = null;
+}
+
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('dblclick', fit);
+stage.addEventListener('keydown', (event) => {
+  const z = scale / minScale;
+  if (event.key === '+' || event.key === '=') {
+    zoomTo(z * 1.25);
+    event.preventDefault();
+  } else if (event.key === '-') {
+    zoomTo(z / 1.25);
+    event.preventDefault();
+  } else if (event.key === '0') {
+    fit();
+    event.preventDefault();
+  } else if (event.key.startsWith('Arrow')) {
+    const step = 80;
+    if (event.key === 'ArrowLeft') x += step;
+    if (event.key === 'ArrowRight') x -= step;
+    if (event.key === 'ArrowUp') y += step;
+    if (event.key === 'ArrowDown') y -= step;
+    apply();
+    event.preventDefault();
+  }
+});
+
 window.addEventListener('resize', () => {
-  if (!area) return;
-  if (scale / minScale < 1.02) fit();
-  else apply();
+  if (resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!area) return;
+    minScale = Math.min(stage.clientWidth / worldW, stage.clientHeight / worldH);
+    maxScale = Math.max(minScale * 3.2, Math.min(minScale * 8, 5));
+    if (scale / minScale < 1.02) {
+      fit();
+      return;
+    }
+    scale = clamp(scale, minScale, maxScale);
+    apply();
+  }, 120);
 });
 
 drawn.addEventListener('load', () => {
-  if (area) statusEl.textContent = `${area.name} · ${tileEls.size} Kacheln`;
+  drawnReady = true;
+  scheduleStatus();
   apply();
 });
 drawn.addEventListener('error', () => {
