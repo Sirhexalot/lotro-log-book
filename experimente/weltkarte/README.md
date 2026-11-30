@@ -208,7 +208,9 @@ the world map. Every area links into the area stage
 (`/aufgaben?vorkarte=<area>`) and to the map alone (`/?vorkarte=<area>`).
 `?region=<id>` restores a region and its map; the address follows every
 selection. The language and basis parameters (`lang`, `basis`) travel into
-both target links.
+both target links. A selected region starts at 1.5×; wheel, +/− and
+double-click zoom up to 4×, dragging pans the image, and **Einpassen** resets
+the view.
 
 The regions are the six children of the world map in
 `companion/lotro-maps-db/links.xml`; positions are the link coordinates scaled
@@ -237,8 +239,9 @@ Checked in Chromium:
 - The first area link opens the area stage on that area (Entholz, 20 tiles).
 - `?region=268450901` restores Gondor and marks it.
 - Selecting Mordor replaces the world map with Mordor's 1024 × 768 client map;
-  **‹ Mittelerde** returns to the world view, and reloading
-  `?region=268453620` restores the region map and its 19 areas.
+  it opens at 1.5×. The wheel and + button zoom further, **Einpassen** returns
+  to 1.0×, **‹ Mittelerde** returns to the world view, and reloading
+  `?region=268453620` restores the zoomed region map and its 19 areas.
 - Mobile 390 × 844: the panel moves below the map and scrolls into view after a
   selection; no horizontal overflow. Region marks drop their counts below
   600 px so Gondor and Mordor stay separate.

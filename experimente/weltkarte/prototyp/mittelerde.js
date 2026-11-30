@@ -8,6 +8,9 @@
   const image = document.getElementById('world-image');
   const marks = document.getElementById('region-marks');
   const backButton = document.getElementById('world-back');
+  const zoomControls = document.getElementById('map-zoom');
+  const zoomLevel = document.getElementById('zoom-level');
+  const stage = document.getElementById('world-stage');
   const status = document.getElementById('world-status');
   const panelHint = document.getElementById('region-hint');
   const hintHead = document.getElementById('region-hint-head');
@@ -20,8 +23,46 @@
   let selected = 0;
   let loaded = false;
   let currentView = 'world';
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let drag = null;
 
   const sum = (areas, key) => areas.reduce((total, area) => total + (area[key] || 0), 0);
+
+  function clampPan() {
+    const bounds = stage.getBoundingClientRect();
+    panX = Math.max(-((zoom - 1) * bounds.width) / 2, Math.min(((zoom - 1) * bounds.width) / 2, panX));
+    panY = Math.max(-((zoom - 1) * bounds.height) / 2, Math.min(((zoom - 1) * bounds.height) / 2, panY));
+  }
+
+  function renderZoom() {
+    clampPan();
+    image.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    zoomLevel.textContent = `${zoom.toFixed(1)}×`;
+    stage.dataset.zoomed = String(zoom > 1);
+  }
+
+  function setZoom(next, clientX, clientY) {
+    const previous = zoom;
+    zoom = Math.max(1, Math.min(4, Math.round(next * 10) / 10));
+    if (clientX != null && clientY != null && zoom !== previous) {
+      const bounds = stage.getBoundingClientRect();
+      const x = clientX - bounds.left - bounds.width / 2;
+      const y = clientY - bounds.top - bounds.height / 2;
+      const ratio = zoom / previous;
+      panX = x - (x - panX) * ratio;
+      panY = y - (y - panY) * ratio;
+    }
+    renderZoom();
+  }
+
+  function fitMap() {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    renderZoom();
+  }
 
   function areaHref(identifier, withQuests) {
     const query = new URLSearchParams({ vorkarte: String(identifier) });
@@ -88,8 +129,13 @@
   function selectRegion(region) {
     selected = region.id;
     currentView = 'region';
+    zoomControls.hidden = false;
+    zoom = 1.5;
+    panX = 0;
+    panY = 0;
     image.alt = region.name;
     image.src = `/karte/${region.id}`;
+    renderZoom();
     marks.hidden = true;
     backButton.hidden = false;
     for (const mark of marks.querySelectorAll('.region-mark')) {
@@ -141,6 +187,8 @@
     selected = 0;
     image.alt = 'Mittelerde';
     image.src = world.image;
+    fitMap();
+    zoomControls.hidden = true;
     marks.hidden = false;
     backButton.hidden = true;
     for (const mark of marks.querySelectorAll('.region-mark')) {
@@ -181,6 +229,41 @@
       if (!response.ok) throw new Error(String(response.status));
       world = await response.json();
       backButton.addEventListener('click', showWorld);
+      document.getElementById('zoom-in').addEventListener('click', () => setZoom(zoom + 0.25));
+      document.getElementById('zoom-out').addEventListener('click', () => setZoom(zoom - 0.25));
+      document.getElementById('zoom-fit').addEventListener('click', fitMap);
+      stage.addEventListener(
+        'wheel',
+        (event) => {
+          if (currentView !== 'region') return;
+          event.preventDefault();
+          setZoom(zoom + (event.deltaY < 0 ? 0.15 : -0.15), event.clientX, event.clientY);
+        },
+        { passive: false },
+      );
+      stage.addEventListener('dblclick', (event) => {
+        if (currentView !== 'region' || event.target.closest('button')) return;
+        setZoom(zoom + 0.25, event.clientX, event.clientY);
+      });
+      stage.addEventListener('pointerdown', (event) => {
+        if (currentView !== 'region' || zoom <= 1 || event.target.closest('button')) return;
+        drag = { x: event.clientX, y: event.clientY, panX, panY };
+        stage.dataset.dragging = 'true';
+        stage.setPointerCapture(event.pointerId);
+      });
+      stage.addEventListener('pointermove', (event) => {
+        if (!drag) return;
+        panX = drag.panX + event.clientX - drag.x;
+        panY = drag.panY + event.clientY - drag.y;
+        renderZoom();
+      });
+      const endDrag = () => {
+        drag = null;
+        stage.dataset.dragging = 'false';
+      };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+      window.addEventListener('resize', renderZoom);
       image.addEventListener('load', onImageLoad, { once: true });
       image.addEventListener('error', () => {
         status.textContent = 'Weltkarte nicht verfügbar.';
