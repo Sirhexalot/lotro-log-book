@@ -42,6 +42,7 @@ Written only to `~/.cache/llb-weltkarte/`:
 - `ausschnitt_report.json` and `vorschau_ausschnitt.html`
 - `r2_karte_gewarped.webp`, `r2_region_hybrid.webp`, `r2_region_hybrid50.webp`
 - `hybrid_report.json`
+- `norcrofts_gelaende_lod0.webp` and `prototyp.html`
 
 ## Method
 
@@ -116,6 +117,27 @@ turn it into one.
 Consequence: use the **area maps** as the georeferenced bridge, not the region
 map. The region map stays the overview picture; the terrain takes over at the
 area level.
+
+## Area zoom prototype (Norcrofts)
+
+```bash
+python3 experimente/weltkarte/build_prototyp.py \
+  --karten /Users/adrian/Developer/Lotro/lotro-log-book/daten/karten.json \
+  --landmarken /Users/adrian/Developer/Lotro/lotro-log-book/daten/landmarken.json \
+  --gelaende ~/.cache/llb-terrain/public/413a712f64bb \
+  --ziel ~/.cache/llb-weltkarte
+open ~/.cache/llb-weltkarte/prototyp.html
+```
+
+- Terrain at LOD 0 for the area frame: 5435 × 4076 px, 616 tiles, 2.9 MB WebP.
+- The drawn area map and the terrain share the georeferenced frame.
+- At fit the drawn map is visible. Between 1.4× and 2.6× it fades into the
+  terrain; from 2.6× the terrain is alone. Zoom is clamped to 8× fit.
+- Markers come from real game coordinates: Elthengels (65.3 % / 42.6 %) and
+  Stadt des Waldmeisters (43.6 % / 12.9 %).
+- Checked in Chromium at 1440 × 1000: no page errors; at 3.2× the mode reads
+  "Gelände", the drawn layer is at opacity 0, and the Elthengels marker sits on
+  the town in both layers.
 
 ## Limits
 
