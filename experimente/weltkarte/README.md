@@ -139,6 +139,39 @@ open ~/.cache/llb-weltkarte/prototyp.html
   "Gelände", the drawn layer is at opacity 0, and the Elthengels marker sits on
   the town in both layers.
 
+## Prototype route (all areas)
+
+`prototyp/server.py` serves a standalone prototype on `127.0.0.1:8820`. It is
+separate from the live application: no route, template or asset of the site is
+used or changed.
+
+```bash
+python3 experimente/weltkarte/prototyp/server.py --port 8820
+```
+
+Routes:
+
+- `/` — prototype page
+- `/app.js`, `/app.css` — prototype assets
+- `/data/areas.json` — 180 landscape areas (tier 2/3 with a georeferenced frame)
+- `/data/markers.json` — positioned landmarks keyed by map id
+- `/karte/<id>` — drawn area map, German WebP first, PNG fallback
+- `/gelaende/r<R>/<L>/<Y>_<X>.webp` — terrain tile from the local cache
+
+The page picks the LOD from the current scale (target tile size about 256 px),
+loads only visible tiles, and reuses them while panning. The drawn map fades
+between 1.4× and 2.6× fit. Markers are off by default and use the area map id;
+they are clipped to the area frame.
+
+Checked in Chromium at 1440 × 1000:
+
+- 180 areas in the selector, German names from `labels/de/parchmentMaps.xml`.
+- Norhofen: 15 tiles at LOD 3 on fit; 30 tiles at LOD 1 at 3.2×; mode
+  "Gelände", drawn layer at opacity 0; no failed requests.
+- Breeland: 35 tiles at LOD 3 on fit, 51 in-frame markers when enabled.
+- Tile seams were hidden with a 0.75-px overlap; without it, fractional CSS
+  scaling left a visible grid.
+
 ## Limits
 
 - Holes are real missing client terrain, not export errors.

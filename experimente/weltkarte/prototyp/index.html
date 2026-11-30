@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gebietszoom — Prototyp</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <strong>Gebietszoom</strong>
+      <span>Prototyp · Karte blendet ins Gelände · getrennt von der Live-Karte</span>
+    </div>
+    <div class="toolbar">
+      <label class="picker">Gebiet
+        <select id="area"></select>
+      </label>
+      <button data-act="fit">Einpassen</button>
+      <button data-act="map">Karte</button>
+      <button data-act="terrain">Gelände</button>
+      <label class="toggle"><input type="checkbox" id="markers"> Marker</label>
+    </div>
+  </header>
+  <main id="stage">
+    <div id="world">
+      <div id="tiles"></div>
+      <img id="drawn" alt="">
+    </div>
+    <div id="marker-screen"></div>
+    <div id="hud">
+      <span><b id="mode">Karte</b></span>
+      <span id="zoom">1.0×</span>
+      <span id="status">Lade …</span>
+    </div>
+  </main>
+  <p class="note">Gezeichnete Gebietskarte und Gelände liegen im selben georeferenzierten Rahmen.
+  Die Karte blendet beim Reinzoomen ins Gelände über. Marker stammen aus echten Spielkoordinaten.
+  Keine Verbindung zur bestehenden Karte.</p>
+  <script src="/app.js"></script>
+</body>
+</html>
