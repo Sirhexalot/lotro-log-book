@@ -12,12 +12,15 @@
        Without JavaScript the first map stays and every row is readable.
 
      quellen(lang, orte, labels)
-       the same two forms inside the collapsed "Wo" of a short source list.
+       the collapsed "Wo" of a recipe's short source list.
+
+   `rahmen = false` drops the surface so the component can sit inside a list row
+   (an item's vendor source); it is still the same block or picker.
 
    place/orte entries: {image, map_url, map_name, chain [{name, url}], coords,
    ort, pin_x, pin_y, travel_url, occurrences_url, points, hint} #}
 
-{% macro block(lang, place, labels, titel = '', map_link = '') %}
+{% macro block(lang, place, labels, titel = '', map_link = '', rahmen = true) %}
 {% import 'components/karte.twig' as karte %}
 {% set bild = place.image|default('') %}
 {% set kette = place.chain|default([]) %}
@@ -26,8 +29,9 @@
 {% set punkte = place.points|default(0) %}
 {% set hinweis = place.hint|default('') %}
 {% set ziel = map_link|default(place.map_link|default(place.map_url|default(''))) %}
-<section class="llb-ort llb-flaeche">
+<section class="llb-ort{% if rahmen %} llb-flaeche{% else %} llb-ort-eingebettet{% endif %}">
 {% if titel %}<h2>{{ titel }}</h2>{% endif %}
+{% if place.ort|default('') %}<p class="llb-ort-name">{{ place.ort }}</p>{% endif %}
 {% if place.images|default([]) %}
 {% for map in place.images %}{{ karte.karte(lang, map.map, '', map.pin_x, map.pin_y) }}{% endfor %}
 {% elseif bild %}
@@ -48,13 +52,13 @@
 </section>
 {% endmacro %}
 
-{% macro wahl(lang, orte, labels) %}
+{% macro wahl(lang, orte, labels, rahmen = true) %}
 {% import 'components/karte.twig' as karte %}
 {% set mit_bild = orte|filter(platz => platz.image|default('')) %}
 {% set erst = mit_bild|first %}
 {% set waehlbar = mit_bild|length > 1 %}
 {% set erst_pin = erst and erst.pin_x is not null and erst.pin_y is not null %}
-<div class="llb-ort llb-ort-wahl llb-flaeche" data-ort-karte>
+<div class="llb-ort llb-ort-wahl{% if rahmen %} llb-flaeche{% else %} llb-ort-eingebettet{% endif %}" data-ort-karte>
 {% if erst %}
 {{ karte.karte(lang, erst.image, '', erst.pin_x|default(0), erst.pin_y|default(0), '', false, '', '', '', '', 'data-ort-bild', erst_pin ? 'data-ort-pin' : 'data-ort-pin hidden') }}
 {% endif %}

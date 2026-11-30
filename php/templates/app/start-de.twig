@@ -36,6 +36,15 @@
 	<li><a href="/de/reise/"><span data-katalogzahl="stationen">372</span><small>Reisestationen</small></a></li>
 </ul>
 
+{% if ki_sichtbar %}<section class="ki-gefaehrte" aria-labelledby="ki-titel">
+	<div class="ki-gefaehrte-innen">
+		<h3 id="ki-titel">Dein KI-Gefährte für Mittelerde</h3>
+		<p class="ki-frage">„Welche Aufgaben in Breeland geben mir einen Bogen?“</p>
+		<p>Verbinde Claude oder Codex per MCP mit dem LOTRO Log Book. Dann fragst du im Chat nach Aufgaben, Taten und Gegenständen und bekommst Links zu den passenden Katalogseiten.</p>
+		<p class="ki-aktion"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/de/im-chat/">KI verbinden und im Chat nachschlagen</a></p>
+	</div>
+</section>{% endif %}
+
 <section class="familien" aria-labelledby="familien-titel">
 	<h3 id="familien-titel">Was hast du als Nächstes vor?</h3>
 	<div class="familien-karten">
@@ -111,7 +120,6 @@
 </section>
 </main>
 {% endblock %}
-
 
 {% block skripte %}
 <script src="/texte.js?v={{ asset_stand }}" defer></script>

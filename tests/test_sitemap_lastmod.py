@@ -98,7 +98,7 @@ class SitemapLastmodTest(unittest.TestCase):
                 '/' + lang + '/' + (segment + '/' if segment else '')
                 for lang, pages in APP_SEGMENTS.items()
                 for page, segment in pages.items()
-                if page not in ('suche', 'gegenstandssuche')
+                if page != 'suche'
             })
             sections = {'/de/quest/sitemap.xml': ['/de/quest/70000001/']}
             sections['/sitemap-seiten.xml'] = application_urls

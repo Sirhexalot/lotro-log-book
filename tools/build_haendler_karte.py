@@ -3,17 +3,18 @@
 
 `daten/haendler.json` knows every vendor and its goods; this generator keeps only
 what a map dot needs: the place, the name and the kind of vendor. A vendor with
-several places appears at each of them - that is where a player meets them.
+several places appears at each of them, including a room map when the client
+provides its basemap and pin.
 
 Writes one file per language:
 
     web/haendler-karte-<lang>.js   window.MQL_HAENDLER_KARTE = {
-                                     "m": {"<map>": [[id, name, lat, lon, art], …], …}}
+                                     "m": {"<map>": [[id, name, lat, lon, art, x, y], …], …}}
     daten/haendler-karte-<lang>.json   the same, for checks
 
-The map app loads the file only when the vendor layer is switched on. Points
-without a landscape frame (interiors) are not part of it: they cannot be drawn
-on a world map, and the vendor page names the room instead.
+The map app loads the file only when the vendor layer is switched on. Interior
+rows use their room basemap ID and the client-exported pin percentages `x`/`y`;
+landscape rows keep their existing coordinate format.
 
 Usage:
     python3 tools/build_haendler_karte.py            # all three languages
@@ -40,14 +41,23 @@ def rows(daten: dict, sprache: str) -> dict[str, list]:
         gesehen = set()
         for place in vendor.get('places') or []:
             karte = place.get('map')
+            innen = False
+            if karte is None and place.get('bild'):
+                try:
+                    karte = int(Path(place['bild']).stem)
+                    innen = place.get('pin_x') is not None and place.get('pin_y') is not None
+                except ValueError:
+                    karte = None
             if karte is None:
                 continue
             schluessel = (str(karte), round(float(place['lat']), 4), round(float(place['lon']), 4))
             if schluessel in gesehen:
                 continue
             gesehen.add(schluessel)
-            karten.setdefault(str(karte), []).append(
-                [ident, name, round(float(place['lat']), 4), round(float(place['lon']), 4), art])
+            row = [ident, name, round(float(place['lat']), 4), round(float(place['lon']), 4), art]
+            if innen:
+                row.extend([round(float(place['pin_x']), 2), round(float(place['pin_y']), 2)])
+            karten.setdefault(str(karte), []).append(row)
     for liste in karten.values():
         liste.sort(key=lambda row: (row[1].lower(), row[0], row[2], row[3]))
     return karten

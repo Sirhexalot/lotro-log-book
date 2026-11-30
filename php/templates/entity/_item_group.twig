@@ -3,9 +3,10 @@
 
    Every row uses the shared result row (`entity/_result_row.twig`), so a
    source reads like every other catalogue list: 64/54 px tile, name, one line
-   of facts. A short source list keeps the compact "Wo" beside its row (name,
-   chain, coordinates, both actions, no map); a vendor row does not, because the
-   vendor page names its own place; a filtered list carries none. #}
+   of facts. A source that names places carries the shared place component
+   under its row: one place as the block, several as the picker - the same form
+   the vendor page uses. The single place of the whole page sits in the
+   overview instead (`place_aussen`), and a filtered list carries none. #}
 {% import 'entity/_result_row.twig' as result %}
 {% import 'components/ort.twig' as ort %}
 {% if group.instance_chests|default(false) %}
@@ -72,7 +73,16 @@
 {% if group.filter|default('') != 'recipes' and entry.other_result is defined and entry.other_result %}{% set teile = teile|merge([entry.other_result.name]) %}{% endif %}
 {% if entry.extra|default('') %}{% set teile = teile|merge([entry.extra]) %}{% endif %}
 {% set art = group.filter|default('') == 'recipes' ? 'rezept' : (group.vendor_filter|default(false) ? 'haendler' : 'gegenstand') %}
-{{ result.row(lang, entry.url|default(''), entry.text, teile|join(' · '), symbol(art), '', '', '', '', '', '', '', {}, (gefiltert ? 'data-item-filter-row data-role="' ~ (entry.role|default('')) ~ '"' : ''), (gefiltert or group.vendor_filter|default(false) ? '' : ort.quellen(lang, entry.map_places|default([]), gw))) }}
+{# A single place stands in the page overview next to the values; the source
+   row only names it, so the same map is not shown twice. #}
+{% set orte = entry.place_aussen|default(false) ? [] : entry.map_places|default([])|filter(platz => platz.map_url|default('') or platz.image|default('')) %}
+{% set ortsblock = '' %}
+{% if not gefiltert and orte|length == 1 %}
+{% set ortsblock = ort.block(lang, orte|first, gw, '', '', false) %}
+{% elseif not gefiltert and orte %}
+{% set ortsblock = ort.wahl(lang, orte, gw, false) %}
+{% endif %}
+{{ result.row(lang, entry.url|default(''), entry.text, teile|join(' · '), symbol(art), '', '', '', '', '', '', '', {}, (gefiltert ? 'data-item-filter-row data-role="' ~ (entry.role|default('')) ~ '"' : ''), ortsblock) }}
 {% endif %}
 {% endfor %}
 </ul>

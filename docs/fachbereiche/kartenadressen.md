@@ -17,14 +17,20 @@ are added to catalogues or sitemaps. The app shell's canonical points to the
 base application route for valid selections; `noindex` is reserved for unknown
 slugs, which answer 404.
 
-For analytics, map navigation pushes one `llb_virtual_page_view` data-layer
-event carrying `page_path` and `page_title`. This repository does not contain
-the GTM container configuration, so it cannot establish whether a GTM History
-Change trigger already emits GA4 page views or whether this event is mapped to
-GA4. Do not map the event or enable history-based page views until the
-container configuration has been checked: either can otherwise create
-duplicates. No synthetic analytics event is sent by the local tests.
+Map navigation pushes `llb_virtual_page_view` with `page_path` and
+`page_title`. In the published Google Tag Manager container `GTM-TRC8BF95`
+(version 3, 30 November 2026), the custom-event trigger
+`CE – llb_virtual_page_view` fires `GA4 – Kartenwechsel page_view`. The tag
+sends `page_view` to `G-M92ZKWDP9Z`, with `page_location` from `{{Page URL}}`
+and `page_title` from the version 2 data-layer variable `DLV – page_title`
+(key `page_title`). The container is managed in GTM, outside this repository.
+
+The 30 November 2026 live check selected Cardolan and Breeland from
+`/de/karte/`. Each click sent one GA4 `page_view` with the full selected-map
+URL and the map name as its title. Google returned HTTP 204 for both hits.
+The history-change event was visible in the data layer and did not send a
+second `page_view`.
 
 Checks: `tests/test_router.py` covers valid localized routes, unknown slugs,
-duplicate names. Browser checks should exercise direct/legacy entry
+duplicate names and UTF-8. Browser checks should exercise direct/legacy entry
 and history without loading or sending analytics.

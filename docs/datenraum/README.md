@@ -5,6 +5,7 @@ Companion data as well as the quality priorities derived from it.
 
 - [Entity and relation model: what exists, how it connects, how much](entity-model.md)
 - [Audit overview: entities, properties and relations](lotro-datenraum.md)
+- [Map-source data contracts and audit extract](map-source-contracts.md)
 - [Semantic evaluation and known information losses](lotro-datenraum-semantik.md)
 - [Items: pipeline, detail pages and filter page](gegenstaende-iststand.md)
 - [Barter, containers, disenchanting and a slim item set](tausch-behaelter-zerlegung.md)

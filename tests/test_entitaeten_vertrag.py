@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import build_katalogseiten as katalog  # noqa: E402
 
 KINDS = {'q', 'd', 'i', 'recipe', 'set', 'giver', 'vendor',
-         'title', 'virtue', 'f', 'l', 'area', 'region', 'instance'}
+         'title', 'virtue', 'f', 'l', 'area', 'region', 'instance', 'boss'}
 STATUS = {'component', 'direct', 'open'}
 
 
@@ -51,6 +51,8 @@ class VertragTest(unittest.TestCase):
         eigen['giver'], eigen['set'], eigen['vendor'] = GIVER, SET, VENDOR
         # The instance finder's address segment is the one its detail pages use.
         eigen['instance'] = {lang: APP_SEGMENTS[lang]['instances'] for lang in ('de', 'en', 'fr')}
+        # Bosses have no detail pages: their list address is the only segment.
+        eigen['boss'] = {lang: APP_SEGMENTS[lang]['bosses'] for lang in ('de', 'en', 'fr')}
         for kind, eintrag in self.entitaeten.items():
             for lang in ('de', 'en', 'fr'):
                 if kind in eigen:

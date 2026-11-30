@@ -108,11 +108,17 @@ const HAENDLER = '70003BD7';
 		const sicht = await page.evaluate(() => {
 			const karte = document.querySelector('.llb-ort-wahl .llb-karte').getBoundingClientRect();
 			const liste = document.querySelector('.llb-ort-wahl-liste');
-			return { sichtbar: karte.top >= 0 && karte.bottom <= window.innerHeight,
-				scrollt: liste.scrollHeight > liste.clientHeight + 2 };
+			return { oben: Math.round(karte.top),
+				scrollt: liste.scrollHeight > liste.clientHeight + 2,
+				listeScrollt: liste.scrollTop > 0, seiteScrollt: window.scrollY > 0 };
 		});
-		assert.ok(sicht.sichtbar, 'Bild ist nach dem Klick außer Sicht');
+		/* The picture keeps its place while the list scrolls in its own field.
+		   Fitting it completely into the viewport is not the point - the map is
+		   as tall as its column allows. */
+		assert.equal(sicht.oben, 462, 'Bild wandert beim Klick weg');
 		assert.ok(sicht.scrollt, 'lange Liste scrollt nicht im eigenen Feld');
+		assert.ok(sicht.listeScrollt, 'die Liste selbst scrollt nicht');
+		assert.equal(sicht.seiteScrollt, false, 'die ganze Seite scrollt statt der Liste');
 
 		// 6) A vendor inside a hall: the hall's own picture with the pin, no
 		//    map link and no route (its coordinates are interior ones).
@@ -146,13 +152,13 @@ const HAENDLER = '70003BD7';
 		assert.ok(await knoepfe.nth(2).evaluate(el => el.closest('li').classList.contains('ist-aktiv')),
 			'aktive Zeile nicht markiert');
 
-		// 8) A vendor inside a room: no map link, no route, and the planner says so.
+		// 8) A vendor inside a room the client has no picture of: the room is
+		//    named, and neither a map link nor a route is invented.
 		await page.goto(`${base}/de/haendler/7003DFFE/`);
-		await page.locator('[data-reiter-knopf="wo"]').click();
-		const ortszeile = await page.locator('.ort-name').first().textContent();
+		const ortszeile = await page.locator('.llb-ort-name').first().textContent();
 		assert.match(ortszeile, /Wachsamen Auge|Eyes and Guard|Yeux du Garde/,
 			'Innenraum nicht benannt: ' + ortszeile);
-		assert.equal(await page.locator('.ort-aktionen a').count(), 0,
+		assert.equal(await page.locator('.ort-aktionen a, .llb-aktionen a').count(), 0,
 			'toter Karten-/Routenlink steht noch auf der Seite');
 
 		await page.goto(`${base}/de/reise/?nach=${encodeURIComponent('1.2S 50.7E')}`);

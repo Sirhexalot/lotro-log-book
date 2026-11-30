@@ -1,0 +1,201 @@
+# Optional map layers
+
+Plants, animals, enemies and findable things as map layers in the quest and
+deed view. They sit in the map's filter panel, start switched
+off and change nothing about the quest or deed list, its counters or the
+progress filter.
+
+## What the player sees
+
+The map's filter panel (`Filter` in the map bar) has **one** collapsible group
+and six plain switches:
+
+| Row | Source category | Content |
+| --- | --- | --- |
+| Kartenzeichen (group) | map notes (`MapNote_Type`) | the game's own 25 map signs, as before |
+| Pflanzen | 77 | wild plants and field crops |
+| Tiere | 78 | animals |
+| Gegner | 71 | enemies |
+| Truhen | 72 | chests and other containers |
+| Funde | 72 | bundles, corpses, relics, crystals and other finds |
+| Innenkarten | `TO_DUNGEON` links | entrances to interior maps |
+| Personen (rooms only) | 70 | NPCs inside a room |
+
+Only the 25 map signs are folded away, because only they are a long list. A
+layer is one row with checkbox, colour and its number of points on the current
+map; a group around a single switch would hide it instead of shortening the
+panel. A map without any layer points hides the rows and their note entirely.
+**Personen** never appears on a landscape map: there it would only repeat quest
+givers and vendors. Inside a room it is the opposite — the NPCs are what a
+player looks for, so the same layer id is offered there only.
+
+Category 72 is divided by marker kind: names that identify a chest or
+container in the client labels go under **Truhen**; everything else
+stays under **Funde**. The split uses the stable marker identity across the
+German, English and French client labels. A marker kind without a recognised
+container name defaults to **Funde**.
+
+Category 73 (levers, supplies, tracks, barrels, mission props) is **not** a
+layer: it is a grab bag a player cannot name, and it mixes quest props with
+gatherable plants. Category 70 (NPCs) stays out because it overlaps the quest
+giver and vendor data.
+
+Loaded layers draw as small coloured squares above the game map and above the
+terrain view. Spots that share a 5-pixel screen cell become one dot, so a
+landscape with 11.000 enemy markers stays readable at overview zoom; the
+tooltip names the kinds and says how many places are grouped there. The legend
+gets **one** entry for all active layers, carrying their colours: one entry per
+layer pushed the bar into new lines.
+
+Interior entrances use the link's `from` coordinate on the most precise game
+map whose frame contains it. They use the same large, clickable marker style as
+quests. Clicking one shows the localized destination map in the map stage; a
+**Karte der Umgebung** link returns to the exterior map containing that exact
+entrance. When several entrances overlap, the marker first offers the available
+destinations. `tools/hole_innenkarten.py`
+exports every basemap named by a `TO_DUNGEON` link in all three languages, and
+the release check requires those images to be present.
+A dot is a possible place from the game data, never a live object: no respawn
+timer, no guaranteed loot, no current NPC presence.
+
+Vendor detail pages can also open a room map directly when the client's room
+picture and pin prove the vendor's position there. The vendor is marked even
+while the optional **Händler** switch is off; that switch starts off and adds
+the other vendors only for room maps with pinned vendor rows. Room maps without
+such rows do not offer an empty switch. The direct address uses
+`?innenkarte=<room-id>&haendler=<vendor-id>&umgebung=<area map>`.
+
+The way back is the **area the landblock puts the room in**, not the first
+entrance of the shared basemap. One room picture serves taverns in several
+regions ("Adler und Kind" stands in the Shire and in Khûd Zagin), and the
+`TO_DUNGEON` index of the basemap names only one of them, so its first entry
+would answer with another continent. An entrance that lies inside the place's
+own chain stays the more precise answer. A room without a chain keeps no way
+back rather than borrowing the map on screen.
+
+A room the client has no picture of cannot be opened at all; such a place shows
+its room name, its chain and its coordinates instead. Its name still has to be
+resolvable, because the picture is not the only door: `r` in the language file
+names every room whose picture is exported, while `k` only carries marker kinds
+and entrance targets.
+
+### Layers inside a room
+
+Opening a room map offers a second row of switches below its header: **Personen**,
+**Gegner**, **Truhen**, **Funde**, **Pflanzen** and **Tiere**, in that order and
+only when the room has points for that layer. All start off and are remembered
+like the landscape layers. The points draw on the room picture itself; a click
+names the kinds and how many stand in one spot, never a world coordinate.
+The header carries the way back, the room name, a close button and the vendor
+switch; on a phone the name moves to its own line instead of shrinking.
+Measured on 26.11.2026: 1.020 rooms with points, 51.228 enemies, 5.799 people,
+825 chests, 626 other finds, 113 animals and 14 plants.
+
+Marker positions inside a room use the room's own coordinate frame and are
+stored as pin percentages of the exported picture. They are **never** drawn on a
+landscape map: before this rule, 4.082 enemy markers and 575 NPC markers of
+interiors landed on world maps at meaningless positions. Markers outside the
+cropped picture (1.682 on 26.11.2026) are dropped instead of being moved.
+
+## Data
+
+Generator: `tools/build_kartenebenen.py` (client lore data, no DAT export of
+its own). It reads the client's map markers and their localised names:
+
+- `maps/markers/markers-<region>-<x>-<y>.xml` — position, category, DID,
+  `parentZoneId`; the region comes from the file name, not from the numbers.
+- `maps/labels/<language>/markers.xml` — name per DID.
+- `maps/links.xml` — `TO_DUNGEON` endpoints and destination interior-map IDs;
+  destination names come from the client's basemap labels.
+- `maps/maps/maps.xml` + `parchmentMaps.xml` through
+  `MagicQuestLog/tools/game_maps.py` — which map holds a position.
+- `dungeons.xml` and the basemap frame through `tools/zonen.py` — which room a
+  marker's `parentZoneId` belongs to and where its point sits on the picture.
+
+Output, all generated and outside the repository (`.gitignore`):
+
+| File | Content |
+| --- | --- |
+| `web/kartenebenen-<lang>.js` | layer list `e`, kind names `k`, per map the point numbers `m`, interior-to-exterior links `u`, room map ids `i`, room names `r` |
+| `web/kartenebenen-uebersicht.js` | the landscape map numbers only, without the 22.000 kind names (10 KB) |
+| `web/kartenebenen/<map>-<layer>.js` | the points of one layer on one map |
+| `daten/kartenebenen/` | the same points as plain JSON |
+
+The overview is what the landscape filter panel loads; the names come only when
+a dot is opened, and a layer's points only when that layer is switched on for
+the current map. So a visitor who wants animals never downloads the enemies of a
+landscape. Room counts stay in the language file the interior view already
+loads, so the landscape overview does not grow with 1.020 rooms. Measured on
+26.11.2026: 1.225 maps (205 landscapes, 1.020 rooms), 3.824.962 points, 22.266
+kinds; the largest single file is 1,6 MB (`268454004-gegner.js`, 209 KB gzip),
+the overview 10 KB.
+
+The category-72 split contains 49.940 chest/container points and 202.317 other
+find points. The interior layer adds 1.278 entrances.
+
+### Plants are not a second resource layer
+
+Category 50 (crafting resources) already has its own layer
+(`build_vorkommen.py`, switch **Vorkommen**). A plant marker within 0,05
+coordinate units of a recorded crafting spot is dropped, so the same place
+never appears twice. 51.025 plant markers fell away that way; the rest are
+plants and crops the resource layer does not name.
+
+### What is deliberately not included
+
+- **NPCs (category 70) on landscape maps** — the largest overlap with quest
+  givers and vendors, and the least useful as a landscape layer. Inside a room
+  they are offered as **Personen**, where that overlap does not exist.
+- **Interactive props (category 73)** — supplies, memories, checkpoints,
+  barrels and mission objects. Not nameable as one layer and partly mixed with
+  plants and mailboxes.
+- **Map links other than `TO_DUNGEON`.** They are navigation between map areas,
+  not interior entrances. Patrol routes also lack evidenced route geometry.
+- **Patrol routes.** No evidenced route geometry exists in the data.
+
+## Build order
+
+```bash
+python3 tools/build_kartenebenen.py          # web/kartenebenen* , daten/kartenebenen/
+python3 tools/build_release.py --ziel "$HOME/.cache/llb-release"
+```
+
+`build_kartenebenen.py` names only rooms whose picture is on disk
+(`webp/<lang>/<room>.webp`), so `tools/hole_innenkarten.py` and `baue_webp.py`
+run before it when the exported pictures changed; the output line
+`Räume mit Bild und Namen` counts them.
+
+`tools/build_release.py::pruefen()` refuses a release without the overview, the
+three language files and the `kartenebenen/` folder; `baue_website.py` copies
+and version-stamps the same files. Both `web/index.html` and
+`php/templates/app/karte.twig` carry the layer container and the legend entry —
+the map page is served by PHP, the static build uses the HTML page.
+
+## Checks
+
+- `tests/test_kartenebenen.py` — same layer and kind order in DE/EN/FR, the
+  container/find split, every
+  map from the overview has its layer files with the stated number of points,
+  the overview keeps room maps out, landscape points stay inside their frame,
+  room points are pin percentages, every room with a picture has a name in all
+  three languages, no plant repeats a crafting spot, texts exist three times,
+  layers start off.
+- `tests/test_vorkommen.py` — the resource layer stays untouched.
+- Browser check against the local preview (`tests/browser_kartenebenen.js`):
+  only `Kartenzeichen` is a group and it is closed on open, the five layer rows
+  name their number, the panel stays below 300 px, switching a layer draws the
+  canvas and writes the choice to `mql.ebenen`. It also opens a pinned vendor
+  room directly in DE/EN/FR, verifies the selected marker, the off-by-default
+  vendor switch and the exterior return link, including phone widths, and
+  checks the room layer switches: only proven layers appear, none is on, a dot
+  draws and names its kind without a world coordinate, and a room without
+  points keeps no bar.
+
+## Limits
+
+Marker counts are raw source rows after grouping by map, layer, kind and
+rounded coordinate; they are not unique places, not live objects and not a
+measure of how full a map feels. `Gegner` dominates with 1.931.818 points, most
+of them wildlife and camp guards; in rooms the same names describe the enemies
+that stand there. A layer is a help to look something up, not a promise that it
+is still there.

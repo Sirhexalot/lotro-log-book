@@ -19,8 +19,12 @@ class EntitaetenMatrixTest(unittest.TestCase):
         self.assertEqual(set(CONTRACT), covered & set(CONTRACT))
         for kind in CONTRACT:
             row = next(item for item in MATRIX['entities'] if item['kind'] == kind)
-            self.assertTrue(row['detail'].startswith('/de/'), kind)
             self.assertIn('row', row, kind)
+            if row.get('detail'):
+                self.assertTrue(row['detail'].startswith('/de/'), kind)
+            else:
+                # A list without detail pages must say why it has none.
+                self.assertTrue(row.get('grund', '').strip(), kind)
 
     def test_matrix_rows_are_distinct_and_absolute(self):
         details = [row['detail'] for row in MATRIX['entities'] if row['detail']]

@@ -1,0 +1,93 @@
+{% extends 'app/layout.twig' %}
+
+{% block koerper_attribute %} class="seite-text" data-seite="chat" data-art="chat"{% endblock %}
+
+{% block stile %}<link rel="stylesheet" href="/style.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/chat.css?v={{ asset_stand }}">{% endblock %}
+
+{% block haupt %}
+<main class="seite chat-seite" data-kopiert="Copied." data-fehler="Please select and copy by hand.">
+	<h2>Your AI companion for Middle-earth</h2>
+	<p class="lead">Connect Claude or Codex to LOTRO Log Book with MCP. Then ask in chat about quests, deeds and items and get links to the matching catalogue pages.</p>
+
+	<h3>Connect Claude</h3>
+	<ol>
+		<li>In Claude, open <strong>Customize → Connectors</strong> and choose <strong>Add custom connector</strong>.</li>
+		<li>Use <strong>LOTRO Log Book</strong> as the name and the server address as the URL.</li>
+		<li>Enable the connector in chat and select it in a conversation.</li>
+	</ol>
+	<div class="chat-adresse">
+		<code id="chat-adresse">https://llb.sirhexalot.de/mcp</code>
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-adresse">Copy address</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</div>
+
+	<h3>Ask Claude Code or Codex to set it up</h3>
+	<p>Copy the prompt into a new session. The assistant adds the server and checks the connection.</p>
+	<pre class="chat-prompt"><code id="chat-prompt">Connect the LOTRO Log Book in this environment: https://llb.sirhexalot.de/mcp. No Log Book account or API key is needed. If you can’t set it up yourself, show me the command to run. Once connected, find level 20–30 quests in Bree-land that reward a bow. Don’t reveal the quest objectives.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="haupt" data-kopiere="#chat-prompt">Copy setup prompt</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+
+	<details class="chat-selbst">
+		<summary>Prefer to set it up yourself?</summary>
+		<h4>Claude Code</h4>
+		<pre class="chat-prompt"><code id="cmd-claude">claude mcp add --transport http lotro-log-book https://llb.sirhexalot.de/mcp</code></pre>
+		<p class="chat-knoepfe"><button type="button" class="llb-knopf" data-art="rand" data-kopiere="#cmd-claude">Copy command</button><span class="chat-status" role="status" aria-live="polite"></span></p>
+		<h4>Codex</h4>
+		<pre class="chat-prompt"><code id="cmd-codex">codex mcp add lotro-log-book --url https://llb.sirhexalot.de/mcp</code></pre>
+		<p class="chat-knoepfe"><button type="button" class="llb-knopf" data-art="rand" data-kopiere="#cmd-codex">Copy command</button><span class="chat-status" role="status" aria-live="polite"></span></p>
+	</details>
+
+	<h3>Ask your question</h3>
+	<p>What is there? Which quest fits your level? Copy a question into the chat:</p>
+	<pre class="chat-prompt"><code id="chat-frage">Which quests in Bree-land between level 20 and 30 reward a bow? Name the quest, the quest giver and the page link. Don’t reveal the quest objectives.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-frage">Copy example question</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-stufe">Where do I find quests for my level? Look up matching quests in LOTRO Log Book and name the area and the page link. Don’t reveal the quest objectives.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-stufe">Copy level question</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+
+	<ul class="chat-beispiele">
+		<li>Who sells Bogen der Jagd?</li>
+		<li>Find the item …</li>
+		<li>Who gives the quest “The Riddle-finder”?</li>
+		<li>Which quest givers are in Bree-land?</li>
+	</ul>
+
+	<section class="chat-feedback">
+		<h3>What should the AI be able to do?</h3>
+		<p>The AI cannot answer everything yet. If a question did not help, send it to us – that shows us where the catalogue needs work.</p>
+		<p class="chat-knoepfe">
+			<a class="llb-knopf" data-art="haupt" href="/en/feedback/" data-feedback-link data-feedback-bezug="LOTRO Log Book in chat">Send the question as feedback</a>
+		</p>
+	</section>
+
+	<h3>Check against your character progress</h3>
+	<p>In Claude Code or Codex you can add a Companion export from your computer. The assistant then also answers what you have already done: it matches the quests by their game ID and tells completed, started and not recorded apart. The export shows the progress when it was saved, not your live progress in the game.</p>
+	<pre class="chat-prompt"><code id="chat-spielstand">Which of the quests you found have I already completed? Use my Companion export. Ask me for the folder if you don’t know it, and which character to use if it holds several. Match the quests by their game ID, not by name. Link every quest to LOTRO Log Book and tell completed, started and not recorded apart. Not recorded does not mean I can accept the quest. Don’t reveal the quest objectives.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand">Copy progress prompt</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<p class="schwach">How to create the export is described on the <a href="/en/companion/">LOTRO Companion</a> page.</p>
+</main>
+{% endblock %}
+
+{% block skripte %}
+<script src="/texte.js?v={{ asset_stand }}" defer></script>
+<script src="/texte-spielstand.js?v={{ asset_stand }}" defer></script>
+<script src="/texte-logbuch.js?v={{ asset_stand }}" defer></script>
+<script src="/texte-site.js?v={{ asset_stand }}" defer></script>
+<script src="/sprache.js?v={{ asset_stand }}" defer></script>
+<script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/menue.js?v={{ asset_stand }}" defer></script>
+<script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
+<script src="/chat.js?v={{ asset_stand }}" defer></script>
+{% endblock %}

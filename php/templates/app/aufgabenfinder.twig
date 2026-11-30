@@ -12,7 +12,8 @@
 <main class="gs questfinder">
 	<div class="gs-kopf">
 		<h1>{{ page_seo.title }}</h1>
-		<p class="gs-unter">{{ page_seo.description }}</p>
+		<p class="gs-unter">{{ browser_guide.intro ?? page_seo.description }}</p>
+		{% include 'components/browser-guide.twig' %}
 	</div>
 	<section class="questfinder-root" id="aufgabenfinder">
 		<form data-filter-fallback method="get" role="search">

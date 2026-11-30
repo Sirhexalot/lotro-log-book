@@ -208,6 +208,46 @@ The item search narrows these entries via „Quelle → Instanztruhe“
 (`?quelle=instanztruhe`); the reward finder remains separate from it.
 Do not derive boss loot.
 
+The instance template's `PrivateEncounterTemplate_LengthDefault` is shown as
+the duration only when it is a positive number. Non-positive values are client
+sentinels and are omitted. The value is carried as `duration_minutes` by
+`tools/build_instanzen.py`, written as `duration` into `instances-index.json`
+and rendered in the shared facts component; it is not a measured run time.
+Other counters such as fights or chests are not inferred from this duration
+field.
+
+The finder filters by duration as a range with the parameters `dauer_von` and
+`dauer_bis` (kept apart from the level range `von`/`bis`). An empty range
+ignores the field; with an active range an entry whose template has no
+positive default does not match. The row names the duration whenever the
+client supplies one.
+
+## Boss list (25.11.2026)
+
+The proven bosses had no surface of their own: they were only reachable inside
+their instance page. `/de/boss/`, `/en/bosses/` and `/fr/bosses/` now list
+them, one row per boss and instance, with the client's genus and species as
+classification and the instance as the target page. Bosses keep no page of
+their own; the data-room contract records the list and states why.
+
+`tools/build_php_data.py::write_boss_index` writes `bosses-index.json` from
+`instance_data['bosse_details']` (`tools/instanzgegner.py`) — the same chest
+proof the instance page uses, so a boss cannot appear in the list without its
+evidence. Two creature ids with the same displayed name collapse to one row,
+matching the instance page. Every boss name also enters the instance index's
+`search` text, so the instance finder answers a boss name; its row names the
+boss count when it has one.
+
+`php/src/Bosses.php` writes the shared filter model with two groups —
+**instance** (the question players ask: which bosses wait here) and **genus** —
+plus the search over boss, genus, species and instance. Both groups use stable
+keys in the address: the instance id and the client's genus enum code, so a
+link keeps its meaning across languages (`?instanz[]=7002148C`,
+`?gattung[]=3`). Unknown codes are dropped instead of emptying the page. The
+instance page links its boss section to the filtered list. Tests:
+`tests/test_bosse.py`, the boss block in
+`tests/browser_serverlisten_tabelle.js`.
+
 ## Comparison with LotroCompanion
 
 `lore/instancesTree.xml` is a pure list (166 entries in five categories;

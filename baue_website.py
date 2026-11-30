@@ -125,6 +125,7 @@ def stempeln(ziel):
                         + list(ziel.glob('belohnungen-*.js')) + list(ziel.glob('rezepte-*.js'))
                         + list(ziel.glob('suche-*.js')) + list(ziel.glob('reise-*.js'))
                         + list(ziel.glob('vorkommen-*.js'))
+                        + list(ziel.glob('kartenebenen-*.js'))
                          + list(ziel.glob('karten-kurz-*.js'))
                         + list(ziel.glob('karten-start-*.js'))
                         + list(ziel.glob('thema-*.js'))
@@ -132,6 +133,9 @@ def stempeln(ziel):
         daten.update(datei.name.encode())
         daten.update(datei.read_bytes())
     for datei in sorted((ziel / 'karten-daten').rglob('*.js')):
+        daten.update(str(datei.relative_to(ziel)).encode())
+        daten.update(datei.read_bytes())
+    for datei in sorted((ziel / 'kartenebenen').rglob('*.js')):
         daten.update(str(datei.relative_to(ziel)).encode())
         daten.update(datei.read_bytes())
     (ziel / 'stand.js').write_text('/* Written by baue_website.py. */\nwindow.MQL_STAND = "%s";\n'
@@ -237,6 +241,14 @@ def vorkommen_kopieren(ziel):
     shutil.copytree(WEB / 'vorkommen', ziel / 'vorkommen')
 
 
+def kartenebenen_kopieren(ziel):
+    """Ship the optional layers: overview, names per language, points per map."""
+    for sprache in SPRACHEN:
+        shutil.copy2(WEB / ('kartenebenen-%s.js' % sprache), ziel / ('kartenebenen-%s.js' % sprache))
+    shutil.copy2(WEB / 'kartenebenen-uebersicht.js', ziel / 'kartenebenen-uebersicht.js')
+    shutil.copytree(WEB / 'kartenebenen', ziel / 'kartenebenen')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -247,6 +259,8 @@ def main():
     # Check the sources before anything is deleted.
     if not (WEB / 'vorkommen').is_dir():
         raise SystemExit('MISSING: %s (run build_vorkommen.py)' % (WEB / 'vorkommen'))
+    if not (WEB / 'kartenebenen').is_dir():
+        raise SystemExit('MISSING: %s (run tools/build_kartenebenen.py)' % (WEB / 'kartenebenen'))
     for sprache in SPRACHEN:
         for name in ('daten-%s.js' % sprache, 'daten-taten-%s.js' % sprache, 'notizen-%s.js' % sprache,
                      'belohnungen-%s.js' % sprache, 'rezepte-%s.js' % sprache, 'reise-%s.js' % sprache,
@@ -263,6 +277,7 @@ def main():
 
     kopiere(ziel)
     vorkommen_kopieren(ziel)
+    kartenebenen_kopieren(ziel)
     index_bauen(ziel)
     fortschritt_leeren(ziel)
     zaehler_einbauen(ziel)

@@ -73,11 +73,12 @@ const base = (process.argv[2] || 'http://127.0.0.1:8817').replace(/\/$/, '');
 			const quality = await page.locator('[data-tausch-root] [role=status]').first().textContent();
 			assert.notEqual(quality, total, 'quality filter did not narrow the list');
 
-			// Barterer with places (since the position export knows them): tabs.
+			// Barterer with exactly one place: no tab bar; the place stands beside
+			// the vendor's details, the barter list follows full width below.
 			const plain = await page.goto(`${base}/${lang}/${seg}/70007997/`);
 			assert.equal(plain.status(), 200);
-			assert.equal(await page.locator('.llb-reiter').count(), 1);
-			assert.match((await page.locator('.llb-reiter [data-reiter-knopf]').allTextContents()).join(' '), /\d/);
+			assert.equal(await page.locator('.llb-reiter').count(), 0);
+			assert.ok(await page.locator('.vendor-overview .llb-ort').count() >= 1);
 			assert.ok(await page.locator('[data-tausch-root] tbody tr').count() > 0);
 
 			/* A vendor with only one of the two sections has no bar; that single

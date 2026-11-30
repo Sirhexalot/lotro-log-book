@@ -5,6 +5,8 @@
 	var VORK_KEY = 'mql.vorkommen';
 	var MIGRATION_KEY = 'mql.karten-voreinstellungen-migration';
 	var MIGRATION_VERSION = '2026-11-19';
+	var UEBERGANG_START = 1;
+	var UEBERGANG_ENDE = 1.65;
 	var WORDS = {
 		de: ['Gelände', 'Spielkarte', 'Kartenansicht', 'Vergrößern', 'Verkleinern', 'Gebiet einpassen', 'Für diese Karte ist keine Geländeansicht verfügbar.', 'Gelände konnte nicht geladen werden. Die Spielkarte wird angezeigt.'],
 		en: ['Terrain', 'Game map', 'Map view', 'Zoom in', 'Zoom out', 'Fit area', 'Terrain is not available for this map.', 'Terrain could not be loaded. Showing the game map.'],
@@ -87,6 +89,10 @@
 		// the neutral terrain-stage background rather than fabricated imagery.
 		return added && covered / added >= .85 ? candidate : frame;
 	}
+	function terrainBlend(scale, forced) {
+		if (forced) { return 1; }
+		return Math.max(0, Math.min(1, (scale - UEBERGANG_START) / (UEBERGANG_ENDE - UEBERGANG_START)));
+	}
 	window.MQL_GELAENDE = {
 		preference: preference,
 		setPreference: setPreference,
@@ -95,6 +101,7 @@
 		migratePreferences: migratePreferences,
 		frameMatches: frameMatches,
 		frameForViewport: frameForViewport,
+		terrainBlend: terrainBlend,
 		create: function (options) {
 			// A special view may pin one mode (the epic story shows terrain) without
 			// touching the stored preference of the other views.
@@ -115,7 +122,7 @@
 			var scale = 1, tx = 0, ty = 0, dragging = null, moved = false, suppressClick = false;
 			var pending = 0, tiles = new Map(), kachelMerk = {};
 			var layer = document.createElement('div'); layer.className = 'gelaende-kacheln'; layer.hidden = true; layer.setAttribute('aria-hidden', 'true');
-			world.insertBefore(layer, image);
+			world.insertBefore(layer, image.nextSibling);
 			// Manifest schema 2 stores a map as [region, west, north, east, south,
 			// overview, thumbnail] and the tiles as horizontal runs. Schema 1 with
 			// objects and single names is still read, so a cached older file works.
@@ -149,7 +156,7 @@
 				return frameForViewport(f, stage.clientWidth / stage.clientHeight, kacheln(current.mr, 0));
 			}
 			function maximum() {
-				if (!active) { return current ? 4 : 1; }
+				if (!usable()) { return current ? 4 : 1; }
 				var f = effectiveFrame();
 				return f ? Math.max(1, Math.min(4, (f.east-f.west)*250 / (world.clientWidth || 720))) : 1;
 			}
@@ -160,15 +167,48 @@
 				scale = Math.max(1, Math.min(maximum(), scale));
 				var mx = world.clientWidth*(scale-1)/2, my = world.clientHeight*(scale-1)/2;
 				tx = Math.max(-mx,Math.min(mx,tx)); ty = Math.max(-my,Math.min(my,ty));
+				var nextActive = usable() && (ziel() === 'gelaende' || scale > UEBERGANG_START);
+				var changed = active !== nextActive;
+				active = nextActive;
+				world.dataset.kartenansicht=active?'gelaende':'karte';
+				layer.hidden = !active;
+				world.classList.toggle('gelaende-aktiv', active);
+				world.classList.toggle('karten-zoom-aktiv', !active);
+				stage.classList.toggle('gelaende-aktiv', active);
+				stage.classList.toggle('karten-zoom-aktiv', !active);
+				layer.style.opacity = String(terrainBlend(scale, ziel() === 'gelaende'));
+				positionGameMap();
 				world.style.setProperty('--gelaende-invers', String(1/scale));
 				world.style.transformOrigin = 'center'; world.style.transform = 'translate('+tx+'px,'+ty+'px) scale('+scale+')';
 				plus.disabled = scale >= maximum()-.001; minus.disabled = scale <= 1.001; fit.disabled = scale <= 1.001;
 				zoomControls.dataset.scale = String(scale);
 				if (active) { schedule(); }
+				if (changed && options.onChange && !reflowing) {
+					reflowing = true;
+					options.onChange();
+					reflowing = false;
+				}
 				if (options.onView) { options.onView(); }
 			}
+			var reflowing = false;
+			function positionGameMap() {
+				if (!image || !current || !active) {
+					image.style.inset = '0';
+					image.style.width = '100%';
+					image.style.height = '100%';
+					return;
+				}
+				var f = effectiveFrame();
+				if (!f) { return; }
+				var spanX = f.east - f.west, spanY = f.north - f.south;
+				image.style.left = ((current.west - f.west) / spanX * 100) + '%';
+				image.style.top = ((f.north - current.north) / spanY * 100) + '%';
+				image.style.width = ((current.east - current.west) / spanX * 100) + '%';
+				image.style.height = ((current.north - current.south) / spanY * 100) + '%';
+				image.style.inset = 'auto';
+			}
 			function apply() {
-				active = ziel() === 'gelaende' && usable();
+				active = usable() && (ziel() === 'gelaende' || scale > UEBERGANG_START);
 				world.dataset.kartenansicht=active?'gelaende':'karte';
 				layer.hidden = !active;
 				world.classList.toggle('gelaende-aktiv', active);

@@ -348,6 +348,17 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 .familie-karte li + li { margin-top: 7px; }
 .familie-karte li { color: var(--schwach); }
 
+.ki-gefaehrte-innen {
+	border: 1px solid var(--rand);
+	border-radius: 4px;
+	background: var(--fläche-hell);
+	padding: 20px 22px 22px;
+}
+.ki-gefaehrte h3 { margin: 0 0 8px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--gold); }
+.ki-gefaehrte p { margin: 0 0 10px; max-width: 72ch; color: var(--text); font-size: var(--text-fliesstext-kompakt); }
+.ki-gefaehrte .ki-frage { color: var(--schwach); font-size: var(--text-normal); }
+.ki-gefaehrte .ki-aktion { margin: 14px 0 0; }
+
 .neuigkeit {
 	border-left: 3px solid var(--gold);
 	padding: 0 0 0 16px;

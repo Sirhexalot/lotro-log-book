@@ -12,6 +12,35 @@
 /* The map keeps its 4:3 cut and fills the column it stands in. */
 .llb-ort .llb-karte { margin: 0 0 6px; max-width: none; }
 .llb-ort .llb-karte img { width: 100%; height: auto; }
+/* One place: its name leads, the chain and the coordinates follow quietly. The
+   picture keeps a readable width so name and actions do not fall a screen
+   below it on a wide page. */
+.llb-ort:not(.llb-ort-wahl) .llb-karte { max-width: 640px; }
+/* The same block or picker inside a source row (an item's vendor source): no
+   second surface, aligned under the row's name, and narrow enough that the
+   picture supports the row instead of taking over the page. */
+.llb-ort-eingebettet {
+	margin: 10px 0 4px;
+	max-width: 940px;
+	padding-inline-start: 76px;
+}
+/* Inside a row the place names need the width the page block gives the map. */
+.llb-ort-eingebettet.llb-ort-wahl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 700px) {
+	.llb-ort-eingebettet,
+	.llb-ort-eingebettet.llb-ort-wahl {
+		max-width: none;
+		padding-inline-start: 0;
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+.llb-ort-name {
+	margin: 2px 0 4px;
+	color: var(--zeile-titel, var(--text));
+	font-size: var(--text-abschnitt);
+	line-height: var(--zeile-eng, 1.3);
+	overflow-wrap: anywhere;
+}
 .llb-ort .llb-hinweis { margin-block: 6px; }
 .llb-ort .llb-aktionen { margin-block: 6px 0; }
 

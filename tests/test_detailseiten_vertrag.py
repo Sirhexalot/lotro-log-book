@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VERTRAG = ROOT / 'docs/datenraum/lotro-datenraum-entitaeten.json'
-KERN = ('q', 'd', 'i', 'recipe', 'giver')
+KERN = ('q', 'd', 'i', 'recipe', 'giver', 'instance')
 STATUS = {'umgesetzt', 'offen', 'bewusst-nicht'}
 SEITEN = {
     'q': 'php/templates/entity/quest.twig',

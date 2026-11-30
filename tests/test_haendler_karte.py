@@ -30,7 +30,7 @@ class VendorMapRowsTest(unittest.TestCase):
         self.assertEqual([row[4] for row in karten['268437653']], ['v', 'b'])
         self.assertEqual(karten['268437716'][0][2:4], [-30.5, -51.5])
 
-    def test_interior_places_stay_out(self):
+    def test_unpinned_interior_places_stay_out(self):
         daten = {'vendors': {'7003DFFE': {
             'name': {'de': 'Squidtank'},
             'type': 'both',
@@ -38,6 +38,17 @@ class VendorMapRowsTest(unittest.TestCase):
                         'ort': {'de': 'Gasthaus „Zum Wachsamen Auge“'}}],
         }}}
         self.assertEqual(karte.rows(daten, 'de'), {})
+
+    def test_pinned_interior_place_uses_its_room_map_and_pin(self):
+        daten = {'vendors': {'7003DFFE': {
+            'name': {'de': 'Händler im Raum'},
+            'type': 'vendor',
+            'places': [{'map': None, 'bild': '1879342514.png',
+                        'lat': -1.17, 'lon': 50.70, 'pin_x': 62.9, 'pin_y': 47.8}],
+        }}}
+        self.assertEqual(
+            karte.rows(daten, 'de')['1879342514'][0],
+            ['7003DFFE', 'Händler im Raum', -1.17, 50.7, 'v', 62.9, 47.8])
 
     def test_same_place_twice_is_one_point(self):
         stelle = {'map': 268437653, 'lat': -31.004, 'lon': -52.001}

@@ -21,6 +21,7 @@ use Llb\Aufrufe;
 use Llb\Catalogue;
 use Llb\Data;
 use Llb\Feedback;
+use Llb\McpNutzung;
 use PHPMailer\PHPMailer\PHPMailer;
 
 // Only the shell may run this. `.htaccess` already blocks /php, but a request
@@ -190,6 +191,20 @@ foreach ($zeilen as $nummer => $zeile) {
         $zeile['namen']['de'] ?: $zeile['kennung']) . '          '
         . implode(' ', array_filter([$zeile['links']['de'], $zeile['links']['en'], $zeile['links']['fr']]))
         . "\n";
+}
+
+// The morning evaluation session reads this file. The MCP report itself is
+// `php/cron/mcp-bericht.php`; this keeps the 09:00 review fed by the existing
+// 08:00 job, so no second cron entry is required.
+try {
+    $mcp = new McpNutzung($envFile);
+    $tag = gmdate('Y-m-d', time() - 86400);
+    $mcpDaten = ['stand' => gmdate('c'), 'tag' => $tag, 'zeitraum' => 7]
+        + $mcp->bericht($tag, 7);
+    @file_put_contents($root . '/phptmp/llb-mcp-bericht.json',
+        json_encode($mcpDaten, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+} catch (\Throwable) {
+    // The page-view report must not fail because the MCP counter is quiet.
 }
 
 if ($optionen['trocken']) {

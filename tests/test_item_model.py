@@ -262,12 +262,94 @@ class ItemModelTests(unittest.TestCase):
              if lang == 'de' else page['items'][0]['url'].startswith(
                                  '/%s/%s/' % (lang, 'item' if lang == 'en' else 'objet')))
 
-    def test_vendor_source_rows_do_not_repeat_their_where_disclosure(self):
+    def test_single_place_moves_to_the_page_overview(self):
+        """Exactly one place stands beside the values, not under the source row.
+
+        The overview keeps the description full width, the values left and the
+        place right; the source row only names the vendor. Several places keep
+        the picker under their row, because a block would hide the choice.
+        """
+        def page(ident, lang='de'):
+            shard = __import__('hashlib').md5(ident.encode()).hexdigest()[:2]
+            return json.loads(
+                (DATEN / ('%s/page-i/%s.json' % (lang, shard))).read_text()
+            )['entities'][ident]
+
+        one = page('7000ABAF')
+        self.assertTrue(one['single_place'])
+        self.assertIn('haendler=', one['single_place']['place']['map_url'])
+        self.assertEqual(one['single_place']['titel'], 'Celegdes')
+        vendor_entries = [entry for group in one['where_groups']
+                          if group.get('vendor_filter')
+                          for entry in group['entries']]
+        self.assertTrue(vendor_entries)
+        self.assertTrue(all(entry.get('place_aussen') for entry in vendor_entries))
+
+        many = page('70074B81')
+        self.assertFalse(many['single_place'])
+        self.assertFalse(any(entry.get('place_aussen')
+                             for group in many['where_groups']
+                             for entry in group.get('entries') or []))
+
+    def test_numeric_hex_vendor_key_keeps_its_places(self):
+        """A hex vendor key without a letter is no decimal number.
+
+        70000002 (Karlo) and 70000087 (Sindri) are vendor keys. Reading them as
+        decimal ids dropped the places of 291 vendors on item pages; the page
+        identity must stay the item's as well.
+        """
+        def page(ident, lang='de'):
+            shard = __import__('hashlib').md5(ident.encode()).hexdigest()[:2]
+            return json.loads(
+                (DATEN / ('%s/page-i/%s.json' % (lang, shard))).read_text()
+            )['entities'][ident]
+
+        item = page('70000D75')
+        self.assertEqual(item['id'], '70000D75')
+        self.assertEqual(item['name'], 'Schwarzhain Dunkel')
+        entry = next(entry for group in item['where_groups']
+                     if group.get('vendor_filter') for entry in group['entries'])
+        self.assertEqual(entry['text'], 'Karlo Schwarzhain')
+        self.assertEqual(entry['url'], '/de/haendler/70000002/')
+        self.assertTrue(entry['map_places'])
+        self.assertIn('innenkarte=1879048193', entry['map_places'][0]['map_url'])
+        self.assertEqual(entry['map_places'][0]['ort'], 'Gasthaus „Adler und Kind“')
+        # The place moved into the overview, so the row carries no second map.
+        self.assertTrue(entry.get('place_aussen'))
+        self.assertTrue(item['single_place'])
+
+    def test_one_place_layout_is_shared_by_items_and_vendors(self):
+        """One place, one shape: description full width, details left, place right."""
+        item = (ROOT / 'php/templates/entity/item.twig').read_text(encoding='utf-8')
+        vendor = (ROOT / 'php/templates/vendors/detail.twig').read_text(encoding='utf-8')
+        css = (ROOT / 'web/katalog.css').read_text(encoding='utf-8')
+        for text in (item, vendor):
+            self.assertIn('entity-detail-place-pair', text)
+        self.assertIn('page.single_place', item)
+        self.assertIn('entity-detail-lead', item)
+        self.assertIn('entity-detail-stats', item)
+        self.assertIn("vendor.places|length == 1", vendor)
+        self.assertIn('vendor-overview', vendor)
+        for rule in ('.entity-detail-place-pair > .entity-detail-lead',
+                     '.entity-detail-place-pair > .entity-detail-stats',
+                     '.entity-detail-place-pair > .entity-detail-place'):
+            self.assertIn(rule, css)
+
+    def test_item_source_rows_carry_the_shared_place_component(self):
+        """An item's vendor source answers "where do I get this?" on the spot.
+
+        The place is the same component as on the vendor page: exactly one place
+        is the block, several are the picker. A filtered list carries none,
+        because every row would repeat it.
+        """
         template = (ROOT / 'php/templates/entity/_item_group.twig').read_text(
             encoding='utf-8')
-        self.assertIn(
-            "gefiltert or group.vendor_filter|default(false) ? '' : ort.quellen(",
-            template)
+        self.assertIn("ort.block(lang, orte|first, gw, '', '', false)", template)
+        self.assertIn('ort.wahl(lang, orte, gw, false)', template)
+        self.assertIn("filter(platz => platz.map_url|default('') or platz.image|default(''))",
+                      template)
+        self.assertNotIn('ort.quellen(', template)
+        self.assertIn("{% if not gefiltert and orte|length == 1 %}", template)
 
 
 if __name__ == '__main__':

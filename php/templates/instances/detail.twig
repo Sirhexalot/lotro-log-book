@@ -19,8 +19,8 @@
     {% set geografie = [] %}
     {% for fact in page.facts|default([]) %}
         {% if fact.value != page.cluster|default('') %}
-            {% if fact.url|default('') %}
-                {% set geografie = geografie|merge([{'label': fact.label, 'text': fact.value, 'url': fact.url}]) %}
+            {% if fact.url|default('') or fact.raster|default(false) %}
+                {% set geografie = geografie|merge([{'label': fact.label, 'text': fact.value, 'url': fact.url|default('')}]) %}
             {% else %}
                 {% set chips = chips|merge([fact.label ~ ' ' ~ fact.value]) %}
             {% endif %}
@@ -43,6 +43,7 @@
             {% if page.bosses %}
             {% set inhalt %}<details data-nosnippet><summary>{{ iw.bosses }} · {{ page.bosses|length }}</summary>
                 <ul class="instanz-bosse">{% for boss in page.bosses %}<li>{{ boss }}</li>{% endfor %}</ul>
+                <p class="instanz-bosse-mehr"><a href="{{ boss_list_url }}?instanz%5B%5D={{ page.id }}">{{ iw.bosses_all }}</a></p>
             </details>{% endset %}
             {{ flaeche.flaeche('', inhalt, 2, 'katalog-abschnitt', 'bosse') }}
             {% endif %}

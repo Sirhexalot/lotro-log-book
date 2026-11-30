@@ -13,6 +13,9 @@ MAPS = {
     '268437653': {'idx': 268437653, 'name': 'Bree-land', 'tier': 2, 'region': 1,
                   'north': -14.8, 'south': -38.03, 'west': -67.23, 'east': -36.32,
                   'bild': '268437653.png', 'eltern': 268437557},
+    '268437716': {'idx': 268437716, 'name': 'Bree', 'tier': 3, 'region': 1,
+                  'north': -30.5, 'south': -32.0, 'west': -52.5, 'east': -50.0,
+                  'bild': '268437716.png', 'eltern': 268437653},
 }
 SOURCE = {'vendors': {
     '70000059': {
@@ -123,6 +126,80 @@ class VendorRegionFallbackTest(unittest.TestCase):
                     '7001F025']['places'][0]
                 self.assertEqual(place['map_url'], expected)
                 self.assertIsNotNone(place['travel_url'])
+
+    def test_pinned_room_picture_opens_the_interior_map_for_this_vendor(self):
+        """The way back is the area the landblock names, never a foreign one.
+
+        Room basemap 1879342514 is used in several regions; the client's
+        entrance index names only a Bree map for it. A place in Bree-land keeps
+        its own area as the way back, because the entrance belongs elsewhere.
+        """
+        source = {'vendors': {'7003DFFE': {
+            'id': '7003DFFE', 'name': {'de': 'Händler im Raum'},
+            'places': [{'region': 1, 'lat': -1.17, 'lon': 50.70, 'map': None,
+                        'bild': '1879342514.png', 'pin_x': 62.9, 'pin_y': 47.8,
+                        'kette': [{'id': 1879049816, 'tier': 1, 'map': 268437557,
+                                   'name': {'de': 'Eriador'}},
+                                  {'id': 1879049792, 'tier': 2, 'map': 268437653,
+                                   'maptier': 2, 'name': {'de': 'Bree-land'}}]}],
+            'items': [],
+        }}}
+        for lang, expected in (
+                ('de', '/de/karte/?innenkarte=1879342514&haendler=7003DFFE&umgebung=268437653'),
+                ('en', '/en/map/?innenkarte=1879342514&haendler=7003DFFE&umgebung=268437653'),
+                ('fr', '/fr/carte/?innenkarte=1879342514&haendler=7003DFFE&umgebung=268437653')):
+            with self.subTest(lang=lang):
+                place = vendor_pages(source, lang, {}, MAPS, app_url, coords, {})[
+                    '7003DFFE']['places'][0]
+                self.assertEqual(place['map_url'], expected)
+                self.assertIsNone(place['travel_url'])
+
+    def test_room_entrance_inside_its_own_chain_is_the_more_precise_way_back(self):
+        source = {'vendors': {'7003DFFE': {
+            'id': '7003DFFE', 'name': {'de': 'Händler im Raum'},
+            'places': [{'region': 1, 'lat': -1.17, 'lon': 50.70, 'map': None,
+                        'bild': '1879342514.png', 'pin_x': 62.9, 'pin_y': 47.8,
+                        'kette': [{'id': 1879049816, 'tier': 1, 'map': 268437557,
+                                   'name': {'de': 'Eriador'}},
+                                  {'id': 1879049792, 'tier': 2, 'map': 268437716,
+                                   'maptier': 2, 'name': {'de': 'Bree'}}]}],
+            'items': [],
+        }}}
+        place = vendor_pages(source, 'de', {}, MAPS, app_url, coords, {})[
+            '7003DFFE']['places'][0]
+        self.assertEqual(place['map_url'],
+                         '/de/karte/?innenkarte=1879342514&haendler=7003DFFE&umgebung=268437716')
+
+    def test_room_without_a_place_chain_opens_without_a_way_back(self):
+        """No evidenced area means no way back - the room still opens."""
+        source = {'vendors': {'7003DFFE': {
+            'id': '7003DFFE', 'name': {'de': 'Händler ohne Eingang'},
+            'places': [{'region': 1, 'lat': -1.17, 'lon': 50.70, 'map': None,
+                        'bild': '1999999999.png', 'pin_x': 62.9, 'pin_y': 47.8}],
+            'items': [],
+        }}}
+        for lang, expected in (
+                ('de', '/de/karte/?innenkarte=1999999999&haendler=7003DFFE'),
+                ('en', '/en/map/?innenkarte=1999999999&haendler=7003DFFE'),
+                ('fr', '/fr/carte/?innenkarte=1999999999&haendler=7003DFFE')):
+            with self.subTest(lang=lang):
+                place = vendor_pages(source, lang, {}, MAPS, app_url, coords, {})[
+                    '7003DFFE']['places'][0]
+                self.assertEqual(place['map_url'], expected)
+                self.assertIsNone(place['travel_url'])
+
+    def test_room_without_a_picture_has_no_map_action(self):
+        """A named room the client has no picture of gets no invented map."""
+        source = {'vendors': {'7003DFFE': {
+            'id': '7003DFFE', 'name': {'de': 'Aerin'},
+            'places': [{'region': 1, 'lat': -1.1887, 'lon': 50.64426, 'map': None,
+                        'ort': {'de': 'Gasthaus „Zum Wachsamen Auge“'}}],
+            'items': [],
+        }}}
+        place = vendor_pages(source, 'de', {}, MAPS, app_url, coords, {})[
+            '7003DFFE']['places'][0]
+        self.assertIsNone(place['map_url'])
+        self.assertIsNone(place['travel_url'])
 
     def test_no_region_does_not_invent_a_link(self):
         source = {'vendors': {'70000060': {

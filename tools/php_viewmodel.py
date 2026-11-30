@@ -37,17 +37,20 @@ APP_SEGMENTS = {
            'gegenstandssuche': 'gegenstandssuche', 'handwerk': 'handwerk/rezepte',
            'reise': 'reise', 'ruf': 'ruf', 'belohnungen': 'belohnungen',
            'spielstand': 'spielstand', 'companion': 'companion', 'plugin': 'plugin',
-            'suche': 'suche', 'givers': 'auftraggeber', 'vendors': 'haendler', 'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz'},
+            'suche': 'suche', 'givers': 'auftraggeber', 'vendors': 'haendler', 'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz',
+            'bosses': 'boss', 'chat': 'im-chat'},
     'en': {'start': '', 'karte': 'map', 'taten': 'map/deeds',
            'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
            'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
            'spielstand': 'progress', 'companion': 'companion', 'plugin': 'plugin',
-            'suche': 'search', 'givers': 'quest-giver', 'vendors': 'vendor', 'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance'},
+            'suche': 'search', 'givers': 'quest-giver', 'vendors': 'vendor', 'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance',
+            'bosses': 'bosses', 'chat': 'in-chat'},
     'fr': {'start': '', 'karte': 'carte', 'taten': 'carte/prouesses',
            'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
            'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
            'spielstand': 'progression', 'companion': 'companion', 'plugin': 'plugin',
-            'suche': 'recherche', 'givers': 'donneur-de-quete', 'vendors': 'marchand', 'landmarks': 'site', 'factions': 'faction', 'instances': 'instance'},
+            'suche': 'recherche', 'givers': 'donneur-de-quete', 'vendors': 'marchand', 'landmarks': 'site', 'factions': 'faction', 'instances': 'instance',
+            'bosses': 'bosses', 'chat': 'dans-le-chat'},
 }
 
 
@@ -64,25 +67,35 @@ def vendor_key(raw) -> str:
     return '%08X' % (int(text) & 0xffffffff) if text.isdigit() else text.upper()
 
 
-def vendor_source_places(pages: dict | None) -> dict:
-    """Each vendor's places as a source list shows them.
+def vendor_source_places(pages: dict | None, mit_bild: bool = True) -> dict:
+    """Each vendor's places as a source shows them.
 
     The vendor page already resolved every place from the client's landblocks:
-    name, chain, coordinates and both links. A source row on an item or recipe
-    page offers the same places row for row, so "Wo" answers the same question;
-    only the picture and the pin stay on the detail pages. Nothing is merged:
-    the vendor page shows every recorded position, and a source list that hid
-    one of them would answer the question differently.
+    name, chain, coordinates, picture, pin and both links. A source on an item
+    page shows the same places through the same place component - one place as
+    a block, several as the picker - so "Wo" answers the question there instead
+    of sending the visitor on a detour. Nothing is merged: the vendor page shows
+    every recorded position, and a source that hid one of them would answer the
+    question differently.
+
+    `mit_bild=False` leaves the picture fields out. A recipe's source list stays
+    compact and renders no picture, so its pages carry no unused map data.
     """
     out = {}
     for ident, page in (pages or {}).items():
         rows = []
         for place in page.get('places') or []:
             chain = [teil['name'] for teil in place.get('chain') or [] if teil.get('name')]
-            rows.append({'ort': place.get('ort') or None, 'chain': chain,
-                         'coords': place.get('coords') or '',
-                         'map_url': place.get('map_url'),
-                         'travel_url': place.get('travel_url')})
+            row = {'ort': place.get('ort') or None, 'chain': chain,
+                   'coords': place.get('coords') or '',
+                   'map_url': place.get('map_url'),
+                   'travel_url': place.get('travel_url')}
+            if mit_bild:
+                row.update({'map_name': place.get('map_name') or None,
+                            'image': place.get('image') or None,
+                            'pin_x': place.get('pin_x'),
+                            'pin_y': place.get('pin_y')})
+            rows.append(row)
         if rows:
             out[ident] = rows
     return out
@@ -1417,10 +1430,15 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     for vendor in item.get('haendler') or []:
         names = vendor.get('name') or {}
         vendor_id = vendor.get('id')
+        # The item export writes vendor keys in their eight-digit hex spelling
+        # already (barter rows below write decimal ids). Reading a hex key as a
+        # decimal number silently lost the places of every vendor whose key
+        # happens to contain no letter, e.g. 70000002 or 70000087.
+        vendor_ident = str(vendor_id or '').strip().upper()
         vendor_entries.append({'text': names.get(lang) or names.get('en')
                                or names.get('de') or vendor_id,
                                'url': vendor_url(lang, vendor_id),
-                               'map_places': (vendor_places or {}).get(vendor_key(vendor_id), [])})
+                               'map_places': (vendor_places or {}).get(vendor_ident, [])})
     if vendor_entries:
         where_groups.append({'label': w['source_vendors'], 'filter': None,
                              'vendor_filter': True, 'entries': vendor_entries})
@@ -1465,6 +1483,36 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         where_groups.append({'label': w['source_barters'], 'filter': None,
                              'vendor_filter': True, 'barter_filter': True,
                              'entries': barter_entries})
+
+    # One place belongs into the page overview, not under a source row: the
+    # visitor sees where to get the item right next to its values. Only a place
+    # the component can actually show counts (picture or map); a recorded
+    # position without either would be no place block. Two or more places stay
+    # with their source row, which offers the picker.
+    single_place = None
+    place_rows = []
+    for group in where_groups:
+        if not group.get('vendor_filter'):
+            continue
+        for entry in group.get('entries') or []:
+            for place in entry.get('map_places') or []:
+                if not (place.get('map_url') or place.get('image')):
+                    continue
+                key = (place.get('map_url') or '', place.get('image') or '',
+                       place.get('coords') or '', place.get('ort') or '')
+                place_rows.append((key, place, entry))
+    places_unique = {}
+    for key, place, _entry in place_rows:
+        places_unique.setdefault(key, place)
+    if len(places_unique) == 1:
+        owners = []
+        for _key, _place, entry in place_rows:
+            owner_name = entry.get('text') or ''
+            if owner_name and owner_name not in owners:
+                owners.append(owner_name)
+            entry['place_aussen'] = True
+        single_place = {'place': next(iter(places_unique.values())),
+                        'titel': ' · '.join(owners)}
 
     set_block = None
     set_id = (details or {}).get('set')
@@ -1566,6 +1614,7 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         'has_where_other': bool(resources or sources or crafted_by or vendor_entries),
         'has_used_for': bool(used_in),
         'where_groups': where_groups,
+        'single_place': single_place,
         'task_filter': {},
         'variants': variants,
         'has_overview': bool(description or armour or basic or bonuses or scale or
@@ -1639,8 +1688,8 @@ def list_pages(builder: ViewBuilder, model: dict, data: dict) -> dict:
     intros = {kind: w.get('list_intro_' + kind, intro) for kind in ('q', 'd', 'area', 'region', 'recipe', 'virtue')}
     pages = {}
 
-    # Plain type indexes, 200 entries per page. Items have no list any more:
-    # the search page with its filters is the only way in.
+    # Plain type indexes, 200 entries per page. Item browse pages use the
+    # prepared item index inside the existing search application.
     # 'p' (professions) has no list: every profession address is a 301 to
     # the crafting page, so no page, no navigation and no sitemap entry.
     # 'l' (landmarks) has its own filter browser as an application page, the
@@ -1672,14 +1721,8 @@ def list_pages(builder: ViewBuilder, model: dict, data: dict) -> dict:
                 'nav': _nav(w, lang, kind, number, seiten),
                 'symbol': None,
             }
-            if kind == 'i' and number == 1:
-                payload['search_hint'] = {'url': app_url(lang, 'gegenstandssuche'),
-                                          'text': w['item_search']}
             key = w[kind] + '/' + ('' if number == 1 else 'seite/%d/' % number)
             pages[key] = payload
-
-    # Item list pages are gone on purpose: the search page with its filters
-    # is the only way into the item catalogue.
 
     # Craft overview and the catalogue hub.
     pages[w['craft'] + '/'] = {

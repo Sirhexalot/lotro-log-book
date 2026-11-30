@@ -46,7 +46,8 @@ wording.
 | Vendors | region and landscape → type → stock (level) + "Stock for level X" | sound; "stock" is vague |
 | Sets | class → equipment category → armour type → required character level | two "type" filters; level not visible in the list |
 | Titles | origin → title kind → deed kind → region and landscape | place last; "only with a recorded source" missing |
-| Instances | instance group → type → level → players → difficulty | usable; no place, no sorting |
+| Instances | instance group → type → level → duration → players → difficulty | usable; no place, no sorting |
+| Bosses (`/de/boss/`) | search → instance → genus | instance first: "which bosses wait here" is the question players ask |
 | Factions | region and landscape → with reputation sources | sound |
 | Landmarks | region and landscape → with quests | sound |
 | Vendor detail (stock/barter) | minimum level → rarity → stock group | sound (22.11.2026) |

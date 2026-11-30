@@ -226,7 +226,7 @@ def instanzdaten(instanzen, roh: Path, lore: Path = LORE, quests: Path = QUESTS)
     boss_ids = boss_dids({ident: [(did, pos) for did, pos in rows if pos is not None]
                           for ident, rows in feinde.items()}, kisten, namen_en)
 
-    ergebnis = {'gegner': {}, 'gruppen': {}, 'bosse': {}}
+    ergebnis = {'gegner': {}, 'gruppen': {}, 'bosse': {}, 'bosse_details': {}}
     for lang in SPRACHEN:
         genus_namen = _enum_namen(lore, lang, 'Genus')
         species_namen = _enum_namen(lore, lang, 'Species')
@@ -241,6 +241,28 @@ def instanzdaten(instanzen, roh: Path, lore: Path = LORE, quests: Path = QUESTS)
         ergebnis['bosse'][lang] = {
             ident: list(dict.fromkeys(je_sprache[did] for did in dids if je_sprache.get(did)))
             for ident, dids in boss_ids.items()}
+        # One row per proven boss with the client's genus and species names.
+        # The id stays the client's creature id, so a second instance with the
+        # same boss keeps its own row.
+        details = {}
+        for ident, dids in boss_ids.items():
+            rows = []
+            for did in dids:
+                name = je_sprache.get(did)
+                if not name:
+                    continue
+                eintrag = mobs.get(did) or {}
+                rows.append({
+                    'id': did,
+                    'name': name,
+                    'genus': genus_namen.get(eintrag.get('genus')) or '',
+                    'species': species_namen.get(eintrag.get('species')) or '',
+                    'genus_key': eintrag.get('genus'),
+                    'species_key': eintrag.get('species'),
+                })
+            if rows:
+                details[ident] = sorted(rows, key=lambda row: row['name'].casefold())
+        ergebnis['bosse_details'][lang] = details
     return ergebnis
 
 

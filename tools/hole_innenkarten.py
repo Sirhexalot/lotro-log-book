@@ -12,8 +12,8 @@ part (padded to 4:3) and records the crop in `daten/innenkarten.json`, so
 `tools/zonen.py` can still turn a position into the right spot on the picture.
 
 It takes the rooms from `tools/zonen.py` and the used ones from vendor,
-quest-giver and landmark data, so it never invents a map: the same evidence
-that names the room decides which picture belongs to it.
+quest-giver, landmark and explicit `TO_DUNGEON` map links, so it never invents
+a map: each picture is named by the game data.
 
 Usage:
     python3 tools/hole_innenkarten.py                  # all three languages
@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +45,7 @@ ZWISCHEN = Path.home() / '.cache' / 'llb-innenkarten'
 
 
 def gebrauchte_karten(lore: Path = LORE) -> dict[int, dict]:
-    """Map id -> room picture used by a vendor, giver or landmark."""
+    """Map id -> room picture used by an entity or a map entrance."""
     ortsbilder = innenkarten(lore, ohne_zuschnitt=True)
     stellen = {}
     quellen = (
@@ -70,6 +71,17 @@ def gebrauchte_karten(lore: Path = LORE) -> dict[int, dict]:
         place = stellen[schluessel]
         if enthaelt(karte, place['lat'], place['lon']):
             gebraucht[karte['map']] = karte
+    # A transition is useful only if its destination picture ships too. These
+    # map targets are independent of the interiors currently used by catalogue
+    # entities, so add every explicit client basemap destination.
+    for _, node in ET.iterparse(lore / 'maps' / 'links.xml', events=('end',)):
+        if node.tag == 'link' and node.get('type') == 'TO_DUNGEON':
+            target = node.get('target', '')
+            if target.isdigit():
+                karte = ortsbilder.get(int(target))
+                if karte:
+                    gebraucht[karte['map']] = karte
+        node.clear()
     return gebraucht
 
 

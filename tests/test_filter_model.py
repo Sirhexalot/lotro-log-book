@@ -56,6 +56,7 @@ class FilterModelTest(unittest.TestCase):
             'landmarks/list.twig': 'landmarke',
             'vendors/list.twig': 'haendler',
             'instances/list.twig': 'instanzen',
+            'bosses/list.twig': 'boss',
             'givers/list.twig': 'auftraggeber',
         }
         for name, area in templates.items():

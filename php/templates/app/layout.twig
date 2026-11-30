@@ -14,6 +14,7 @@
 <script>(function(){var t='dark';try{var s=localStorage.getItem('mql.theme');if(s==='light'||s==='dark')t=s;}catch(e){}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;})();</script>
 <title>{% block seite_titel %}{{ seo_title }}{% endblock %}</title>
 <meta name="description" content="{{ page_seo.description }}">
+{% if noindex|default(false) %}<meta name="robots" content="noindex,follow">{% endif %}
 <link rel="canonical" href="{{ base }}{{ canonical_url }}">
 {% for alt in alternates %}<link rel="alternate" hreflang="{{ alt.lang }}" href="{{ base }}{{ alt.url }}">
 {% endfor %}<meta property="og:type" content="website">
@@ -52,6 +53,8 @@
 {% block haupt %}{% endblock %}
 
 {% block fuss %}{% endblock %}
+{% set chat_segmente = {'de': 'im-chat', 'en': 'in-chat', 'fr': 'dans-le-chat'} %}
+{% set chat_texte = {'de': 'Im Chat nachschlagen', 'en': 'Look it up in chat', 'fr': 'Consulter le catalogue dans le chat'} %}
 <footer class="seitenfuss">
 	<div class="seitenfuss-innen">
 		<div class="footer-links-links">
@@ -60,7 +63,7 @@
 			</p>
 		</div>
 		<nav class="sprachen" aria-label="Sprache">{% for sprache in sprachen %}<a href="{{ sprache.url }}" hreflang="{{ sprache.lang }}" lang="{{ sprache.lang }}"{% if sprache.aktiv %} aria-current="page"{% endif %}><span aria-hidden="true">{% if sprache.lang == 'de' %}🇩🇪{% elseif sprache.lang == 'en' %}🇬🇧{% else %}🇫🇷{% endif %}</span> {{ sprache.label }}</a>{% endfor %}</nav>
-		<p class="footer-rechts">{% include '_feedback_footer.twig' %} · <a href="/{{ lang }}/plugin/">Plugin</a> · <a href="/impressum.html?lang={{ lang }}">Impressum</a> · <a href="/datenschutz.html?lang={{ lang }}">Datenschutz</a></p>
+		<p class="footer-rechts">{% include '_feedback_footer.twig' %}{% if ki_sichtbar %} · <a href="/{{ lang }}/{{ chat_segmente[lang] }}/">{{ chat_texte[lang] }}</a>{% endif %} · <a href="/{{ lang }}/plugin/">Plugin</a> · <a href="/impressum.html?lang={{ lang }}">Impressum</a> · <a href="/datenschutz.html?lang={{ lang }}">Datenschutz</a></p>
 	</div>
 </footer>
 {# The build used to set this inline; the map reads it for its images. #}

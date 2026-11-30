@@ -38,15 +38,15 @@
 		de: { start: '', karte: 'karte', questfinder: 'aufgabenfinder', taten: 'karte/taten', gegenstandssuche: 'gegenstandssuche', klassen: 'klassen',
 			handwerk: 'handwerk/rezepte', reise: 'reise', ruf: 'ruf', belohnungen: 'belohnungen',
 			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback',
-			instances: 'instanz', adventures: 'abenteuer', ratgeber: 'ratgeber' },
+			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber' },
 		en: { start: '', karte: 'map', questfinder: 'quest-finder', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
 			handwerk: 'crafting/recipes', reise: 'travel', ruf: 'reputation', belohnungen: 'rewards',
 			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback',
-			instances: 'instance', adventures: 'adventure', ratgeber: 'advisor' },
+			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor' },
 		fr: { start: '', karte: 'carte', questfinder: 'recherche-quetes', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
 			handwerk: 'artisanat/recettes', reise: 'voyage', ruf: 'reputation', belohnungen: 'recompenses',
 			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour',
-			instances: 'instance', adventures: 'aventure', ratgeber: 'conseiller' }
+			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller' }
 	};
 	function app(seite) {
 		var teil = (APP[sprache] || {})[seite];
@@ -86,7 +86,8 @@
 			{ seite: 'reise', href: app('reise'), text: t('menue_reise'), desc: 'd_reise' },
 			{ seite: 'auftraggeber', href: pfad('auftraggeber'), text: t('menue_auftraggeber'), desc: 'd_auftraggeber' },
 		{ seite: 'landmarke', href: pfad('landmarke'), text: t('menue_landmarken'), desc: 'd_landmarken' },
-		{ seite: 'instanzen', href: app('instances'), text: t('menue_instanzen'), desc: 'd_instanzen' }] },
+		{ seite: 'instanzen', href: app('instances'), text: t('menue_instanzen'), desc: 'd_instanzen' },
+		{ seite: 'bosses', href: app('bosses'), text: t('menue_bosse'), desc: 'd_bosse' }] },
 		{ key: 'gegenstaende', text: t('nav_gegenstaende'), tab: [
 			{ seite: 'gegenstand', href: app('gegenstandssuche'), text: t('menue_gegenstandssuche'), desc: 'd_gegenstand' },
 			{ seite: 'vendor', href: pfad('vendor'), text: t('menue_haendler'), desc: 'd_haendler' },
@@ -276,11 +277,12 @@
 		if (!link) { return; }
 		var body = document.body;
 		var name = document.querySelector('main h1');
+		var bezug = link.getAttribute('data-feedback-bezug');
 		var context = {
 			url: window.location.href,
 			type: body.getAttribute('data-art') || '',
 			id: body.getAttribute('data-entity-id') || '',
-			name: name ? name.textContent.trim().slice(0, 180) : '',
+			name: bezug || (name ? name.textContent.trim().slice(0, 180) : ''),
 			viewport: window.innerWidth + 'x' + window.innerHeight
 		};
 		try { window.sessionStorage.setItem('llb.feedback.context', JSON.stringify(context)); } catch (_) {}

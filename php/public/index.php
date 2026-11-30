@@ -12,6 +12,8 @@ declare(strict_types=1);
 use Llb\Catalogue;
 use Llb\Data;
 use Llb\Feedback;
+use Llb\Mcp;
+use Llb\McpNutzung;
 use Llb\Sprache;
 use Llb\Page;
 use Llb\Router;
@@ -60,7 +62,7 @@ $data = new Data($dataDir);
 // chosen language, then the browser's list, then English.
 $sprache = Sprache::ausRequest($_COOKIE, (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
 header('Vary: Accept-Language');
-$router = new Router($catalogue, $data, $sprache);
+$router = new Router($catalogue, $data, $sprache, $webRoot);
 $view = new View($root . '/php/templates', is_writable($cacheDir) ? $cacheDir : null);
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
@@ -72,6 +74,75 @@ $envFile = getenv('LLB_FEEDBACK_ENV')
     ?: (is_file($root . '/phptmp/llb-feedback.env')
         ? $root . '/phptmp/llb-feedback.env'
         : Feedback::defaultEnvPath($documentRoot ?: $root, dirname($root, 2)));
+
+if ($path === '/mcp' || $path === '/mcp/') {
+    // Read-only MCP endpoint (stateless Streamable HTTP). One JSON-RPC request
+    // per call; no session, no SSE stream. A GET therefore answers 405 with
+    // Allow, which is what the transport allows for a server without streams.
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    if ($method === 'OPTIONS') {
+        http_response_code(204);
+        header('Allow: POST');
+        return;
+    }
+    if ($method !== 'POST') {
+        http_response_code(405);
+        header('Allow: POST');
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "LOTRO Log Book MCP: send JSON-RPC as POST.\n";
+        return;
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    $protocol = (string) ($_SERVER['HTTP_MCP_PROTOCOL_VERSION'] ?? '');
+    if ($protocol !== '' && !Mcp::supportsVersion($protocol)) {
+        http_response_code(400);
+        echo json_encode(['jsonrpc' => '2.0', 'id' => null, 'error' => [
+            'code' => -32600, 'message' => 'Unsupported MCP-Protocol-Version: ' . $protocol,
+        ]], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+    $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($length > 65536) {
+        http_response_code(413);
+        echo json_encode(['jsonrpc' => '2.0', 'id' => null, 'error' => [
+            'code' => -32600, 'message' => 'Request body too large',
+        ]], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+    $raw = (string) file_get_contents('php://input');
+    $request = $raw === '' ? null : json_decode($raw, true, 32);
+    if (!is_array($request)) {
+        http_response_code(400);
+        echo json_encode(['jsonrpc' => '2.0', 'id' => null, 'error' => [
+            'code' => -32700, 'message' => 'Parse error',
+        ]], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+    $mcp = new Mcp($catalogue, $data, $sprache, $root . '/phptmp',
+        new McpNutzung($envFile));
+    if (!$mcp->allow((string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+        http_response_code(429);
+        header('Retry-After: 60');
+        echo json_encode(['jsonrpc' => '2.0', 'id' => $request['id'] ?? null, 'error' => [
+            'code' => -32000, 'message' => 'Too many requests',
+        ]], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+    $response = $mcp->handle($request);
+    http_response_code($response['status']);
+    if ($response['body'] !== null) {
+        echo json_encode($response['body'],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+    // The answer is out; the counter may take its time and must never fail it.
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    }
+    $mcp->nachzaehlen();
+    return;
+}
 
 if ($path === '/api/feedback') {
     header('Content-Type: application/json; charset=utf-8');
@@ -143,7 +214,7 @@ if (rtrim($path, '/') === rtrim($catalogue->appRoute($pfadsprache, 'belohnungen'
     }
 }
 
-$result = $router->resolve($path);
+$result = $router->resolve($path, $_GET);
 
 if ($result['status'] === 301 || $result['status'] === 302) {
     $code = $result['status'] === 301 ? 301 : 302;

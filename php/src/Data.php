@@ -67,6 +67,38 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/sets-index.json');
     }
 
+    public function itemBrowsePage(string $lang, int $page): ?array
+    {
+        $prefix = $this->root . '/' . $lang . '/items-';
+        $index = $this->read($prefix . 'index.json');
+        $offset = $index['offsets'][$page - 1] ?? null;
+        if ($offset === null || !is_file($prefix . 'pages.jsonl')) {
+            return null;
+        }
+        $handle = fopen($prefix . 'pages.jsonl', 'rb');
+        if ($handle === false) {
+            return null;
+        }
+        try {
+            $line = fseek($handle, $offset) === 0 ? fgets($handle) : false;
+            return $line === false ? null : ['rows' => json_decode($line, true, 32, JSON_THROW_ON_ERROR),
+                                             'pages' => count($index['offsets'])];
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    public function hasItemBrowsePage(string $lang, int $page): bool
+    {
+        $index = $this->read($this->root . '/' . $lang . '/items-index.json');
+        return isset($index['offsets'][$page - 1]);
+    }
+
+    public function browserCounts(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/browser-counts.json');
+    }
+
     /**
      * Item ids whose page answers neither "Vorkommen" nor "Woher".
      *
@@ -106,6 +138,11 @@ final class Data
     public function instanceIndex(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/instances-index.json');
+    }
+
+    public function bossIndex(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/bosses-index.json');
     }
 
     public function instanceDetail(string $lang, string $identifier): ?array
@@ -154,6 +191,16 @@ final class Data
     public function itemFilterLabels(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/filter-items.json');
+    }
+
+    /**
+     * One kind of the MCP search index: rows of
+     * [id, name, context, level, min_level, extra]. Empty when the data was
+     * built without tools/mcp_index.py.
+     */
+    public function mcpIndex(string $lang, string $type): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-' . $type . '.json')['rows'] ?? [];
     }
 
     private function read(string $file): array

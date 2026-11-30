@@ -51,11 +51,11 @@ shows. Every page starts with the head and ends with its way back to the list.
 |---|---|
 | Quest (`entity/quest.twig`) | Chips and progress · description · facts (where from) · rewards · objectives fold · place · related lists as tabs |
 | Deed (`entity/deed.twig`) | as quest, related lists split by same area / same category |
-| Item (`entity/item.twig`) | chips · description · values · variants · set · sources and uses as tabs · item search |
+| Item (`entity/item.twig`) | chips · description across the width · values left, the single place right · variants · set · sources and uses as tabs · item search |
 | Recipe (`entity/recipe.twig`) | classification · ingredients · optional ingredients · results · sources |
 | Set (`sets/detail.twig`) | piece count and suitability chip · pieces as result rows (rarity and level) · bonuses by threshold |
 | Quest giver (`givers/detail.twig`) | description · greeting (folded) · places · quests · same-name entries |
-| Vendor (`vendors/detail.twig`) | places and stock as tabs |
+| Vendor (`vendors/detail.twig`) | one place: vendor details left, place right, stock below · several places: "Wo"/"Was" as tabs |
 | Title (`entity/title.twig`) | title kind as chips · sources as tabs (quests / deeds) · rank note |
 | Landmark (`entity/landmarke.twig`) | map, region and quest count as chips · place block · quests here |
 | Area, region (`entity/area.twig`) | count chips · map with action · parent and sub-areas · quests / deeds / items as tabs |
@@ -72,11 +72,21 @@ One component, one rule: **one place is a block, two or more are the picker.**
 The form follows the count, never the page — a quest with one place and a
 vendor with 61 both use `components/ort.twig`.
 
-A **source list** inside an item or recipe is the exception and stays compact:
-it names its places (name, chain, coordinates, both actions) without a map,
-because the map would take over the page there. A **vendor** source row names
-no place of its own — the vendor page carries its location, and the row would
-only repeat it. A filtered source list carries no "Wo" at all.
+A **recipe's source list** stays compact: it names its places (name, chain,
+coordinates, both actions) without a map, because a recipe can name a dozen
+sources and a map per source would take over the page. An **item's vendor or
+barter source** carries the full place component instead, under its row: one
+place is the block, several are the picker — the same form as on the vendor page
+(26.11.2026). A filtered source list carries no place block at all, and a place
+without a map is left out.
+
+**Exactly one place takes the overview** (26.11.2026): item and vendor pages put
+it beside their details instead of into a tab or under a source row. The
+description spans the full width, the values (item) or the vendor details stand
+left, and the place stands right in the same 7/5 split quest and deed pages use;
+below 768 px both stack in that order. The source row keeps the vendor's name
+and link, so the map is not shown twice. Two or more places keep the tab or the
+picker — the form follows the count, never the page.
 
 ## Tabs
 

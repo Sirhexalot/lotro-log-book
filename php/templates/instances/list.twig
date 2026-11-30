@@ -19,6 +19,7 @@
             </fieldset>
             {% endif %}
             <fieldset><legend>{{ iw.level }}</legend><div class="sets-range"><label>{{ iw.from }}<input type="number" name="von" min="0" max="999" value="{{ filters.von }}"></label><label>{{ iw.to }}<input type="number" name="bis" min="0" max="999" value="{{ filters.bis }}"></label></div></fieldset>
+            <fieldset><legend>{{ iw.duration }}</legend><div class="sets-range"><label>{{ iw.from }}<input type="number" name="dauer_von" min="0" max="999" value="{{ filters.dauer_von }}"></label><label>{{ iw.to }}<input type="number" name="dauer_bis" min="0" max="999" value="{{ filters.dauer_bis }}"></label></div></fieldset>
             {% if facets.spieler %}
             <fieldset><legend>{{ iw.players }}</legend>
                 {% for option in facets.spieler %}<label class="sets-option"><input type="checkbox" name="spieler[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}

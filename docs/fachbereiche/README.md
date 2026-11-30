@@ -5,6 +5,8 @@
 - [Epic story](epische-geschichte.md)
 - [Terrain view](gelaende.md)
 - [Instance finder: data source and reproduction](instanzenfinder-dat.md)
+- [MCP endpoint for agents](mcp.md)
+- [Optional map layers: plants, animals, enemies, finds](kartenebenen.md)
 - [Readable map-selection addresses](kartenadressen.md)
 - [Sets](sets.md)
 

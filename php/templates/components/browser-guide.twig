@@ -1,0 +1,12 @@
+<div class="catalogue-guide">
+    {% for group in browser_guide.groups %}
+        <section>
+            <h2>{{ group[0] }}</h2>
+            <ul>
+                {% for link in group[1] %}
+                    <li><a href="{{ link[0] }}">{{ link[1] }}</a></li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+</div>

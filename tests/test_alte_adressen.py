@@ -48,11 +48,12 @@ class ZielTest(unittest.TestCase):
         self.assertEqual(ziel('belohnungen', '?tab=t&lang=de'), '/de/titel/')
         self.assertEqual(ziel('belohnungen', '?tab=v&lang=fr'), '/fr/vertu/')
 
-    def test_removed_lists_go_to_their_successor(self):
-        # Both old list pages are 301s; link the successor directly.
+    def test_legacy_pages_keep_their_targets(self):
         self.assertEqual(ziel('beruf', '?lang=de'), None)
         self.assertEqual(ziel('gegenstaende', '?lang=de'), '/de/gegenstandssuche/')
         self.assertEqual(ziel('gegenstand', '?lang=fr'), '/fr/recherche-objets/')
+        self.assertEqual(ziel('gegenstaende', '?lang=en&kat=WEAPON&art=BOW&mvon=25'),
+                         '/en/item-search/?kat=WEAPON&art=BOW&mvon=25')
 
     def test_legal_files_stay_files_but_become_absolute(self):
         # Relative links break on a catalogue page, which has no <base>.
@@ -68,8 +69,6 @@ class UebereinstimmungTest(unittest.TestCase):
         # Same language paths in the tool, the router and the data build; the
         # key names differ ('givers' vs 'auftraggeber'), the addresses do not.
         for sprache, seiten in APP.items():
-            # 'gegenstand' is a catalogue type, not an application page; its
-            # segment comes from the router's type table instead.
             unsere = {wert for seite, wert in seiten.items() if seite != 'gegenstand'}
             ihre = set(php_viewmodel.APP_SEGMENTS[sprache].values())
             self.assertEqual(unsere, ihre, sprache)

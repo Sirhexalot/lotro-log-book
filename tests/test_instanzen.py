@@ -91,6 +91,21 @@ class InstanceIndexTest(unittest.TestCase):
         self.assertEqual(elendil['level'], 40)
         self.assertGreaterEqual(elendil['level_max'], 100)
 
+    def test_duration_comes_from_positive_client_default_only(self):
+        instanzen = json.loads((ROOT / 'daten' / 'instanzen.json').read_text())['instanzen']
+        agoroth = instanzen['7005974B']
+        self.assertEqual(agoroth['duration_minutes'], 50)
+        # Old encounters use -1 as a sentinel for no duration.
+        self.assertIsNone(instanzen['70021792']['duration_minutes'])
+
+    def test_index_carries_the_duration_and_rows_name_it(self):
+        durations = {row['id']: row['duration'] for row in self.rows}
+        self.assertEqual(durations['700215B0'], 45)
+        self.assertEqual(durations['70024BCB'], 50)
+        self.assertIsNone(durations['70021792'])
+        self.assertGreater(sum(1 for value in durations.values() if value), 140)
+        self.assertTrue(all(value is None or value > 0 for value in durations.values()))
+
     def test_detail_data_is_localized_and_only_uses_catalogued_tasks(self):
         for lang in SPRACHEN:
             details = json.loads((DATEN / lang / 'instance-details.json').read_text())['instances']
@@ -100,6 +115,12 @@ class InstanceIndexTest(unittest.TestCase):
                 self.assertTrue(row['name'])
                 self.assertTrue(all(task['url'].startswith('/%s/' % lang)
                                     for task in row['tasks']))
+            agoroth = details['7005974B']
+            duration = next(fact for fact in agoroth['facts']
+                            if fact['label'] in {'de': 'Dauer', 'en': 'Duration',
+                                                  'fr': 'Durée'}[lang])
+            self.assertEqual(duration['value'], {'de': '50 Min.', 'en': '50 min',
+                                                 'fr': '50 min'}[lang])
 
     def test_interior_preview_and_empty_map_section(self):
         details = json.loads((DATEN / 'de' / 'instance-details.json').read_text())['instances']
@@ -273,12 +294,45 @@ class InstanceFilterTest(unittest.TestCase):
     def test_range_overlap_group_membership_cluster_and_tier(self):
         row = {'name': 'Example', 'id': '1', 'search': 'example', 'type': 'instanz',
                'region': None, 'area': None, 'cluster_id': 6, 'group': '',
-               'cluster': 'Annúminas', 'level': 40, 'level_max': 160,
+               'cluster': 'Annúminas', 'level': 40, 'level_max': 160, 'duration': 35,
                'group_sizes': [1, 2, 3], 'players': 3, 'difficulties': [1, 2]}
         code = "require 'php/src/Instances.php'; $r=json_decode(stream_get_contents(STDIN),true); echo json_encode(array_map(static fn ($f) => \\Llb\\Instances::matches($r,$f), [ ['von'=>'100','bis'=>'100'], ['bis'=>'39'], ['von'=>'161'], ['spieler'=>[2]], ['spieler'=>[6]], ['cluster'=>[6]], ['cluster'=>[7]], ['tier'=>[2]], ['tier'=>[3]] ]));"
         result = subprocess.run(['php', '-r', code], cwd=ROOT, input=json.dumps(row),
                                 text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), [True, False, False, True, False, True, False, True, False])
+
+    def test_duration_range_and_missing_duration(self):
+        code = ("require 'php/src/Instances.php'; "
+                "$rows=json_decode(stream_get_contents(STDIN),true); "
+                "$ids=static function (array $f, array $rows): array {"
+                " return array_values(array_map(static fn ($r) => $r['id'],"
+                " array_filter($rows, static fn ($r) => \\Llb\\Instances::matches($r, $f)))); };"
+                "echo json_encode(["
+                " $ids(['dauer_von'=>'40','dauer_bis'=>'50'], $rows),"
+                " $ids(['dauer_bis'=>'45'], $rows),"
+                " $ids(['dauer_von'=>'46'], $rows),"
+                " $ids(['dauer_von'=>'40','spieler'=>[24]], $rows),"
+                " $ids([], $rows)"
+                "]);")
+
+        def row(ident, duration, players):
+            return {'name': ident, 'id': ident, 'search': ident, 'type': 'instanz',
+                    'region': None, 'area': None, 'cluster_id': 1, 'group': '',
+                    'cluster': 'Helegrod', 'level': 50, 'level_max': 160,
+                    'duration': duration, 'group_sizes': players,
+                    'players': max(players), 'difficulties': [1, 2]}
+
+        rows = [row('kurz', 45, [24]), row('mittel', 50, [12, 24]),
+                row('ohne', None, [24]), row('lang', 120, [12])]
+        result = subprocess.run(['php', '-r', code], cwd=ROOT, input=json.dumps(rows),
+                                text=True, capture_output=True, check=True)
+        von40bis50, bis45, ab46, mit24, alle = json.loads(result.stdout)
+        self.assertEqual(von40bis50, ['kurz', 'mittel'])
+        self.assertEqual(bis45, ['kurz'])
+        self.assertEqual(ab46, ['mittel', 'lang'])
+        # A row without a positive client default never matches a range.
+        self.assertEqual(mit24, ['kurz', 'mittel'])
+        self.assertEqual(alle, ['kurz', 'mittel', 'ohne', 'lang'])
 
 
 if __name__ == '__main__':

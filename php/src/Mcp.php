@@ -1,0 +1,1362 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Llb;
+
+use RuntimeException;
+
+/** A tool call that answered with a problem the client may correct. */
+final class McpError extends RuntimeException
+{
+}
+
+/**
+ * Read-only MCP endpoint over the prepared catalogue.
+ *
+ * The server speaks stateless Streamable HTTP: the transport lives in
+ * `public/index.php`, this class answers JSON-RPC 2.0 (`initialize`,
+ * `tools/list`, `tools/call`, `ping`). Two tools are offered: a search across
+ * the catalogue and a detail lookup by stable ID. Nothing is written except
+ * two aggregate counters, no session is used and no character progress is
+ * reachable.
+ *
+ * Data comes from the same prepared shards as the pages (`mcp-<kind>.json`
+ * next to the entity shards), so answers cannot drift from the website.
+ */
+final class Mcp
+{
+    public const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+    public const SERVER = 'lotro-log-book-mcp';
+    public const VERSION = '1.0.0';
+
+    /** Public type name -> catalogue kind (Catalogue::route). */
+    public const TYPES = [
+        'quest' => 'q',
+        'deed' => 'd',
+        'item' => 'i',
+        'recipe' => 'recipe',
+        'title' => 'title',
+        'virtue' => 'virtue',
+        'set' => 'set',
+        'quest-giver' => 'giver',
+        'vendor' => 'vendor',
+        'faction' => 'f',
+        'landmark' => 'l',
+        'instance' => 'instance',
+        'area' => 'area',
+        'region' => 'region',
+    ];
+
+    /** Kinds searched when the caller names no type. */
+    private const DEFAULT_TYPES = ['quest', 'deed', 'item'];
+
+    private const TYPE_PLURAL = [
+        'de' => ['quest' => 'Aufgaben', 'deed' => 'Taten', 'item' => 'Gegenstände'],
+        'en' => ['quest' => 'quests', 'deed' => 'deeds', 'item' => 'items'],
+        'fr' => ['quest' => 'quêtes', 'deed' => 'prouesses', 'item' => 'objets'],
+    ];
+
+    private const TYPE_ORDER = [
+        'quest' => 0, 'deed' => 1, 'item' => 2, 'recipe' => 3, 'set' => 4,
+        'title' => 5, 'virtue' => 6, 'quest-giver' => 7, 'vendor' => 8,
+        'faction' => 9, 'landmark' => 10, 'instance' => 11, 'area' => 12, 'region' => 13,
+    ];
+
+    private const LIMIT_MAX = 25;
+    private const OFFSET_MAX = 200;
+    private const RATE_LIMIT = 60;
+    private const RATE_WINDOW = 60;
+
+    private const TYPE_LABEL = [
+        'de' => ['quest' => 'Aufgabe', 'deed' => 'Tat', 'item' => 'Gegenstand',
+                 'recipe' => 'Rezept', 'title' => 'Titel', 'virtue' => 'Tugend',
+                 'set' => 'Set', 'quest-giver' => 'Auftraggeber', 'vendor' => 'Händler',
+                 'faction' => 'Fraktion', 'landmark' => 'Landmarke', 'instance' => 'Instanz',
+                 'area' => 'Gebiet', 'region' => 'Region'],
+        'en' => ['quest' => 'quest', 'deed' => 'deed', 'item' => 'item',
+                 'recipe' => 'recipe', 'title' => 'title', 'virtue' => 'virtue',
+                 'set' => 'set', 'quest-giver' => 'quest giver', 'vendor' => 'vendor',
+                 'faction' => 'faction', 'landmark' => 'landmark', 'instance' => 'instance',
+                 'area' => 'area', 'region' => 'region'],
+        'fr' => ['quest' => 'quête', 'deed' => 'prouesse', 'item' => 'objet',
+                 'recipe' => 'recette', 'title' => 'titre', 'virtue' => 'vertu',
+                 'set' => 'ensemble', 'quest-giver' => 'donneur de quête', 'vendor' => 'marchand',
+                 'faction' => 'faction', 'landmark' => 'site', 'instance' => 'instance',
+                 'area' => 'zone', 'region' => 'région'],
+    ];
+
+    private const LABEL = [
+        'de' => [
+            'results' => '%d Treffer', 'none' => 'Keine Treffer', 'showing' => 'Es werden %1$d von %2$d Treffern gezeigt.',
+            'givers' => 'Auftraggeber', 'place' => 'Ort', 'requirements' => 'Voraussetzungen',
+            'rewards' => 'Belohnungen', 'chain' => 'Aufgabenkette', 'objectives' => 'Ziele und Schritte',
+            'values' => 'Werte', 'sources' => 'Woher', 'crafted' => 'Hergestellt durch',
+            'used_for' => 'Wofür', 'set' => 'Set', 'ingredients' => 'Zutaten',
+            'optional' => 'Optionale Zutaten', 'results_part' => 'Ergebnis',
+            'critical' => 'Kritischer Erfolg', 'places' => 'Orte', 'quests' => 'Aufgaben',
+            'stock' => 'Warenangebot', 'barter' => 'Tauschgegenstände', 'tiers' => 'Rufstufen',
+            'rep_sources' => 'Rufquellen', 'bosses' => 'Bosse', 'loot' => 'Truhenbeute',
+            'children' => 'Untergebiete', 'members' => 'Einträge', 'categories' => 'Art',
+            'page' => 'Seite', 'hidden' => 'Ziele und Schritte nur auf Anfrage: include_objectives=true.',
+            'more' => 'weitere', 'of' => 'von', 'level' => 'Stufe', 'step' => 'Schritt',
+            'one_of' => 'eine davon', 'min_level' => 'ab Stufe',
+            'next' => 'Weitere Treffer mit offset=%d.', 'pieces' => 'Teile', 'profession' => 'Beruf', 'tier' => 'Handwerksstufe',
+            'category' => 'Kategorie',
+        ],
+        'en' => [
+            'results' => '%d results', 'none' => 'No results', 'showing' => 'Showing %1$d of %2$d results.',
+            'givers' => 'Quest giver', 'place' => 'Place', 'requirements' => 'Requirements',
+            'rewards' => 'Rewards', 'chain' => 'Quest chain', 'objectives' => 'Objectives and steps',
+            'values' => 'Values', 'sources' => 'Source', 'crafted' => 'Crafted by',
+            'used_for' => 'Used for', 'set' => 'Set', 'ingredients' => 'Ingredients',
+            'optional' => 'Optional ingredients', 'results_part' => 'Result',
+            'critical' => 'Critical success', 'places' => 'Places', 'quests' => 'Quests',
+            'stock' => 'Offers', 'barter' => 'Barter goods', 'tiers' => 'Reputation tiers',
+            'rep_sources' => 'Reputation sources', 'bosses' => 'Bosses', 'loot' => 'Chest loot',
+            'children' => 'Sub-areas', 'members' => 'Entries', 'categories' => 'Kind',
+            'page' => 'Page', 'hidden' => 'Objectives and steps only on request: include_objectives=true.',
+            'more' => 'more', 'of' => 'of', 'level' => 'Level', 'step' => 'Step',
+            'one_of' => 'one of', 'min_level' => 'from level',
+            'next' => 'More results with offset=%d.', 'pieces' => 'pieces', 'profession' => 'Profession', 'tier' => 'Crafting tier',
+            'category' => 'Category',
+        ],
+        'fr' => [
+            'results' => '%d résultats', 'none' => 'Aucun résultat', 'showing' => '%1$d résultats sur %2$d affichés.',
+            'givers' => 'Donneur de quête', 'place' => 'Lieu', 'requirements' => 'Conditions',
+            'rewards' => 'Récompenses', 'chain' => 'Chaîne de quêtes', 'objectives' => 'Objectifs et étapes',
+            'values' => 'Valeurs', 'sources' => 'Provenance', 'crafted' => 'Fabriqué par',
+            'used_for' => 'Pour quoi faire', 'set' => 'Ensemble', 'ingredients' => 'Ingrédients',
+            'optional' => 'Ingrédients facultatifs', 'results_part' => 'Résultat',
+            'critical' => 'Réussite critique', 'places' => 'Lieux', 'quests' => 'Quêtes',
+            'stock' => 'Marchandises', 'barter' => 'Objets d’échange', 'tiers' => 'Paliers de réputation',
+            'rep_sources' => 'Sources de réputation', 'bosses' => 'Boss', 'loot' => 'Butin des coffres',
+            'children' => 'Sous-zones', 'members' => 'Entrées', 'categories' => 'Type',
+            'page' => 'Page', 'hidden' => 'Objectifs et étapes sur demande : include_objectives=true.',
+            'more' => 'autres', 'of' => 'sur', 'level' => 'Niveau', 'step' => 'Étape',
+            'one_of' => 'un choix', 'min_level' => 'dès le niveau',
+            'next' => 'Autres résultats avec offset=%d.', 'pieces' => 'pièces', 'profession' => 'Métier', 'tier' => 'Palier d’artisanat',
+            'category' => 'Catégorie',
+        ],
+    ];
+
+    public function __construct(
+        private Catalogue $catalogue,
+        private Data $data,
+        private string $defaultLanguage = 'de',
+        /** Directory for the rate limit; null disables it. */
+        private ?string $stateDir = null,
+        /** Daily usage counters; null disables them. */
+        private ?McpNutzung $nutzung = null,
+    ) {
+    }
+
+    /** Language of the running call, for section labels built deep inside. */
+    private string $activeLang = 'de';
+
+    /** What the last tool call was, for the counter written after the response. */
+    private ?array $lastUsage = null;
+
+    public static function supportsVersion(string $version): bool
+    {
+        return in_array($version, self::VERSIONS, true);
+    }
+
+    /**
+     * One JSON-RPC request.
+     *
+     * @return array{status:int, body:?array}
+     */
+    public function handle(array $request): array
+    {
+        if (($request['jsonrpc'] ?? '') !== '2.0') {
+            return $this->fail(null, -32600, 'Invalid Request');
+        }
+        $method = (string) ($request['method'] ?? '');
+        $hasId = array_key_exists('id', $request);
+        $id = $request['id'] ?? null;
+        $this->lastUsage = null;
+        $params = $request['params'] ?? [];
+        if (!is_array($params)) {
+            return $this->fail($id, -32602, 'Invalid params');
+        }
+
+        if ($method === 'notifications/initialized' || $method === 'notifications/cancelled'
+            || $method === 'notifications/roots/list_changed') {
+            return ['status' => 202, 'body' => null];
+        }
+        if (!$hasId && str_starts_with($method, 'notifications/')) {
+            return ['status' => 202, 'body' => null];
+        }
+
+        $result = match ($method) {
+            'initialize' => $this->initialize($params),
+            'ping' => (object) [],
+            'tools/list' => ['tools' => $this->tools()],
+            'tools/call' => $this->call($params),
+            default => null,
+        };
+        if ($result === null) {
+            return $this->fail($id, -32601, 'Method not found: ' . $method);
+        }
+        return ['status' => 200, 'body' => ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result]];
+    }
+
+    /** Tool result as a protocol error, used when the call itself is broken. */
+    public function protocolError(int $code, string $message, ?string $id = null): array
+    {
+        return $this->fail($id, $code, $message);
+    }
+
+    private function initialize(array $params): array
+    {
+        $requested = (string) ($params['protocolVersion'] ?? '');
+        $version = self::supportsVersion($requested) ? $requested : self::VERSIONS[0];
+        return [
+            'protocolVersion' => $version,
+            'capabilities' => ['tools' => ['listChanged' => false]],
+            'serverInfo' => [
+                'name' => self::SERVER,
+                'title' => 'LOTRO Log Book',
+                'version' => self::VERSION,
+            ],
+            'instructions' => $this->instructions(),
+        ];
+    }
+
+    private function instructions(): string
+    {
+        return <<<'TEXT'
+Read-only catalogue of the LOTRO Log Book (https://llb.sirhexalot.de/). The
+answers come from the game's own client data and from evidenced sources only.
+
+Rules for the answer you give a player:
+- Use search_catalog to find entries, then get_entry for the entry the player
+  asks about. Never invent a place, level, source or reward.
+- Choose the language the player writes in: de, en or fr. Names are returned
+  in that language.
+- For items, filter by the minimum level a character must have (min_level),
+  not by the item level. The item level is the strength of the item.
+- Objectives and steps are spoilers and stay hidden unless the player asks for
+  them; then call get_entry with include_objectives=true.
+- The catalogue has no character progress. Never claim that a quest or deed is
+  open, completed or acceptable for the player.
+- Answer with links. Every hit carries its page URL; name the entry and add the
+  link, preferably as a markdown link like [Name](url). Never answer with a bare
+  list of names.
+- Prefer the catalogue page over repeating long text: it holds the map, icons
+  and the complete entry. The map itself is not part of this endpoint.
+- A vendor can be found by the item it sells (type vendor, query the item name),
+  a quest giver by the area or by a quest (type quest-giver). Use the item page
+  when the player asks where an item comes from.
+TEXT;
+    }
+
+    private function tools(): array
+    {
+        $type = ['type' => 'string', 'enum' => array_keys(self::TYPES)];
+        return [
+            [
+                'name' => 'search_catalog',
+                'title' => 'Search the LOTRO Log Book',
+                'description' => 'Search quests, deeds, items, recipes, titles, virtues, sets, '
+                    . 'quest givers, vendors, factions, landmarks, instances, areas and regions. '
+                    . 'Give a query, a type, an area, a reward or a level range. Returns id, type, '
+                    . 'name, context, level, minimum level and the page URL. Link every hit '
+                    . 'in the answer. Evidence only: nothing is guessed.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'query' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 120,
+                                    'description' => 'Part of a name, a quest giver or a place. '
+                                        . 'Several words must all match.'],
+                        'type' => $type + ['description' => 'Restrict to one entry type. '
+                            . 'Without it quests, deeds and items are searched.'],
+                        'language' => ['type' => 'string', 'enum' => Catalogue::LANGS,
+                                       'description' => 'Language of names, default de.'],
+                        'min_level' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 200,
+                                        'description' => 'Lowest level; for items the minimum level '
+                                            . 'a character must have.'],
+                        'max_level' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 200,
+                                        'description' => 'Highest level.'],
+                        'area' => ['type' => 'string', 'maxLength' => 80,
+                                   'description' => 'Region or landscape name, e.g. Breeland.'],
+                        'reward' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 80,
+                                     'description' => 'Only quests and deeds that give a reward '
+                                         . 'whose name contains this text, e.g. Bogen.'],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::LIMIT_MAX,
+                                    'description' => 'Hits per call, default 10.'],
+                        'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => self::OFFSET_MAX,
+                                     'description' => 'Skip this many hits, for a next page.'],
+                    ],
+                    'required' => [],
+                    'additionalProperties' => false,
+                ],
+                'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],
+            ],
+            [
+                'name' => 'get_entry',
+                'title' => 'Read one catalogue entry',
+                'description' => 'Read one entry by its stable ID: facts, description, place, '
+                    . 'quest giver, requirements, rewards, sources or members, depending on the type. '
+                    . 'Objectives and steps only with include_objectives=true.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 16,
+                                 'description' => 'Stable catalogue ID from search_catalog.'],
+                        'type' => $type,
+                        'language' => ['type' => 'string', 'enum' => Catalogue::LANGS,
+                                       'description' => 'Language of names, default de.'],
+                        'include_objectives' => ['type' => 'boolean',
+                                                 'description' => 'Include objectives and steps. '
+                                                     . 'This reveals spoilers; default false.'],
+                    ],
+                    'required' => ['id', 'type'],
+                    'additionalProperties' => false,
+                ],
+                'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],
+            ],
+        ];
+    }
+
+    /** @return array{content:array, structuredContent:array, isError:bool} */
+    private function call(array $params): array
+    {
+        $name = (string) ($params['name'] ?? '');
+        $arguments = $params['arguments'] ?? [];
+        if (!is_array($arguments)) {
+            return $this->toolFailure('Invalid arguments');
+        }
+        try {
+            $answer = match ($name) {
+                'search_catalog' => $this->searchCatalog($arguments),
+                'get_entry' => $this->getEntry($arguments),
+                default => throw new McpError('Unknown tool: ' . $name),
+            };
+        } catch (McpError $error) {
+            $this->lastUsage = [$name, $this->language($arguments), $this->argumentType($arguments),
+                                $name === 'get_entry' ? [] : $this->filterNames($arguments), 'fehler'];
+            return $this->toolFailure($error->getMessage());
+        }
+        $types = $answer['data']['type'] ?? null;
+        $typ = is_array($types)
+            ? (count($types) === 1 ? (string) $types[0] : 'default')
+            : (is_string($types) ? $types : $this->argumentType($arguments));
+        $ergebnis = isset($answer['data']['total']) && (int) $answer['data']['total'] === 0
+            ? 'leer' : 'treffer';
+        $this->lastUsage = [$name, (string) ($answer['data']['language'] ?? $this->language($arguments)),
+                            $typ, $name === 'get_entry' ? [] : $this->filterNames($arguments), $ergebnis];
+        return [
+            'content' => [['type' => 'text', 'text' => $answer['text']]],
+            'structuredContent' => $answer['data'],
+            'isError' => false,
+        ];
+    }
+
+    private function toolFailure(string $message): array
+    {
+        return [
+            'content' => [['type' => 'text', 'text' => $message]],
+            'isError' => true,
+        ];
+    }
+
+    // ---------------------------------------------------------------- search
+
+    private function searchCatalog(array $arguments): array
+    {
+        $lang = $this->activeLang = $this->language($arguments);
+        $query = trim($this->stringArg($arguments, 'query'));
+        $area = trim($this->stringArg($arguments, 'area'));
+        $reward = trim($this->stringArg($arguments, 'reward'));
+        $type = $this->stringArg($arguments, 'type');
+        $limit = $this->clampInt($arguments['limit'] ?? 10, 1, self::LIMIT_MAX, 10);
+        $offset = $this->clampInt($arguments['offset'] ?? 0, 0, self::OFFSET_MAX, 0);
+        $minLevel = $this->optionalInt($arguments['min_level'] ?? null, 'min_level');
+        $maxLevel = $this->optionalInt($arguments['max_level'] ?? null, 'max_level');
+        if ($minLevel !== null && $maxLevel !== null && $minLevel > $maxLevel) {
+            throw new McpError('min_level must not be greater than max_level.');
+        }
+        if ($query === '' && $area === '' && $reward === '' && $minLevel === null
+            && $maxLevel === null && $type === '') {
+            throw new McpError('Give a query, a type, an area, a reward or a level range.');
+        }
+        if ($reward !== '' && mb_strlen($reward, 'UTF-8') < 2) {
+            throw new McpError('The reward needs at least two characters.');
+        }
+        if ($query !== '' && mb_strlen($query, 'UTF-8') < 2) {
+            throw new McpError('The query needs at least two characters.');
+        }
+        if ($type !== '' && !isset(self::TYPES[$type])) {
+            throw new McpError('Unknown type: ' . $type);
+        }
+
+        $types = $type === '' ? self::DEFAULT_TYPES : [$type];
+        $foldedArea = $area === '' ? '' : self::fold($area);
+        $rewardTerms = $reward === '' ? [] : explode(' ', self::fold($reward));
+        $terms = $query === '' ? [] : explode(' ', self::fold($query));
+
+        $hits = [];
+        foreach ($types as $oneType) {
+            foreach ($this->indexRows($lang, $oneType) as $row) {
+                [$id, $name, $context, $level, $min, $extra] = $row;
+                $rewardText = (string) ($row[6] ?? '');
+                $foldedName = self::fold((string) $name);
+                $haystack = $foldedName . ' ' . self::fold((string) $context) . ' ' . self::fold((string) $extra);
+                if ($terms !== []) {
+                    foreach ($terms as $term) {
+                        if (!str_contains($haystack, $term)) {
+                            continue 2;
+                        }
+                    }
+                }
+                if ($foldedArea !== '' && !str_contains(self::fold((string) $context), $foldedArea)) {
+                    continue;
+                }
+                if ($rewardTerms !== []) {
+                    $foldedRewards = self::fold($rewardText);
+                    if (!$this->rewardMatches($foldedRewards, $rewardTerms)) {
+                        continue;
+                    }
+                }
+                // Items are filtered by the wear requirement, everything else
+                // by the level the page shows.
+                $useLevel = $oneType === 'item' ? ($min ?? $level) : $level;
+                if ($minLevel !== null && ($useLevel === null || $useLevel < $minLevel)) {
+                    continue;
+                }
+                if ($maxLevel !== null && ($useLevel === null || $useLevel > $maxLevel)) {
+                    continue;
+                }
+                // A flat tuple keeps a broad search inside the memory limit;
+                // the result rows are built only for the requested page.
+                $hits[] = [
+                    $this->score($foldedName, $query === '' ? '' : self::fold($query)),
+                    self::TYPE_ORDER[$oneType] ?? 99,
+                    $foldedName,
+                    $oneType,
+                    (string) $id,
+                    (string) $name,
+                    (string) $context,
+                    $level,
+                    $min,
+                    $rewardTerms === [] ? [] : $this->matchingRewards($rewardText, $rewardTerms),
+                ];
+            }
+        }
+        usort($hits, static fn (array $a, array $b): int => ($a[0] <=> $b[0])
+            ?: ($a[1] <=> $b[1])
+            ?: strcmp($a[2], $b[2])
+            ?: strcmp($a[4], $b[4]));
+        $total = count($hits);
+        $page = [];
+        foreach (array_slice($hits, $offset, $limit) as $hit) {
+            $row = [
+                'type' => $hit[3],
+                'id' => $hit[4],
+                'name' => $hit[5],
+                'context' => $hit[6],
+                'level' => $hit[7],
+                'min_level' => $hit[8],
+                'url' => $this->url($lang, self::TYPES[$hit[3]], $hit[4]),
+            ];
+            if ($hit[9] !== []) {
+                $row['reward_matches'] = $hit[9];
+            }
+            $page[] = $row;
+        }
+
+        $labels = self::LABEL[$lang];
+        $lines = [];
+        if ($total === 0) {
+            $lines[] = $labels['none'];
+        } else {
+            $lines[] = sprintf($labels['results'], $total);
+            if ($total > count($page)) {
+                $lines[] = sprintf($labels['showing'], count($page), $total);
+            }
+            foreach ($page as $hit) {
+                $facts = [self::TYPE_LABEL[$lang][$hit['type']]];
+                if ($hit['type'] === 'item') {
+                    // The wear requirement decides, never the item level.
+                    if ($hit['min_level'] !== null) {
+                        $facts[] = $labels['min_level'] . ' ' . $hit['min_level'];
+                    }
+                } elseif ($hit['level'] !== null) {
+                    $facts[] = $labels['level'] . ' ' . $hit['level'];
+                }
+                $line = '- ' . $hit['name'] . ' (' . implode(', ', $facts) . ')';
+                if ($hit['context'] !== '') {
+                    $line .= ' — ' . $hit['context'];
+                }
+                if (!empty($hit['reward_matches'])) {
+                    $line .= ' — ' . $labels['rewards'] . ': ' . implode(', ', $hit['reward_matches']);
+                }
+                $lines[] = $line . "\n  " . $hit['url'];
+            }
+            if ($total > $offset + count($page)) {
+                $lines[] = sprintf($labels['next'], $offset + count($page));
+            }
+        }
+
+        $data = [
+            'language' => $lang,
+            'query' => $query,
+            'type' => $type === '' ? self::DEFAULT_TYPES : [$type],
+            'area' => $area === '' ? null : $area,
+            'reward' => $reward === '' ? null : $reward,
+            'total' => $total,
+            'offset' => $offset,
+            'returned' => count($page),
+            'results' => $page,
+        ];
+        return ['data' => $data, 'text' => implode("\n", $lines)];
+    }
+
+    /** The reward names that made a hit match, at most five and unique. */
+    private function matchingRewards(string $rewards, array $terms): array
+    {
+        $out = [];
+        foreach (explode('|', $rewards) as $name) {
+            $name = trim($name);
+            if ($name === '' || isset($out[$name])) {
+                continue;
+            }
+            if (!$this->rewardMatches(self::fold($name), $terms)) {
+                continue;
+            }
+            $out[$name] = $name;
+        }
+        return array_slice(array_values($out), 0, 5);
+    }
+
+    /**
+     * A reward word matches at a word start, with a common inflection suffix:
+     * "bogen" finds "Bogens", "bow" does not find "Bowl".
+     */
+    private function rewardMatches(string $foldedName, array $terms): bool
+    {
+        $words = preg_split('/\s+/u', $foldedName, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach ($terms as $term) {
+            if (str_contains($term, ' ')) {
+                if (!str_contains($foldedName, $term)) {
+                    return false;
+                }
+                continue;
+            }
+            $found = false;
+            foreach ($words as $word) {
+                if (!str_starts_with($word, $term)) {
+                    continue;
+                }
+                $suffix = substr($word, strlen($term));
+                if (in_array($suffix, ['', 's', 'es', 'en', 'er', 'e', 'n'], true)) {
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function score(string $foldedName, string $foldedQuery): int
+    {
+        if ($foldedQuery === '') {
+            return 5;
+        }
+        if ($foldedName === $foldedQuery) {
+            return 0;
+        }
+        if (str_starts_with($foldedName, $foldedQuery)) {
+            return 1;
+        }
+        if (preg_match('/(^| )' . preg_quote($foldedQuery, '/') . '/u', $foldedName) === 1) {
+            return 2;
+        }
+        if (str_contains($foldedName, $foldedQuery)) {
+            return 3;
+        }
+        return 4;
+    }
+
+    /** Index rows of one type, read once per call. */
+    private function indexRows(string $lang, string $type): array
+    {
+        $rows = $this->data->mcpIndex($lang, $type);
+        return is_array($rows) ? $rows : [];
+    }
+
+    // ----------------------------------------------------------------- entry
+
+    private function getEntry(array $arguments): array
+    {
+        $lang = $this->activeLang = $this->language($arguments);
+        $type = $this->stringArg($arguments, 'type');
+        $id = trim($this->stringArg($arguments, 'id'));
+        $objectives = (bool) ($arguments['include_objectives'] ?? false);
+        if (!isset(self::TYPES[$type])) {
+            throw new McpError('Unknown type: ' . $type);
+        }
+        if ($id === '') {
+            throw new McpError('An id is required.');
+        }
+        $kind = self::TYPES[$type];
+        if (!Catalogue::validId($kind, $id)) {
+            throw new McpError('Invalid id for ' . $type . ': ' . $id);
+        }
+        $id = Catalogue::canonicalId($id);
+
+        if ($type === 'instance') {
+            $entry = $this->instanceEntry($lang, $id, $objectives);
+        } else {
+            $page = $this->data->page($lang, $kind, $id);
+            if ($page === null) {
+                if ($kind === 'd') {
+                    $moved = $this->data->deedRedirect($lang, $id);
+                    if ($moved !== null) {
+                        throw new McpError('This deed was merged into ' . $moved . '.');
+                    }
+                }
+                throw new McpError('No ' . $type . ' with id ' . $id . ' in ' . $lang . '.');
+            }
+            $entry = $this->entry($lang, $type, $id, $page, $objectives);
+        }
+        $entry['url'] = $this->url($lang, $kind, $id);
+        $entry = $this->absolute($entry);
+
+        $labels = self::LABEL[$lang];
+        $lines = [$entry['name'] . ' — ' . self::TYPE_LABEL[$lang][$type]];
+        if ($entry['facts'] !== []) {
+            $lines[] = implode(' · ', $entry['facts']);
+        }
+        if (($entry['description'] ?? '') !== '') {
+            $lines[] = '';
+            $lines[] = $entry['description'];
+        }
+        foreach ($entry['sections'] as $section) {
+            $lines[] = '';
+            $lines[] = $section['label'] . ':';
+            foreach ($section['items'] as $item) {
+                $line = '- ' . $item['text'];
+                if (isset($item['extra']) && $item['extra'] !== '') {
+                    $line .= ' (' . $item['extra'] . ')';
+                }
+                if (isset($item['url']) && $item['url'] !== null) {
+                    $line .= "\n  " . $item['url'];
+                }
+                $lines[] = $line;
+            }
+            if (isset($section['note']) && $section['note'] !== '') {
+                $lines[] = '(' . $section['note'] . ')';
+            }
+        }
+        if ($entry['objectives_hidden']) {
+            $lines[] = '';
+            $lines[] = $labels['hidden'];
+        }
+        $lines[] = '';
+        $lines[] = $labels['page'] . ': ' . $entry['url'];
+
+        return ['data' => $entry, 'text' => implode("\n", $lines)];
+    }
+
+    private function entry(string $lang, string $type, string $id, array $page, bool $objectives): array
+    {
+        $labels = self::LABEL[$lang];
+        $entry = [
+            'type' => $type,
+            'id' => $id,
+            'name' => (string) ($page['name'] ?? ''),
+            'language' => $lang,
+            'facts' => $this->factList($page),
+            'description' => (string) ($page['description'] ?? ''),
+            'sections' => [],
+            'objectives_hidden' => false,
+            'url' => null,
+        ];
+        $fact = function (string $label, mixed $value) use (&$entry): void {
+            if ($value !== null && $value !== '' && $value !== []) {
+                $entry['facts'][] = $label . ': ' . (is_array($value)
+                    ? (string) ($value['text'] ?? $value['name'] ?? '')
+                    : (string) $value);
+            }
+        };
+        if ($type === 'recipe') {
+            $fact($labels['profession'], $page['profession'] ?? null);
+            $fact($labels['tier'], $page['tier'] ?? null);
+            $fact($labels['level'], $page['level'] ?? null);
+            $fact($labels['category'], $page['category'] ?? null);
+        } elseif ($type === 'set') {
+            $fact($labels['pieces'], $page['parts'] ?? null);
+        }
+        $entry['sections'] = match ($type) {
+            'quest' => $this->questSections($labels, $page, $objectives, $entry),
+            'deed' => $this->deedSections($labels, $page, $objectives, $entry),
+            'item' => $this->itemSections($labels, $page),
+            'recipe' => $this->recipeSections($labels, $page),
+            'set' => $this->setSections($labels, $page),
+            'quest-giver' => $this->giverSections($labels, $page),
+            'vendor' => $this->vendorSections($labels, $page),
+            'faction' => $this->factionSections($labels, $page),
+            'landmark' => $this->landmarkSections($labels, $page),
+            'area', 'region' => $this->areaSections($labels, $page),
+            'title', 'virtue' => $this->honorSections($labels, $page),
+            default => [],
+        };
+        return $entry;
+    }
+
+    private function factList(array $page): array
+    {
+        $facts = [];
+        foreach ($page['chips'] ?? [] as $chip) {
+            $facts[] = is_array($chip) ? (string) ($chip['text'] ?? '') : (string) $chip;
+        }
+        foreach ($page['facts'] ?? [] as $fact) {
+            if (is_array($fact)) {
+                $facts[] = trim(($fact['label'] ?? '') . ': ' . (($fact['value'] ?? $fact['text'] ?? '')));
+            }
+        }
+        if (isset($page['eyebrow']) && $page['eyebrow']) {
+            array_unshift($facts, (string) $page['eyebrow']);
+        }
+        return array_values(array_filter($facts, static fn (string $value): bool => $value !== ''));
+    }
+
+    private function questSections(array $labels, array $page, bool $objectives, array &$entry): array
+    {
+        $sections = [];
+        if (!empty($page['givers'])) {
+            $sections[] = $this->section($labels['givers'], $this->rows($page['givers'], 10));
+        } elseif (!empty($page['giver'])) {
+            $sections[] = $this->section($labels['givers'], [$page['giver']]);
+        }
+        if (!empty($page['place']['map_name']) || !empty($page['place']['coords'])) {
+            $sections[] = $this->section($labels['place'], [[
+                'text' => (string) (($page['place']['map_name'] ?? '') ?: '–'),
+                'extra' => (string) ($page['place']['coords'] ?? ''),
+                'url' => $page['place']['map_link'] ?? null,
+            ]]);
+        }
+        $requirements = $page['requirements'] ?? [];
+        $required = [];
+        foreach ($requirements['all'] ?? [] as $row) {
+            $required[] = ['text' => (string) ($row['text'] ?? ''), 'url' => $row['url'] ?? null];
+        }
+        foreach ($requirements['one'] ?? [] as $row) {
+            $required[] = ['text' => (string) ($row['text'] ?? ''),
+                           'extra' => $labels['one_of'], 'url' => $row['url'] ?? null];
+        }
+        if (!empty($requirements['level'])) {
+            $required[] = ['text' => $labels['level'] . ' ' . $requirements['level']];
+        }
+        if ($required !== []) {
+            $sections[] = $this->section($labels['requirements'], $required);
+        }
+        $rewards = $this->rewardRows($page['reward_groups'] ?? []);
+        if ($rewards !== []) {
+            $sections[] = $this->section($labels['rewards'], array_slice($rewards, 0, 30),
+                count($rewards) > 30 ? '+' . (count($rewards) - 30) . ' ' . $labels['more'] : '');
+        }
+        $chain = [];
+        foreach ($page['context_columns'][0] ?? [] as $column) {
+            foreach ($column['items'] ?? [] as $row) {
+                if (!empty($row['url'])) {
+                    $chain[] = ['text' => (string) ($column['label'] ?? '') . ': ' . (string) ($row['text'] ?? ''),
+                                'url' => $row['url']];
+                }
+            }
+        }
+        if ($chain !== []) {
+            $sections[] = $this->section($labels['chain'], $chain);
+        }
+        if ($objectives) {
+            $sections[] = $this->objectiveSection($labels, $page['steps'] ?? []);
+        } else {
+            $entry['objectives_hidden'] = !empty($page['steps']);
+        }
+        return $sections;
+    }
+
+    private function deedSections(array $labels, array $page, bool $objectives, array &$entry): array
+    {
+        $sections = [];
+        $rewards = [];
+        foreach (array_merge($page['rewards_fixed'] ?? [], $page['rewards_choice'] ?? []) as $row) {
+            $rewards[] = $this->rewardRow($row);
+        }
+        if ($rewards !== []) {
+            $sections[] = $this->section($labels['rewards'], array_slice($rewards, 0, 30),
+                count($rewards) > 30 ? '+' . (count($rewards) - 30) . ' ' . $labels['more'] : '');
+        }
+        if ($objectives) {
+            $sections[] = $this->objectiveSection($labels, $page['steps'] ?? []);
+        } else {
+            $entry['objectives_hidden'] = !empty($page['steps']);
+        }
+        return $sections;
+    }
+
+    private function itemSections(array $labels, array $page): array
+    {
+        $sections = [];
+        $values = [];
+        foreach ($page['bonuses'] ?? [] as $bonus) {
+            $values[] = ['text' => trim(($bonus['display'] ?? '') . ' ' . ($bonus['label'] ?? ''))];
+        }
+        foreach ($page['values'] ?? [] as $value) {
+            $values[] = ['text' => trim(($value['label'] ?? '') . ' ' . ($value['value'] ?? $value['display'] ?? $value['text'] ?? ''))];
+        }
+        if ($values !== []) {
+            $sections[] = $this->section($labels['values'], $values);
+        }
+        $sources = $page['sources'] ?? [];
+        if ($sources !== []) {
+            $sections[] = $this->section($labels['sources'], $this->rows($sources, 20));
+        }
+        $crafted = [];
+        foreach ($page['crafted_by'] ?? [] as $row) {
+            $crafted[] = ['text' => (string) ($row['text'] ?? $row['result']['name'] ?? ''),
+                          'extra' => (string) ($row['profession'] ?? ''),
+                          'url' => $row['url'] ?? null];
+        }
+        if ($crafted !== []) {
+            $sections[] = $this->section($labels['crafted'], $crafted);
+        }
+        if (!empty($page['used_in'])) {
+            $sections[] = $this->section($labels['used_for'], $this->rows($page['used_in'], 20));
+        }
+        if (!empty($page['set']['name'])) {
+            $sections[] = $this->section($labels['set'], [[
+                'text' => (string) $page['set']['name'],
+                'url' => $page['set']['url'] ?? null,
+            ]]);
+        }
+        return $sections;
+    }
+
+    private function recipeSections(array $labels, array $page): array
+    {
+        $sections = [];
+        $ingredients = [];
+        foreach ($page['ingredients'] ?? [] as $row) {
+            $ingredients[] = ['text' => (string) ($row['text'] ?? ''),
+                              'extra' => (string) (($row['amount'] ?? '') . '×'),
+                              'url' => $row['url'] ?? null];
+        }
+        if ($ingredients !== []) {
+            $sections[] = $this->section($labels['ingredients'], $ingredients);
+        }
+        $optional = [];
+        foreach ($page['optional'] ?? [] as $row) {
+            $optional[] = ['text' => (string) ($row['text'] ?? ''),
+                           'extra' => trim(($row['amount'] ?? '') . '× ' . (($row['chance'] ?? '') ? $row['chance'] . ' %' : '')),
+                           'url' => $row['url'] ?? null];
+        }
+        if ($optional !== []) {
+            $sections[] = $this->section($labels['optional'], $optional);
+        }
+        $results = [];
+        foreach ($page['results'] ?? [] as $row) {
+            $results[] = ['text' => (string) ($row['name'] ?? ''),
+                          'extra' => isset($row['level']) ? $labels['level'] . ' ' . $row['level'] : '',
+                          'url' => $row['url'] ?? null];
+        }
+        if ($results !== []) {
+            $sections[] = $this->section($labels['results_part'], $results);
+        }
+        if (!empty($page['critical'])) {
+            $sections[] = $this->section($labels['critical'], [[
+                'text' => (string) $page['critical'],
+                'url' => isset($page['critical_id'])
+                    ? $this->catalogue->route($this->activeLang, 'i', (string) $page['critical_id'])
+                    : null,
+            ]]);
+        }
+        if (!empty($page['sources'])) {
+            $sections[] = $this->section($labels['sources'], $this->rows($page['sources'], 20));
+        }
+        return $sections;
+    }
+
+    private function setSections(array $labels, array $page): array
+    {
+        $sections = [];
+        $members = [];
+        foreach ($page['members'] ?? [] as $row) {
+            $card = $row['card'] ?? [];
+            $members[] = ['text' => (string) ($row['name'] ?? ''),
+                          'extra' => isset($card['level']) ? $labels['level'] . ' ' . $card['level'] : '',
+                          'url' => $row['url'] ?? null];
+        }
+        if ($members !== []) {
+            $sections[] = $this->section($labels['pieces'], $members);
+        }
+        $bonuses = [];
+        foreach ($page['bonuses'] ?? [] as $row) {
+            if (!empty($row['texts'])) {
+                $bonuses[] = ['text' => implode(', ', (array) $row['texts']),
+                              'extra' => ($labels['members'] . ' ' . ($row['pieces'] ?? ''))];
+            }
+        }
+        if ($bonuses !== []) {
+            $sections[] = $this->section($labels['rewards'], $bonuses);
+        }
+        return $sections;
+    }
+
+    private function giverSections(array $labels, array $page): array
+    {
+        $sections = [];
+        $places = $this->placeRows($page['places'] ?? []);
+        if ($places !== []) {
+            $sections[] = $this->section($labels['places'], $places);
+        }
+        if (!empty($page['quests'])) {
+            $sections[] = $this->section($labels['quests'], $this->rows($page['quests'], 30));
+        }
+        return $sections;
+    }
+
+    private function vendorSections(array $labels, array $page): array
+    {
+        $sections = [];
+        $places = $this->placeRows($page['places'] ?? []);
+        if ($places !== []) {
+            $sections[] = $this->section($labels['places'], $places);
+        }
+        if (!empty($page['items'])) {
+            $sections[] = $this->section($labels['stock'], $this->rows($page['items'], 30));
+        }
+        // Barter vendors offer rows of "give this, receive that" per profile;
+        // the page names every profile, so the answer does too — without
+        // spreading all rows of all profiles.
+        $profiles = [];
+        foreach ($page['offers'] ?? [] as $offer) {
+            if (!empty($offer['profile'])) {
+                $profiles[] = ['text' => (string) $offer['profile'],
+                               'extra' => count($offer['rows'] ?? []) . '×'];
+            }
+        }
+        if ($profiles !== []) {
+            $sections[] = $this->section($labels['barter'], $profiles);
+        }
+        return $sections;
+    }
+
+    private function factionSections(array $labels, array $page): array
+    {
+        $sections = [];
+        $tiers = [];
+        foreach ($page['tiers'] ?? [] as $tier) {
+            $tiers[] = ['text' => (string) ($tier['name'] ?? ''), 'extra' => (string) ($tier['nr'] ?? '')];
+        }
+        if ($tiers !== []) {
+            $sections[] = $this->section($labels['tiers'], $tiers);
+        }
+        $sources = [];
+        foreach ($page['groups'] ?? [] as $group) {
+            foreach ($group['entries'] ?? [] as $row) {
+                $sources[] = ['text' => (string) ($row['text'] ?? ''),
+                              'extra' => (string) ($row['extra'] ?? ''),
+                              'url' => $row['url'] ?? null];
+            }
+        }
+        if ($sources !== []) {
+            $sections[] = $this->section($labels['rep_sources'], array_slice($sources, 0, 20),
+                count($sources) > 20 ? count($sources) . ' ' . $labels['rep_sources'] : '');
+        }
+        return $sections;
+    }
+
+    private function landmarkSections(array $labels, array $page): array
+    {
+        $sections = [];
+        if (!empty($page['place'])) {
+            $sections[] = $this->section($labels['place'], [[
+                'text' => (string) ($page['place']['map_name'] ?? ''),
+                'extra' => (string) ($page['place']['coords'] ?? ''),
+                'url' => $page['place']['map_url'] ?? null,
+            ]]);
+        }
+        if (!empty($page['quests'])) {
+            $sections[] = $this->section($labels['quests'], $this->rows($page['quests'], 20));
+        }
+        return $sections;
+    }
+
+    private function areaSections(array $labels, array $page): array
+    {
+        $sections = [];
+        if (!empty($page['parent'])) {
+            $sections[] = $this->section($labels['place'], [$page['parent']]);
+        }
+        $children = $page['children'] ?? [];
+        if ($children !== []) {
+            $sections[] = $this->section($labels['children'], $this->rows($children, 30));
+        }
+        $counts = [];
+        $memberType = ['q' => 'quest', 'd' => 'deed', 'i' => 'item'];
+        foreach ($page['members'] ?? [] as $kind => $rows) {
+            if (is_array($rows) && $rows !== []) {
+                $label = isset($memberType[$kind])
+                    ? (self::TYPE_PLURAL[$this->activeLang][$memberType[$kind]]
+                        ?? self::TYPE_LABEL[$this->activeLang][$memberType[$kind]])
+                    : (string) $kind;
+                $counts[] = ['text' => $label . ': ' . count($rows)];
+            }
+        }
+        if ($counts !== []) {
+            $sections[] = $this->section($labels['members'], $counts);
+        }
+        foreach ($page['sections'] ?? [] as $section) {
+            if (!empty($section['entries'])) {
+                $sections[] = $this->section((string) ($section['title'] ?? $labels['members']),
+                    $this->rows($section['entries'], 20));
+            }
+        }
+        return $sections;
+    }
+
+    private function honorSections(array $labels, array $page): array
+    {
+        $sections = [];
+        if (!empty($page['categories'])) {
+            $sections[] = $this->section($labels['categories'], array_map(
+                static fn ($category): array => ['text' => (string) $category],
+                (array) $page['categories']));
+        }
+        if (!empty($page['sources'])) {
+            $sections[] = $this->section($labels['sources'], $this->rows($page['sources'], 20));
+        }
+        return $sections;
+    }
+
+    private function instanceEntry(string $lang, string $id, bool $objectives): array
+    {
+        $labels = self::LABEL[$lang];
+        $details = $this->data->instanceDetail($lang, $id);
+        if ($details === null) {
+            throw new McpError('No instance with id ' . $id . ' in ' . $lang . '.');
+        }
+        $entry = [
+            'type' => 'instance',
+            'id' => $id,
+            'name' => (string) ($details['name'] ?? ''),
+            'language' => $lang,
+            'facts' => $this->factList($details),
+            'description' => (string) ($details['description'] ?? ''),
+            'sections' => [],
+            'objectives_hidden' => false,
+            'url' => null,
+        ];
+        if (!empty($details['tasks'])) {
+            $entry['sections'][] = $this->section($labels['quests'], $this->rows($details['tasks'], 20));
+        }
+        $bosses = [];
+        foreach ($details['bosses'] ?? [] as $boss) {
+            $bosses[] = ['text' => (string) ($boss['name'] ?? '')];
+        }
+        if ($bosses !== []) {
+            $entry['sections'][] = $this->section($labels['bosses'], $bosses);
+        }
+        $loot = [];
+        foreach ($details['chest_loot'] ?? [] as $row) {
+            $loot[] = ['text' => (string) ($row['name'] ?? ''),
+                       'extra' => (string) ($row['chance'] ?? ''),
+                       'url' => $row['url'] ?? null];
+        }
+        if ($loot !== []) {
+            $entry['sections'][] = $this->section($labels['loot'], array_slice($loot, 0, 20),
+                count($loot) > 20 ? count($loot) . ' ' . $labels['loot'] : '');
+        }
+        return $entry;
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private function language(array $arguments): string
+    {
+        $lang = $this->stringArg($arguments, 'language', $this->defaultLanguage);
+        return in_array($lang, Catalogue::LANGS, true) ? $lang : $this->defaultLanguage;
+    }
+
+    /** Scalar argument as string; an array or object would never be valid. */
+    private function stringArg(array $arguments, string $key, string $fallback = ''): string
+    {
+        $value = $arguments[$key] ?? null;
+        return is_string($value) ? $value : (is_int($value) ? (string) $value : $fallback);
+    }
+
+    private function clampInt(mixed $value, int $min, int $max, int $fallback): int
+    {
+        if ($value === null || $value === '') {
+            return $fallback;
+        }
+        if (!is_int($value) && !(is_string($value) && preg_match('/^-?[0-9]+$/', $value) === 1)) {
+            throw new McpError('Expected a whole number.');
+        }
+        return max($min, min($max, (int) $value));
+    }
+
+    private function optionalInt(mixed $value, string $name): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^[0-9]+$/', $value) === 1) {
+            return (int) $value;
+        }
+        throw new McpError($name . ' must be a whole number.');
+    }
+
+    private function url(string $lang, string $kind, string $id): string
+    {
+        return rtrim($this->catalogue->base, '/') . $this->catalogue->route($lang, $kind, $id);
+    }
+
+    private function section(string $label, array $items, string $note = ''): array
+    {
+        return ['label' => $label, 'items' => array_values($items), 'note' => $note];
+    }
+
+    private function rows(array $rows, int $max): array
+    {
+        $out = [];
+        foreach (array_slice($rows, 0, $max) as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $text = (string) ($row['text'] ?? $row['name'] ?? '');
+            if ($text === '') {
+                continue;
+            }
+            $extra = $row['extra'] ?? '';
+            if ($extra === '' && isset($row['level']) && $row['level'] !== '') {
+                $extra = self::LABEL[$this->activeLang]['level'] . ' ' . $row['level'];
+            }
+            $out[] = [
+                'text' => $text,
+                'extra' => (string) $extra,
+                'url' => $row['url'] ?? null,
+            ];
+        }
+        // One huge relation list stays readable: name the truncated rest.
+        if (count($rows) > $max) {
+            $out[] = ['text' => '+' . (count($rows) - $max),
+                      'extra' => self::LABEL[$this->activeLang]['more'], 'url' => null];
+        }
+        return $out;
+    }
+
+    private function rewardRows(array $groups): array
+    {
+        $out = [];
+        foreach ($groups as $group) {
+            foreach ($group['items'] ?? [] as $row) {
+                $out[] = $this->rewardRow($row, (string) ($group['label'] ?? ''));
+            }
+        }
+        return $out;
+    }
+
+    private function rewardRow(array $row, string $group = ''): array
+    {
+        $kind = (string) ($row['kind'] ?? '');
+        $label = (string) ($row['label'] ?? '');
+        $extra = $kind === 'item' ? '' : ($label !== '' ? $label : $kind);
+        if ($group !== '') {
+            $extra = trim($group . ' ' . $extra);
+        }
+        $text = (string) ($row['text'] ?? '');
+        if ($kind === 'plain' && $label !== '') {
+            // "LOTRO-Punkte 10", not a number with a type behind it.
+            $text = trim($label . ' ' . $text);
+            $extra = $group;
+        }
+        return [
+            'text' => $text,
+            'extra' => $extra,
+            'url' => $row['url'] ?? null,
+        ];
+    }
+
+    private function placeRows(array $places): array
+    {
+        $out = [];
+        foreach ($places as $place) {
+            $chain = [];
+            foreach ($place['chain'] ?? [] as $part) {
+                if (!empty($part['name'])) {
+                    $chain[] = $part['name'];
+                }
+            }
+            $out[] = [
+                'text' => (string) ($place['name'] ?? ($place['ort'] ?? '')),
+                'extra' => implode(' › ', array_filter([$place['ort'] ?? '', implode(' › ', $chain)])),
+                'url' => $place['map_link'] ?? ($place['url'] ?? null),
+            ];
+        }
+        return array_values(array_filter($out, static fn (array $row): bool => $row['text'] !== ''));
+    }
+
+    private function objectiveSection(array $labels, array $steps): array
+    {
+        $items = [];
+        foreach ($steps as $number => $step) {
+            foreach ($step['objectives'] ?? [] as $objective) {
+                $items[] = ['text' => (string) $objective,
+                            'extra' => $labels['step'] . ' ' . ($number + 1)];
+            }
+        }
+        if ($items === []) {
+            return $this->section($labels['objectives'], [['text' => '–']]);
+        }
+        return $this->section($labels['objectives'], $items);
+    }
+
+    /** Turn every page-relative link of the answer into an absolute one. */
+    private function absolute(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+        $out = [];
+        foreach ($value as $key => $item) {
+            if (is_string($item) && in_array($key, ['url', 'map_url', 'map_link', 'travel_url', 'area_url'], true)
+                && str_starts_with($item, '/')) {
+                $item = rtrim($this->catalogue->base, '/') . $item;
+            }
+            $out[$key] = is_array($item) ? $this->absolute($item) : $item;
+        }
+        return $out;
+    }
+
+    private function fail(mixed $id, int $code, string $message): array
+    {
+        return ['status' => 200, 'body' => [
+            'jsonrpc' => '2.0',
+            'id' => $id,
+            'error' => ['code' => $code, 'message' => $message],
+        ]];
+    }
+
+    // -------------------------------------------------------- rate and count
+
+    /**
+     * Per-address request limit for the public endpoint.
+     *
+     * A broken state file must not take the read-only catalogue down, so this
+     * fails open; abuse protection is a courtesy, not an access control.
+     */
+    public function allow(string $ip): bool
+    {
+        if ($this->stateDir === null || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            return true;
+        }
+        $directory = $this->stateDir;
+        if (!is_dir($directory) && !@mkdir($directory, 0775, true) && !is_dir($directory)) {
+            return true;
+        }
+        $file = $directory . '/llb-mcp-rate.json';
+        $handle = @fopen($file, 'c+');
+        if ($handle === false || !flock($handle, LOCK_EX)) {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+            return true;
+        }
+        try {
+            rewind($handle);
+            $raw = stream_get_contents($handle);
+            $state = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+            $state = is_array($state) ? $state : [];
+            $now = time();
+            foreach ($state as $key => $stamps) {
+                $kept = array_values(array_filter(is_array($stamps) ? $stamps : [],
+                    static fn ($stamp): bool => is_int($stamp) && $now - $stamp < self::RATE_WINDOW));
+                if ($kept === []) {
+                    unset($state[$key]);
+                } else {
+                    $state[$key] = $kept;
+                }
+            }
+            $key = hash('sha256', $ip . '|llb-mcp');
+            if (count($state[$key] ?? []) >= self::RATE_LIMIT) {
+                return false;
+            }
+            $state[$key][] = $now;
+            rewind($handle);
+            ftruncate($handle, 0);
+            fwrite($handle, (string) json_encode($state));
+            fflush($handle);
+            @chmod($file, 0600);
+            return true;
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Write the counter of the last call. Called after the response is sent,
+     * so an unreachable database cannot delay or break the answer.
+     */
+    public function nachzaehlen(): void
+    {
+        if ($this->nutzung === null || $this->lastUsage === null) {
+            return;
+        }
+        [$werkzeug, $sprache, $typ, $filter, $ergebnis] = $this->lastUsage;
+        $this->nutzung->zaehle($werkzeug, $sprache, $typ, $filter, $ergebnis);
+    }
+
+    /** The call metadata the counter would store; null outside a tool call. */
+    public function letzteNutzung(): ?array
+    {
+        return $this->lastUsage;
+    }
+
+    /** @return list<string> names of the filters the caller had set */
+    private function filterNames(array $arguments): array
+    {
+        $names = [];
+        foreach (['query', 'type', 'area', 'reward', 'min_level', 'max_level'] as $name) {
+            $value = $arguments[$name] ?? null;
+            if ($value !== null && $value !== '' && $value !== []) {
+                $names[] = $name;
+            }
+        }
+        return $names;
+    }
+
+    private function argumentType(array $arguments): string
+    {
+        $type = $this->stringArg($arguments, 'type');
+        return isset(self::TYPES[$type]) ? $type : '';
+    }
+
+    /** Case and accent folding for name and context matching. */
+    public static function fold(string $text): string
+    {
+        $text = mb_strtolower($text, 'UTF-8');
+        $text = strtr($text, [
+            'ä' => 'a', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'å' => 'a',
+            'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i',
+            'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o', 'ø' => 'o',
+            'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ü' => 'u',
+            'ç' => 'c', 'ñ' => 'n', 'š' => 's', 'ž' => 'z', 'ý' => 'y', 'ÿ' => 'y',
+            'œ' => 'oe', 'æ' => 'ae', 'ß' => 'ss', '’' => "'", '‘' => "'",
+        ]);
+        $text = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $text) ?? $text;
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+    }
+}

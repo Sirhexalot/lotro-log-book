@@ -28,12 +28,17 @@ before it links a barter row to a vendor page.
 
 - Name in DE/EN/FR from `lore/labels/<sprache>/npc.xml`.
 - Type: „Händler“, „Tauschhändler“ or „Händler und Tauschhändler“.
-- **Two tabs** „Wo“ and „Was“ with their counts (places, goods), from the shared
-  tab component (`components/reiter.twig`, `reiter.css`, `reiter.js`); the bar
-  is labelled „Händlerangaben“ and names the tab group, not the vendor. Bar and
-  panels are siblings so that `reiter.css` can frame the panel; no page carries
-  tab or panel styling of its own. A vendor with only one of the two sections
-  shows no tab bar and frames that section with `llb-flaeche` instead.
+- **One place, no tabs (26.11.2026):** a vendor with exactly one place shows its
+  details left and that place right in the shared 7/5 overview grid; the stock
+  follows full width below. The details are the shared fact grid (occupation,
+  vendor type, stock count) under the heading „Händlerangaben“. Only two or more
+  places keep the **two tabs** „Wo“ and „Was“ with their counts (places, goods),
+  from the shared tab component (`components/reiter.twig`, `reiter.css`,
+  `reiter.js`); the bar is labelled „Händlerangaben“ and names the tab group, not
+  the vendor. Bar and panels are siblings so that `reiter.css` can frame the
+  panel; no page carries tab or panel styling of its own. A vendor with only one
+  of the two sections shows no tab bar and frames that section with `llb-flaeche`
+  instead.
 - „Wo“ shows **one** map for the picked place and a compact list of every known
   place (region › area, coordinates, map and route links); picking a row swaps
   map and pin. Nine places no longer mean nine stacked map pictures. A row
@@ -92,6 +97,35 @@ before it links a barter row to a vendor page.
   (3.012 points over 163 maps, 46 KB gzip, built by
   `tools/build_haendler_karte.py`). The dot is a gold square so it never reads as
   a quest status; hovering names vendor and kind, a click opens the page.
+- **A room with a pin opens as a room** (26.11.2026): the place links
+  `?innenkarte=<room>&haendler=<ID>&umgebung=<area map>`. The map app draws the
+  room picture, marks the vendor and offers **Karte der Umgebung**. The way back
+  is the map of the area the client's landblock puts the room in, never the first
+  entrance of the shared basemap: one room picture serves taverns in several
+  regions ("Adler und Kind" stands in the Shire and in Khûd Zagin), and the
+  `TO_DUNGEON` index names only one of them. An entrance that lies inside this
+  place's own chain stays the more precise answer. A room whose picture the
+  client does not have (374 places) keeps the room name, the chain and the
+  coordinates and gets no map action at all.
+- **The vendor's place on an item page (26.11.2026):** exactly **one** place
+  moves into the page overview next to the item's values — description across
+  the width, values left, place right — and the source row keeps only the
+  vendor's name and link, so the map is not shown twice. **Two or more** places
+  stay under their source row as the shared picker, picture and pin included, so
+  "where do I get this?" is answered on the item page instead of sending the
+  visitor on a detour. The map action opens the map with that vendor marked.
+  From six vendors the shared filter list takes over and the row leads to the
+  vendor page, so a long list does not repeat a place component per row. Places
+  without a map are left out of that block. A recipe keeps its compact **Wo**
+  without a map: one recipe can name a dozen sources, and a map per source would
+  take over its page. `vendor_source_places()` therefore carries picture and pin
+  for both; only the item page renders them.
+- **Vendor keys are hex, not decimal (26.11.2026):** the item export already
+  writes `haendler[].id` in its eight-digit hex spelling, while a barter row
+  writes the decimal id. Reading a hex key such as `70000002` (Karlo) or
+  `70000087` (Sindri) as a decimal number silently dropped the places of 291
+  vendors on item pages — and with them every interior link of those vendors.
+  Barter rows keep the decimal conversion through `vendor_key()`.
 - Arriving from a vendor page, the map opens as a **vendor view**: only that one
   vendor is drawn, the landscape's quest dots and list stay away, the list column
   names the vendor and the detail column offers "Händlerseite öffnen", the route
@@ -136,11 +170,13 @@ The vendor list has two type filters (`type_filter_vendor`,
 `type_filter_barter`); `tools/vendor_viewmodel.py` gives a vendor that both
 sells and barters the types `vendor` and `barter`, so it appears in both.
 `tests/browser_haendler.js` checks the detail page in DE/EN/FR: both tabs and
-their counts, the place picker swapping the map, the level and quality filters,
-a pure barterer without tabs, 390 px without overflow, and the 50-row fallback
-without JavaScript. `tests/test_vendor_viewmodel.py` pins the three location
+their counts for a vendor with several places, the place picker swapping the
+map, the level and quality filters, a vendor and a pure barterer with one place
+(no tabs, details left, place right), 390 px without overflow, and the 50-row
+fallback without JavaScript. `tests/test_vendor_viewmodel.py` pins the location
 cases (region without a map, named interior, map frame with the vendor
-parameter), `tests/test_haendler_karte.py` the point rows and the room-name
+parameter, a room with its own area as the way back, and a room that only the
+area names), `tests/test_haendler_karte.py` the point rows and the room-name
 cleanup (subtitle, client quotes, placeholder names),
 `tests/browser_haendler_karte.js` the layer and the vendor view: the link from a
 vendor page (that vendor only, no quest dots, back via "Alle Aufgaben zeigen"),

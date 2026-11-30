@@ -135,6 +135,13 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 	.entity-detail-split > .entity-detail-reading { grid-column: span 7; }
 	.entity-detail-split > .entity-detail-place { grid-column: span 5; }
 	.item-seite .entity-detail-overview-pair > :is(.entity-item-description, .katalog-werteflaeche) { grid-column: span 6; }
+	/* Exactly one place: one shape for items and vendors. The description spans
+	   the width, the statistics stand left, the place right. Without statistics
+	   the place takes the width instead of leaving an empty half. */
+	.entity-detail-place-pair > .entity-detail-lead { grid-column: 1 / -1; }
+	.entity-detail-place-pair > .entity-detail-stats { grid-column: span 7; }
+	.entity-detail-place-pair > .entity-detail-place { grid-column: 8 / span 5; }
+	.entity-detail-place-pair:not(:has(> .entity-detail-stats)) > .entity-detail-place { grid-column: 1 / -1; }
 }
 .quest-herkunft .llb-fakten { margin-bottom: 0; }
 .entity-detail-layout .entity-detail-place > .quest-detail-ort { max-width: none; }

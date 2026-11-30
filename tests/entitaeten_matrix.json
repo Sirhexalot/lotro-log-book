@@ -87,6 +87,13 @@
       "list": "/de/instanz/",
       "row": ".gs-zeile",
       "detail": "/de/instanz/7001A78B/"
+    },
+    {
+      "kind": "boss",
+      "list": "/de/boss/",
+      "row": ".gs-zeile",
+      "detail": null,
+      "grund": "Bosse haben keine eigene Seite: die Zeile führt zur Instanz, in der der Boss steht."
     }
   ]
 }

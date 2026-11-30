@@ -1,0 +1,53 @@
+{% extends 'layout.twig' %}
+{# Boss list: search plus the two questions that narrow it – which instance and
+   which genus. One sortable name column, the instance as the target of the row,
+   because bosses have no page of their own. #}
+{% block inhalt %}
+<div class="sets-browser" data-filter-schema="1" data-filter-area="boss" data-filter-total="{{ count }}" data-filter-count-label="{{ bw.count }}">
+<script type="application/json" data-filter-model>{{ filter_model_json|raw }}</script>
+<h1>{{ bw.title }}</h1><p>{{ bw.intro }}</p>
+<form method="get" action="{{ list_url }}" class="sets-form" data-filter-fallback>
+    <div class="sets-search"><label for="boss-query">{{ bw.search }}</label><div><input type="search" id="boss-query" name="q" value="{{ q }}"><button type="submit">{{ bw.search }}</button></div></div>
+    <div class="sets-grid">
+        <details class="sets-filters" open>
+            <summary>{{ bw.filter }}</summary>
+            <fieldset><legend>{{ bw.instance }}</legend>
+                {% for option in facets.instanz %}<label class="sets-option"><input type="checkbox" name="instanz[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+            </fieldset>
+            {% if facets.gattung %}
+            <fieldset><legend>{{ bw.genus }}</legend>
+                {% for option in facets.gattung %}<label class="sets-option"><input type="checkbox" name="gattung[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+            </fieldset>
+            {% endif %}
+            <div class="sets-filter-actions"><button type="submit">{{ bw.apply }}</button><a href="{{ list_url }}">{{ bw.reset }}</a></div>
+        </details>
+        <section class="sets-results" data-filter-results aria-label="{{ bw.title }}">
+            <p class="sets-count" role="status">{{ (count == 1 ? bw.count_one : bw.count)|replace({'%s': count}) }}</p>
+            <div class="tabellen-rahmen">
+            <table class="llb-tabelle">
+                <thead><tr>
+                    <th scope="col" role="columnheader" aria-sort="{{ sort_aria }}"><a href="{{ sort_url }}" data-sort-key="name">{{ bw.name }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_arrow }}</span></a></th>
+                    <th scope="col" role="columnheader">{{ bw.instance }}</th>
+                </tr></thead>
+                <tbody>
+                {% for row in bosses %}
+                    <tr role="row">
+                        <td role="cell"><a class="gs-zeile" href="{{ row.url }}"><span class="mql-row-icon mql-row-icon-entity">{{ symbol('instance') }}</span><span class="gs-name">{{ row.name }}</span>{% if row.meta %}<span class="gs-meta">{{ row.meta }}</span>{% endif %}</a></td>
+                        <td role="cell"><a href="{{ row.url }}">{{ row.instance_name }}</a></td>
+                    </tr>
+                {% else %}
+                    <tr role="row"><td role="cell" colspan="2">{{ bw.empty }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if previous_url or next_url %}<nav class="sets-pagination" aria-label="{{ bw.title }}">
+                {% if previous_url %}<a href="{{ previous_url }}">‹ {{ bw.previous }}</a>{% endif %}
+                <span>{{ page_label }}</span>
+                {% if next_url %}<a href="{{ next_url }}">{{ bw.next }} ›</a>{% endif %}
+            </nav>{% endif %}
+        </section>
+    </div>
+</form>
+</div>
+{% endblock %}

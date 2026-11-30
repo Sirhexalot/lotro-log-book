@@ -91,6 +91,7 @@
 	var katalogPromise = null;
 	var gewaehlterPlatz = null;
 	var aktuelleAusrustung = null;
+	var direkterVergleich = null;
 
 	// Die Erkennungsbasis kennt jedes Stück, auch eines ohne Quelle. Sie wird in
 	// kleinen Teilen geladen: eine Teilladung trägt rund 37 Gegenstände.
@@ -235,16 +236,47 @@
 	}
 
 	/** Werte eines Katalogstücks als {Schlüssel: Zahl}; null ohne Eintrag. */
-	function werteEintrag(tabelle, id) {
+	function werteEintrag(tabelle, id, stufe, kurveErforderlich) {
 		if (!tabelle || !id) { return null; }
 		var eintrag = tabelle.items[id];
-		if (!eintrag) { return null; }
+		if (kurveErforderlich && !tabelle.stat_curves[id]) { return null; }
+		if (!eintrag && !tabelle.stat_curves[id]) { return null; }
 		var werte = {};
-		(eintrag[1] || []).forEach(function (paar) {
+		(eintrag && eintrag[1] || []).forEach(function (paar) {
 			var key = tabelle.keys[paar[0]];
 			if (key) { werte[key] = Number(paar[1]) || 0; }
 		});
-		return {stufe: eintrag[0], werte: werte};
+		if (stufe && tabelle.stat_curves[id]) {
+			tabelle.stat_curves[id].forEach(function (paar) {
+				var key = tabelle.keys[paar[0]];
+				var value = progressionWert(tabelle.progressions[paar[1]], stufe);
+				if (key && value !== null) { werte[key] = value; }
+			});
+		}
+		return {stufe: stufe || (eintrag && eintrag[0]), werte: werte};
+	}
+
+	/** Evaluiert die Client-Progression für den effektiven Gegenstandswert. */
+	function progressionWert(progression, stufe) {
+		if (!progression) { return null; }
+		if (progression[0] === 'array') {
+			var values = progression[2] || [];
+			if (!values.length) { return null; }
+			var index = Math.round(Number(stufe)) - progression[1];
+			return Number(values[Math.max(0, Math.min(values.length - 1, index))]);
+		}
+		var points = progression[1] || [];
+		if (!points.length) { return null; }
+		var level = Number(stufe), first = points[0], last = points[points.length - 1];
+		if (level <= first[0]) { return Math.round(first[1]); }
+		if (level >= last[0]) { return Math.round(last[1]); }
+		for (var i = 0; i < points.length - 1; i++) {
+			var a = points[i], b = points[i + 1];
+			if (level >= a[0] && level <= b[0]) {
+				return Math.round(a[1] + (b[1] - a[1]) * (level - a[0]) / (b[0] - a[0]));
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -269,7 +301,10 @@
 			if (ref.sc || !katalog) { return null; }
 			return {werte: katalog.werte, quelle: 'katalog'};
 		}
-		if (!katalog || !werteStimmen(werte, katalog.werte)) { return null; }
+		/* Importwerte geben die tatsächlich angelegten Werte an. Bei einem
+		 * Stück mit eigener Kurve liegen sie deshalb bewusst über dem
+		 * Katalog-Grundwert und sind trotzdem die richtige Vergleichsbasis. */
+		if (!ref.sc && (!katalog || !werteStimmen(werte, katalog.werte))) { return null; }
 		return {werte: werte, quelle: quelle};
 	}
 
@@ -397,6 +432,7 @@
 	function zeigePlatz(key, eintrag, knopf) {
 		gewaehlterPlatz = key;
 		aktuelleAusrustung = eintrag;
+		direkterVergleich = null;
 		letzterPlatz = {key: key, eintrag: eintrag, knopf: knopf};
 		document.querySelectorAll('.rat-platz').forEach(function (b) {
 			b.setAttribute('aria-pressed', String(b === knopf));
@@ -408,6 +444,8 @@
 		var muster = el('rat-detail-muster');
 		muster.textContent = '';
 		zeige('rat-kandidaten', false);
+		zeige('rat-direktvergleich', false);
+		zeige('rat-set-vergleich', false);
 		text('rat-kandidaten-liste', '');
 		var vorschlagsknopf = el('rat-kandidaten-knopf');
 		if (vorschlagsknopf) {
@@ -601,15 +639,23 @@
 			if (ref.level && wirksam <= ref.level) { return; }
 			if (gesehen[schluessel]) { return; }
 			gesehen[schluessel] = true;
-			/* Mit Werten entscheidet der Vergleich, nicht die Stufe: ein Stück,
-			   das nur in Werten verliert, wird nicht als Verbesserung verkauft.
-			   Stücke mit eigener Stufenkurve bleiben außen vor: ihre Werte gelten
-			   auf der genannten Stufe, nicht auf der wirksamen. */
-			if (vergleich && row[18] >= 0) { kandidaten.push(row); return; }
-			var katalogWerte = vergleich ? werteEintrag(vergleich.tabelle, row[0]) : null;
+			/* Mit Werten entscheidet der Vergleich, nicht die Stufe. Skalierte
+			   Stücke werden über die Clientkurve auf wirksamer Stufe verglichen;
+			   der Klassen-Hauptwert darf dabei nicht sinken. */
+			var katalogWerte = vergleich
+				? werteEintrag(vergleich.tabelle, row[0], wirksam, row[18] >= 0) : null;
 			var delta = katalogWerte ? wertDelta(vergleich.eigene, katalogWerte, vergleich.tabelle) : null;
 			if (vergleich && vergleich.eigene && delta) {
 				deltas[row[0]] = delta;
+				var hauptwert = vergleich.tabelle.class_priority &&
+					vergleich.tabelle.class_priority[charakter.klasse || ''];
+				if (hauptwert && Number(katalogWerte.werte[hauptwert] || 0) <
+					Number(vergleich.eigene.werte[hauptwert] || 0)) {
+					/* Ein Verlust beim Klassen-Hauptwert ist nie ein Upgrade,
+					   auch wenn die übrigen Werte zufällig nicht fallen. */
+					tausch.push(row);
+					return;
+				}
 				if (!delta.besser.length) { return; }
 				if (delta.schlechter.length) { tausch.push(row); return; }
 				kandidaten.push(row);
@@ -763,6 +809,137 @@
 		});
 	}
 
+	/** Zeigt den gewählten Vorschlag direkt neben dem getragenen Stück. */
+	function zeichneDirektvergleich(rows, daten, ref, eigene, tabelle, katalog) {
+		var bereich = el('rat-direktvergleich');
+		var auswahl = el('rat-vergleich-auswahl');
+		var links = el('rat-vergleich-links');
+		var rechts = el('rat-vergleich-rechts');
+		var werte = el('rat-vergleich-werte');
+		if (!bereich || !auswahl || !werte || !rows.length) {
+			if (bereich) { bereich.hidden = true; }
+			return;
+		}
+		var nutzbar = rows.filter(function (row) {
+			return eigene && werteEintrag(tabelle, row[0],
+				wirksameStufe(row, Number(charakter.level) || 0), row[18] >= 0);
+		});
+		if (!nutzbar.length) { bereich.hidden = true; return; }
+		text('rat-vergleich-links-label', t('rat_vergleich_dein'));
+		text('rat-vergleich-auswahl-label', t('rat_vergleich_alternative'));
+		if (links) { links.textContent = sauber(aktuelleAusrustung && aktuelleAusrustung[2]); }
+		auswahl.textContent = '';
+		nutzbar.forEach(function (row) {
+			var option = document.createElement('option');
+			option.value = row[0];
+			option.textContent = sauber(row[1]) + ' · ' + t('rat_itemstufe') + ' ' +
+				zahl(wirksameStufe(row, Number(charakter.level) || 0));
+			auswahl.appendChild(option);
+		});
+		function render() {
+			var row = nutzbar.find(function (item) { return item[0] === auswahl.value; });
+			if (!row) { return; }
+			direkterVergleich = {row: row, katalog: katalog};
+			if (rechts) { rechts.textContent = sauber(row[1]); }
+			var kand = werteEintrag(tabelle, row[0],
+				wirksameStufe(row, Number(charakter.level) || 0), row[18] >= 0);
+			var keys = Object.keys(eigene.werte).concat(Object.keys(kand.werte))
+				.filter(function (key, i, alle) { return alle.indexOf(key) === i && tabelle.namen[key]; });
+			werte.textContent = '';
+			var kopf = document.createElement('div');
+			kopf.className = 'rat-vergleich-zeile rat-vergleich-kopf';
+			[t('rat_vergleich_wert'), t('rat_vergleich_dein_kurz'),
+				t('rat_vergleich_alternative_kurz'), t('rat_vergleich_delta')].forEach(function (label) {
+				var zelle = document.createElement('span');
+				zelle.textContent = label;
+				kopf.appendChild(zelle);
+			});
+			werte.appendChild(kopf);
+			keys.forEach(function (key) {
+				var a = Number(eigene.werte[key] || 0), b = Number(kand.werte[key] || 0);
+				var d = b - a, lower = tabelle.niedriger && tabelle.niedriger[key];
+				var rowEl = document.createElement('div');
+				rowEl.className = 'rat-vergleich-zeile';
+				var name = document.createElement('span');
+				name.textContent = tabelle.namen[key];
+				var av = document.createElement('span');
+				av.textContent = zahl(a) + (tabelle.prozent[key] ? ' %' : '');
+				var bv = document.createElement('span');
+				bv.textContent = zahl(b) + (tabelle.prozent[key] ? ' %' : '');
+				var dv = document.createElement('strong');
+				dv.textContent = d === 0 ? '—' : (d > 0 ? '+' : '−') + zahl(Math.abs(d)) +
+					(tabelle.prozent[key] ? ' %' : '');
+				if (d) { dv.className = ((d > 0) !== !!lower ? 'besser' : 'schlechter'); }
+				rowEl.append(name, av, bv, dv);
+				werte.appendChild(rowEl);
+			});
+			zeichneSetVergleich(row, katalog);
+		}
+		auswahl.onchange = render;
+		bereich.hidden = false;
+		render();
+	}
+
+	/** Zeigt die echten Teile und Bonus-Schwellen des Sets der Auswahl. */
+	function zeichneSetVergleich(row, katalog) {
+		var block = el('rat-set-vergleich');
+		var teileBox = el('rat-set-vergleich-teile');
+		var boniBox = el('rat-set-vergleich-boni');
+		if (!block || !teileBox || !boniBox) { return; }
+		teileBox.textContent = '';
+		boniBox.textContent = '';
+		ladeSets().then(function (daten) {
+			if (!daten || !block.isConnected || !direkterVergleich ||
+				direkterVergleich.row[0] !== row[0]) { return; }
+			var index = setIndexVon(daten);
+			var setIds = index[row[0]] || [];
+			if (!setIds.length) { block.hidden = true; return; }
+			var setId = setIds[0];
+			var eintrag = daten.sets[setId];
+			var ids = eintrag.i || [];
+			var catalogRows = {};
+			(katalog.e || []).forEach(function (item) { catalogRows[item[0]] = item; });
+			var getragen = {};
+			(charakter.gear.slots || []).forEach(function (slot) {
+				if (slot[1]) { getragen[slot[1]] = true; }
+			});
+			var bisher = ids.filter(function (id) { return getragen[id]; }).length;
+			var danach = bisher + (getragen[row[0]] ? 0 : 1);
+			text('rat-set-vergleich-titel', eintrag.n[sprache] || eintrag.n.de || '');
+			text('rat-set-vergleich-stand', t('rat_set_vergleich_stand')
+				.replace('{vorher}', zahl(bisher)).replace('{nachher}', zahl(danach))
+				.replace('{gesamt}', zahl(ids.length)));
+			ids.forEach(function (id) {
+				var item = catalogRows[id];
+				var box = document.createElement('div');
+				box.className = 'rat-set-teil' + (getragen[id] ? ' angelegt' : '') +
+					(id === row[0] ? ' auswahl' : '');
+				var symbol = document.createElement('div');
+				symbol.className = 'rat-set-teil-symbol';
+				symbol.textContent = SYMBOL[item && item[5] >= 0 ? katalog.platzKey[item[5]] : ''] || '◇';
+				var slot = document.createElement('div');
+				slot.textContent = item && item[5] >= 0 ? platzName(katalog.platzKey[item[5]]) : '';
+				var name = document.createElement('div');
+				name.textContent = item ? sauber(item[1]) : '';
+				var state = document.createElement('div');
+				state.textContent = id === row[0] ? t('rat_set_vergleich_auswahl')
+					: getragen[id] ? t('rat_set_vergleich_angelegt') : t('rat_set_vergleich_fehlend');
+				box.append(symbol, slot, name, state);
+				teileBox.appendChild(box);
+			});
+			(eintrag.b || []).slice().sort(function (a, b) { return a[0] - b[0]; })
+				.forEach(function (bonus) {
+					var chip = document.createElement('span');
+					chip.className = 'rat-set-bonus-chip' + (bonus[0] <= danach ? ' aktiv' : '')
+						+ (bonus[0] > bisher && bonus[0] <= danach ? ' naechster' : '');
+					chip.textContent = t('rat_set_vergleich_bonus')
+						.replace('{n}', zahl(bonus[0])) + ' · ' + setBonusText(daten, bonus);
+					boniBox.appendChild(chip);
+				});
+			block.hidden = false;
+		});
+	}
+
 	function zeigeKandidaten() {
 		var bereich = el('rat-kandidaten');
 		var liste = el('rat-kandidaten-liste');
@@ -797,6 +974,7 @@
 			var auswahl = waehleKandidaten(daten, ref, stufe, erlaubtePlaetze, vergleich);
 			var kandidaten = auswahl.kandidaten;
 			var tausch = auswahl.tausch || [];
+			zeichneDirektvergleich(kandidaten.concat(tausch), daten, ref, eigene, tabelle, daten);
 			var gesamt = kandidaten.length;
 			kandidaten = kandidaten.slice(0, 8);
 			/* Der Titel sagt, was die Liste zeigt: ohne Stück in der besseren

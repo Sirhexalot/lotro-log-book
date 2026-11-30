@@ -326,6 +326,18 @@ Two maps can use the same image and have different frames.
 A navigation link is not automatically a geographical containment relation.
 Region codes are not map IDs.
 
+**Marker, link and interior-frame audit (25.11.2026):** the read-only
+`tools/audit_kartenquellen.py` inventories `maps/markers/`, `maps/links.xml`,
+`dungeons.xml` and the map frames. Its JSONL field contract, coordinate-frame
+limits and reproduction command are documented in
+[`map-source-contracts.md`](map-source-contracts.md). The current local snapshot
+contains 4,657,412 marker rows, 2,557 directed map links and 1,324 dungeons
+with client interior frames (1,311 distinct interior map IDs). These are raw
+source rows and frame associations, not unique locations or proof of image
+availability. Category 50 is already used by the resource layer; other
+categories remain audit data until separately evaluated for meaning, quality
+and presentation.
+
 ### Map name, map assignment and website navigation
 
 A map name is display text, not an identity. `kartenname()` derives it in a

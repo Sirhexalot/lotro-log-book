@@ -108,6 +108,10 @@ def baue(quelle: Path, finder: Path | None = None) -> dict:
         quests = [hex_id(value) for value in bestow if value]
         record = katalog.get(quest) if quest else None
         fk = (record or {}).get('fk') or []
+        duration = eigenschaften.get('PrivateEncounterTemplate_LengthDefault')
+        # Non-positive values are client sentinels, not usable durations.
+        if not isinstance(duration, (int, float)) or duration <= 0:
+            duration = None
         seiten[eintrag['id']] = {
             'id': eintrag['id'],
             'name': namen,
@@ -127,6 +131,7 @@ def baue(quelle: Path, finder: Path | None = None) -> dict:
             'area': int(fk[1]) if len(fk) > 1 else (int(fk[0]) if fk else None),
             'path': [str(teil) for teil in (record or {}).get('f') or []],
             'description': texte(eigenschaften.get('PrivateEncounterTemplate_Description')),
+            'duration_minutes': int(duration) if duration is not None else None,
         }
     if set(seiten) != set(auswahl):
         raise ValueError('Missing selected templates: %s' % sorted(set(auswahl) - set(seiten)))

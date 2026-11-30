@@ -2,25 +2,42 @@
 {% import 'components/karte.twig' as karte %}
 {% import 'components/reiter.twig' as reiter %}
 {% import 'components/ort.twig' as ort %}
+{% import 'components/fakten.twig' as fakten %}
 {% block inhalt %}
 <article class="giver-detail vendor-detail entity-detail-layout">
 {% import 'entity/_header.twig' as heading %}
 {{ heading.detail(kind, lang, w, vendor.name, icon, '', '', entity_filter_url|default(''), entity_filter_label|default('')) }}
-{% if vendor.title %}<p class="giver-art">{{ vendor.title }}</p>{% endif %}
-<p class="giver-art">{{ vendor.type_label }}</p>
 {% set hat_wo = vendor.places|length > 0 %}
 {% set hat_was = vendor.item_total > 0 or vendor.offer_total > 0 %}
-{% set beide = hat_wo and hat_was %}
+{# One place, one shape: the vendor's details stand left, its place right, the
+   stock follows full width below. Only two or more places keep the "Wo"/"Was"
+   tabs, where the picker needs the shared panel. #}
+{% set ein_ort = vendor.places|length == 1 %}
+{% set beide = hat_wo and hat_was and not ein_ort %}
+{% if hat_wo and ein_ort %}
+<div class="entity-detail-grid llb-raster entity-detail-place-pair vendor-overview">
+<div class="entity-detail-stats llb-flaeche"><h2>{{ gw.tab_label }}</h2>
+{% set vendor_facts = [] %}
+{% if vendor.title %}{% set vendor_facts = vendor_facts|merge([{'label': gw.occupation, 'text': vendor.title}]) %}{% endif %}
+{% set vendor_facts = vendor_facts|merge([{'label': gw.type, 'text': vendor.type_label}]) %}
+{% if vendor.item_total %}{% set vendor_facts = vendor_facts|merge([{'label': vendor.items_label,
+    'text': (vendor.item_total == 1 ? gw.items_count_one : gw.items_count)|replace({'%s': vendor.item_total})}]) %}{% endif %}
+{{ fakten.liste(vendor_facts) }}
+</div>
+<div class="entity-detail-place">{{ ort.block(lang, vendor.places|first, gw, gw.places) }}</div>
+</div>
+{% else %}
+{% if vendor.title %}<p class="giver-art">{{ vendor.title }}</p>{% endif %}
+<p class="giver-art">{{ vendor.type_label }}</p>
 {% if beide %}{{ reiter.reiter('haendler', gw.tab_label, [
     {key:'wo', label: gw.tab_where, panel:'haendler-tab-wo', zahl: vendor.places|length},
     {key:'was', label: gw.tab_goods, panel:'haendler-tab-was', zahl: vendor.item_total + vendor.offer_total}
 ], 'was') }}{% endif %}
-
 {% if hat_wo %}<section id="haendler-tab-wo" class="katalog-abschnitt vendor-places{% if not beide %} llb-flaeche{% endif %}"{% if beide %} role="tabpanel" aria-labelledby="haendler-wo" tabindex="0" hidden{% endif %}>
 <h2>{{ gw.places }}</h2>
-{% if vendor.places|length == 1 %}{{ ort.block(lang, vendor.places|first, gw) }}
-{% else %}{{ ort.wahl(lang, vendor.places, gw) }}{% endif %}
+{{ ort.wahl(lang, vendor.places, gw) }}
 </section>{% endif %}
+{% endif %}
 
 {% if hat_was %}<section id="haendler-tab-was" class="katalog-abschnitt vendor-goods{% if not beide %} llb-flaeche{% endif %}"{% if beide %} role="tabpanel" aria-labelledby="haendler-was" tabindex="0"{% endif %}>
 {% if vendor.item_total %}<h2>{{ vendor.items_label }}</h2>
@@ -32,7 +49,9 @@
 {% if vendor.offer_total %}<h2>{{ gw.barter_offers }}</h2>
 <div class="vendor-barter" data-tausch-root data-filter-area="haendler-tausch">
 <div class="gs-ergebnis" data-filter-results><ul class="gs-ergebnis">
-{% for group in vendor.offers %}{% for offer in group.rows %}<li><a class="gs-zeile" href="{{ offer.receive[0].url }}"><span class="gs-name">{{ offer.receive[0].name }}</span><span class="gs-meta">{% for part in offer.give %}{% if not loop.first %} + {% endif %}{{ part.qty }} {{ part.text }}{% endfor %}</span></a></li>{% endfor %}{% endfor %}
+{# Without JavaScript the note below promises the first 50 entries: the list
+   is replaced by the filter as soon as the script runs. #}
+{% set gezeigt = 0 %}{% for group in vendor.offers %}{% for offer in group.rows %}{% if gezeigt < 50 %}{% set gezeigt = gezeigt + 1 %}<li><a class="gs-zeile" href="{{ offer.receive[0].url }}"><span class="gs-name">{{ offer.receive[0].name }}</span><span class="gs-meta">{% for part in offer.give %}{% if not loop.first %} + {% endif %}{{ part.qty }} {{ part.text }}{% endfor %}</span></a></li>{% endif %}{% endfor %}{% endfor %}
 </ul></div>
 <noscript><p class="llb-hinweis">{{ gw.barter_noscript }}</p></noscript>
 <script type="application/json" id="tausch-daten">{{ vendor.tausch|json_encode|raw }}</script>

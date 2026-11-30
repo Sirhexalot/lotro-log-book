@@ -26,6 +26,8 @@ final class View
             // unless the deployment sets LLB_PRODUCTION=1.
             'auto_reload' => getenv('LLB_PRODUCTION') !== '1',
         ]);
+        // Features that wait for a deliberate switch (see Llb\Feature).
+        $this->twig->addGlobal('ki_sichtbar', Feature::kiSeiten());
         // The generator compares px values with one decimal; keep that format.
         $this->twig->addFilter(new TwigFilter('pin', static function ($value): string {
             return number_format((float) $value, 1, '.', '');

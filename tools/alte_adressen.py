@@ -32,21 +32,24 @@ APP = {
            'spielstand': 'spielstand', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'suche', 'gegenstand': 'gegenstand', 'auftraggeber': 'auftraggeber',
             'haendler': 'haendler',
-           'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz'},
+           'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz',
+           'bosses': 'boss', 'chat': 'im-chat'},
     'en': {'start': '', 'karte': 'map', 'taten': 'map/deeds',
            'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
            'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
            'spielstand': 'progress', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'search', 'gegenstand': 'item', 'auftraggeber': 'quest-giver',
             'haendler': 'vendor',
-           'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance'},
+           'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance',
+           'bosses': 'bosses', 'chat': 'in-chat'},
     'fr': {'start': '', 'karte': 'carte', 'taten': 'carte/prouesses',
            'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
            'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
            'spielstand': 'progression', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'recherche', 'gegenstand': 'objet', 'auftraggeber': 'donneur-de-quete',
             'haendler': 'marchand',
-           'landmarks': 'site', 'factions': 'faction', 'instances': 'instance'},
+           'landmarks': 'site', 'factions': 'faction', 'instances': 'instance',
+           'bosses': 'bosses', 'chat': 'dans-le-chat'},
 }
 
 # Legacy file name without ".html" -> application page.
@@ -81,13 +84,14 @@ def ziel(name: str, query: str) -> str | None:
     sprache = werte.get('lang', 'de')
     if sprache not in SPRACHEN:
         sprache = 'de'
-    rest = [(k, v) for k, v in teile if k not in ('lang', 'art', 'id')]
+    rest = [(k, v) for k, v in teile if k not in ('lang', 'id')
+            and (k != 'art' or name == 'gegenstaende')]
 
     if name in STATISCH:
         return '/%s.html?lang=%s%s' % (name, sprache, anker)
 
     # An item page carried its id as a parameter: /gegenstand.html?id=70043586.
-    # The detail page is the canonical address; without an id the list is gone.
+    # The detail page is canonical; the old no-id form keeps its search target.
     if name == 'gegenstand':
         kennung = str(werte.get('id') or '').upper()
         if kennung and KENNUNG.match(kennung):

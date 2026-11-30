@@ -9,6 +9,20 @@ body { background: var(--grund); color: var(--text); }
 
 .gs-kopf h1 { margin: 0 0 6px; font-size: var(--text-titel); font-weight: var(--gewicht-normal); }
 .gs-unter { margin: 0 0 16px; color: var(--schwach); max-width: 70ch; }
+.catalogue-guide { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin-bottom: 1.25rem; }
+.catalogue-guide h2 { font-size: var(--text-bedienung); margin: 0 0 .25rem; }
+.catalogue-guide ul { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: 0; padding: 0; list-style: none; }
+.catalogue-guide a { text-decoration: underline; text-underline-offset: .15em; }
+.item-browse-pages {
+	display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .35rem;
+	margin: .5rem 0; font-size: var(--text-bedienung);
+}
+.item-browse-pages a, .item-browse-pages strong { padding: .4rem .45rem; }
+.item-browse-pages strong { color: var(--gold); background: var(--fläche-hell); }
+.item-browse h2 { font-size: var(--text-abschnitt); margin: 0 0 .4rem; }
+.item-browse th:first-child { width: 43%; }
+.item-browse .item-catalogue-name { font-weight: var(--gewicht-medium); text-decoration: none; }
+.item-browse .item-catalogue-name:hover { text-decoration: underline; }
 
 .gs-suche { display: flex; gap: 8px; max-width: 720px; margin-bottom: 24px; }
 .gs-suche input[type="search"] {

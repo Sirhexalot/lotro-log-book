@@ -170,6 +170,9 @@ final class Page
      */
     public function renderApp(string $lang, string $page): ?string
     {
+        if ($page === 'chat' && !Feature::kiSeiten()) {
+            return null;
+        }
         if ($page === 'sets') {
             return (new Sets($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
@@ -191,6 +194,9 @@ final class Page
         if ($page === 'instances') {
             return (new Instances($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
+        if ($page === 'bosses') {
+            return (new Bosses($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
+        }
         if ($page === 'adventures') {
             return (new Adventures($this->catalogue, $this->data, $this->shell, $this->view, $lang))->page();
         }
@@ -202,6 +208,7 @@ final class Page
             'questfinder' => 'aufgabenfinder',
             'klassen' => 'klassen',
             'ratgeber' => 'ratgeber',
+            'chat' => 'chat-' . $lang,
             default => $page,
         };
         // The title and description live in build_seo.PAGES, exported with the labels.
@@ -291,6 +298,17 @@ final class Page
                 ][$lang],
             ];
         }
+        if ($page === 'chat') {
+            $seo = [
+                'title' => ['de' => 'Im Chat nachschlagen', 'en' => 'Look it up in chat',
+                    'fr' => 'Consulter le catalogue dans le chat'][$lang],
+                'description' => [
+                    'de' => 'Verbinde Claude oder Codex per MCP mit dem LOTRO Log Book und frag im Chat nach Aufgaben, Taten und Gegenständen.',
+                    'en' => 'Connect Claude or Codex to LOTRO Log Book with MCP and ask in chat about quests, deeds and items.',
+                    'fr' => 'Connectez Claude ou Codex à LOTRO Log Book via MCP et posez vos questions sur les quêtes, prouesses et objets dans le chat.',
+                ][$lang],
+            ];
+        }
         $sprachen = [];
         foreach (Catalogue::LANGS as $other) {
             $sprachen[] = [
@@ -319,6 +337,39 @@ final class Page
             'asset_stand' => $this->shell->assetStand(),
             'crumbs' => $this->shell->crumbHtml($this->shell->appCrumbs($page)),
         ];
+        if (in_array($page, ['questfinder', 'belohnungen'], true)) {
+            $context['browser_guide'] = $this->browserGuide($page);
+        }
+        if ($page === 'gegenstandssuche') {
+            $filtered = array_intersect_key($_GET, array_fill_keys(
+                ['q', 'kat', 'art', 'platz', 'buendel', 'klasse', 'gattung', 'k', 'qual', 'von', 'bis',
+                 'mvon', 'mbis', 'eig', 'quelle', 'schaden', 'sort'], true));
+            $browse = null;
+            if (!$filtered) {
+                $browse = Items::browse($this->catalogue, $this->data, $lang, $_GET['page'] ?? '1');
+                if ($browse === null && isset($_GET['page'])) {
+                    return null;
+                }
+            }
+            if ($browse !== null && $browse['canonical'] !== $context['canonical_url']) {
+                $context['canonical_url'] = $browse['canonical'];
+                $context['page_seo']['title'] .= ' – ' . $browse['page_label'];
+                $context['page_seo']['description'] .= ' ' . $browse['page_label'] . '.';
+                $context['alternates'] = [];
+                foreach ($context['sprachen'] as &$other) {
+                    if (isset($browse['alternates'][$other['lang']])) {
+                        $other['url'] = $browse['alternates'][$other['lang']];
+                        $context['alternates'][] = [
+                            'lang' => $other['lang'], 'url' => $other['url'],
+                        ];
+                    }
+                }
+                unset($other);
+            }
+            $context['noindex'] = (bool) $filtered;
+            $context['item_browse'] = $browse;
+            $context['item_browse_label'] = Items::browseLabel($lang);
+        }
         if ($page === 'handwerk') {
             $geography = [];
             foreach ($this->data->maps($lang) as $id => $map) {
@@ -345,6 +396,46 @@ final class Page
             $context['feedback_token'] = Feedback::formToken();
         }
         return $this->view->render('app/' . $template . '.twig', $context);
+    }
+
+    private function browserGuide(string $page): array
+    {
+        $app = fn (string $key) => $this->shell->appRoute($key);
+        $list = fn (string $kind) => $this->catalogue->route($this->lang, $kind);
+        $count = $this->data->browserCounts($this->lang)[$page] ?? null;
+        $count = $count === null ? null : number_format($count, 0, '',
+            ['de' => '.', 'en' => ',', 'fr' => ' '][$this->lang]);
+        $finder = $page === 'questfinder';
+        $copy = [
+            'de' => $finder
+                ? ['Suche nach dem Namen einer Aufgabe oder ihres Auftraggebers. Wähle eine Landschaft, ein Thema oder einen Stufenbereich, um %s Aufgaben einzugrenzen.',
+                   'Nach Aufgaben stöbern', 'Weitere Wege zu Aufgaben', 'Aufgabenliste']
+                : ['Suche unter %s Gegenständen nach dem Namen einer Belohnung oder der Aufgabe oder Tat, die sie vergibt. Öffne einen Treffer für seine Bezugsquellen.',
+                   'Andere Belohnungen', 'Gegenstände und Bezugsquellen'],
+            'en' => $finder
+                ? ['Search by quest or quest giver name. Pick an area, theme or level range to narrow down %s quests.',
+                   'Browse quests', 'Other ways to find quests', 'Quest catalogue']
+                : ['Search %s items by reward name or by the quest or deed that grants it. Open an item to see where you can get it.',
+                   'Other rewards', 'Items and where to get them'],
+            'fr' => $finder
+                ? ['Cherchez par nom de quête ou de donneur de quête. Choisissez une zone, un thème ou une plage de niveaux pour affiner la recherche parmi %s quêtes.',
+                   'Parcourir les quêtes', 'Autres façons de trouver des quêtes', 'Catalogue des quêtes']
+                : ['Parmi %s objets, cherchez le nom d’une récompense, de la quête ou de la prouesse qui l’accorde. Ouvrez une fiche pour savoir comment obtenir l’objet.',
+                   'Autres récompenses', 'Objets et moyens de les obtenir'],
+        ][$this->lang];
+        $w = $this->w;
+        $groups = $finder ? [
+            [$copy[1], [[$list('q'), $copy[3]], [$app('karte'), $w['menue_karte']],
+                        [$app('givers'), $w['menue_auftraggeber']]]],
+            [$copy[2], [[$app('adventures'), $w['menue_abenteuer']], [$app('instances'), $w['menue_instanzen']]]],
+        ] : [
+            [$copy[1], [[$app('titles'), $w['menue_titel']], [$list('virtue'), $w['menue_tugenden']],
+                        [$app('taten'), $w['menue_taten']], [$app('questfinder'),
+                            ['de' => 'Aufgabenfinder', 'en' => 'Quest finder', 'fr' => 'Recherche de quêtes'][$this->lang]]]],
+            [$copy[2], [[$app('gegenstandssuche'), $w['ilist']], [$app('sets'), Sets::words($this->lang)['title']],
+                        [$app('vendors'), Vendors::words($this->lang)['title']], [$app('handwerk'), $w['menue_handwerk']]]],
+        ];
+        return ['intro' => $count === null ? null : sprintf($copy[0], $count), 'groups' => $groups];
     }
 
     /** Kept for callers that asked the page for the stamp. */

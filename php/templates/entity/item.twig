@@ -2,6 +2,7 @@
 {% import 'entity/_result_row.twig' as result %}
 {% import 'components/reiter.twig' as reiter %}
 {% import 'components/eignung.twig' as eignung %}
+{% import 'components/ort.twig' as ort %}
 
 {# Item page: descriptive item content first, related sources/usages as tabs. #}
 {% block inhalt %}
@@ -10,9 +11,10 @@
 {{ include('entity/_heading.twig') }}
 {% if page.eyebrow %}<p class="katalog-augenbraue">{{ page.eyebrow }}</p>{% endif %}
 {% if page.chips and not page.has_values %}<p class="katalog-metazeile">{% for chip in page.chips %}{% if not loop.first %} · {% endif %}<span class="{{ chip.cls }}"{{ eignung.attribute(chip.eignung|default({})) }}>{{ chip.text }}</span>{% endfor %}</p>{% endif %}
-<div class="entity-detail-grid llb-raster{% if page.description and page.has_values %} entity-detail-overview-pair{% endif %}">
-{% if page.description %}<section class="entity-item-description llb-flaeche" aria-label="{{ w.description }}"><p class="katalog-text">{{ page.description }}</p></section>{% endif %}
-{% if page.has_values %}<section class="katalog-abschnitt katalog-werteflaeche llb-flaeche" data-ton="hell">
+{% set single_place = page.single_place|default(null) %}
+<div class="entity-detail-grid llb-raster{% if single_place %} entity-detail-place-pair{% elseif page.description and page.has_values %} entity-detail-overview-pair{% endif %}">
+{% if page.description %}<section class="entity-detail-lead entity-item-description llb-flaeche" aria-label="{{ w.description }}"><p class="katalog-text">{{ page.description }}</p></section>{% endif %}
+{% if page.has_values %}<section class="entity-detail-stats katalog-abschnitt katalog-werteflaeche llb-flaeche" data-ton="hell">
 <h2>{{ w.values }}</h2>
 {% if page.chips %}<p class="katalog-metazeile">{% for chip in page.chips %}{% if not loop.first %} · {% endif %}<span class="{{ chip.cls }}"{{ eignung.attribute(chip.eignung|default({})) }}>{{ chip.text }}</span>{% endfor %}</p>{% endif %}
 {% if page.values_note|default(false) %}<p class="katalog-metazeile">{{ page.values_note }}</p>{% endif %}
@@ -22,6 +24,7 @@
 {% if page.bonuses %}<ul class="katalog-boni">{% for row in page.bonuses %}<li><b>{{ row.display }}</b><span>{{ row.label }}</span></li>{% endfor %}</ul>{% endif %}
 {% if page.scale %}<p class="llb-hinweis">{{ w.scalable }} {{ page.scale }}</p>{% endif %}
 </section>{% endif %}
+{% if single_place %}<div class="entity-detail-place">{{ ort.block(lang, single_place.place, w, single_place.titel) }}</div>{% endif %}
 {% set variants = page.variants|default([])|filter(variant => variant.label|default('')) %}
 {% if variants %}<section class="llb-flaeche"><h2>{{ w.variants }}</h2><ul class="katalog-chips katalog-varianten">
 {% for variant in variants %}

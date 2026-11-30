@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Build the per-kind search index the MCP endpoint reads.
+
+The website search loads one large index in the browser. An MCP client asks
+for one kind at a time (or the three common ones), so the same rows are split
+into small files under ``phpdata/<lang>/``:
+
+    mcp-<kind>.json  ->  {"rows": [[id, name, context, level, min_level, extra, rewards], ...]}
+
+Rows come from the prepared shards of ``tools/build_php_data.py``, not from a
+second read of the sources, so the endpoint cannot drift from the pages. The
+function :func:`baue` is called at the end of every language in that builder;
+the command line rebuilds the files for an existing data directory.
+
+    python3 tools/mcp_index.py --ziel "$HOME/.cache/llb-php/phpdata" --sprache alle
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from sortierung import schluessel
+
+SPRACHEN = ('de', 'en', 'fr')
+
+# Shard folder -> public type name used by the MCP tools.
+KINDS = {
+    'q': 'quest',
+    'd': 'deed',
+    'i': 'item',
+    'recipe': 'recipe',
+    'title': 'title',
+    'virtue': 'virtue',
+    'set': 'set',
+    'giver': 'quest-giver',
+    'vendor': 'vendor',
+    'f': 'faction',
+    'l': 'landmark',
+    'area': 'area',
+    'region': 'region',
+}
+
+
+def _entities(folder: Path, kind: str) -> dict:
+    out: dict = {}
+    directory = folder / kind
+    if not directory.is_dir():
+        return out
+    for file in sorted(directory.glob('*.json')):
+        try:
+            data = json.loads(file.read_text(encoding='utf-8'))
+        except json.JSONDecodeError:
+            continue
+        out.update(data.get('entities') or {})
+    return out
+
+
+def _rewards(row: dict) -> str:
+    """Names of the rewards a quest or deed gives, for the reward filter."""
+    names = []
+    for reward in row.get('rw') or []:
+        if isinstance(reward, list) and len(reward) > 1 and reward[1]:
+            names.append(str(reward[1]))
+    return ' | '.join(names)
+
+
+def _level(value) -> int | None:
+    if value is None or value == '':
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _quest(entries: dict) -> list:
+    rows = []
+    for ident, row in entries.items():
+        name = (row.get('n') or '').strip()
+        if not name:
+            continue
+        context = ' › '.join(part for part in (row.get('f') or []) if part)
+        extra = ' '.join(part for part in (row.get('g'), row.get('r')) if part)
+        rows.append([ident, name, context, _level(row.get('l')), None, extra, _rewards(row)])
+    return rows
+
+
+def _deed(entries: dict) -> list:
+    rows = []
+    for ident, row in entries.items():
+        name = (row.get('n') or '').strip()
+        if not name:
+            continue
+        context = ' · '.join(part for part in (row.get('f') or []) if part)
+        rows.append([ident, name, context, _level(row.get('l')), None, '', _rewards(row)])
+    return rows
+
+
+def _item(entries: dict) -> list:
+    rows = []
+    for ident, row in entries.items():
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        rows.append([ident, name, '', _level(row.get('l')), _level(row.get('ml')), '', ''])
+    return rows
+
+
+def _recipe(entries: dict) -> list:
+    rows = []
+    for ident, row in entries.items():
+        if not isinstance(row, list) or len(row) < 6:
+            continue
+        name = (row[0] or '').strip()
+        if not name:
+            continue
+        context = ' · '.join(part for part in (row[3], row[5]) if part)
+        rows.append([ident, name, context, _level(row[2]), None, '', ''])
+    return rows
+
+
+def _context(row: dict, keys: tuple) -> str:
+    parts = []
+    for key in keys:
+        value = row.get(key)
+        if isinstance(value, (list, tuple)):
+            parts.extend(str(part) for part in value if part)
+        elif value:
+            parts.append(str(value))
+    return ' · '.join(parts)
+
+
+def _simple(entries: dict, context_keys: tuple = ()) -> list:
+    rows = []
+    for ident, row in entries.items():
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        context = _context(row, context_keys)
+        rows.append([ident, name, context, None, None, '', ''])
+    return rows
+
+
+def _landmark(entries: dict) -> list:
+    rows = []
+    for ident, row in entries.items():
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        parts = [row.get('ort') or '']
+        parts += [part.get('name') or '' for part in row.get('kette') or []]
+        context = ' · '.join(part for part in parts if part)
+        rows.append([ident, name, context, None, None, '', ''])
+    return rows
+
+
+def _vendor(folder: Path) -> list:
+    """Vendors are searchable by name, place and stock.
+
+    The shard holds only id and name; the page model knows the items and the
+    barter profiles. A player asks "who sells this?", so the stock belongs in
+    the search text. The place chain answers "which vendor in Bree?".
+    """
+    rows = []
+    pages = _entities(folder, 'page-vendor')
+    simple = {row[0]: row for row in _simple(_entities(folder, 'vendor'))}
+    for ident, row in pages.items():
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        places = []
+        stock = []
+        for place in row.get('places') or []:
+            chain = [part.get('name') for part in place.get('chain') or [] if part.get('name')]
+            if chain:
+                places.append(' › '.join(chain))
+            elif place.get('ort'):
+                places.append(str(place['ort']))
+        for item in row.get('items') or []:
+            if item.get('name'):
+                stock.append(str(item['name']))
+        for offer in row.get('offers') or []:
+            if offer.get('profile'):
+                stock.append(str(offer['profile']))
+            for line in offer.get('rows') or []:
+                stock.extend(str(part.get('name') or part.get('text') or '')
+                             for part in line.get('receive') or [] if part)
+                stock.extend(str(part.get('text') or '') for part in line.get('give') or [] if part)
+        context = ' · '.join(dict.fromkeys(places))
+        extra = ' '.join(dict.fromkeys(part for part in stock if part))
+        rows.append([ident, name, context, None, None, extra, ''])
+    for ident, row in simple.items():
+        if ident not in pages:
+            rows.append(row)
+    return rows
+
+
+def _giver(folder: Path) -> list:
+    """Quest givers are searchable by name, area and the quests they give."""
+    rows = []
+    pages = _entities(folder, 'page-giver')
+    simple = {row[0]: row for row in _simple(_entities(folder, 'giver'))}
+    for ident, row in pages.items():
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        places = []
+        for place in row.get('places') or []:
+            chain = [part.get('name') for part in place.get('chain') or [] if part.get('name')]
+            if chain:
+                places.append(' › '.join(chain))
+            elif place.get('ort'):
+                places.append(str(place['ort']))
+        quests = [str(quest.get('name')) for quest in row.get('quests') or []
+                  if quest.get('name')]
+        rows.append([ident, name, ' · '.join(dict.fromkeys(places)), None, None,
+                     ' '.join(dict.fromkeys(quests)), ''])
+    for ident, row in simple.items():
+        if ident not in pages:
+            rows.append(row)
+    return rows
+
+
+def _instance(folder: Path) -> list:
+    path = folder / 'instances-index.json'
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except json.JSONDecodeError:
+        return []
+    rows = []
+    for row in data.get('instances') or []:
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        context = row.get('cluster') or ''
+        rows.append([str(row.get('id')), name, context, _level(row.get('level')), None,
+                     row.get('search') or '', ''])
+    return rows
+
+
+def baue(ziel: Path, sprache: str) -> int:
+    """Write every ``mcp-*.json`` of one language; return the row count."""
+    folder = ziel / sprache
+    if not folder.is_dir():
+        return 0
+    rows_by_kind = {
+        'quest': _quest(_entities(folder, 'q')),
+        'deed': _deed(_entities(folder, 'd')),
+        'item': _item(_entities(folder, 'i')),
+        'recipe': _recipe(_entities(folder, 'recipe')),
+        'title': _simple(_entities(folder, 'title')),
+        'virtue': _simple(_entities(folder, 'virtue')),
+        'set': _simple(_entities(folder, 'set')),
+        'quest-giver': _giver(folder),
+        'vendor': _vendor(folder),
+        'faction': _simple(_entities(folder, 'f')),
+        'landmark': _landmark(_entities(folder, 'l')),
+        'area': _simple(_entities(folder, 'area'), ('region',)),
+        'region': _simple(_entities(folder, 'region')),
+        'instance': _instance(folder),
+    }
+    total = 0
+    for kind, rows in rows_by_kind.items():
+        rows.sort(key=lambda row: (schluessel(row[1]), row[0]))
+        (folder / ('mcp-%s.json' % kind)).write_text(
+            json.dumps({'rows': rows}, ensure_ascii=False, separators=(',', ':')),
+            encoding='utf-8')
+        total += len(rows)
+    return total
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    default = Path.home() / '.cache' / 'llb-php' / 'phpdata'
+    parser.add_argument('--ziel', type=Path, default=default)
+    parser.add_argument('--sprache', choices=(*SPRACHEN, 'alle'), default='alle')
+    options = parser.parse_args()
+    for lang in SPRACHEN if options.sprache == 'alle' else (options.sprache,):
+        count = baue(options.ziel, lang)
+        print('%s: %d Einträge' % (lang, count))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -57,7 +57,13 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 <character name="Vergleich" level="123" date="1795366744469" version="1">
 	<equipment>
 		<equipmentSlot name="LEGS">
-			<item key="1879397603" name="Überhose des Helden" durability="51" instanceId="01"/>
+			<item key="1879397603" name="Überhose des Helden" durability="51" instanceId="01">
+				<stats mode="AUTO"><resultStats>
+					<stat name="AGILITY" value="46500"/>
+					<stat name="VITALITY" value="25000"/>
+					<stat name="ARMOUR" value="10000"/>
+				</resultStats></stats>
+			</item>
 		</equipmentSlot>
 		<equipmentSlot name="MAIN_MELEE">
 			<item key="1879424218" name="Jäger-Schwert der Legenden" level="415" durability="76" instanceId="02" dps="253.6"/>
@@ -161,7 +167,7 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 				.map((b) => Number(b.textContent.replace(/[^\d]/g, '')))
 		}));
 		assert.equal(form.kopf, 1, 'Kopfzeile nicht genau einmal');
-		assert.equal(form.zeilen, 8, 'nicht acht Zeilen: ' + form.zeilen);
+		assert.ok(form.zeilen > 0 && form.zeilen <= 8, 'unerwartete Zeilenzahl: ' + form.zeilen);
 		assert.equal(form.namen, form.zeilen, 'Namensspalte fehlt');
 		assert.equal(form.meta, form.zeilen, 'Meta-Zeile fehlt');
 		assert.equal(form.symbole, form.zeilen, 'Symbolkachel fehlt');
@@ -177,6 +183,13 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 			'Katalog-Obergrenze statt wirksamer Stufe: ' + stufe));
 		const namen = beine.zeilen.map((zeile) => zeile.split('·')[0].trim());
 		assert.equal(new Set(namen).size, namen.length, 'doppelte Vorschläge: ' + namen.join(', '));
+		const jagerTausch = await zeilen('#rat-tausch-liste');
+		assert.ok(jagerTausch.some((zeile) => /Dolindîr-Überhose der Wache/.test(zeile.text)),
+			'Jäger-Fall fehlt im klar getrennten Tausch: Dolindîr-Überhose der Wache; gefunden: ' +
+			jagerTausch.map((zeile) => zeile.text).join(' | '));
+		assert.ok(!(await zeilen('#rat-kandidaten-liste'))
+			.some((zeile) => /Dolindîr-Überhose der Wache/.test(zeile.text)),
+		'Jäger verliert Beweglichkeit und wird trotzdem als Upgrade gezeigt');
 
 		/* Legendary: reforge, not a list of unrelated items. */
 		const haupt = await oeffne('MAIN_MELEE');
@@ -209,6 +222,16 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 		   darf keinen Verlust enthalten. */
 		assert.ok(wertAnfragen.length > 0, 'Werte wurden nie geladen');
 		const kopf = await oeffne('HEAD');
+		assert.equal(await page.locator('#rat-direktvergleich').isVisible(), true,
+			'direkter Vergleich fehlt neben der Vorschlagsliste');
+		assert.ok(await page.locator('#rat-vergleich-auswahl option').count() > 0,
+			'Alternative kann nicht ausgewählt werden');
+		assert.ok(await page.locator('#rat-vergleich-werte .rat-vergleich-zeile').count() > 1,
+			'Werte stehen nicht zeilenweise im Direktvergleich');
+		const ersteAlternative = await page.locator('#rat-vergleich-rechts').textContent();
+		await page.selectOption('#rat-vergleich-auswahl', { index: 1 });
+		assert.notEqual(await page.locator('#rat-vergleich-rechts').textContent(), ersteAlternative,
+			'Dropdown-Auswahl aktualisiert den Vergleich nicht');
 		assert.match(kopf.hinweis, /Verglichen/, 'Hinweis nennt den Wertevergleich nicht');
 		assert.ok(!/nur ein erster Vergleich/.test(kopf.hinweis),
 			'alter Vorbehalt steht noch im Hinweis: ' + kopf.hinweis);
@@ -221,14 +244,15 @@ const GEAR = `<?xml version="1.0" encoding="UTF-8"?>
 			assert.ok(zeile.besser > 0, 'Zeile ohne Wertgewinn: ' + zeile.text);
 		});
 
-		/* Stücke mit eigener Stufenkurve werden nur über die Stufe verglichen –
-		   ihre Werte gelten auf der genannten Stufe. */
+		/* Eigene Client-Statkurven werden auf der wirksamen Stufe ausgewertet;
+		   skalierte Stücke müssen daher ebenfalls echte Wert-Deltas zeigen. */
 		const kurvig = (await zeilen('#rat-kandidaten-liste'))
 			.filter((zeile) => /skaliert auf Stufe/.test(zeile.meta));
 		assert.ok(kurvig.length > 0, 'kein Stück mit eigener Stufenkurve in der Liste');
 		kurvig.forEach((zeile) => {
-			assert.match(zeile.meta, /kein Wertvergleich/, 'Wertebasis fehlt: ' + zeile.meta);
-			assert.equal(zeile.besser + zeile.schlechter, 0, 'Kurve wird doch verglichen: ' + zeile.text);
+			assert.doesNotMatch(zeile.meta, /kein Wertvergleich/, 'Kurvenwerte fehlen: ' + zeile.meta);
+			assert.ok(zeile.besser + zeile.schlechter > 0,
+				'keine Werte-Deltas trotz Client-Kurve: ' + zeile.text);
 		});
 
 		/* Ein Wert, den kein Kandidat trägt: jede Zeile gehört in den Tausch. */

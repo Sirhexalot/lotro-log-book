@@ -23,10 +23,11 @@ DATEN = Path(os.environ.get('LLB_DATA') or Path.home() / '.cache' / 'llb-php' / 
 QUELLE = '''require 'php/src/Catalogue.php'; require 'php/src/Data.php'; require 'php/src/Sprache.php'; require 'php/src/Router.php';
 $dir = getenv('LLB_DATA');
 $c = new \\Llb\\Catalogue($dir . '/labels.json', 'https://llb.sirhexalot.de');
-$r = new \\Llb\\Router($c, new \\Llb\\Data($dir));
+$r = new \\Llb\\Router($c, new \\Llb\\Data($dir), 'de', getcwd() . '/web');
 $out = [];
 foreach (json_decode($argv[1], true) as $pfad) {
-    $antwort = $r->resolve($pfad);
+    parse_str(parse_url($pfad, PHP_URL_QUERY) ?? '', $query);
+    $antwort = $r->resolve(parse_url($pfad, PHP_URL_PATH), $query);
     $out[$pfad] = [$antwort['status'], $antwort['redirect'] ?? null];
 }
 echo json_encode($out);
@@ -67,11 +68,20 @@ class RouterTest(unittest.TestCase):
                          [301, '/de/aufgabe/700005C0/'])
         self.assertEqual(antworten['/de/aufgabe/700005C0/'][0], 200)
 
-    def test_removed_lists_lead_to_their_successor(self):
-        antworten = self.aufloesen(['/de/gegenstand/', '/de/beruf/'])
-        self.assertEqual(antworten['/de/gegenstand/'],
-                         [301, '/de/gegenstandssuche/'])
-        self.assertEqual(antworten['/de/beruf/'],
+    def test_old_item_catalogue_pages_keep_their_number_in_the_item_search(self):
+        for base, search in (('/de/gegenstand/', '/de/gegenstandssuche/'),
+                             ('/en/item/', '/en/item-search/'),
+                             ('/fr/objet/', '/fr/recherche-objets/')):
+            redirects = {base: 1, base.rstrip('/'): 1, base + 'index.html': 1,
+                         base + 'seite/385/': 385, base + '?page=385': 385}
+            answers = self.aufloesen([search, search + '?page=385', *redirects])
+            self.assertEqual(answers[search], [200, None])
+            self.assertEqual(answers[search + '?page=385'], [200, None])
+            for alias, number in redirects.items():
+                self.assertEqual(answers[alias], [301, search + (f'?page={number}' if number > 1 else '')])
+
+    def test_removed_profession_list_leads_to_crafting(self):
+        self.assertEqual(self.aufloesen(['/de/beruf/'])['/de/beruf/'],
                          [301, '/de/handwerk/rezepte/'])
 
     def test_quest_finder_has_one_standalone_route_per_language(self):
@@ -79,6 +89,30 @@ class RouterTest(unittest.TestCase):
         antworten = self.aufloesen(pfade)
         for pfad in pfade:
             self.assertEqual(antworten[pfad][0], 200, pfad)
+
+    def test_readable_map_state_paths_serve_the_existing_map_application(self):
+        paths = ['/de/karte/Cardolan/', '/en/map/Cardolan/', '/fr/carte/Cardolan/']
+        answers = self.aufloesen(paths)
+        for path in paths:
+            self.assertEqual(answers[path][0], 200, path)
+
+    def test_unknown_readable_map_paths_remain_real_404s(self):
+        paths = ['/de/karte/not-a-map/', '/en/map/not-a-map/', '/fr/carte/not-a-map/']
+        answers = self.aufloesen(paths)
+        for path in paths:
+            self.assertEqual(answers[path], [404, None], path)
+
+    def test_duplicate_and_unicode_map_slugs_are_validated(self):
+        paths = [
+            '/de/karte/helms-klamm-268450268/',
+            '/de/karte/helms-klamm-268450269/',
+            '/fr/carte/Trou%C3%A9e-des-Trolls/',
+        ]
+        answers = self.aufloesen(paths)
+        for path in paths:
+            self.assertEqual(answers[path][0], 200, path)
+        self.assertEqual(self.aufloesen(['/de/karte/helms-klamm/'])
+                         ['/de/karte/helms-klamm/'], [404, None])
 
     def test_class_race_browser_has_one_route_per_language(self):
         pfade = ['/de/klassen/', '/en/classes/', '/fr/classes/']
@@ -117,28 +151,6 @@ class RouterTest(unittest.TestCase):
         self.assertEqual(antworten['/de/tat/%s' % alt], [301, ziel])
         self.assertEqual(antworten['/de/tat/%s.html' % alt], [301, ziel])
         self.assertEqual(antworten[ziel][0], 200)
-
-
-    def test_readable_map_state_paths_serve_the_existing_map_application(self):
-        paths = ['/de/karte/Cardolan/', '/en/map/Cardolan/', '/fr/carte/Cardolan/']
-        answers = self.aufloesen(paths)
-        for path in paths:
-            self.assertEqual(answers[path][0], 200, path)
-
-    def test_unknown_readable_map_paths_remain_real_404s(self):
-        paths = ['/de/karte/not-a-map/', '/en/map/not-a-map/', '/fr/carte/not-a-map/']
-        answers = self.aufloesen(paths)
-        for path in paths:
-            self.assertEqual(answers[path], [404, None], path)
-
-    def test_duplicate_map_slugs_are_validated_with_the_id_suffix(self):
-        paths = ['/de/karte/helms-klamm-268450268/', '/de/karte/helms-klamm-268450269/',
-                 '/fr/carte/Trou%C3%A9e-des-Trolls/']
-        answers = self.aufloesen(paths)
-        for path in paths:
-            self.assertEqual(answers[path][0], 200, path)
-        self.assertEqual(self.aufloesen(['/de/karte/helms-klamm/'])
-                         ['/de/karte/helms-klamm/'], [404, None])
 
     def test_unknown_paths_stay_404(self):
         antworten = self.aufloesen(['/de/gibtsnicht/', '/de/aufgabe/70000000/'])

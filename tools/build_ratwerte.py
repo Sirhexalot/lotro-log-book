@@ -37,8 +37,10 @@ Generated files never enter the repository (see .gitignore).
 """
 import argparse
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
+from xml.etree import ElementTree
 
 HIER = Path(__file__).resolve().parents[1]
 DATEN = HIER / 'daten'
@@ -49,6 +51,7 @@ SPRACHEN = ('de', 'en', 'fr')
 # archive and is only read, never written.
 QUELLE = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
               '/items-stats-2026-11-08/items-stats.json')
+LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 
 # The client's own label for ARMOUR is untranslated in the export (“Armour”).
 # The website names the value the way its item pages do (build_katalogseiten.py).
@@ -77,7 +80,70 @@ def dps_wert(item: dict) -> float | int:
     return round(wert, 1) if wert > 0 else 0
 
 
-def baue(quelle: Path, items: dict) -> dict:
+def stat_progressionen(lore: Path, item_ids: set[str]) -> tuple[dict, dict]:
+    """Read the client stat curves for catalogue items, keyed by item/stat."""
+    if not (lore / 'items.xml').is_file() or not (lore / 'progressions.xml').is_file():
+        raise SystemExit('Item-Statkurven fehlen unter %s' % lore)
+    referenzen = {}
+    items_text = (lore / 'items.xml').read_text(encoding='utf-8')
+    for block in re.finditer(r'<item key="(\d+)"([^>]*)>(.*?)</item>', items_text, re.S):
+        item_id = format(int(block.group(1)), '08X')
+        if item_id not in item_ids:
+            continue
+        stats = re.findall(r'<stat name="([A-Z_0-9]+)" scaling="(\d+)"', block.group(3))
+        if stats:
+            referenzen[item_id] = stats
+    needed = {progression for stats in referenzen.values() for _, progression in stats}
+    progressions = {}
+    progress_text = (lore / 'progressions.xml').read_text(encoding='utf-8')
+    pattern = re.compile(
+        r'<(linearInterpolationProgression|arrayProgression) identifier="(\d+)"([^>]*)>(.*?)</\1>',
+        re.S)
+    for block in pattern.finditer(progress_text):
+        kind, progression_id, attrs, body = block.groups()
+        if progression_id not in needed:
+            continue
+        if kind == 'linearInterpolationProgression':
+            points = [[float(x), float(y)] for x, y in
+                      re.findall(r'<point x="([-\d.]+)" y="([-\d.]+)"', body)]
+            progressions[progression_id] = ['linear', points]
+        else:
+            min_x = re.search(r'minX="(-?\d+)"', attrs)
+            start = int(min_x.group(1)) if min_x else 1
+            values = []
+            for point in re.finditer(r'<point(?: count="(\d+)")? y="([-\d.]+)"', body):
+                values.extend([float(point.group(2))] * int(point.group(1) or 1))
+            progressions[progression_id] = ['array', start, values]
+    missing = needed - set(progressions)
+    if missing:
+        raise SystemExit('Stat-Progressionen fehlen: %s' % ', '.join(sorted(missing)[:10]))
+    return referenzen, progressions
+
+
+def klassen_hauptwerte(lore: Path) -> dict[str, str]:
+    """Use the client's class contributions to identify each class's top damage stat."""
+    path = lore / 'statContribs.xml'
+    if not path.is_file():
+        raise SystemExit('Klassen-Statbeiträge fehlen: %s' % path)
+    root = ElementTree.parse(path).getroot()
+    result = {}
+    for cls in root.findall('classContribs'):
+        scores = {}
+        for source in cls.findall('statContribs'):
+            key = source.get('sourceStat', '')
+            if key not in ('MIGHT', 'AGILITY', 'WILL'):
+                continue
+            scores[key] = sum(
+                float(target.get('factor', '0'))
+                for target in source.findall('statContrib')
+                if target.get('targetStat') in ('PHYSICAL_MASTERY', 'TACTICAL_MASTERY')
+            )
+        if scores:
+            result[cls.get('class', '')] = max(scores, key=scores.get)
+    return result
+
+
+def baue(quelle: Path, items: dict, lore: Path | None = None) -> dict:
     """Build the lookup from the exporter's stats and the finder catalogue."""
     roh = json.loads(quelle.read_text(encoding='utf-8'))
     export = roh.get('items') or {}
@@ -124,17 +190,39 @@ def baue(quelle: Path, items: dict) -> dict:
         paare.sort(key=lambda paar: paar[0])
         eintraege[ident] = [stufe if isinstance(stufe, int) and stufe > 0 else None, paare]
 
+    stat_curves, progressions = stat_progressionen(lore, set(items)) if lore else ({}, {})
+    class_priority = klassen_hauptwerte(lore) if lore else {}
+    stat_curves = {
+        ident: [(key, progression) for key, progression in kurve if key in index]
+        for ident, kurve in stat_curves.items()
+    }
+    stat_curves = {ident: kurve for ident, kurve in stat_curves.items() if kurve}
+    needed_curves = {progression for kurve in stat_curves.values()
+                     for _, progression in kurve}
+    progressions = {ident: value for ident, value in progressions.items()
+                    if ident in needed_curves}
+    curve_ids = sorted(progressions)
+    curve_index = {ident: index for index, ident in enumerate(curve_ids)}
+    key_index = {key: index for index, key in enumerate(schluessel)}
+    kompakte_kurven = {
+        ident: [[key_index[key], curve_index[progression]] for key, progression in kurve]
+        for ident, kurve in stat_curves.items()
+    }
     return {
         'schema': 1,
         'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'source': '%s (%s), DPS aus daten/items.json' % (quelle.name, roh.get('manifest', {}).get('created_utc', '?')),
         'note': ('Werte je Gegenstand: [Gegenstandsstufe der Werte, [[Schlüssel-Index, Wert], …]]. '
-                 'Skalierende Stücke tragen die Werte ihrer genannten Stufe, nicht der wirksamen.'),
+                 'Stat-Progressionen werden auf der wirksamen Gegenstandsstufe ausgewertet.'),
         'keys': schluessel,
         'labels': namen,
         'prozent': [key for key in schluessel if prozentwert(key)],
         'niedriger': [key for key in schluessel if niedriger_besser(key)],
         'items': eintraege,
+        # Numeric indexes keep the generated browser payload small.
+        'stat_curves': kompakte_kurven,
+        'progressions': [progressions[ident] for ident in curve_ids],
+        'class_priority': class_priority,
     }
 
 
@@ -149,7 +237,10 @@ def schreibe(daten: dict, daten_ziel: Path | None = None,
     kopf = ('/* Generated by tools/build_ratwerte.py. Do not edit by hand. */\n'
             'window.MQL_GEGENSTAND_WERTE = %s;\n')
     (web_ziel / 'gegenstand-werte.js').write_text(
-        kopf % json.dumps({'keys': daten['keys'], 'items': daten['items']},
+        kopf % json.dumps({'keys': daten['keys'], 'items': daten['items'],
+                           'stat_curves': daten.get('stat_curves', {}),
+                           'progressions': daten.get('progressions', []),
+                           'class_priority': daten.get('class_priority', {})},
                           ensure_ascii=False, separators=(',', ':')),
         encoding='utf-8')
     for sprache in SPRACHEN:
@@ -174,7 +265,7 @@ def main() -> int:
     if not items_datei.is_file():
         raise SystemExit('Katalog fehlt: %s (build_items.py)' % items_datei)
     items = json.loads(items_datei.read_text(encoding='utf-8')).get('items') or {}
-    daten = baue(optionen.quelle, items)
+    daten = baue(optionen.quelle, items, LORE)
     schreibe(daten)
     groesse = (WEB / 'gegenstand-werte.js').stat().st_size
     print('Ratwerte: %d Gegenstände, %d Wertarten, %.1f MB'

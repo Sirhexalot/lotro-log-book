@@ -1,0 +1,503 @@
+"""The read-only MCP endpoint: protocol, search, detail and spares.
+
+The checks run the real classes against a small prepared data directory, so a
+change in the protocol envelope, in the level rule or in the spoiler rule
+fails here instead of in a client. `tools/mcp_index.py` is checked on its own
+synthetic shards as well: the endpoint reads those files, not the sources.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+
+BASE = 'https://llb.sirhexalot.de'
+
+LABELS = {'words': {}, 'sections': {}, 'app': {}, 'symbols': {}, 'familie': {}}
+
+QUEST = {
+    'i': '700000A4',
+    'n': 'Prolog: Die Weisheit der Drosseln',
+    'l': '8',
+    'f': ['Eriador', 'Ered Luin', 'Thorins Tor'],
+    'g': 'Dwalin',
+    'd': 'Dwalin möchte wissen, wohin die Grimmhands gegangen sind.',
+    'rw': [['c', 'Bogen der Jagd', 3, 48, 1, 1, '700010C3']],
+}
+QUEST_PAGE = {
+    'id': '700000A4', 'kind': 'q', 'name': QUEST['n'], 'icon': 'aufgabe',
+    'description': QUEST['d'],
+    'chips': ['Stufe 8', 'Eriador › Ered Luin › Thorins Tor', 'Dwalin'],
+    'givers': [{'text': 'Dwalin', 'url': '/de/auftraggeber/700000A2/'}],
+    'place': {'map_name': 'Thorins Tor', 'coords': '15.0S, 103.7W',
+              'map_link': '/de/karte/?id=700000A4'},
+    'requirements': {'all': [{'text': 'Prolog: Dwalins schlechter Tag',
+                              'url': '/de/aufgabe/70000096/'}],
+                     'one': [], 'extra': False, 'level': None},
+    'reward_groups': [{'label': 'Zur Auswahl',
+                       'items': [{'text': 'Bogen der Jagd',
+                                  'url': '/de/gegenstand/700010C3/', 'eignung': {}}]}],
+    'context_columns': [[{'label': 'Davor',
+                          'items': [{'text': 'Prolog: Dwalins schlechter Tag',
+                                     'url': '/de/aufgabe/70000096/'}]}]],
+    'steps': [{'objectives': ['Sprecht mit Wíli westlich von Frerins Platz'],
+               'paragraphs': ['Reist nach Noglond.']}],
+}
+
+DEED_PAGE = {
+    'id': '70005C1D', 'kind': 'd', 'name': 'Wurm-Bezwinger', 'icon': 'tat',
+    'description': 'Besiegt viele Würmer in den Sümpfen Angmars.',
+    'chips': ['Stufe 43', 'Eriador · Angmar', 'Bezwinger'],
+    'facts': [{'label': 'Tat-Art', 'text': 'Bezwinger'}],
+    'rewards_fixed': [{'kind': 'plain', 'label': 'LOTRO-Punkte', 'text': '10'}],
+    'steps': [{'objectives': ['Besiegt 200 Würmer'], 'paragraphs': []}],
+}
+
+ITEM = {'i': '700010C3', 'name': 'Bogen der Jagd', 'l': 48, 'ml': 45}
+ITEM_PAGE = {
+    'id': '700010C3', 'kind': 'i', 'name': 'Bogen der Jagd', 'eyebrow': 'Bogen',
+    'chips': [{'cls': 'q2', 'text': 'Ungewöhnlich'},
+              {'cls': '', 'text': 'Benötigt Stufe 45', 'eignung': {'min': 45}}],
+    'description': '',
+    'bonuses': [{'display': '+12', 'label': 'Beweglichkeit'}],
+    'sources': [{'kind': 'q', 'level': 27, 'text': 'Requisiten der Jagd',
+                 'extra': 'Eriador › Breeland', 'url': '/de/aufgabe/70000036/'}],
+    'crafted_by': [], 'used_in': [], 'set': None,
+}
+
+PROBE = r'''require $argv[1] . '/php/src/Catalogue.php';
+require $argv[1] . '/php/src/Data.php';
+require $argv[1] . '/php/src/Mcp.php';
+$catalogue = new \Llb\Catalogue($argv[2] . '/labels.json', 'https://llb.sirhexalot.de');
+$data = new \Llb\Data($argv[2]);
+$mcp = new \Llb\Mcp($catalogue, $data, 'de', null);
+$requests = json_decode(file_get_contents($argv[3]), true);
+$out = [];
+foreach ($requests as $request) {
+    $out[] = $mcp->handle($request);
+}
+echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+'''
+
+
+def shard(identifier: str) -> str:
+    return hashlib.md5(identifier.encode('utf-8')).hexdigest()[:2]
+
+
+def write_pages(folder: Path, kind: str, entries: dict) -> None:
+    for ident, page in entries.items():
+        target = folder / ('page-' + kind)
+        target.mkdir(parents=True, exist_ok=True)
+        file = target / (shard(ident) + '.json')
+        current = json.loads(file.read_text(encoding='utf-8')) if file.is_file() else {'entities': {}}
+        current['entities'][ident] = page
+        file.write_text(json.dumps(current, ensure_ascii=False), encoding='utf-8')
+
+
+def write_index(folder: Path, kind: str, rows: list) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / ('mcp-%s.json' % kind)).write_text(
+        json.dumps({'rows': rows}, ensure_ascii=False), encoding='utf-8')
+
+
+def call(body: dict) -> dict:
+    return body
+
+
+@unittest.skipUnless(shutil.which('php'), 'PHP required')
+class McpTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix='llb-mcp-'))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        data = self.tmp / 'phpdata'
+        de = data / 'de'
+        de.mkdir(parents=True)
+        (data / 'labels.json').write_text(json.dumps(LABELS), encoding='utf-8')
+        write_index(de, 'quest', [
+            [QUEST['i'], QUEST['n'], 'Eriador › Ered Luin › Thorins Tor', 8, None, 'Dwalin Eriador',
+             'Bogen der Jagd'],
+            ['70000096', 'Prolog: Dwalins schlechter Tag', 'Eriador › Ered Luin', 5, None, 'Dwalin', ''],
+        ])
+        write_index(de, 'deed', [
+            ['70005C1D', 'Wurm-Bezwinger / Wurm-Bewingerin', 'Eriador · Angmar', 43, None, ''],
+        ])
+        write_index(de, 'item', [
+            [ITEM['i'], ITEM['name'], '', 48, 45, ''],
+            ['7000FFFF', 'Bogen aus Eisenholz', '', 60, 58, ''],
+        ])
+        write_index(de, 'quest-giver', [['700000A2', 'Dwalin', '', None, None, '']])
+        write_pages(de, 'q', {QUEST['i']: QUEST_PAGE, '70000096': dict(QUEST_PAGE, id='70000096')})
+        write_pages(de, 'd', {'70005C1D': DEED_PAGE})
+        write_pages(de, 'i', {ITEM['i']: ITEM_PAGE})
+        write_pages(de, 'giver', {'700000A2': {
+            'id': '700000A2', 'name': 'Dwalin', 'description': None,
+            'places': [{'name': 'Thorins Tor', 'ort': '',
+                        'chain': [{'name': 'Eriador'}, {'name': 'Ered Luin'}],
+                        'map_link': '/de/karte/?vorkarte=268437722'}],
+            'quests': [{'id': '700000A4', 'name': QUEST['n'], 'level': '8',
+                        'url': '/de/aufgabe/700000A4/'}],
+        }})
+        (de / 'instances-index.json').write_text(json.dumps({'instances': []}), encoding='utf-8')
+        (de / 'deed-redirects.json').write_text(json.dumps({'redirects': {}}), encoding='utf-8')
+
+        self.data = data
+        self.probe = self.tmp / 'probe.php'
+        self.probe.write_text('<?php\n' + PROBE, encoding='utf-8')
+
+    def run_requests(self, requests: list) -> list:
+        request_file = self.tmp / 'requests.json'
+        request_file.write_text(json.dumps(requests), encoding='utf-8')
+        result = subprocess.run(
+            ['php', str(self.probe), str(ROOT), str(self.data), str(request_file)],
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_initialize_and_tools(self):
+        out = self.run_requests([
+            call({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
+                  'params': {'protocolVersion': '2025-06-18'}}),
+            call({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'}),
+            call({'jsonrpc': '2.0', 'method': 'notifications/initialized'}),
+        ])
+        init = out[0]['body']['result']
+        self.assertEqual(init['protocolVersion'], '2025-06-18')
+        self.assertEqual(init['serverInfo']['name'], 'lotro-log-book-mcp')
+        self.assertIn('minimum level', init['instructions'])
+        self.assertIn('Answer with links', init['instructions'])
+        self.assertEqual(init['capabilities']['tools']['listChanged'], False)
+        names = [tool['name'] for tool in out[1]['body']['result']['tools']]
+        self.assertEqual(names, ['search_catalog', 'get_entry'])
+        self.assertEqual(out[2]['status'], 202)
+        self.assertIsNone(out[2]['body'])
+
+    def test_unknown_version_falls_back(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
+             'params': {'protocolVersion': '1999-01-01'}},
+        ])
+        self.assertEqual(out[0]['body']['result']['protocolVersion'], '2025-06-18')
+
+    def test_search_defaults_to_quests_deeds_items(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'query': 'bogen', 'language': 'de'}}},
+        ])
+        result = out[0]['body']['result']
+        self.assertFalse(result['isError'])
+        data = result['structuredContent']
+        self.assertEqual(data['type'], ['quest', 'deed', 'item'])
+        self.assertEqual(data['total'], 2)
+        self.assertEqual(data['results'][0]['name'], 'Bogen aus Eisenholz')
+        self.assertEqual(data['results'][0]['url'],
+                         BASE + '/de/gegenstand/7000FFFF/')
+        self.assertIn('2 Treffer', result['content'][0]['text'])
+
+    def test_item_filter_uses_minimum_level(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'query': 'bogen', 'type': 'item',
+                                      'min_level': 50}}},
+        ])
+        data = out[0]['body']['result']['structuredContent']
+        self.assertEqual([row['id'] for row in data['results']], ['7000FFFF'])
+        self.assertEqual(data['results'][0]['min_level'], 58)
+
+    def test_reward_filter(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'quest', 'reward': 'bogen'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'quest', 'reward': 'sichel'}}},
+        ])
+        first = out[0]['body']['result']
+        self.assertFalse(first['isError'])
+        data = first['structuredContent']
+        self.assertEqual(data['total'], 1)
+        self.assertEqual(data['results'][0]['id'], QUEST['i'])
+        self.assertEqual(data['results'][0]['reward_matches'], ['Bogen der Jagd'])
+        self.assertIn('Bogen der Jagd', first['content'][0]['text'])
+        self.assertEqual(out[1]['body']['result']['structuredContent']['total'], 0)
+
+    def test_area_and_level_filter(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'deed', 'area': 'angmar'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'query': 'prolog', 'max_level': 5}}},
+        ])
+        first = out[0]['body']['result']['structuredContent']
+        self.assertEqual(first['total'], 1)
+        self.assertEqual(first['results'][0]['type'], 'deed')
+        second = out[1]['body']['result']['structuredContent']
+        self.assertEqual([row['id'] for row in second['results']], ['70000096'])
+
+    def test_limit_clamp_and_empty_query(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'query': 'bogen', 'limit': 999}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'search_catalog', 'arguments': {}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'query': 'b'}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'query': 'test', 'type': 'ring'}}},
+        ])
+        self.assertFalse(out[0]['body']['result']['isError'])
+        self.assertEqual(out[0]['body']['result']['structuredContent']['returned'], 2)
+        for index in (1, 2, 3):
+            self.assertTrue(out[index]['body']['result']['isError'])
+        self.assertIn('Unknown type', out[3]['body']['result']['content'][0]['text'])
+
+    def test_entry_hides_objectives_by_default(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '700000A4', 'type': 'quest'}}},
+        ])
+        result = out[0]['body']['result']
+        self.assertFalse(result['isError'])
+        entry = result['structuredContent']
+        self.assertEqual(entry['type'], 'quest')
+        self.assertEqual(entry['url'], BASE + '/de/aufgabe/700000A4/')
+        self.assertTrue(entry['objectives_hidden'])
+        labels = [section['label'] for section in entry['sections']]
+        self.assertIn('Auftraggeber', labels)
+        self.assertNotIn('Ziele und Schritte', labels)
+        self.assertIn('include_objectives=true', result['content'][0]['text'])
+        giver = next(section for section in entry['sections']
+                     if section['label'] == 'Auftraggeber')
+        self.assertEqual(giver['items'][0]['url'], BASE + '/de/auftraggeber/700000A2/')
+        rewards = next(section for section in entry['sections'] if section['label'] == 'Belohnungen')
+        self.assertEqual(rewards['items'][0]['text'], 'Bogen der Jagd')
+
+    def test_entry_with_objectives_and_other_types(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '700000A4', 'type': 'quest',
+                                      'include_objectives': True}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '70005C1D', 'type': 'deed',
+                                      'include_objectives': True}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '700010C3', 'type': 'item'}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '700000A2', 'type': 'quest-giver'}}},
+        ])
+        quest = out[0]['body']['result']['structuredContent']
+        self.assertFalse(quest['objectives_hidden'])
+        objectives = next(section for section in quest['sections']
+                          if section['label'] == 'Ziele und Schritte')
+        self.assertEqual(objectives['items'][0]['text'], 'Sprecht mit Wíli westlich von Frerins Platz')
+        deed = out[1]['body']['result']['structuredContent']
+        self.assertEqual(deed['facts'][0], 'Stufe 43')
+        self.assertEqual(deed['sections'][0]['items'][0]['text'], 'LOTRO-Punkte 10')
+        item = out[2]['body']['result']['structuredContent']
+        self.assertEqual(item['facts'][0], 'Bogen')
+        self.assertEqual(item['sections'][0]['label'], 'Werte')
+        self.assertEqual(item['sections'][1]['label'], 'Woher')
+        giver = out[3]['body']['result']['structuredContent']
+        self.assertEqual(giver['sections'][0]['label'], 'Orte')
+        self.assertEqual(giver['sections'][0]['items'][0]['text'], 'Thorins Tor')
+
+    def test_entry_errors(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': 'ZZZ', 'type': 'quest'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '700000A4', 'type': 'ring'}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '70000099', 'type': 'quest'}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'nope', 'arguments': {}}},
+            {'jsonrpc': '2.0', 'id': 5, 'method': 'does/not/exist'},
+            {'jsonrpc': '2.0', 'id': 6, 'method': 'ping'},
+        ])
+        for index in range(0, 4):
+            self.assertTrue(out[index]['body']['result']['isError'], out[index])
+        self.assertIn('Invalid id', out[0]['body']['result']['content'][0]['text'])
+        self.assertIn('Unknown type', out[1]['body']['result']['content'][0]['text'])
+        self.assertIn('No quest with id', out[2]['body']['result']['content'][0]['text'])
+        self.assertIn('Unknown tool', out[3]['body']['result']['content'][0]['text'])
+        self.assertEqual(out[4]['body']['error']['code'], -32601)
+        self.assertEqual(out[5]['body']['result'], {})
+
+    def test_language_french(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'query': 'bogen', 'type': 'item',
+                                      'language': 'fr'}}},
+        ])
+        # No French index in the fixture: the answer is empty, not an error,
+        # and the labels follow the requested language.
+        result = out[0]['body']['result']
+        self.assertFalse(result['isError'])
+        self.assertIn('Aucun résultat', result['content'][0]['text'])
+
+    def test_rate_limit_and_aggregate_counter(self):
+        probe = self.tmp / 'state.php'
+        probe.write_text('<?php\n' + r'''require $argv[1] . '/php/src/Catalogue.php';
+require $argv[1] . '/php/src/Data.php';
+require $argv[1] . '/php/src/Mcp.php';
+$mcp = new \Llb\Mcp(new \Llb\Catalogue($argv[2] . '/labels.json', 'https://llb.sirhexalot.de'),
+    new \Llb\Data($argv[2]), 'de', $argv[3]);
+$allowed = [];
+for ($i = 0; $i < 61; $i++) {
+    $allowed[] = $mcp->allow('192.0.2.7');
+}
+echo json_encode($allowed);
+''', encoding='utf-8')
+        state = self.tmp / 'state'
+        state.mkdir()
+        result = subprocess.run(
+            ['php', str(probe), str(ROOT), str(self.data), str(state)],
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        allowed = json.loads(result.stdout)
+        self.assertEqual(allowed.count(True), 60)
+        self.assertEqual(allowed[-1], False)
+        self.assertTrue((state / 'llb-mcp-rate.json').is_file())
+
+    def test_usage_metadata_per_call(self):
+        probe = self.tmp / 'usage.php'
+        probe.write_text('<?php\n' + r'''require $argv[1] . '/php/src/Catalogue.php';
+require $argv[1] . '/php/src/Data.php';
+require $argv[1] . '/php/src/Mcp.php';
+require $argv[1] . '/php/src/McpNutzung.php';
+$mcp = new \Llb\Mcp(new \Llb\Catalogue($argv[2] . '/labels.json', 'https://llb.sirhexalot.de'),
+    new \Llb\Data($argv[2]), 'de', null, null);
+$out = [];
+$mcp->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+    'params' => ['name' => 'search_catalog', 'arguments' => ['query' => 'bogen']]]);
+$out['search'] = $mcp->letzteNutzung();
+$mcp->handle(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call',
+    'params' => ['name' => 'search_catalog',
+                 'arguments' => ['query' => 'sichel', 'type' => 'item']]]);
+$out['empty'] = $mcp->letzteNutzung();
+$mcp->handle(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call',
+    'params' => ['name' => 'get_entry',
+                 'arguments' => ['id' => '700000A4', 'type' => 'quest']]]);
+$out['entry'] = $mcp->letzteNutzung();
+$mcp->handle(['jsonrpc' => '2.0', 'id' => 4, 'method' => 'tools/call',
+    'params' => ['name' => 'get_entry',
+                 'arguments' => ['id' => '700000A4', 'type' => 'ring']]]);
+$out['error'] = $mcp->letzteNutzung();
+$mcp->handle(['jsonrpc' => '2.0', 'id' => 5, 'method' => 'ping']);
+$out['ping'] = $mcp->letzteNutzung();
+echo json_encode($out);
+''', encoding='utf-8')
+        result = subprocess.run(
+            ['php', str(probe), str(ROOT), str(self.data)],
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = json.loads(result.stdout)
+        self.assertEqual(out['search'], ['search_catalog', 'de', 'default', ['query'], 'treffer'])
+        self.assertEqual(out['empty'], ['search_catalog', 'de', 'item', ['query', 'type'], 'leer'])
+        self.assertEqual(out['entry'], ['get_entry', 'de', 'quest', [], 'treffer'])
+        self.assertEqual(out['error'], ['get_entry', 'de', '', [], 'fehler'])
+        self.assertIsNone(out['ping'])
+
+
+class McpIndexTest(unittest.TestCase):
+    def test_index_from_shards(self):
+        from mcp_index import baue
+        tmp = Path(tempfile.mkdtemp(prefix='llb-mcp-index-'))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        de = tmp / 'de'
+
+        def shards(kind: str, entities: dict):
+            folder = de / kind
+            folder.mkdir(parents=True, exist_ok=True)
+            grouped: dict = {}
+            for ident, value in entities.items():
+                grouped.setdefault(shard(ident), {})[ident] = value
+            for part, records in grouped.items():
+                (folder / (part + '.json')).write_text(
+                    json.dumps({'entities': records}, ensure_ascii=False), encoding='utf-8')
+
+        shards('q', {'700000A4': QUEST})
+        shards('d', {'70005C1D': {'i': '70005C1D', 'n': 'Wurm-Bezwinger',
+                                   'f': ['Eriador', 'Angmar'], 'l': '43'}})
+        shards('i', {ITEM['i']: ITEM})
+        shards('recipe', {'70001E76': ['Lebethron-Armbrust', 4, 34, 'Drechsler',
+                                       'Virtuose', 'Fernkampfwaffen (Stufe 32)', [], [],
+                                       'Edle Lebethron-Armbrust', 'WOODWORKER', '70001E76']})
+        shards('title', {'70001DAA': {'n': {'de': 'Meister'}, 'name': 'Meister',
+                                      'k': ['Crafting']}})
+        shards('set', {'7000FAE9': {'id': '7000FAE9', 'name': 'Rüstung des Reihenwächters'}})
+        shards('giver', {'700000A2': {'id': '700000A2', 'name': 'Dwalin'}})
+        shards('page-giver', {'700000A2': {
+            'id': '700000A2', 'name': 'Dwalin',
+            'places': [{'chain': [{'name': 'Eriador'}, {'name': 'Ered Luin'}]}],
+            'quests': [{'name': 'Prolog: Die Weisheit der Drosseln'}],
+        }})
+        shards('vendor', {'70003694': {'id': '70003694', 'name': 'Schmiedin'}})
+        shards('page-vendor', {'70003694': {
+            'id': '70003694', 'name': 'Schmiedin',
+            'places': [{'chain': [{'name': 'Eriador'}, {'name': 'Das Auenland'}]}],
+            'items': [{'name': 'Besteckform aus Bronze'}], 'offers': [],
+        }})
+        shards('l', {'70003C2E': {'id': '70003C2E', 'name': 'Feste Baranor',
+                                  'ort': 'Chetwald', 'kette': [{'name': 'Breeland'}]}})
+        shards('area', {'268450273': {'id': '268450273', 'name': 'Helms Klamm',
+                                      'region': 'Rohan'}})
+        (de / 'instances-index.json').write_text(json.dumps({'instances': [
+            {'id': '7001A78B', 'name': 'Die Belagerung von Gondamon',
+             'cluster': 'Defensiv', 'level': 20, 'search': 'gondamon defensiv'},
+        ]}), encoding='utf-8')
+
+        total = baue(tmp, 'de')
+        self.assertEqual(total, 11)
+        quests = json.loads((de / 'mcp-quest.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(quests[0][0], QUEST['i'])
+        self.assertEqual(quests[0][2], 'Eriador › Ered Luin › Thorins Tor')
+        self.assertEqual(quests[0][3], 8)
+        self.assertEqual(quests[0][5], 'Dwalin')
+        self.assertEqual(quests[0][6], 'Bogen der Jagd')
+        items = json.loads((de / 'mcp-item.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(items[0][3:5], [48, 45])
+        recipes = json.loads((de / 'mcp-recipe.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(recipes[0][2], 'Drechsler · Fernkampfwaffen (Stufe 32)')
+        self.assertEqual(recipes[0][3], 34)
+        landmarks = json.loads((de / 'mcp-landmark.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(landmarks[0][2], 'Chetwald · Breeland')
+        instances = json.loads((de / 'mcp-instance.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(instances[0][0], '7001A78B')
+        self.assertEqual(instances[0][5], 'gondamon defensiv')
+        givers = json.loads((de / 'mcp-quest-giver.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(givers[0][2], 'Eriador › Ered Luin')
+        self.assertIn('Prolog: Die Weisheit der Drosseln', givers[0][5])
+        vendors = json.loads((de / 'mcp-vendor.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(vendors[0][2], 'Eriador › Das Auenland')
+        self.assertIn('Besteckform aus Bronze', vendors[0][5])
+        areas = json.loads((de / 'mcp-area.json').read_text(encoding='utf-8'))['rows']
+        self.assertEqual(areas[0][2], 'Rohan')
+
+
+if __name__ == '__main__':
+    unittest.main()

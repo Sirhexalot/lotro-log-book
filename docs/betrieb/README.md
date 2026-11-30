@@ -10,3 +10,5 @@
   `php/cron/report.php`, set up in the konsoleH cron manager
 
 The original PHP switchover is documented in the [archive](../archiv/php-umbau.md). Its command sequence is not a guide for a regular release.
+
+- [Daily MCP usage report](mcp-bericht.md)

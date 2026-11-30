@@ -486,7 +486,7 @@
           },
           {
             "id": "wo",
-            "titel": "Fundorte je Quelle, kompakt",
+            "titel": "Ein Ort: Standortblock neben den Werten; mehrere Orte: Ortswahl unter der Quellenzeile",
             "komponente": "components/ort.twig",
             "quelle": [
               "where_groups[].entries[].map_places"
@@ -926,19 +926,20 @@
           },
           {
             "id": "lage",
-            "titel": "Händlerart, Titel",
-            "komponente": "vendors/detail.twig",
+            "titel": "Bei einem Ort: Händlerangaben links, Standort rechts; sonst Händlerart und Titel",
+            "komponente": "vendors/detail.twig + components/fakten.twig",
             "quelle": [
               "type_label",
-              "title"
+              "title",
+              "items"
             ],
             "status": "umgesetzt",
             "bedingung": "immer"
           },
           {
             "id": "wo",
-            "titel": "Reiter Wo: Orte mit Karte und Ortswahl",
-            "komponente": "components/ort.twig (wahl) + components/reiter.twig",
+            "titel": "Mehrere Orte: Reiter Wo mit Ortswahl; ein Ort steht im Lage-Raster",
+            "komponente": "components/ort.twig + components/reiter.twig",
             "quelle": [
               "places"
             ],
@@ -1395,11 +1396,13 @@
         "symbol",
         "name",
         "art",
-        "stufe"
+        "stufe",
+        "dauer"
       ],
       "filter": [
         "art",
         "stufe",
+        "dauer",
         "gruppe",
         "schwierigkeit"
       ],
@@ -1454,10 +1457,11 @@
           },
           {
             "id": "geografie",
-            "titel": "Landschaft und Region als Faktenraster",
+            "titel": "Landschaft, Region und belegte Dauer als Faktenraster",
             "komponente": "components/fakten.twig",
             "quelle": [
-              "facts"
+              "facts",
+              "duration_minutes"
             ],
             "status": "umgesetzt",
             "bedingung": "belegt"
@@ -1535,6 +1539,36 @@
           }
         ]
       }
+    },
+    "boss": {
+      "name": "Boss",
+      "segmente": {
+        "de": "boss",
+        "en": "bosses",
+        "fr": "bosses"
+      },
+      "zeilenfelder": [
+        "symbol",
+        "name",
+        "gattung",
+        "instanz"
+      ],
+      "filter": [
+        "instanz",
+        "gattung"
+      ],
+      "relationen": [
+        "instance"
+      ],
+      "fortschritt": false,
+      "listen": [
+        {
+          "id": "instances",
+          "label": "Bosse mit ihrer Instanz",
+          "oberflaeche": "liste",
+          "status": "direct"
+        }
+      ]
     }
   },
   "detailseiten_regeln": {
@@ -1554,6 +1588,7 @@
   },
   "detailseiten_offen": {
     "virtue": "Quellenliste steht auf der Seite; der Detailvertrag folgt mit der Umstellung.",
-    "f": "Beschreibung, Rufstufen und Quellen stehen auf der Seite; der Detailvertrag folgt mit der Umstellung."
+    "f": "Beschreibung, Rufstufen und Quellen stehen auf der Seite; der Detailvertrag folgt mit der Umstellung.",
+    "boss": "Bosse haben keine eigene Seite: eine Zeile nennt Name, Gattung und die Instanz, in der der Boss steht; die Instanz ist die Seite mit Belegen, Karte und Beute."
   }
 }

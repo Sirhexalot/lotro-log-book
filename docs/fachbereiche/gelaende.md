@@ -19,13 +19,19 @@ map and resource occurrence selections remain. A link with `?vorkommen=` still
 deliberately activates the requested type. No account and no synchronisation
 between devices. Blocked browser storage is caught.
 
-Both views allow zoom and panning. Zoom is limited to the native
-resolution or at most 4×. Quest, list and selection
-remain on view switch. Quest, goal, hint and note symbols
-zoom with the map; in the terrain view they remain legible. Resources
-are drawn in a suitable canvas resolution. Popups continue to use their
-existing selection and detail functions. The game map remains undistorted in
-4:3. The terrain view uses the actual geographic frame and
+Both views allow zoom and panning. Starting from the game map, zooming in
+automatically blends in terrain tiles from 1× to 1.65×; zooming back out
+reveals the game map again. The game map remains visible underneath the tiles,
+so unavailable terrain tiles leave the corresponding game-map area visible
+instead of a dark hole. The map image is positioned in its own geographic
+frame when the terrain view expands the map stage. Choosing **Gelände**
+manually still shows the terrain at full opacity; **Spielkarte** returns to
+the fitted game map. Quest, list and selection remain unchanged. Quest, goal,
+hint and note symbols stay above the terrain tiles and keep their screen size
+while zooming. Resource and other map overlay layers also stay above the tiles.
+Resources are drawn in a suitable canvas resolution. Popups continue to use
+their existing selection and detail functions. The game map remains
+undistorted in 4:3. The terrain view uses the actual geographic frame and
 extends it if needed to the aspect ratio of the map stage. The extension
 reaches only into additional tiles if mostly terrain from the
 client is available there; missing tiles are not added or stretched.
@@ -139,8 +145,18 @@ the public source state referenced in it. Raw images, local paths,
 research scripts and personal data are not copied. Without a terrain
 build the application remains usable with game maps.
 
-It was **not published**. Own client export means no new
-permission of the rights holder for public image publication.
+## Live release (30 November 2026)
+
+The terrain blend went live in the full website release. The address check
+passed for all 366,361 URLs and the functional live checks passed. The
+marker fix was published separately as a `gelaende.css` update after the
+full upload.
+
+The follow-up visual check (`tests/visual_live.js`) matched the Adventure
+desktop reference. It still differed on the three home pages (DE, EN, FR),
+the German item page on mobile and the German quest finder on mobile.
+The reference images were kept. The new captures are in the local
+`~/.cache/llb-visual-final/` directory.
 
 ## Tests
 
@@ -156,8 +172,9 @@ DE/EN/FR text keys; all 70.119 delivered tile files and 224
 preview images present, frame comparison against DE/EN/FR 224/226 each.
 
 Browser checks: DE/EN/FR at 1440 and 390 px, default view, stored
-choice/reload/map change, constant marker size, zoom, drag, game map
-fallback with missing images and HTTP errors, twelve maps/overviews from
+choice/reload/map change, constant marker size, zoom with automatic terrain
+blend and reverse transition, drag, game-map fallback beneath missing terrain
+tiles and on HTTP errors, twelve maps/overviews from
 all existing game regions, terrain previews and tile rows. Clicks
 on real resource points still open the source display; a mere
 touch is not caught as a drag. DPR=2 loads the matching finer

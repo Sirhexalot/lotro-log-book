@@ -38,6 +38,7 @@ RewriteRule ^$ /index.php [END]
 RewriteRule ^(start(-(en|fr))?|index|gegenstaende|handwerk|reise|ruf|belohnungen|spielstand|companion|plugin|suche|gegenstand)\\.html$ /index.php [END]
 RewriteRule ^api/statistik$ /index.php [END]
 RewriteRule ^api/feedback$ /index.php [END]
+RewriteRule ^mcp/?$ /index.php [END]
 RewriteRule ^(de|en|fr)(/|$) /index.php [END]
 RewriteRule ^sitemap(-[a-z0-9-]+)?\\.xml$ /index.php [END]'''
 
@@ -86,6 +87,8 @@ def pruefen() -> int:
         ('/de/karte/', {200}),
         ('/de/feedback/', {200}),
         ('/api/feedback', {405}),
+        # The MCP endpoint answers POST only; a GET proves the route exists.
+        ('/mcp', {405}),
         ('/de/reise/', {200}),
         ('/de/gegenstandssuche/', {200}),
         ('/de/aufgabe/700005C0/', {200}),

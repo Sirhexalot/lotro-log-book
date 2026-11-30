@@ -1,0 +1,158 @@
+# MCP endpoint (read-only catalogue lookup)
+
+**Status 26.11.2026.** The endpoint `POST /mcp` lets an AI agent look up the
+catalogue without loading pages. It is read-only, stateless and public; it is
+not required for a visitor and has no effect on the website.
+
+## Shape
+
+- Transport: MCP over stateless Streamable HTTP, one JSON-RPC 2.0 request per
+  POST. The response is a JSON body, never an SSE stream. `GET /mcp` answers
+  `405` with `Allow: POST`; `OPTIONS` answers `204`.
+- Protocol versions: `2025-06-18`, `2025-03-26`, `2024-11-05`. An unknown
+  `MCP-Protocol-Version` header is refused with `400`; a client that names an
+  unknown version in `initialize` gets the newest supported one.
+- Methods: `initialize`, `ping`, `tools/list`, `tools/call`, and the
+  `notifications/*` messages (accepted with `202`). There is no session and no
+  server-initiated stream, so `Mcp-Session-Id` is never set.
+- Limits: request body at most 64 KB, `limit` 1–25 (default 10), `offset`
+  0–200, 60 requests per address and minute (`429` with `Retry-After: 60`).
+
+## Tools
+
+`search_catalog`
+: Finds entries by name (several words must all match), optional type, level
+  range, area and reward. Without a type it searches quests, deeds and items.
+  Results carry `id`, `type`, `name`, `context`, `level`, `min_level` and the
+  absolute page URL. Names, context and giver/profession tokens are matched
+  with case and accent folding (`Wurm`, `Hügel`, `Bog`). `reward` narrows
+  quests and deeds to those whose reward list names a matching award; the
+  result then carries `reward_matches` with the matching names. Reward words
+  match at a word start with a common inflection suffix: `Bogen` finds
+  `Bogens`, `bow` does not find `Bowl`.
+  A `vendor` is also found by its stock (the item names of its page), and a
+  `quest-giver` by its area or by one of its quests. Both are searched through
+  the same `query` and `area` parameters.
+
+`get_entry`
+: Reads one entry by stable ID with facts, description and the sections that
+  belong to its type: quest giver, place, requirements, rewards and chain for a
+  quest; rewards for a deed; values, sources, crafting and set for an item;
+  ingredients and results for a recipe; places and quests for a giver; tiers and
+  sources for a faction; and so on. Objectives and steps appear only with
+  `include_objectives=true`, because they spoil the solution.
+
+Both tools accept `language` (`de`, `en`, `fr`); without it the endpoint uses
+the visitor language derived from `Accept-Language`, falling back to German.
+The `initialize` answer carries short instructions for the model: use the
+minimum level for items, never claim character progress, keep objectives
+hidden, and answer with links — every mentioned entry gets its catalogue page
+link, preferably as a markdown link, never a bare list of names.
+
+## Data
+
+The endpoint reads one small index per language and type
+(`phpdata/<lang>/mcp-<type>.json`, rows of
+`[id, name, context, level, min_level, extra, rewards]`) and the same page
+models as the website.
+`tools/mcp_index.py` builds the index from the prepared shards; the call sits
+at the end of every language in `tools/build_php_data.py`, so index and pages
+cannot drift. A missing index file only means an empty search result, not an
+error.
+
+| Type | Index source | Detail source |
+|---|---|---|
+| `quest` | `q` shards | `page-q` |
+| `deed` | `d` shards | `page-d` |
+| `item` | `i` shards (`level`, `min_level`) | `page-i` |
+| `recipe` | `recipe` shards | `page-recipe` |
+| `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
+| `set` | `set` shards | `page-set` |
+| `quest-giver`, `vendor` | `page-giver`, `page-vendor` (name, place, quests/stock) | same |
+| `faction`, `landmark` | `f`, `l` shards | `page-f`, `page-l` |
+| `area`, `region` | map shards | `page-area`, `page-region` |
+| `instance` | `instances-index.json` | `instance-details.json` |
+
+Rules that hold in every answer: names come from the client in the requested
+language; missing details stay absent instead of being invented; a deed
+replaced by a duplicate answers with the new ID; character progress, account
+data and raw game exports are not reachable.
+
+## Public page
+
+Agents and players reach the endpoint through one page, not through a menu
+entry: `/de/im-chat/`, `/en/in-chat/`, `/fr/dans-le-chat/` (`chat` in
+`Catalogue::APP`, `APP_SEGMENTS` and `alte_adressen.APP`). The three Twig
+templates `app/chat-<lang>.twig` hold the wording:
+
+- the Claude setup in three steps with the server address and a copy button;
+- the copyable setup prompt for Claude Code and Codex, plus both terminal
+  commands in a folded section;
+- two example questions to copy: what a quest rewards, and which quests fit
+  the player's level;
+- an optional section for checking a local Companion export with its own
+  copyable prompt. It asks what the player has already done, matches by game
+  ID and tells completed, started and not recorded apart. Not recorded never
+  means the quest is open;
+- a feedback block below the examples: **Was soll die KI noch können?** It
+  leads to the feedback form and names its own context (`data-art="chat"` on
+  the body, `data-feedback-bezug` on the link), so a report arrives as
+  "LOTRO Log Book im Chat" with the guide address instead of a bare page.
+
+`web/chat.js` only adds the copy step (`data-kopiere`); without JavaScript every
+text stays readable. `web/chat.css` holds the prompt boxes and the bordered
+feedback block. `web/menue.js` reads the optional `data-feedback-bezug` before
+falling back to `main h1`. The start page shows
+the block **Dein KI-Gefährte für Mittelerde** (EN "Your AI companion for
+Middle-earth", FR "Votre compagnon IA pour la Terre du Milieu") between the
+catalogue numbers and the family tiles, so it stands above **Was hast du als
+Nächstes vor?**; both footers link the page next to Plugin. The block names MCP on
+purpose: the connection is what makes the answers possible.
+
+## Release switch
+
+`php/src/Feature.php` holds `KI_SEITEN`. While it is `false`:
+
+- the three guide pages answer `404` (`Page::renderApp` returns null),
+- the start-page block and both footer links stay hidden (`ki_sichtbar`),
+- `llms.txt` has no MCP section (`build_seo`),
+- the guide addresses stay out of `sitemap-seiten.xml` (`build_php_data`).
+
+The MCP endpoint itself is independent of the switch and went live first for
+the client test. `feature.py` reads the same constant for the generators;
+`LLB_KI_SEITEN=1` overrides it on a developer machine only. Release 2 flipped
+the constant; `build_release.py` also ships `llms.txt` now.
+
+## Operation
+
+- Route: the PHP block in `.htaccess` maps `^mcp/?$` to `/index.php`
+  (`tools/umschalten.py`). The local preview needs no extra rule.
+- Files: `php/src/Mcp.php` (protocol and tools), `php/src/Data.php`
+  (`mcpIndex`), `php/public/index.php` (transport), `tools/mcp_index.py`.
+- Usage counters: `php/src/McpNutzung.php` writes one aggregate row per (UTC
+  day, tool, language, type, active filters, result) into `llb_mcp_nutzung`
+  (`deploy/mcp-nutzung-schema.sql`, applied by hand like the page-view table).
+  Stored are only the names of the filters that were set (`area,query,reward`),
+  never their values, never a query text, address or character state. The write
+  happens after the response (`fastcgi_finish_request`); a missing table or a
+  dead database only costs the count.
+- Rate limit: `phptmp/llb-mcp-rate.json` holds salted hashes of addresses for
+  one minute. A write failure is ignored, so the catalogue never depends on it.
+- Reading the counters (SQL by hand, no page):
+  `SELECT werkzeug, ergebnis, SUM(zahl) FROM llb_mcp_nutzung WHERE tag = UTC_DATE() GROUP BY werkzeug, ergebnis;`
+  shows tools and results of the day, `SELECT filterfeld, SUM(zahl) … GROUP BY filterfeld`
+  shows which filters are used. "leer" rows name where the searches find nothing.
+- Discovery: `llms.txt` (generated by `build_seo.py`) names the endpoint and its
+  two tools.
+- Checks: `tests/test_mcp.py` runs the real classes against synthetic data
+  (protocol, search, level rule, spoiler rule, types, index builder).
+  `tests/test_chat_seite.py` pins the three page addresses and their material.
+  `tests/browser_chat.js` checks copy buttons, menu, footer link and the start
+  block in DE/EN/FR, dark and light, desktop and phone.
+  `tests/test_seo.py` still pins `llms.txt` and `robots.txt`.
+
+## Open points
+
+- No client check yet; a real MCP client must be connected once.
+- Items have no area in the index, so `area` does not narrow to items.
+- No usage page; the counter file is read by hand.

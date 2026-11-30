@@ -176,13 +176,15 @@ def write_shards(target: Path, lang: str, kind: str, records: dict) -> int:
 
 def write_sitemaps(target: Path, sections: dict, lastmod: dict | None = None) -> None:
     """The URL set of every sitemap file, ready for PHP to render as XML."""
-    # Application pages now live at one address per language; the search pages
-    # are query driven and stay out of the sitemap, as before.
+    # The item search also serves the first HTML catalogue page. Global
+    # search and item filter combinations are not sitemap entries.
     from php_viewmodel import APP_SEGMENTS
+    from feature import ki_seiten
+    versteckt = set() if ki_seiten() else {'chat'}
     seiten = []
     for lang, seiten_map in APP_SEGMENTS.items():
         for page, segment in seiten_map.items():
-            if page in ('suche', 'gegenstandssuche'):
+            if page == 'suche' or page in versteckt:
                 continue
             seiten.append('/' + lang + '/' + (segment + '/' if segment else ''))
     seiten = sorted(set(seiten))
@@ -412,7 +414,8 @@ def write_title_index(target: Path, lang: str, titles: dict,
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 
-def write_instance_index(target: Path, lang: str, instanzen: dict, maps: dict) -> None:
+def write_instance_index(target: Path, lang: str, instanzen: dict, maps: dict,
+                         instance_data: dict | None = None) -> None:
     """The compact index for the instance browser.
 
     One row per client finder selection with translated name/cluster and the
@@ -444,13 +447,22 @@ def write_instance_index(target: Path, lang: str, instanzen: dict, maps: dict) -
         if area is not None:
             teile.append(labels['area'].get(str(area))
                          or labels['region'].get(str(area)) or '')
+        bosses = (instance_data or {}).get('bosse', {}).get(lang, {}).get(ident, [])
+        # A boss name is searchable, so "Balhest" finds Feste Elendil.
+        teile.extend(bosses)
         rows.append({'id': ident, 'name': name,
                       'level': eintrag.get('level'),
                       'level_max': eintrag.get('level_max'),
+                      # Positive client default only; None when the template
+                      # carries a sentinel instead of a duration.
+                      'duration': (eintrag.get('duration_minutes')
+                                   if isinstance(eintrag.get('duration_minutes'), int)
+                                   and eintrag.get('duration_minutes') > 0 else None),
                       'cluster_id': cluster_id, 'cluster': cluster,
                       'group': (eintrag.get('group') or {}).get(lang) or '',
                       'group_sizes': sorted(eintrag.get('group_sizes') or []),
                       'difficulties': sorted(eintrag.get('difficulties') or []),
+                      'boss_count': len(bosses),
                      'region': region, 'area': area,
                      'players': eintrag.get('players'),
                      'type': eintrag.get('type') or 'sonst',
@@ -460,6 +472,62 @@ def write_instance_index(target: Path, lang: str, instanzen: dict, maps: dict) -
     rows.sort(key=lambda row: schluessel(row['name']))
     payload = {'schema': 2, 'lang': lang, 'labels': labels, 'instances': rows}
     (target / lang / 'instances-index.json').write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+
+def write_boss_index(target: Path, lang: str, instanzen: dict,
+                     instance_data: dict) -> None:
+    """Proven bosses as one flat list: boss, genus/species and its instance.
+
+    A boss is only listed where a chest marker proved its position (see
+    tools/instanzgegner.py). The list has no detail page of its own: the row
+    leads to the instance where the boss stands.
+    """
+    instance_segment = {'de': 'instanz', 'en': 'instance', 'fr': 'instance'}[lang]
+    rows = []
+    seen = set()
+    for ident, details in (instance_data.get('bosse_details') or {}).get(lang, {}).items():
+        entry = instanzen.get(ident) or {}
+        instance_name = (entry.get('name') or {}).get(lang) or ''
+        if not instance_name:
+            continue
+        for boss in details:
+            try:
+                boss_id = '%08X' % int(boss['id'])
+            except (TypeError, ValueError):
+                continue
+            # The detail page names each boss once per instance; two creature
+            # ids with the same displayed name would otherwise list twice.
+            key = (ident, boss['name'])
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({
+                'id': boss_id,
+                'name': boss['name'],
+                'genus': boss['genus'],
+                'species': boss['species'],
+                # Client enum codes stay the filter keys, so a link keeps its
+                # meaning when the language changes.
+                'genus_key': str(boss.get('genus_key') or ''),
+                'species_key': str(boss.get('species_key') or ''),
+                'instance': ident,
+                'instance_name': instance_name,
+                'url': '/%s/%s/%s/' % (lang, instance_segment, ident),
+                'search': ' '.join(filter(None, (boss['name'], boss['genus'],
+                                                 boss['species'], instance_name))).lower(),
+            })
+    rows.sort(key=lambda row: (schluessel(row['name']), row['instance'], row['id']))
+    # Filter labels: the client codes stay in the address, the names travel.
+    labels = {'genus': {}}
+    for row in rows:
+        if row['genus_key']:
+            labels['genus'].setdefault(row['genus_key'], row['genus'])
+    payload = {'schema': 1, 'lang': lang, 'labels': labels, 'bosses': rows,
+               'zaehler': {'gesamt': len(rows),
+                           'bosse': len({row['id'] for row in rows}),
+                           'instanzen': len({row['instance'] for row in rows})}}
+    (target / lang / 'bosses-index.json').write_text(
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 
@@ -525,10 +593,13 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
     pools = loot_data.get('pools') or []
     labels = {
         'de': {'level': 'Stufe', 'players': 'Spieler', 'tiers': 'Schwierigkeit',
+               'duration': 'Dauer',
                'cluster': 'Instanzgruppe'},
         'en': {'level': 'Level', 'players': 'Players', 'tiers': 'Difficulty',
+               'duration': 'Duration',
                'cluster': 'Instance group'},
         'fr': {'level': 'Niveau', 'players': 'Joueurs', 'tiers': 'Difficulté',
+               'duration': 'Durée',
                'cluster': 'Groupe d’instances'},
     }[lang]
     quest_segment = {'de': 'aufgabe', 'en': 'quest', 'fr': 'quete'}[lang]
@@ -556,6 +627,11 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
             facts.append({'label': labels['players'], 'value': ' / '.join(map(str, entry['group_sizes']))})
         if entry.get('difficulties'):
             facts.append({'label': labels['tiers'], 'value': ' / '.join('T' + str(x) for x in entry['difficulties'])})
+        duration = entry.get('duration_minutes')
+        if isinstance(duration, int) and duration > 0:
+            unit = {'de': 'Min.', 'en': 'min', 'fr': 'min'}[lang]
+            facts.append({'label': labels['duration'],
+                          'value': '%s %s' % (duration, unit), 'raster': True})
         if entry.get('cluster', {}).get(lang):
             facts.append({'label': labels['cluster'], 'value': entry['cluster'][lang]})
         for field, label in (('area', {'de': 'Landschaft', 'en': 'Area', 'fr': 'Zone'}[lang]),
@@ -865,6 +941,46 @@ def load_item_context(builder, model, lang):
 DEED_CATEGORIES: dict | None = None
 
 
+def item_index(ctx, items: dict, pages: dict, filters: dict) -> dict:
+    """The public item inventory, in name order, with only the list fields."""
+    from build_gegenstandssuche import KATEGORIE_ALIAS
+    from php_viewmodel import PAGE_SIZE, QUALITY_NUMBER
+
+    compact = {row[0]: row for row in filters['e']}
+    types = dict(zip(filters['katKey'], filters['kat']))
+    qualities = {number: ctx.typen.get('quality', {}).get(ctx.builder.lang, {}).get(key)
+                 for key, number in QUALITY_NUMBER.items()}
+    rows = []
+    for ident, page in pages.items():
+        item = items[ident]
+        details = ctx.details.get(ident) or {}
+        raw = ctx.full.get(ident) or {}
+        row = compact.get(ident)
+        category = (raw.get('c') or item.get('kat') or details.get('category') or '').upper()
+        if category:
+            category = filters['katKey'][row[3]] if row else KATEGORIE_ALIAS.get(category, category)
+        minimum, _, quality = ctx.item_facts(ident, item, details)
+        minimum = int(minimum or item.get('ml') or (row[14] if row else 0) or 0)
+        rarity = QUALITY_NUMBER.get(quality) or (row[4] if row else 0)
+        rows.append([ident, page['name'], types.get(category) or '',
+                     qualities.get(rarity) or '', max(0, minimum)])
+    rows.sort(key=lambda row: (schluessel(row[1]), row[0]))
+    return {'pageSize': PAGE_SIZE, 'items': rows}
+
+
+def write_item_browse(folder: Path, index: dict) -> None:
+    """Store a byte offset per page so a request only reads its own 200 rows."""
+    offsets = []
+    size = index['pageSize']
+    with (folder / 'items-pages.jsonl').open('wb') as stream:
+        for offset in range(0, len(index['items']), size):
+            offsets.append(stream.tell())
+            rows = index['items'][offset:offset + size]
+            stream.write(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode('utf-8') + b'\n')
+    (folder / 'items-index.json').write_text(
+        json.dumps({'offsets': offsets}, separators=(',', ':')), encoding='utf-8')
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1068,7 +1184,8 @@ def main() -> int:
         write_landmark_index(target, lang, data['l'], maps)
         write_title_index(target, lang, data['title'], builder.quests, builder.deeds, maps)
         write_faction_index(target, lang, data['f'], builder.quests, builder.deeds, maps)
-        write_instance_index(target, lang, instanz_source, maps)
+        write_instance_index(target, lang, instanz_source, maps, instance_data)
+        write_boss_index(target, lang, instanz_source, instance_data)
         loot_sources = write_instance_details(
             target, lang, instanz_source, data['q'], maps, data['i'], quest_pages, instance_loot,
             instance_maps, instance_data, sitemap_hashes)
@@ -1080,6 +1197,9 @@ def main() -> int:
         vendor_detail = vendor_pages(VENDOR_SOURCE, lang, data['i'], maps,
                                      app_url, coords, builder.w, region_ids)
         vendor_places = vendor_source_places(vendor_detail)
+        # A recipe's source list stays compact and shows no picture, so its
+        # place rows keep only what the compact "Wo" reads.
+        recipe_places = vendor_source_places(vendor_detail, mit_bild=False)
         item_ctx = load_item_context(builder, model, lang)
         item_pages = {ident: item_view(builder, item_ctx, ident, item,
                                        vendor_places=vendor_places)
@@ -1120,6 +1240,12 @@ def main() -> int:
         link_items(item_pages, set_source, lang)
         counts['page-i'] = len(item_pages)
         write_pages(target, lang, 'i', item_pages, sitemap_hashes)
+        items_index = item_index(item_ctx, data['i'], item_pages, item_filter)
+        write_item_browse(folder, items_index)
+        rewards = read_assignment(WEB / ('belohnungen-%s.js' % lang), 'MQL_BELOHNUNGEN')
+        (folder / 'browser-counts.json').write_text(
+            json.dumps({'questfinder': len(model['quests']), 'belohnungen': len(rewards['g'])}),
+            encoding='utf-8')
 
         # Recipe pages link their ingredients; the toggle "Show sources"
         # only makes sense where the item page answers something. Item pages
@@ -1135,7 +1261,7 @@ def main() -> int:
         recipe_sources = (RECIPE_SOURCE or {}).get('sources') or {}
         recipe_pages = {ident: recipe_view(builder, row, set(ohne_herkunft),
                                            recipe_sources.get(ident, []),
-                                           vendor_names, vendor_ids, vendor_places)
+                                           vendor_names, vendor_ids, recipe_places)
                         for ident, row in data['recipe'].items()}
         counts['page-recipe'] = len(recipe_pages)
         write_pages(target, lang, 'recipe', recipe_pages, sitemap_hashes)
@@ -1187,6 +1313,11 @@ def main() -> int:
         counts['page-p'] = len(profession_pages)
         write_pages(target, lang, 'p', profession_pages, sitemap_hashes)
 
+        # Small per-kind search index for the read-only MCP endpoint. It reads
+        # the shards written above, so endpoint and pages cannot drift.
+        from mcp_index import baue as baue_mcp_index
+        counts['mcp'] = baue_mcp_index(target, lang)
+
         # Overview pages, addressed by their own path instead of an id.
         lists = {lang + '/' + key: value for key, value in list_pages(builder, model, data).items()}
         counts['page-list'] = len(lists)
@@ -1226,6 +1357,14 @@ def main() -> int:
             else:
                 segment = _route(lang, kind).strip('/').split('/')[1]
                 detail_routes[lang][segment] = sorted(_route(lang, kind, ident) for ident in ids)
+        item_url = app_url(lang, 'gegenstandssuche')
+        item_urls = detail_routes[lang][_route(lang, 'i').strip('/').split('/')[1]]
+        size = items_index['pageSize']
+        for offset in range(0, len(items_index['items']), size):
+            url = item_url if offset == 0 else item_url + '?page=' + str(offset // size + 1)
+            sitemap_hashes[url] = fingerprint(items_index['items'][offset:offset + size])
+            if offset:
+                item_urls.append(url)
 
         manifest['languages'][lang] = counts
         for kind in ('set', 'giver', 'vendor'):
@@ -1257,11 +1396,13 @@ def main() -> int:
             for number, start in enumerate(range(0, len(unique), 45000), 1):
                 split[name.replace('.xml', '-%d.xml' % number)] = unique[start:start + 45000]
         from php_viewmodel import APP_SEGMENTS
+        from feature import ki_seiten
+        versteckt = set() if ki_seiten() else {'chat'}
         application_pages = sorted({
             '/' + lang + '/' + (segment + '/' if segment else '')
             for lang, pages in APP_SEGMENTS.items()
             for page, segment in pages.items()
-            if page not in ('suche', 'gegenstandssuche')
+            if page != 'suche' and page not in versteckt
         })
         split['/sitemap-seiten.xml'] = application_pages
         from sitemap_lastmod import apply_lastmod, load_state, save_state

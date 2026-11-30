@@ -18,11 +18,12 @@ final class Router
         private Data $data,
         /** Language for addresses that name none (root, old flat files). */
         private string $sprache = Sprache::VORGABE,
+        private ?string $webRoot = null,
     ) {
     }
 
     /** @return array{status:int, kind?:string, id?:string, page?:int, redirect?:string} */
-    public function resolve(string $path): array
+    public function resolve(string $path, array $query = []): array
     {
         // Keep the trailing slash: it distinguishes a page from a redirect.
         $path = '/' . ltrim($path, '/');
@@ -49,15 +50,22 @@ final class Router
                     'redirect' => $this->catalogue->appRoute('en', 'karte')];
         }
 
-        // The item list page is gone: the search page with filters is the way in.
-        if (preg_match('~^/([a-z]{2})/([a-z]+)/((?:[a-z0-9-]+/)*)$~', $path, $m)
+        if (preg_match('~^/([a-z]{2})/([a-z]+)(?:/index\.html|/seite/([1-9][0-9]*)(?:/|\.html)?)?/?$~', $path, $m)
+            && $this->catalogue->kindOf($m[1], $m[2]) === 'i') {
+            // Browsing now uses the same screen as the item search.
+            $query['page'] = $m[3] ?? ($query['page'] ?? '1');
+            if ($query['page'] === '1') {
+                unset($query['page']);
+            }
+            return ['status' => 301,
+                    'redirect' => $this->catalogue->appRoute($m[1], 'gegenstandssuche')
+                        . ($query ? '?' . http_build_query($query) : '')];
+        }
+        // Old item categories continue to point to the search.
+        if (preg_match('~^/([a-z]{2})/([a-z]+)/((?:[a-z0-9-]+/)+)$~', $path, $m)
             && $this->catalogue->isLang($m[1])
             && $this->catalogue->kindOf($m[1], $m[2]) === 'i') {
-            // A detail page ends in an id ("70043586"), which looks like a word
-            // to the pattern above; only real list paths are redirected.
-            $teile = array_values(array_filter(explode('/', $m[3]), 'strlen'));
-            $letzte = $teile === [] ? '' : end($teile);
-            if (!Catalogue::validId('i', $letzte)) {
+            if (!Catalogue::validId('i', rtrim($m[3], '/'))) {
                 return ['status' => 301,
                         'redirect' => $this->catalogue->appRoute($m[1], 'gegenstandssuche')];
             }
@@ -83,11 +91,8 @@ final class Router
         }
         // Readable map selections are application states, not catalogue pages.
         // Resolve the name server-side too, so arbitrary paths remain real 404s.
-        foreach ([
-            'de' => ['karte', 'karte/taten'],
-            'en' => ['map', 'map/deeds'],
-            'fr' => ['carte', 'carte/prouesses'],
-        ] as $lang => $routes) {
+        foreach (['de' => ['karte', 'karte/taten'], 'en' => ['map', 'map/deeds'],
+            'fr' => ['carte', 'carte/prouesses']] as $lang => $routes) {
             foreach ($routes as $route) {
                 if (preg_match('~^/' . $lang . '/' . $route . '/([^/]+)/$~u', $path, $m)
                     && $this->knownMapPath($lang, $m[1])) {
@@ -128,13 +133,19 @@ final class Router
 
     private function knownMapPath(string $lang, string $segment): bool
     {
-        $root = dirname(__DIR__, 2);
+        $roots = array_filter([
+            $this->webRoot,
+            dirname(__DIR__, 2),
+            dirname(__DIR__, 2) . '/web',
+        ]);
         $script = null;
-        foreach ([$root . '/karten-start-' . $lang . '.js',
-            $root . '/web/karten-start-' . $lang . '.js'] as $candidate) {
-            if (is_file($candidate)) {
-                $script = file_get_contents($candidate);
-                break;
+        foreach (array_unique($roots) as $root) {
+            foreach ([$root . '/karten-start-' . $lang . '.js',
+                $root . '/web/karten-start-' . $lang . '.js'] as $candidate) {
+                if (is_file($candidate)) {
+                    $script = file_get_contents($candidate);
+                    break 2;
+                }
             }
         }
         if ($script === false || $script === null
@@ -217,7 +228,10 @@ final class Router
         if ($page === 'karte' && ($query['art'] ?? '') === 'taten') {
             $page = 'taten';
         }
-        unset($query['lang'], $query['art']);
+        unset($query['lang']);
+        if ($page !== 'gegenstandssuche') {
+            unset($query['art']);
+        }
         $ziel = $this->catalogue->appRoute($lang, $page);
         return $query === [] ? $ziel : $ziel . '?' . http_build_query($query);
     }

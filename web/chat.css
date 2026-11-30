@@ -1,0 +1,111 @@
+/* „Im Chat nachschlagen“: address, prompts and copy buttons.
+   The page is a text page; this file only adds the copy blocks. */
+
+.chat-seite .lead {
+	color: var(--text);
+	font-size: var(--text-normal);
+	margin: 4px 0 18px;
+}
+
+.chat-adresse {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 10px 0 18px;
+}
+
+.chat-adresse code {
+	padding: 8px 12px;
+	border: 1px solid var(--rand);
+	border-radius: 4px;
+	background: var(--fläche);
+	font-size: var(--text-bedienung);
+	overflow-wrap: break-word;
+}
+
+/* The prompt itself stays readable without JavaScript: the button only adds
+   the copy step, the code block is the answer. */
+.chat-prompt {
+	margin: 10px 0 8px;
+	padding: 12px 14px;
+	border: 1px solid var(--rand);
+	border-radius: 4px;
+	background: var(--fläche);
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+.chat-prompt code {
+	color: var(--text);
+	font-size: var(--text-kompakt);
+	line-height: var(--zeile-kompakt);
+	overflow-wrap: break-word;
+	word-break: normal;
+	/* Inline code elsewhere gets a box; inside a prompt block the block is
+	   the box, so the text stays one continuous passage. */
+	background: none;
+	border: 0;
+	padding: 0;
+	border-radius: 0;
+}
+
+.chat-beispiele {
+	margin: 0 0 18px;
+	padding-left: 22px;
+	color: var(--text);
+	font-size: var(--text-fliesstext-kompakt);
+}
+.chat-beispiele li { margin: 5px 0; }
+
+/* The prompt to report a gap sits between the examples and the progress
+   section, so the reader finds it right after trying a question. */
+.chat-feedback {
+	border-top: 1px solid var(--rand);
+	border-bottom: 1px solid var(--rand);
+	margin: 0 0 22px;
+	padding: 14px 0 4px;
+}
+
+.chat-feedback h3 { margin-top: 0; }
+
+.chat-knoepfe {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin: 0 0 18px;
+}
+
+.chat-status {
+	color: var(--schwach);
+	font-size: var(--text-kompakt);
+	min-height: 1em;
+}
+
+.chat-selbst {
+	border-top: 1px solid var(--rand);
+	border-bottom: 1px solid var(--rand);
+	margin: 18px 0;
+	padding: 10px 0;
+}
+
+.chat-selbst summary {
+	cursor: pointer;
+	color: var(--text);
+}
+
+.chat-selbst h4 {
+	margin: 16px 0 4px;
+	font-size: var(--text-fliesstext-kompakt);
+	font-weight: var(--gewicht-normal);
+}
+
+@media (max-width: 600px) {
+	.chat-adresse {
+		align-items: stretch;
+	}
+	.chat-adresse code {
+		width: 100%;
+	}
+}

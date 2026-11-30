@@ -102,6 +102,9 @@ class RatwerteBauTests(unittest.TestCase):
                     subprocess.run(['node', '--check', str(ziel / name)], check=True)
             inhalt = (ziel / 'gegenstand-werte.js').read_text(encoding='utf-8')
             self.assertIn('window.MQL_GEGENSTAND_WERTE', inhalt)
+            payload = json.loads(inhalt.split('window.MQL_GEGENSTAND_WERTE = ', 1)[1].split(';', 1)[0])
+            self.assertEqual(payload['stat_curves'], {})
+
 
 
 @unittest.skipUnless(WERTE.is_file() and KATALOG.is_file(),
@@ -147,7 +150,25 @@ class RatwerteDatenTests(unittest.TestCase):
 
     def test_scale_is_bounded(self):
         # A page that loads this file without asking would be too heavy.
-        self.assertLess(WERTE.stat().st_size, 12 * 1024 * 1024)
+        # The pretty-printed JSON is a build artifact, not sent to visitors.
+        # Bound the minified, lazy-loaded JavaScript payload instead.
+        script = ROOT / 'web' / 'gegenstand-werte.js'
+        self.assertLess(script.stat().st_size, 7 * 1024 * 1024)
+
+    def test_class_primary_stat_comes_from_client_contributions(self):
+        from tools.build_ratwerte import klassen_hauptwerte
+        priorities = klassen_hauptwerte(
+            Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
+        self.assertEqual(len(priorities), 12)
+        self.assertEqual(priorities['Hunter'], 'AGILITY')
+        self.assertEqual(priorities['Lore-master'], 'WILL')
+
+    def test_client_curves_cover_real_scalable_helm(self):
+        helm = self.daten['stat_curves'].get('700471D7')
+        self.assertTrue(helm, 'Fellgefütterter Helm ohne Client-Statkurven')
+        self.assertTrue(all(isinstance(key, int) and isinstance(curve, int)
+                            for key, curve in helm))
+        self.assertGreater(len(self.daten['progressions']), 0)
 
 
 if __name__ == '__main__':

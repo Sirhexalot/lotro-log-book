@@ -170,7 +170,8 @@ function importOrdner(dateiname) {
 		await page.goto(base + '/de/ratgeber/', { waitUntil: 'load' });
 		await page.waitForTimeout(1200);
 		await page.click('#rat-sets > summary');
-		await page.waitForFunction(() => /Set/.test(document.getElementById('rat-sets-hinweis').textContent),
+		await page.waitForFunction(() => /keine Teile eines Sets|no piece of a set|aucune pièce d’un ensemble/i
+			.test(document.getElementById('rat-sets-hinweis').textContent),
 			{ timeout: 20000 });
 		const hinweis = await page.locator('#rat-sets-hinweis').textContent();
 		assert.match(hinweis, /keine Teile eines Sets/, 'Hinweis ohne Set fehlt: ' + hinweis);

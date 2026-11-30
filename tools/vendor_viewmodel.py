@@ -19,6 +19,27 @@ SEGMENT = {'de': 'haendler', 'en': 'vendor', 'fr': 'marchand'}
 # Gegenstandsbestand; fehlt sie, bleibt der Händler ohne Angabe.
 MIT_STUFE = Path(__file__).resolve().parents[1] / 'daten' / 'items.json'
 _STUFEN = None
+_INNENKARTEN_UMGEBUNGEN = None
+
+
+def interior_exteriors() -> dict[str, list[int]]:
+    """Interior basemap IDs with an evidenced TO_DUNGEON exterior map."""
+    global _INNENKARTEN_UMGEBUNGEN
+    if _INNENKARTEN_UMGEBUNGEN is None:
+        _INNENKARTEN_UMGEBUNGEN = {}
+        datei = Path(__file__).resolve().parents[1] / 'web' / 'kartenebenen-de.js'
+        if datei.is_file():
+            try:
+                text = datei.read_text(encoding='utf-8')
+                daten = json.loads(text.split('=', 1)[1].rsplit(';', 1)[0])
+                _INNENKARTEN_UMGEBUNGEN = {
+                    str(raum): [int(row[0]) for row in eltern]
+                    for raum, eltern in (daten.get('u') or {}).items()
+                    if eltern
+                }
+            except (IndexError, ValueError, TypeError, json.JSONDecodeError):
+                _INNENKARTEN_UMGEBUNGEN = {}
+    return _INNENKARTEN_UMGEBUNGEN
 
 
 def item_min_levels() -> dict:
@@ -186,11 +207,31 @@ def vendor_pages(source: dict, lang: str, items: dict, maps: dict,
                 place['image'] = spot.get('bild') or None
                 place['pin_x'] = spot.get('pin_x')
                 place['pin_y'] = spot.get('pin_y')
-            if place['map_url']:
+            if spot.get('map') is not None and place['map_url']:
                 # "Show on map" jumps to the map and names the vendor there; the
                 # map app draws the marker from that parameter.
                 place['map_url'] = app_url(lang, 'karte', vorkarte=spot['map'],
                                            haendler=ident)
+            elif (spot.get('map') is None and spot.get('bild') and
+                  spot.get('pin_x') is not None and spot.get('pin_y') is not None):
+                # A room image with a client-verified pin opens the same
+                # interior view directly. The way back is the area the client's
+                # landblock puts the room in: one room basemap serves taverns in
+                # several regions ("Adler und Kind" stands in the Shire and in
+                # Khûd Zagin), and the entrance index names only one of them.
+                # An entrance that really lies in this place's own chain stays
+                # the more precise answer.
+                room_id = Path(spot['bild']).stem
+                kette_karten = [int(teil['map']) for teil in spot.get('kette') or []
+                                if teil.get('map')]
+                passend = [karte for karte in interior_exteriors().get(room_id, [])
+                           if karte in kette_karten]
+                umgebung = passend[0] if passend else (kette_karten[-1] if kette_karten else 0)
+                ziele = {'innenkarte': room_id, 'haendler': ident}
+                if umgebung:
+                    ziele['umgebung'] = umgebung
+                place['map_url'] = app_url(lang, 'karte', **ziele)
+                place['travel_url'] = None
             else:
                 place['travel_url'] = None
             # Without a landblock area, the recorded region stays as the only

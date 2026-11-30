@@ -36,6 +36,15 @@
 	<li><a href="/fr/voyage/"><span data-katalogzahl="stationen">372</span><small>Stations de voyage</small></a></li>
 </ul>
 
+{% if ki_sichtbar %}<section class="ki-gefaehrte" aria-labelledby="ki-titel">
+	<div class="ki-gefaehrte-innen">
+		<h3 id="ki-titel">Votre compagnon IA pour la Terre du Milieu</h3>
+		<p class="ki-frage">« Quelles quêtes du Pays de Bree donnent un arc en récompense ? »</p>
+		<p>Connectez Claude ou Codex à LOTRO Log Book via MCP. Vous pourrez poser vos questions sur les quêtes, les prouesses et les objets dans le chat et obtenir les liens vers les pages du catalogue.</p>
+		<p class="ki-aktion"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/fr/dans-le-chat/">Connecter votre IA et consulter le catalogue</a></p>
+	</div>
+</section>{% endif %}
+
 <section class="familien" aria-labelledby="familien-titel">
 	<h3 id="familien-titel">Quelle sera votre prochaine aventure ?</h3>
 	<div class="familien-karten">
@@ -111,7 +120,6 @@
 </section>
 </main>
 {% endblock %}
-
 
 {% block skripte %}
 <script src="/texte.js?v={{ asset_stand }}" defer></script>

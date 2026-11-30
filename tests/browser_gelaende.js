@@ -50,10 +50,20 @@ async function mode(page){return page.locator('#welt').getAttribute('data-karten
         });
         const markerWidth=()=>p.locator('#marker .punkt').evaluateAll(dots=>
           Math.max(0,...dots.map(dot=>dot.getBoundingClientRect().width)));
+        await p.waitForTimeout(150);
         const gameDotBefore=await markerWidth();
-        assert.ok(gameDotBefore>0,'game-map markers should be visible before zooming');
+        assert.ok(gameDotBefore>0,`game-map markers should be visible before zooming (${lang}, ${width}px)`);
         await p.locator('[data-zoom="in"]').click();await p.waitForTimeout(100);
         assert.ok(Number(await p.locator('#gelaende-zoom').getAttribute('data-scale'))>1);
+        assert.equal(await p.locator('#welt').getAttribute('data-kartenansicht'),'gelaende',
+          'zooming in automatically starts the terrain transition');
+        assert.equal(await p.locator('#bild').evaluate(e=>getComputedStyle(e).visibility),'visible',
+          'the game map remains underneath terrain tiles');
+        assert.ok(Number(await p.locator('.gelaende-kacheln').evaluate(e=>getComputedStyle(e).opacity))>0,
+          'terrain tiles blend in during zoom');
+        assert.ok(Number(await p.locator('#marker').evaluate(e=>getComputedStyle(e).zIndex))>
+          Number(await p.locator('.gelaende-kacheln').evaluate(e=>getComputedStyle(e).zIndex)),
+          'markers stay above the terrain tiles');
         const gameDotAfter=await markerWidth();
         assert.ok(Math.abs(gameDotBefore-gameDotAfter)<.2,`game-map marker scaled ${gameDotBefore} -> ${gameDotAfter}`);
         const gameTransform=await p.locator('#welt').evaluate(e=>e.style.transform);
@@ -64,6 +74,9 @@ async function mode(page){return page.locator('#welt').getAttribute('data-karten
         assert.notEqual(await p.locator('#welt').evaluate(e=>e.style.transform),gameTransform);
         await p.locator('[data-zoom="fit"]').click();
         assert.equal(await p.locator('#welt').evaluate(e=>e.style.transform).then(s=>s.replace(/\s/g,'')),'translate(0px,0px)scale(1)');
+        assert.equal(await p.locator('#welt').getAttribute('data-kartenansicht'),'karte',
+          'fitting reverses the automatic transition');
+        assert.equal(await p.locator('.gelaende-kacheln').evaluate(e=>getComputedStyle(e).opacity),'0');
         await p.locator('[data-kartenansicht="gelaende"]').click();
         await p.locator('.gelaende-kacheln img').first().waitFor({state:'attached'});
         assert.equal(await mode(p),'gelaende');
@@ -94,15 +107,14 @@ async function mode(page){return page.locator('#welt').getAttribute('data-karten
         await p.locator('#vorkommen-alle').click();
         await p.waitForFunction(()=>document.querySelector('.vorkommen-ebene')?.style.pointerEvents==='auto');
         await p.locator('[data-kartenansicht="karte"]').click();
-        const resource=await p.evaluate(()=>{
+        const resource=await p.waitForFunction(()=>{
           const world=document.querySelector('#welt'),r=world.getBoundingClientRect(),stage=document.querySelector('#buehne').getBoundingClientRect();
           const map=window.MQL_KARTEN.find(m=>String(m.idx)===world.dataset.karte);
           for(const point of window.MQL_VORKOMMEN_KARTE||[]){
             const x=r.left+(point[1]-map.west)/(map.east-map.west)*r.width,y=r.top+(map.north-point[0])/(map.north-map.south)*r.height;
             if(x>stage.left+5&&x<stage.right-5&&y>stage.top+5&&y<stage.bottom-5&&document.elementFromPoint(x,y)?.classList.contains('vorkommen-ebene'))return {x,y};
           }return null;
-        });
-        assert.ok(resource,'No visible resource point found for click test');
+        },null,{timeout:10000}).then(handle=>handle.jsonValue());
         await p.mouse.click(resource.x,resource.y);await p.locator('.vorkommen-tip').waitFor({state:'visible'});
         await p.mouse.click(5,5);
         await p.screenshot({path:path.join(output,`${lang}-${width}.png`)});
@@ -236,6 +248,8 @@ async function mode(page){return page.locator('#welt').getAttribute('data-karten
     await failure.close();results.push('tile load failure falls back without overwriting preference');
     const retina=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:2}),rp=await retina.newPage();
     await open(rp,'de','karte',268437716);
+    await rp.locator('[data-zoom="in"]').click();
+    await rp.locator('.gelaende-kacheln img').first().waitFor({state:'attached'});
     const retinaSources=await rp.locator('.gelaende-kacheln img').evaluateAll(nodes=>nodes.map(n=>n.src));
     assert.ok(retinaSources.some(src=>src.includes('/r1/0/')),'Retina view should load native-detail tiles');
     await retina.close();results.push('retina DPR=2 loads native detail instead of undersampling');

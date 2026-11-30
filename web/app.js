@@ -156,6 +156,11 @@
 	var welt = document.getElementById('welt');
 	var bild = document.getElementById('bild');
 	var marker = document.getElementById('marker');
+	var innenkarteAnsicht = null;
+	var innenkarteBeobachter = null;
+	var innenkarteDirektId = 0;
+	var innenkarteDirektUmgebung = 0;
+	var innenkarteDirektGeoeffnet = false;
 	var gelaende = null;
 	var hinweis = document.getElementById('hinweis');
 	var legende = document.getElementById('legende');
@@ -1160,6 +1165,7 @@
 	function zeigeKarte(index) {
 		var karte = karteNachIndex[index];
 		if (!karte) { return; }
+		innenkarteAnsichtSchliessen();
 		zustand.karte = karte;
 		zustand.auswahl = null;
 		passeAn();
@@ -1183,6 +1189,14 @@
 		zeichneMarker();
 		zeichneDetail();
 		kartenStufe();
+		if (innenkarteDirektId) {
+			innenkarteDirektGeoeffnet = true;
+			if (window.MQL_MOBIL) { window.MQL_MOBIL.zeige('karte'); }
+			ladeEbenenNamen(function () {
+				var raum = innenkarteRaum(innenkarteDirektId);
+				if (raum) { innenkarteOeffnen([raum], innenkarteDirektUmgebung); }
+			});
+		}
 	}
 
 	// Keep the return button in sync; the redundant map/count caption is gone.
@@ -1380,6 +1394,7 @@
 			haendlerAnzahl > 0);
 		zeichneNotizen();
 		zeichneVorkommen();
+		zeichneEbenen();
 	}
 
 	// --- Dots, stacks and the list: one gesture on either side ------------
@@ -1470,37 +1485,67 @@
 		skript.onerror = function () { notizen = { k: [], p: [] }; fertig(); };
 		document.head.appendChild(skript);
 	}
+	/** One collapsible group of the map filter panel. Its count line names how
+	 * much is there on the current map, so a long filter stays readable. */
+	function filterGruppe(titel) {
+		var gruppe = eltern('details', null);
+		gruppe.className = 'ebenen-gruppe';
+		var kopf = eltern('summary', null);
+		kopf.appendChild(eltern('span', titel));
+		var anzahl = eltern('span', null);
+		anzahl.className = 'ebenen-zahl';
+		kopf.appendChild(anzahl);
+		gruppe.appendChild(kopf);
+		return gruppe;
+	}
+
 	function zeichneNotizListe() {
 		notizenListe.textContent = '';
-		if (!notizen.k.length) {
-			notizenListe.appendChild(eltern('li', t('notizen_leer')));
-			return;
-		}
-		notizen.k.forEach(function (art) {
-			var zeile = eltern('li', null);
-			var feld = eltern('label', null);
-			var bildchen = eltern('img', null);
-			bildchen.src = notizBild(art[0]);
-			bildchen.alt = '';
-			var haken = eltern('input', null);
-			haken.type = 'checkbox';
-			haken.checked = !!notizenAn[art[0]];
-			haken.addEventListener('change', function () {
-				notizenAn[art[0]] = haken.checked;
-				merkeNotizen();
-				zeichneNotizen();
+		if (!notizen || !notizen.k.length) {
+			notizenListe.appendChild(eltern('p', t('notizen_leer')));
+		} else {
+			// The game's own map signs used to be one flat list of 25 rows. They
+			// keep their rows, but folded away: the panel stays short.
+			var gruppe = filterGruppe(t('notizen_gruppe'));
+			gruppe.setAttribute('data-gruppe', 'zeichen');
+			var liste = eltern('ul', null);
+			notizen.k.forEach(function (art) {
+				var zeile = eltern('li', null);
+				var feld = eltern('label', null);
+				var bildchen = eltern('img', null);
+				bildchen.src = notizBild(art[0]);
+				bildchen.alt = '';
+				var haken = eltern('input', null);
+				haken.type = 'checkbox';
+				haken.setAttribute('data-code', art[0]);
+				haken.checked = !!notizenAn[art[0]];
+				haken.addEventListener('change', function () {
+					notizenAn[art[0]] = haken.checked;
+					merkeNotizen();
+					ebenenZahlenAktualisieren();
+					zeichneNotizen();
+				});
+				feld.appendChild(bildchen);
+				feld.appendChild(eltern('span', art[1]));
+				feld.appendChild(haken);
+				zeile.appendChild(feld);
+				liste.appendChild(zeile);
 			});
-			feld.appendChild(bildchen);
-			feld.appendChild(eltern('span', art[1]));
-			feld.appendChild(haken);
-			zeile.appendChild(feld);
-			notizenListe.appendChild(zeile);
-		});
+			gruppe.appendChild(liste);
+			notizenListe.appendChild(gruppe);
+		}
+		ebenenListeBauen();
+		var hinweis = eltern('p', t('ebene_hinweis'));
+		hinweis.className = 'ebenen-hinweis';
+		notizenListe.appendChild(hinweis);
 	}
 	function alleNotizen(an) {
 		notizen.k.forEach(function (art) { notizenAn[art[0]] = an; });
 		merkeNotizen();
-		zeichneNotizListe();
+		notizenListe.querySelectorAll('input[data-code]').forEach(function (haken) {
+			haken.checked = an;
+		});
+		ebenenZahlenAktualisieren();
 		zeichneNotizen();
 	}
 	function zeichneNotizen() {
@@ -1937,6 +1982,739 @@
 				ladeVorkommen(function () { vorkBaueListe(); zeichneVorkommen(); });
 			}
 		} catch (fehler) { /* no URLSearchParams */ }
+	}
+
+	// --- Kartenebenen: plants, animals, enemies, finds, props -------------
+	// Extra layers from the client's map markers (categories 77, 78, 71, 72).
+	// Category 72 is split by marker kind into chests and other finds.
+	// Crafting spots are not repeated: a plant marker standing on a known
+	// resource spot is dropped in the generator, so "Pflanzen" and "Vorkommen"
+	// never show the same place twice. Every layer starts off; the points load
+	// per map and per layer, so nobody downloads the enemies of a landscape
+	// who only wanted the animals.
+	var EBENEN = [
+		{ id: 'pflanzen', farbe: '--ebene-pflanzen', text: 'ebene_pflanzen' },
+		{ id: 'tiere', farbe: '--ebene-tiere', text: 'ebene_tiere' },
+		{ id: 'gegner', farbe: '--ebene-gegner', text: 'ebene_gegner' },
+		{ id: 'truhen', farbe: '--ebene-truhen', text: 'ebene_truhen' },
+		{ id: 'funde', farbe: '--ebene-funde', text: 'ebene_funde' },
+		{ id: 'innenkarten', farbe: '--ebene-innenkarten', text: 'ebene_innenkarten' },
+		{ id: 'personen', farbe: '--ebene-personen', text: 'ebene_personen' }
+	];
+	// Inside a room the people and enemies are what a player looks for; the
+	// vendor switch in the header is separate from these layers.
+	var INNEN_EBENEN = ['personen', 'gegner', 'truhen', 'funde', 'pflanzen', 'tiere'];
+	var ebenenAn = {}, ebenenUebersicht = null, ebenenNamen = null;
+	var ebenenKarten = {}, ebenenLaeuft = {}, ebenenZeilen = null;
+	var ebenenBild = null, ebenenTip = null, ebenenStellen = [];
+	var ebenenNamenLaeuft = false, ebenenNamenWarten = [];
+	EBENEN.forEach(function (ebene) { ebenenAn[ebene.id] = false; });
+	try {
+		var ebeneGespeichert = JSON.parse(window.localStorage.getItem('mql.ebenen') || 'null');
+		if (ebeneGespeichert) {
+			EBENEN.forEach(function (ebene) {
+				ebenenAn[ebene.id] = !!ebeneGespeichert[ebene.id];
+			});
+			// Before chests were split, "funde" represented all category-72
+			// markers. Preserve that choice for returning visitors.
+			if (!Object.prototype.hasOwnProperty.call(ebeneGespeichert, 'truhen')) {
+				ebenenAn.truhen = !!ebeneGespeichert.funde;
+				ebenenMerken();
+			}
+		}
+	} catch (fehler) { /* private mode: every layer stays off */ }
+
+	function ebenenMerken() {
+		try { window.localStorage.setItem('mql.ebenen', JSON.stringify(ebenenAn)); }
+		catch (fehler) { /* private mode */ }
+	}
+	function ebeneFarbe(ebene) {
+		var rootStyle = getComputedStyle(document.documentElement);
+		var wert = rootStyle.getPropertyValue(ebene.farbe).trim() || 'var(--gold)';
+		var probe = eltern('span', null);
+		probe.style.color = wert;
+		document.documentElement.appendChild(probe);
+		var farbe = getComputedStyle(probe).color;
+		probe.parentNode.removeChild(probe);
+		return farbe;
+	}
+	function ebenenAktiv() {
+		// "Personen" is a room layer: a landscape map never has such points.
+		return EBENEN.filter(function (ebene) {
+			return ebenenAn[ebene.id] && ebene.id !== 'personen';
+		});
+	}
+	function ebeneNummer(ebene) {
+		for (var i = 0; i < EBENEN.length; i += 1) {
+			if (EBENEN[i].id === ebene.id) { return i; }
+		}
+		return -1;
+	}
+
+	function ladeEbenenUebersicht(fertig) {
+		if (ebenenUebersicht) { fertig(); return; }
+		var skript = document.createElement('script');
+		skript.src = 'kartenebenen-uebersicht.js?v=' + (window.MQL_STAND || '0');
+		skript.onload = function () {
+			ebenenUebersicht = window.MQL_EBENEN_UEBERSICHT || { m: [] };
+			fertig();
+		};
+		skript.onerror = function () { ebenenUebersicht = { m: [] }; fertig(); };
+		document.head.appendChild(skript);
+	}
+
+	/** Kind names are big (20.000 entries); they come only when a dot is opened. */
+	function ladeEbenenNamen(fertig) {
+		if (ebenenNamen) { fertig(); return; }
+		ebenenNamenWarten.push(fertig);
+		if (ebenenNamenLaeuft) { return; }
+		ebenenNamenLaeuft = true;
+		function fertigAlle() {
+			ebenenNamenLaeuft = false;
+			var wartend = ebenenNamenWarten;
+			ebenenNamenWarten = [];
+			wartend.forEach(function (ruf) { ruf(); });
+		}
+		var skript = document.createElement('script');
+		skript.src = 'kartenebenen-' + sprache + '.js?v=' + (window.MQL_STAND || '0');
+		skript.onload = function () { ebenenNamen = window.MQL_EBENEN || { k: [] }; fertigAlle(); };
+		skript.onerror = function () { ebenenNamen = { k: [] }; fertigAlle(); };
+		document.head.appendChild(skript);
+	}
+
+	function ladeEbenenKarte(karte, ebene, fertig) {
+		var schluessel = karte + '-' + ebene;
+		if (ebenenKarten[schluessel] || ebenenLaeuft[schluessel]) {
+			if (ebenenKarten[schluessel]) { fertig(); }
+			return;
+		}
+		ebenenLaeuft[schluessel] = true;
+		var skript = document.createElement('script');
+		skript.src = 'kartenebenen/' + schluessel + '.js?v=' + (window.MQL_STAND || '0');
+		skript.onload = function () {
+			ebenenKarten[schluessel] = window.MQL_EBENEN_KARTE || [];
+			ebenenLaeuft[schluessel] = false;
+			fertig();
+		};
+		// A map without that layer answers 404: no points, not an error.
+		skript.onerror = function () {
+			ebenenKarten[schluessel] = [];
+			ebenenLaeuft[schluessel] = false;
+			fertig();
+		};
+		document.head.appendChild(skript);
+	}
+
+	function ebenenZahl(karte, ebene) {
+		if (!ebenenUebersicht || !karte) { return 0; }
+		var nummer = -1;
+		EBENEN.forEach(function (eintrag, stelle) { if (eintrag.id === ebene) { nummer = stelle; } });
+		if (nummer < 0) { return 0; }
+		var treffer = (ebenenUebersicht.m || []).filter(function (eintrag) {
+			return Number(eintrag[0]) === Number(karte);
+		})[0];
+		if (!treffer) { return 0; }
+		var paar = treffer[1].filter(function (eintrag) { return eintrag[0] === nummer; })[0];
+		return paar ? paar[1] : 0;
+	}
+
+	function ebenenZahlenAktualisieren() {
+		var karte = zustand.karte;
+		// The game's own map signs are not per map: their summary names how many
+		// of them are switched on.
+		var zeichen = notizenListe.querySelector('[data-gruppe="zeichen"]');
+		if (zeichen) {
+			var an = notizenListe.querySelectorAll('input[data-code]:checked').length;
+			var zeichenZahl = zeichen.querySelector('.ebenen-zahl');
+			if (zeichenZahl) { zeichenZahl.textContent = an ? String(an) : ''; }
+		}
+		notizenListe.querySelectorAll('[data-ebene]').forEach(function (gruppe) {
+			var ebene = gruppe.getAttribute('data-ebene');
+			var zahl = gruppe.querySelector('.ebenen-zahl');
+			if (!zahl) { return; }
+			var anzahl = karte ? ebenenZahl(karte.idx, ebene) : 0;
+			zahl.textContent = anzahl ? anzahl.toLocaleString(sprache) : '';
+			// A switch that would draw nothing is not offered; a layer that is
+			// still on stays visible so it can be switched off again.
+			if (ebenenUebersicht) { gruppe.hidden = !anzahl && !ebenenAn[ebene]; }
+		});
+		// A map without any layer point keeps neither switches nor the note
+		// explaining them.
+		var hinweis = notizenListe.querySelector('.ebenen-hinweis');
+		if (hinweis && ebenenUebersicht) {
+			hinweis.hidden = !notizenListe.querySelector('.ebenen-zeile:not([hidden])');
+		}
+	}
+
+	/** The layer switches. One row per layer, no group around it: a collapsible
+	 * group holding a single checkbox hides the switch instead of shortening
+	 * the panel. Built once, re-attached whenever the panel is drawn again. */
+	function ebenenListeBauen() {
+		if (!ebenenZeilen) {
+			ebenenZeilen = [];
+			EBENEN.forEach(function (ebene) {
+				var zeile = eltern('label', null);
+				zeile.className = 'ebenen-zeile';
+				zeile.setAttribute('data-ebene', ebene.id);
+				var haken = eltern('input', null);
+				haken.type = 'checkbox';
+				haken.checked = !!ebenenAn[ebene.id];
+				haken.addEventListener('change', function () {
+					ebenenAn[ebene.id] = haken.checked;
+					ebenenMerken();
+					zeichneEbenen();
+				});
+				zeile.appendChild(haken);
+				var punkt = eltern('i', null);
+				punkt.className = 'ebenen-punkt';
+				punkt.style.background = ebeneFarbe(ebene);
+				zeile.appendChild(punkt);
+				var name = eltern('span', t(ebene.text));
+				name.className = 'ebenen-name';
+				zeile.appendChild(name);
+				var zahl = eltern('span', null);
+				zahl.className = 'ebenen-zahl';
+				zeile.appendChild(zahl);
+				ebenenZeilen.push(zeile);
+			});
+			ladeEbenenUebersicht(ebenenZahlenAktualisieren);
+		}
+		ebenenZeilen.forEach(function (zeile) { notizenListe.appendChild(zeile); });
+		ebenenZahlenAktualisieren();
+	}
+
+	function ebenenEbeneBauen() {
+		if (ebenenBild) { return ebenenBild; }
+		ebenenBild = eltern('canvas', null);
+		ebenenBild.className = 'ebenen-ebene';
+		marker.parentNode.insertBefore(ebenenBild, marker);
+		ebenenBild.addEventListener('click', function (ereignis) {
+			ereignis.stopPropagation();
+			ebenenZeigeTip(ereignis, ebenenNaechster(ereignis));
+		});
+		return ebenenBild;
+	}
+
+	function ebenenNaechster(ereignis) {
+		var rahmen = ebenenBild.getBoundingClientRect();
+		var faktor = gelaende ? gelaende.scale() : 1;
+		var x = (ereignis.clientX - rahmen.left) / faktor, y = (ereignis.clientY - rahmen.top) / faktor;
+		var beste = null, abstand = 324;
+		ebenenStellen.forEach(function (stelle) {
+			var d = (stelle.x - x) * (stelle.x - x) + (stelle.y - y) * (stelle.y - y);
+			if (d < abstand) { abstand = d; beste = stelle; }
+		});
+		return beste;
+	}
+
+	function ebenenSchliesseTip() {
+		if (ebenenTip && ebenenTip.parentNode) { ebenenTip.parentNode.removeChild(ebenenTip); }
+		ebenenTip = null;
+	}
+
+	function ebenenTipInhalt(stelle, ohneOrt) {
+		var zaehler = {}, reihenfolge = [];
+		stelle.arten.forEach(function (paar) {
+			var name = ebenenNamen && ebenenNamen.k[paar[1]] ? ebenenNamen.k[paar[1]][1] : '';
+			if (!name) { return; }
+			var schluessel = paar[0] + '|' + name;
+			if (!zaehler[schluessel]) { zaehler[schluessel] = { ebene: paar[0], name: name }; reihenfolge.push(schluessel); }
+		});
+		var feld = eltern('div', null);
+		feld.className = 'vorkommen-tip ebenen-tip';
+		feld.appendChild(eltern('p', t('ebene_titel')));
+		var liste = eltern('ul', null);
+		reihenfolge.forEach(function (schluessel) {
+			var eintrag = zaehler[schluessel];
+			var zeile = eltern('li', null);
+			var farbe = eltern('i', null);
+			farbe.style.background = ebeneFarbe(EBENEN[eintrag.ebene]);
+			zeile.appendChild(farbe);
+			zeile.appendChild(eltern('span', eintrag.name));
+			liste.appendChild(zeile);
+		});
+		feld.appendChild(liste);
+		var ort = eltern('p', null);
+		ort.className = 'klein';
+		ort.textContent = ohneOrt ? '' : koordinatenText(stelle.lat, stelle.lon);
+		if (!ohneOrt) { feld.appendChild(ort); }
+		if (stelle.anzahl > 1) {
+			var viele = eltern('p', null);
+			viele.className = 'klein';
+			viele.textContent = t('ebene_mehrere').replace('%s', stelle.anzahl);
+			if (ohneOrt) { feld.appendChild(viele); }
+			else { feld.insertBefore(viele, ort); }
+		}
+		return feld;
+	}
+
+	function ebenenZeigeTip(ereignis, stelle, ohneOrt) {
+		ebenenSchliesseTip();
+		if (!stelle) { return; }
+		var feld = ebenenTipInhalt(stelle, ohneOrt);
+		feld.style.left = Math.min(ereignis.clientX + 10, window.innerWidth - 310) + 'px';
+		feld.style.top = Math.max(8, Math.min(ereignis.clientY + 10, window.innerHeight - 220)) + 'px';
+		document.body.appendChild(feld);
+		ebenenTip = feld;
+		var links = feld.style.left, oben = feld.style.top;
+		if (!ebenenNamen) {
+			ladeEbenenNamen(function () {
+				if (!ebenenTip) { return; }
+				var neu = ebenenTipInhalt(stelle, ohneOrt);
+				neu.style.left = links;
+				neu.style.top = oben;
+				ebenenTip.parentNode.replaceChild(neu, ebenenTip);
+				ebenenTip = neu;
+			});
+		}
+	}
+
+	function innenkarteAnsichtSchliessen() {
+		ebenenSchliesseTip();
+		if (innenkarteBeobachter) {
+			innenkarteBeobachter.disconnect();
+			innenkarteBeobachter = null;
+		}
+		if (innenkarteAnsicht && innenkarteAnsicht.parentNode) {
+			innenkarteAnsicht.parentNode.removeChild(innenkarteAnsicht);
+		}
+		innenkarteAnsicht = null;
+	}
+
+	/** A room named by a direct link, whether or not an entrance leads there.
+	 * Entrance targets and marker kinds stand in `k`; `r` names every room the
+	 * client has a picture of, so a vendor's room opens with its own title. */
+	function innenkarteRaum(kennung) {
+		if (!ebenenNamen) { return null; }
+		var arten = ebenenNamen.k || [];
+		for (var i = 0; i < arten.length; i += 1) {
+			if (String(arten[i][0]) === String(kennung)) {
+				return { id: kennung, karte: arten[i] };
+			}
+		}
+		var name = (ebenenNamen.r || {})[String(kennung)];
+		return name ? { id: kennung, karte: [Number(kennung), name] } : null;
+	}
+
+	function innenkarteOeffnen(kennungen, umgebung) {
+		var eintraege = kennungen.map(function (kennung) {
+			if (kennung && typeof kennung === 'object') { return kennung; }
+			return ebenenNamen && ebenenNamen.k[kennung]
+				? { id: kennung, karte: ebenenNamen.k[kennung] } : null;
+		}).filter(Boolean);
+		if (!eintraege.length) { return; }
+		innenkarteAnsichtSchliessen();
+		var ansicht = eltern('section', null);
+		ansicht.className = 'innenkarte-ansicht';
+		ansicht.setAttribute('aria-label', t('ebene_innenkarte_ansicht'));
+		var kopf = eltern('div', null);
+		kopf.className = 'innenkarte-ansicht-kopf';
+		// `null` means "the map on screen"; a number is the answer, including 0
+		// for a room whose client data names no exterior map. Borrowing the map
+		// underneath would invent a way back that is not evidenced.
+		var umgebungsKarte = umgebung === null || umgebung === undefined
+			? (zustand.karte && Number(zustand.karte.idx)) || 0
+			: (Number(umgebung) || 0);
+		if (!umgebungsKarte && ebenenNamen.u) {
+			var moeglicheKarten = ebenenNamen.u[String(eintraege[0].karte[0])] || [];
+			if (moeglicheKarten.length) { umgebungsKarte = Number(moeglicheKarten[0][0]) || 0; }
+		}
+		if (umgebungsKarte) {
+			var zurueck = eltern('a', t('ebene_innenkarte_umgebung'));
+			zurueck.className = 'innenkarte-umgebung-link';
+			var url = new URL(window.location.href);
+			url.searchParams.delete('innenkarte');
+			url.searchParams.delete('haendler');
+			url.searchParams.delete('umgebung');
+			url.searchParams.set('vorkarte', String(umgebungsKarte));
+			url.hash = 'map-' + umgebungsKarte;
+			zurueck.href = url.pathname + url.search + url.hash;
+			kopf.appendChild(zurueck);
+		}
+		var titel = eltern('h2', eintraege.length > 1
+			? t('ebene_innenkarte_waehlen') : eintraege[0].karte[1]);
+		kopf.appendChild(titel);
+		var schliessen = eltern('button', '\u00d7');
+		schliessen.type = 'button';
+		schliessen.className = 'innenkarte-schliessen';
+		schliessen.title = t('ebene_innenkarte_schliessen');
+		schliessen.setAttribute('aria-label', t('ebene_innenkarte_schliessen'));
+		schliessen.addEventListener('click', function () {
+			innenkarteDirektId = 0;
+			innenkarteDirektGeoeffnet = false;
+			innenkarteAnsichtSchliessen();
+		});
+		kopf.appendChild(schliessen);
+		ansicht.appendChild(kopf);
+		// The room layers sit between header and picture: they stay reachable
+		// while the picture scrolls, and a room without points keeps no bar.
+		var leiste = eltern('div', null);
+		leiste.className = 'innenkarte-ansicht-leiste';
+		ansicht.appendChild(leiste);
+		var inhalt = eltern('div', null);
+		inhalt.className = 'innenkarte-ansicht-inhalt';
+		ansicht.appendChild(inhalt);
+		function zeigeBild(eintrag) {
+			titel.textContent = eintrag.karte[1];
+			inhalt.textContent = '';
+			leiste.textContent = '';
+			var alterFilter = kopf.querySelector('.innenkarte-filter');
+			if (alterFilter) { alterFilter.parentNode.removeChild(alterFilter); }
+			var rahmen = eltern('div', null);
+			rahmen.className = 'innenkarte-bildrahmen';
+			var bild = eltern('img', null);
+			bild.src = webpOrdner + eintrag.karte[0] + '.webp';
+			bild.alt = eintrag.karte[1];
+			rahmen.appendChild(bild);
+			inhalt.appendChild(rahmen);
+			innenkarteEbenen(leiste, rahmen, eintrag);
+			ladeHaendler(function () {
+				innenkarteHaendlerFilter(rahmen, eintrag, kopf);
+			});
+		}
+		if (eintraege.length > 1) {
+			var auswahl = eltern('div', null);
+			auswahl.className = 'innenkarte-ansicht-auswahl';
+			eintraege.forEach(function (eintrag) {
+				var knopf = eltern('button', eintrag.karte[1]);
+				knopf.type = 'button';
+				knopf.addEventListener('click', function () { zeigeBild(eintrag); });
+				auswahl.appendChild(knopf);
+			});
+			inhalt.appendChild(auswahl);
+		} else {
+			zeigeBild(eintraege[0]);
+		}
+		innenkarteAnsicht = ansicht;
+		buehne.appendChild(ansicht);
+	}
+
+	function innenkarteHaendlerFilter(rahmen, eintrag, kopf) {
+		var karteId = String(eintrag.karte[0]);
+		var alle = haendlerDaten && haendlerDaten.m ? haendlerDaten.m[karteId] || [] : [];
+		var mitPin = alle.filter(function (zeile) {
+			return zeile.length >= 7 && isFinite(Number(zeile[5])) && isFinite(Number(zeile[6]));
+		});
+		if (!mitPin.length) { return; }
+		var filter = eltern('label', null);
+		filter.className = 'innenkarte-filter';
+		var schalter = eltern('input', null);
+		schalter.type = 'checkbox';
+		var ausgewaehlt = haendlerWunsch && mitPin.some(function (zeile) {
+			return zeile[0] === haendlerWunsch;
+		});
+		// The optional layer starts off. A vendor named by the address is a
+		// direct destination, not a remembered filter, so its marker remains.
+		schalter.checked = false;
+		filter.appendChild(schalter);
+		filter.appendChild(document.createTextNode(t('ebene_innenkarte_filter_haendler')));
+		kopf.appendChild(filter);
+		function zeichne() {
+			Array.prototype.forEach.call(rahmen.querySelectorAll('.innenkarte-haendlerpunkt'), function (punkt) {
+				punkt.parentNode.removeChild(punkt);
+			});
+			var sichtbar = schalter.checked ? mitPin : ausgewaehlt
+				? mitPin.filter(function (zeile) { return zeile[0] === haendlerWunsch; })
+				: [];
+			sichtbar.forEach(function (zeile) {
+				var link = eltern('a', '');
+				link.className = 'innenkarte-haendlerpunkt';
+				if (ausgewaehlt && zeile[0] === haendlerWunsch) {
+					link.className += ' ausgewaehlt';
+				}
+				link.href = haendlerSeite(zeile[0]);
+				link.title = zeile[1];
+				link.setAttribute('aria-label', zeile[1]);
+				link.style.left = zeile[5] + '%';
+				link.style.top = zeile[6] + '%';
+				rahmen.appendChild(link);
+			});
+		}
+		schalter.addEventListener('change', zeichne);
+		zeichne();
+	}
+
+	function ebeneNach(id) {
+		for (var i = 0; i < EBENEN.length; i += 1) {
+			if (EBENEN[i].id === id) { return EBENEN[i]; }
+		}
+		return null;
+	}
+
+	/** How many points of one layer this room has, from the language file. */
+	function innenEbeneZahl(karte, id) {
+		var ebene = ebeneNach(id);
+		if (!ebene || !ebenenNamen || !karte) { return 0; }
+		var nummer = ebeneNummer(ebene);
+		var treffer = (ebenenNamen.m || []).filter(function (eintrag) {
+			return Number(eintrag[0]) === Number(karte);
+		})[0];
+		if (!treffer) { return 0; }
+		var paar = treffer[1].filter(function (eintrag) { return eintrag[0] === nummer; })[0];
+		return paar ? paar[1] : 0;
+	}
+
+	/** Room layers: people, enemies, chests, finds, plants and animals the
+	 * client records inside this room. A switch appears only when the room has
+	 * points for it, and every switch starts off (saved like the map layers). */
+	function innenkarteEbenen(leiste, rahmen, eintrag) {
+		var karteId = String(eintrag.karte[0]);
+		var canvas = eltern('canvas', null);
+		canvas.className = 'innenkarte-ebene';
+		rahmen.appendChild(canvas);
+		INNEN_EBENEN.forEach(function (id) {
+			var zahl = innenEbeneZahl(karteId, id);
+			if (!zahl) { return; }
+			var ebene = ebeneNach(id);
+			var label = eltern('label', null);
+			label.className = 'innenkarte-ebene-schalter';
+			var haken = eltern('input', null);
+			haken.type = 'checkbox';
+			haken.checked = !!ebenenAn[id];
+			var punkt = eltern('i', null);
+			punkt.className = 'ebenen-punkt';
+			punkt.style.background = ebeneFarbe(ebene);
+			label.appendChild(haken);
+			label.appendChild(punkt);
+			label.appendChild(document.createTextNode(t(ebene.text)));
+			var anzahl = eltern('span', zahl.toLocaleString(sprache));
+			anzahl.className = 'ebenen-zahl';
+			label.appendChild(anzahl);
+			haken.addEventListener('change', function () {
+				ebenenAn[id] = haken.checked;
+				ebenenMerken();
+				zeichne();
+			});
+			leiste.appendChild(label);
+		});
+		var stellen = [];
+		function zeichne() {
+			var breite = rahmen.clientWidth, hoehe = rahmen.clientHeight;
+			if (!breite || !hoehe) { return; }
+			var dpr = Math.min(window.devicePixelRatio || 1,
+				Math.sqrt(12000000 / Math.max(1, breite * hoehe)));
+			canvas.width = Math.max(1, Math.round(breite * dpr));
+			canvas.height = Math.max(1, Math.round(hoehe * dpr));
+			var strich = canvas.getContext('2d');
+			strich.setTransform(dpr, 0, 0, dpr, 0, 0);
+			strich.clearRect(0, 0, breite, hoehe);
+			stellen = [];
+			ebenenSchliesseTip();
+			var aktiv = INNEN_EBENEN.filter(function (id) { return !!ebenenAn[id]; });
+			if (!aktiv.length) { canvas.style.pointerEvents = 'none'; return; }
+			var fehlend = aktiv.filter(function (id) {
+				return !ebenenKarten[karteId + '-' + id];
+			});
+			if (fehlend.length) {
+				fehlend.forEach(function (id) {
+					ladeEbenenKarte(karteId, id, zeichne);
+				});
+				return;
+			}
+			canvas.style.pointerEvents = 'auto';
+			var zellen = {};
+			aktiv.forEach(function (id) {
+				var ebene = ebeneNach(id);
+				var farbe = ebeneFarbe(ebene);
+				var nummer = ebeneNummer(ebene);
+				(ebenenKarten[karteId + '-' + id] || []).forEach(function (punkt) {
+					var x = Number(punkt[0]) / 100 * breite;
+					var y = Number(punkt[1]) / 100 * hoehe;
+					if (!isFinite(x) || !isFinite(y)) { return; }
+					var zelle = Math.round(x / 5) + '|' + Math.round(y / 5);
+					var stelle = zellen[zelle];
+					if (!stelle) {
+						stelle = { x: x, y: y, arten: [], anzahl: 0 };
+						zellen[zelle] = stelle;
+						stellen.push(stelle);
+					}
+					stelle.anzahl += 1;
+					var neu = !stelle.arten.some(function (paar) {
+						return paar[0] === nummer && paar[1] === punkt[2];
+					});
+					if (neu) { stelle.arten.push([nummer, punkt[2]]); }
+					strich.fillStyle = farbe;
+					strich.fillRect(x - 2.5, y - 2.5, 5, 5);
+				});
+			});
+		}
+		canvas.addEventListener('click', function (ereignis) {
+			ereignis.stopPropagation();
+			var kasten = canvas.getBoundingClientRect();
+			var x = ereignis.clientX - kasten.left, y = ereignis.clientY - kasten.top;
+			var beste = null, abstand = 324;
+			stellen.forEach(function (stelle) {
+				var d = (stelle.x - x) * (stelle.x - x) + (stelle.y - y) * (stelle.y - y);
+				if (d < abstand) { abstand = d; beste = stelle; }
+			});
+			ebenenZeigeTip(ereignis, beste, true);
+		});
+		if (window.ResizeObserver) {
+			try {
+				innenkarteBeobachter = new ResizeObserver(zeichne);
+				innenkarteBeobachter.observe(rahmen);
+			} catch (fehler) { innenkarteBeobachter = null; }
+		}
+		window.requestAnimationFrame(zeichne);
+	}
+
+	function innenkartenMarkerZeichnen(karte, punkte, breite, hoehe) {
+		var gruppen = [];
+		punkte.forEach(function (punkt) {
+			var stelle = anteil(karte, punkt[0], punkt[1]);
+			if (!stelle) { return; }
+			var x = stelle.x * breite, y = stelle.y * hoehe;
+			var gruppe = gruppen.filter(function (g) {
+				return Math.abs(g.x - x) <= 12 && Math.abs(g.y - y) <= 12;
+			})[0];
+			if (!gruppe) { gruppe = { x: x, y: y, arten: [] }; gruppen.push(gruppe); }
+			if (gruppe.arten.indexOf(punkt[2]) < 0) { gruppe.arten.push(punkt[2]); }
+		});
+		gruppen.forEach(function (gruppe) {
+			var knopf = eltern('button', gruppe.arten.length > 1 ? String(gruppe.arten.length) : '');
+			knopf.type = 'button';
+			knopf.className = 'punkt innenkarten-punkt';
+			knopf.style.left = gruppe.x + 'px';
+			knopf.style.top = gruppe.y + 'px';
+			var namen = gruppe.arten.map(function (art) {
+				return ebenenNamen.k[art] ? ebenenNamen.k[art][1] : '';
+			}).filter(Boolean);
+			knopf.title = namen.join(' · ');
+			knopf.setAttribute('aria-label', t('ebene_innenkarte_oeffnen').replace('%s', namen.join(', ')));
+			knopf.addEventListener('click', function (ereignis) {
+				ereignis.stopPropagation();
+				innenkarteOeffnen(gruppe.arten, karte.idx);
+			});
+			marker.appendChild(knopf);
+		});
+	}
+
+	/** One legend entry for all active layers, like the resource layer: five
+	 * entries pushed the bar into new lines. */
+	function ebenenLegendeSetzen(aktiv) {
+		var feld = document.getElementById('legende-ebenen');
+		var knopf = document.getElementById('notizen');
+		if (knopf) { knopf.classList.toggle('an', !!aktiv.length); }
+		if (!feld) { return; }
+		feld.textContent = '';
+		if (!aktiv.length) { feld.hidden = true; pruefeLegendenbreite(); return; }
+		var punkt = eltern('i', null);
+		punkt.className = 'vorkommen-farbe';
+		punkt.style.background = aktiv.length > 1
+			? 'conic-gradient(' + aktiv.map(function (ebene, nummer) {
+				return ebeneFarbe(ebene) + ' ' + Math.round(nummer * 100 / aktiv.length) + '% ' +
+					Math.round((nummer + 1) * 100 / aktiv.length) + '%';
+			}).join(', ') + ')'
+			: ebeneFarbe(aktiv[0]);
+		feld.appendChild(punkt);
+		feld.appendChild(eltern('span', t('legende_ebenen')));
+		feld.hidden = false;
+		pruefeLegendenbreite();
+	}
+
+	function zeichneEbenen() {
+		var bild = ebenenEbeneBauen();
+		var karte = zustand.karte;
+		var aktiv = karte ? ebenenAktiv() : [];
+		ebenenZahlenAktualisieren();
+		Array.prototype.forEach.call(marker.querySelectorAll('.innenkarten-punkt'), function (punkt) {
+			punkt.parentNode.removeChild(punkt);
+		});
+		bild.style.pointerEvents = aktiv.length ? 'auto' : 'none';
+		if (!aktiv.length) {
+			bild.width = 1;
+			bild.height = 1;
+			ebenenStellen = [];
+			ebenenSchliesseTip();
+			ebenenLegendeSetzen([]);
+			return;
+		}
+		var breite = marker.clientWidth;
+		var hoehe = marker.clientHeight;
+		var zoom = gelaende ? gelaende.scale() : 1;
+		var dpr = Math.min((window.devicePixelRatio || 1) * zoom,
+			Math.sqrt(12000000 / Math.max(1, breite * hoehe)));
+		bild.width = Math.max(1, Math.round(breite * dpr));
+		bild.height = Math.max(1, Math.round(hoehe * dpr));
+		var strich = bild.getContext('2d');
+		strich.setTransform(dpr, 0, 0, dpr, 0, 0);
+		strich.clearRect(0, 0, breite, hoehe);
+		ebenenStellen = [];
+		ebenenSchliesseTip();
+		var fehlend = aktiv.filter(function (ebene) {
+			return !ebenenKarten[karte.idx + '-' + ebene.id];
+		});
+		if (fehlend.length) {
+			fehlend.forEach(function (ebene) {
+				ladeEbenenKarte(karte.idx, ebene.id, function () { zeichneEbenen(); });
+			});
+			return;
+		}
+		var innen = aktiv.filter(function (ebene) { return ebene.id === 'innenkarten'; })[0];
+		if (innen && !ebenenNamen) {
+			ladeEbenenNamen(function () { zeichneEbenen(); });
+			return;
+		}
+		var innenPunkte = innen ? (ebenenKarten[karte.idx + '-innenkarten'] || []) : [];
+		innenkartenMarkerZeichnen(karte, innenPunkte, breite, hoehe);
+		var umriss = getComputedStyle(document.documentElement)
+			.getPropertyValue('--vorkommen-umriss').trim();
+		var umrissProbe = eltern('span', null);
+		umrissProbe.style.color = umriss;
+		document.documentElement.appendChild(umrissProbe);
+		umriss = getComputedStyle(umrissProbe).color;
+		umrissProbe.parentNode.removeChild(umrissProbe);
+		// Thousands of dots at one zoom level are noise, not information. Spots
+		// sharing a small screen cell become one dot; the tooltip counts them.
+		var ZELLE = 5;
+		aktiv.forEach(function (ebene) {
+			var farbe = ebeneFarbe(ebene);
+			var nummer = ebeneNummer(ebene);
+			var punkte = ebenenKarten[karte.idx + '-' + ebene.id] || [];
+			if (ebene.id === 'innenkarten') { return; }
+			var zellen = {};
+			punkte.forEach(function (punkt) {
+				var stelle = anteil(karte, punkt[0], punkt[1]);
+				if (!stelle) { return; }
+				var x = stelle.x * breite, y = stelle.y * hoehe;
+				var schluessel = Math.floor(x / ZELLE) + ',' + Math.floor(y / ZELLE);
+				var zelle = zellen[schluessel];
+				if (!zelle) {
+					zelle = zellen[schluessel] = {
+						x: x, y: y, lat: punkt[0], lon: punkt[1], anzahl: 0, arten: []
+					};
+				}
+				zelle.anzahl += 1;
+				if (zelle.arten.length < 12) { zelle.arten.push([nummer, punkt[2]]); }
+			});
+			Object.keys(zellen).forEach(function (schluessel) {
+				var zelle = zellen[schluessel];
+				var halb = ebene.id === 'innenkarten' ? 3.5 / zoom
+					: (zelle.anzahl > 12 ? 2.4 : (zelle.anzahl > 3 ? 2 : 1.5)) / zoom;
+				strich.fillStyle = umriss;
+				strich.fillRect(zelle.x - halb - 1 / zoom, zelle.y - halb - 1 / zoom,
+					(halb + 1 / zoom) * 2, (halb + 1 / zoom) * 2);
+				strich.fillStyle = farbe;
+				strich.fillRect(zelle.x - halb, zelle.y - halb, halb * 2, halb * 2);
+				ebenenStellen.push(zelle);
+			});
+		});
+		// Spots of two layers on one place become one dot with both names.
+		var zusammen = {};
+		ebenenStellen.forEach(function (stelle) {
+			var schluessel = stelle.lat + ',' + stelle.lon;
+			if (zusammen[schluessel]) { zusammen[schluessel].arten.push(stelle.arten[0]); return; }
+			zusammen[schluessel] = stelle;
+		});
+		ebenenStellen = Object.keys(zusammen).map(function (schluessel) { return zusammen[schluessel]; });
+		ebenenLegendeSetzen(aktiv);
+	}
+
+	document.addEventListener('click', function (ereignis) {
+		if (ebenenTip && !ebenenTip.contains(ereignis.target)) { ebenenSchliesseTip(); }
+	});
+	if (window.ResizeObserver && notizenKnopf) {
+		new ResizeObserver(function () { zeichneEbenen(); }).observe(marker);
 	}
 
 	// --- Händler: where they stand, from daten/haendler.json ---------------
@@ -4774,6 +5552,9 @@
 	// compact start metadata; select it once the shards are here.
 	var auswahlNachLaden = null;
 	function landschaftOeffnen(e, ort, ohneVerlauf) {
+		// A navigation the visitor started leaves the room map named by the
+		// address; only the automatic draws of the first view keep it.
+		if (!ohneVerlauf) { innenkarteDirektId = 0; }
 		if (abmeldenUebersichtAnsicht) { abmeldenUebersichtAnsicht(); abmeldenUebersichtAnsicht = null; }
 		landschaftBereich = e; haupt.classList.remove('landschaft-start'); landschaftStart.hidden = true;
 		listenMass();
@@ -4975,10 +5756,28 @@
 	// opens exactly that map. It wins over the area in the address, which is
 	// only the leftovers of the map the visitor looked at before; otherwise a
 	// shared link would land somewhere else after one visit of the map.
+	var wunschkarte = 0;
+	try {
+		var mapAdresse = new URLSearchParams(window.location.search);
+		wunschkarte = parseInt(mapAdresse.get('vorkarte'), 10) || 0;
+		innenkarteDirektId = parseInt(mapAdresse.get('innenkarte'), 10) || 0;
+		innenkarteDirektUmgebung = parseInt(mapAdresse.get('umgebung'), 10) || wunschkarte;
+		if (innenkarteDirektId && !wunschkarte) {
+			if (!innenkarteDirektUmgebung && ebenenNamen.u) {
+				var umgebungen = ebenenNamen.u[String(innenkarteDirektId)] || [];
+				if (umgebungen.length) {
+					innenkarteDirektUmgebung = Number(umgebungen[0][0]) || 0;
+				}
+			}
+			wunschkarte = innenkarteDirektUmgebung;
+		}
+	} catch (fehler) {
+		wunschkarte = 0;
+		innenkarteDirektId = 0;
+		innenkarteDirektUmgebung = 0;
+	}
 	var pfadKarte = mapFromPath();
 	if (pfadKarte) { start = knotenMitKarte(WURZEL, pfadKarte.idx) || start; }
-	var wunschkarte = 0;
-	try { wunschkarte = parseInt(new URLSearchParams(window.location.search).get('vorkarte'), 10) || 0; } catch (fehler) { wunschkarte = 0; }
 	if (wunschkarte) { start = knotenMitKarte(WURZEL, wunschkarte) || start; }
 	// One temporary point from a detail page (landmark, quest giver).
 	ortspunkt = null;
@@ -5016,7 +5815,10 @@
 		offen[pfad] = true;
 	});
 	baueBaum();
-	var mitAdresse = !!gewuenscht || !!auswahlNachLaden || !!knotenAusAdresse() || !!pfadKarte || !!wunschkarte;
+	// A direct room link is an address too: it must open a map stage so the room
+	// view has ground under it, even when no entrance names an exterior map.
+	var mitAdresse = !!gewuenscht || !!auswahlNachLaden || !!knotenAusAdresse() || !!pfadKarte ||
+		!!wunschkarte || !!innenkarteDirektId;
 	// A hash link already names its landscape. Starting the default area as well
 	// let its late shards overwrite the linked list (Breeland above Isengart).
 	var hashOeffnet = !!window.location.hash && !gewuenscht;
@@ -5055,6 +5857,12 @@
 		sortiere(WURZEL);
 	}
 	function starteMitSonderansichten() {
+		var innenkarteAngefragt = false;
+		try { innenkarteAngefragt = !!new URLSearchParams(window.location.search).get('innenkarte'); } catch (fehler) {}
+		if (innenkarteAngefragt && !ebenenNamen) {
+			ladeEbenenNamen(function () { starteMitSonderansichten(); });
+			return;
+		}
 		var zuLaden = SONDER.filter(function (ansicht) {
 			return ansicht.brauchtDaten && ansicht.brauchtDaten();
 		});

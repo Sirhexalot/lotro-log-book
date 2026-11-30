@@ -1,4 +1,5 @@
 """SEO foundation without building the complete data/map catalogue."""
+import re
 import shutil
 import sys
 import tempfile
@@ -7,7 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from build_seo import BASE, PAGES, build
+from build_seo import BASE, PAGES, build, llms_text
 from PIL import Image
 
 
@@ -62,6 +63,20 @@ class SeoTest(unittest.TestCase):
             for agent in ('OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot',
                           'Claude-User', 'PerplexityBot', 'Googlebot', 'bingbot'):
                 self.assertNotIn('User-agent: %s' % agent, robots)
+            llms = (target / 'llms.txt').read_text()
+            self.assertEqual(llms, llms_text())
+            self.assertTrue(llms.startswith('# LOTRO Log Book\n'))
+            self.assertIn('## Deutsch\n', llms)
+            self.assertIn('## English\n', llms)
+            self.assertIn('## Français\n', llms)
+            links = re.findall(r'\]\((https://[^)]+)\)', llms)
+            # 42 entry points; with the guide public, llms.txt adds its link.
+            from feature import ki_seiten
+            self.assertEqual(len(links), 45 if ki_seiten() else 42)
+            self.assertTrue(all(url.startswith(BASE + '/') for url in links))
+            self.assertIn(BASE + '/de/karte/', links)
+            self.assertIn(BASE + '/en/map/', links)
+            self.assertIn(BASE + '/fr/carte/', links)
 
 
 if __name__ == '__main__':

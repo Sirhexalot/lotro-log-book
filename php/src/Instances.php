@@ -39,6 +39,9 @@ final class Instances
                 'empty' => 'Keine passende Instanz gefunden.', 'previous' => 'Zurück', 'next' => 'Weiter',
                 'page' => 'Seite %s von %s',
                 'level' => 'Stufe', 'from' => 'Von', 'to' => 'Bis',
+                'duration' => 'Dauer', 'minutes' => 'Min.',
+                'bosses_n' => '%s Bosse', 'bosses_one' => '1 Boss',
+                'bosses_all' => 'Alle Bosse im Überblick',
                 'players' => 'Spieler', 'players_n' => '%s Spieler', 'players_one' => '1 Spieler',
                 'art' => 'Instanzart', 'mit_level' => 'Nur mit Stufenangabe',
                 'type_instanz' => 'Instanz', 'type_mission' => 'Mission',
@@ -72,6 +75,9 @@ final class Instances
                 'empty' => 'No matching instance found.', 'previous' => 'Previous', 'next' => 'Next',
                 'page' => 'Page %s of %s',
                 'level' => 'Level', 'from' => 'From', 'to' => 'To',
+                'duration' => 'Duration', 'minutes' => 'min',
+                'bosses_n' => '%s bosses', 'bosses_one' => '1 boss',
+                'bosses_all' => 'All bosses at a glance',
                 'players' => 'Players', 'players_n' => '%s players', 'players_one' => '1 player',
                 'art' => 'Instance type', 'mit_level' => 'Only with a level',
                 'type_instanz' => 'Instance', 'type_mission' => 'Mission',
@@ -105,6 +111,9 @@ final class Instances
                 'empty' => 'Aucune instance correspondante.', 'previous' => 'Précédent', 'next' => 'Suivant',
                 'page' => 'Page %s sur %s',
                 'level' => 'Niveau', 'from' => 'De', 'to' => 'À',
+                'duration' => 'Durée', 'minutes' => 'min',
+                'bosses_n' => '%s boss', 'bosses_one' => '1 boss',
+                'bosses_all' => 'Tous les boss en un coup d’œil',
                 'players' => 'Joueurs', 'players_n' => '%s joueurs', 'players_one' => '1 joueur',
                 'art' => 'Type d’instance', 'mit_level' => 'Avec un niveau uniquement',
                 'type_instanz' => 'Instance', 'type_mission' => 'Mission',
@@ -156,18 +165,33 @@ final class Instances
         }
         $von = ($f['von'] ?? '') === '' ? null : (int) $f['von'];
         $bis = ($f['bis'] ?? '') === '' ? null : (int) $f['bis'];
-        if ($von === null && $bis === null) {
-            return true;
+        if ($von !== null || $bis !== null) {
+            if ($row['level'] === null) {
+                return false;
+            }
+            // Match overlapping playable ranges, not only the minimum level.
+            if ($von !== null && ($row['level_max'] ?? $row['level']) < $von) {
+                return false;
+            }
+            if ($bis !== null && $row['level'] > $bis) {
+                return false;
+            }
         }
-        if ($row['level'] === null) {
-            return false;
-        }
-        // Match overlapping playable ranges, not only the minimum level.
-        if ($von !== null && ($row['level_max'] ?? $row['level']) < $von) {
-            return false;
-        }
-        if ($bis !== null && $row['level'] > $bis) {
-            return false;
+        $dauerVon = ($f['dauer_von'] ?? '') === '' ? null : (int) $f['dauer_von'];
+        $dauerBis = ($f['dauer_bis'] ?? '') === '' ? null : (int) $f['dauer_bis'];
+        if ($dauerVon !== null || $dauerBis !== null) {
+            // A template without a positive default has no duration to show;
+            // it never matches an active duration filter.
+            $dauer = $row['duration'] ?? null;
+            if (!is_int($dauer)) {
+                return false;
+            }
+            if ($dauerVon !== null && $dauer < $dauerVon) {
+                return false;
+            }
+            if ($dauerBis !== null && $dauer > $dauerBis) {
+                return false;
+            }
         }
         return true;
     }
@@ -209,7 +233,7 @@ final class Instances
             $values = array_map('intval', array_filter($values, 'is_scalar'));
             $out[$key] = array_values(array_intersect($allowed, $values));
         }
-        foreach (['von', 'bis'] as $key) {
+        foreach (['von', 'bis', 'dauer_von', 'dauer_bis'] as $key) {
             $wert = $input[$key] ?? '';
             $out[$key] = is_scalar($wert) && preg_match('/^\d{1,3}$/', (string) $wert)
                 ? (string) (int) $wert : '';
@@ -340,12 +364,21 @@ final class Instances
                 $range .= '–' . $row['level_max'];
             }
             if ($row['level'] !== null) { $teile[] = $words['level'] . ' ' . $range; }
+            if (is_int($row['duration'] ?? null) && $row['duration'] > 0) {
+                $teile[] = $words['duration'] . ' ' . $row['duration'] . ' ' . $words['minutes'];
+            }
             if ($row['group_sizes']) {
                 $teile[] = str_replace('%s', implode(' / ', $row['group_sizes']), $words['players_n']);
             }
             if ($row['difficulties']) {
                 $teile[] = implode(' / ', array_map(
                     static fn ($tier) => str_replace('%s', (string) $tier, $words['tier']), $row['difficulties']));
+            }
+            $bosses = (int) ($row['boss_count'] ?? 0);
+            if ($bosses > 0) {
+                $teile[] = $bosses === 1
+                    ? $words['bosses_one']
+                    : str_replace('%s', (string) $bosses, $words['bosses_n']);
             }
             $row['meta'] = implode(' · ', $teile);
         }
@@ -367,6 +400,8 @@ final class Instances
                  'options' => array_map($toOption, $facets['art'])],
                 ['id' => 'level', 'kind' => 'range', 'label' => $words['level'],
                  'paramMin' => 'von', 'paramMax' => 'bis', 'min' => 0, 'max' => 999],
+                ['id' => 'dauer', 'kind' => 'range', 'label' => $words['duration'],
+                 'paramMin' => 'dauer_von', 'paramMax' => 'dauer_bis', 'min' => 0, 'max' => 999],
                 ['id' => 'spieler', 'kind' => 'multi', 'label' => $words['players'],
                  'options' => array_map($toOption, $facets['spieler'])],
                 ['id' => 'tier', 'kind' => 'multi', 'label' => $words['difficulty'],
@@ -398,6 +433,10 @@ final class Instances
                     'level' => [
                         'min' => $filters['von'] === '' ? null : (int) $filters['von'],
                         'max' => $filters['bis'] === '' ? null : (int) $filters['bis'],
+                    ],
+                    'dauer' => [
+                        'min' => $filters['dauer_von'] === '' ? null : (int) $filters['dauer_von'],
+                        'max' => $filters['dauer_bis'] === '' ? null : (int) $filters['dauer_bis'],
                     ],
                 ],
                 'sort' => 'name',
@@ -463,6 +502,7 @@ final class Instances
             'languages' => implode(' · ', array_map(
                 static fn ($row) => link_tag($row['url'], strtoupper($row['lang'])), $alternates)),
             'instance_list_url' => $base,
+            'boss_list_url' => $this->catalogue->appRoute($this->lang, 'bosses'),
             'task_fallback' => $related['q']['fallback'] ?? [],
             'related_direct_list_max' => FilterRegeln::MAX_DIREKTLISTE,
             'instance_list_data' => json_encode($lists, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR),

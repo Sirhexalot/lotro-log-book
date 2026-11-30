@@ -47,7 +47,6 @@ APP_SEGMENTE = {
            'belohnungen': 'recompenses', 'spielstand': 'progression',
            'companion': 'companion', 'plugin': 'plugin', 'suche': 'recherche'},
 }
-SEARCH_PAGE = {'de': '/de/gegenstandssuche/', 'en': '/en/item-search/', 'fr': '/fr/recherche-objets/'}
 DATEI_ZU_SEITE = {
     'index.html': 'karte', 'gegenstaende.html': 'gegenstandssuche', 'handwerk.html': 'handwerk',
     'reise.html': 'reise', 'ruf.html': 'ruf', 'belohnungen.html': 'belohnungen',
@@ -82,7 +81,8 @@ def neue_app_url(url: str) -> str:
         return url
     if seite == 'karte' and params.get('art') == 'taten':
         seite = 'taten'
-    params.pop('art', None)
+    if seite != 'gegenstandssuche':
+        params.pop('art', None)
     ziel = '/' + lang + '/' + APP_SEGMENTE[lang][seite] + '/'
     rest = urlencode(list(params.items()))
     return ziel + ('?' + rest if rest else '') + ('#' + marke if marke else '')
@@ -117,9 +117,6 @@ class Canonical(HTMLParser):
             value = '' if value is None else value
             if name in ('href', 'src') and '.html?' in value:
                 value = neue_app_url(value)
-            # The item list page is gone; both sides point at the search now.
-            if name == 'href' and value in ('/de/gegenstand/', '/en/item/', '/fr/objet/'):
-                value = SEARCH_PAGE[value.split('/')[1]]
             if name == 'href' or name == 'src':
                 value = re.sub(r'\?v=[0-9a-f]+', '?v=HASH', value)
             out.append((name, value))

@@ -1,0 +1,93 @@
+{% extends 'app/layout.twig' %}
+
+{% block koerper_attribute %} class="seite-text" data-seite="chat" data-art="chat"{% endblock %}
+
+{% block stile %}<link rel="stylesheet" href="/style.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/chat.css?v={{ asset_stand }}">{% endblock %}
+
+{% block haupt %}
+<main class="seite chat-seite" data-kopiert="Copié." data-fehler="Veuillez sélectionner et copier manuellement.">
+	<h2>Votre compagnon IA pour la Terre du Milieu</h2>
+	<p class="lead">Connectez Claude ou Codex à LOTRO Log Book via MCP. Vous pourrez ensuite poser vos questions sur les quêtes, les prouesses et les objets dans le chat et obtenir les liens vers les pages du catalogue.</p>
+
+	<h3>Connecter Claude</h3>
+	<ol>
+		<li>Dans Claude, ouvrez <strong>Customize → Connectors</strong> et choisissez <strong>Add custom connector</strong>.</li>
+		<li>Indiquez <strong>LOTRO Log Book</strong> comme nom et l’adresse du serveur comme URL.</li>
+		<li>Activez le connecteur dans le chat et sélectionnez-le dans une conversation.</li>
+	</ol>
+	<div class="chat-adresse">
+		<code id="chat-adresse">https://llb.sirhexalot.de/mcp</code>
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-adresse">Copier l’adresse</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</div>
+
+	<h3>Demander à Claude Code ou Codex de l’installer</h3>
+	<p>Copiez le prompt dans une nouvelle session. L’assistant ajoute le serveur et vérifie la connexion.</p>
+	<pre class="chat-prompt"><code id="chat-prompt">Connectez LOTRO Log Book dans cet environnement : https://llb.sirhexalot.de/mcp. Aucun compte LOTRO Log Book ni clé API n’est nécessaire. Si vous ne pouvez pas établir la connexion vous-même, indiquez-moi la commande à lancer. Une fois la connexion établie, cherchez les quêtes de niveau 20 à 30 du Pays de Bree qui donnent un arc en récompense. Ne me révélez pas les objectifs des quêtes.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="haupt" data-kopiere="#chat-prompt">Copier le prompt d’installation</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+
+	<details class="chat-selbst">
+		<summary>Vous préférez l’installer vous-même ?</summary>
+		<h4>Claude Code</h4>
+		<pre class="chat-prompt"><code id="cmd-claude">claude mcp add --transport http lotro-log-book https://llb.sirhexalot.de/mcp</code></pre>
+		<p class="chat-knoepfe"><button type="button" class="llb-knopf" data-art="rand" data-kopiere="#cmd-claude">Copier la commande</button><span class="chat-status" role="status" aria-live="polite"></span></p>
+		<h4>Codex</h4>
+		<pre class="chat-prompt"><code id="cmd-codex">codex mcp add lotro-log-book --url https://llb.sirhexalot.de/mcp</code></pre>
+		<p class="chat-knoepfe"><button type="button" class="llb-knopf" data-art="rand" data-kopiere="#cmd-codex">Copier la commande</button><span class="chat-status" role="status" aria-live="polite"></span></p>
+	</details>
+
+	<h3>Poser votre question</h3>
+	<p>Que trouver ? Quelle quête correspond à votre niveau ? Copiez une question dans le chat :</p>
+	<pre class="chat-prompt"><code id="chat-frage">Quelles quêtes du Pays de Bree, de niveau 20 à 30, donnent un arc en récompense ? Indiquez la quête, le donneur de quête et le lien vers la page. Ne me révélez pas les objectifs des quêtes.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-frage">Copier la question d’exemple</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-stufe">Où trouver des quêtes pour mon niveau ? Cherchez des quêtes adaptées dans LOTRO Log Book et indiquez la zone et le lien vers la page. Ne me révélez pas les objectifs des quêtes.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-stufe">Copier la question de niveau</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+
+	<ul class="chat-beispiele">
+		<li>Qui vend « Bogen der Jagd » ?</li>
+		<li>Trouve l’objet …</li>
+		<li>Qui donne la quête « The Riddle-finder » ?</li>
+		<li>Quels donneurs de quête se trouvent au Pays de Bree ?</li>
+	</ul>
+
+	<section class="chat-feedback">
+		<h3>Que devrait pouvoir faire l’IA ?</h3>
+		<p>L’IA ne sait pas encore tout. Si une question ne vous a pas aidé, envoyez-la-nous : nous y voyons où le catalogue doit être précisé.</p>
+		<p class="chat-knoepfe">
+			<a class="llb-knopf" data-art="haupt" href="/fr/retour/" data-feedback-link data-feedback-bezug="LOTRO Log Book dans le chat">Envoyer la question comme retour</a>
+		</p>
+	</section>
+
+	<h3>Comparer avec votre progression</h3>
+	<p>Avec Claude Code ou Codex, vous pouvez ajouter un export Companion depuis votre ordinateur. L’assistant répond alors aussi à la question de ce que vous avez déjà fait : il compare les quêtes par leur identifiant de jeu et distingue terminées, commencées et sans entrée. L’export reflète la progression au moment de la sauvegarde, pas votre progression actuelle en jeu.</p>
+	<pre class="chat-prompt"><code id="chat-spielstand">Parmi les quêtes trouvées, lesquelles ai-je déjà terminées ? Utilisez mon export Companion. Demandez-moi le dossier si vous ne le connaissez pas et, s’il contient plusieurs personnages, lequel utiliser. Comparez les quêtes par leur identifiant de jeu, pas par leur nom. Ajoutez un lien LOTRO Log Book pour chaque quête et distinguez « terminée », « commencée » et « sans entrée dans l’export ». Une absence d’entrée ne signifie pas que je peux accepter la quête. Ne me révélez pas les objectifs des quêtes.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand">Copier le prompt de comparaison</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<p class="schwach">La création de l’export est décrite sur la page <a href="/fr/companion/">LOTRO Companion</a>.</p>
+</main>
+{% endblock %}
+
+{% block skripte %}
+<script src="/texte.js?v={{ asset_stand }}" defer></script>
+<script src="/texte-spielstand.js?v={{ asset_stand }}" defer></script>
+<script src="/texte-logbuch.js?v={{ asset_stand }}" defer></script>
+<script src="/texte-site.js?v={{ asset_stand }}" defer></script>
+<script src="/sprache.js?v={{ asset_stand }}" defer></script>
+<script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/menue.js?v={{ asset_stand }}" defer></script>
+<script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
+<script src="/chat.js?v={{ asset_stand }}" defer></script>
+{% endblock %}

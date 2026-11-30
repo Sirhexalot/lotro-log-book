@@ -20,6 +20,8 @@ Currently open are:
   extend item pages with sources and uses.
 - [`klassen-voelker-filter.md`](klassen-voelker-filter.md) – extend class/race profiles
   with verified quest, deed and equipment filters.
+- [`mcp.md`](mcp.md) – read-only MCP endpoint for agents; client check and
+  publication open.
 - [`release-komponenten.md`](release-komponenten.md) – separate releases and uploads by
   component.
 

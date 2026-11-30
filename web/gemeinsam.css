@@ -143,9 +143,11 @@
 	--llb-palette-c5a56b: #c5a56b;
 	--llb-palette-c7bda9: #c7bda9;
 	--llb-palette-c9bdab: #c9bdab;
+	--llb-palette-c9a227: #c9a227;
 	--llb-palette-cfc5b5: #cfc5b5;
 	--llb-palette-d6b35a: #d6b35a;
 	--llb-palette-d6b982: #d6b982;
+	--llb-palette-d0685f: #d0685f;
 	--llb-palette-d7d0c1: #d7d0c1;
 	--llb-palette-d8d2c4: #d8d2c4;
 	--llb-palette-d98169: #d98169;
@@ -153,6 +155,7 @@
 	--llb-palette-d99a3c: #d99a3c;
 	--llb-palette-d9b64a: #d9b64a;
 	--llb-palette-d9b96f: #d9b96f;
+	--llb-palette-d9a05b: #d9a05b;
 	--llb-palette-dba54e: #dba54e;
 	--llb-palette-ded7c8: #ded7c8;
 	--llb-palette-e0827a: #e0827a;
@@ -255,6 +258,14 @@
 	--beruf-cook: var(--llb-palette-d9b64a);
 	--beruf-standard: var(--llb-palette-c48a3c);
 	--vorkommen-umriss: var(--llb-palette-1b1206);
+	/* Optional map layers: fixed illustration colours, not theme roles. */
+	--ebene-pflanzen: var(--llb-palette-86c268);
+	--ebene-tiere: var(--llb-palette-d9a05b);
+	--ebene-gegner: var(--llb-palette-d0685f);
+	--ebene-truhen: var(--llb-palette-9ac9d4);
+	--ebene-funde: var(--llb-palette-c9a227);
+	--ebene-innenkarten: var(--llb-palette-d6b35a);
+	--ebene-personen: var(--llb-palette-b8a6f0);
 	--rand-bedienung: var(--llb-palette-84745f);
 	--hover-flaeche: var(--llb-palette-342d25);
 	--gold-hover: var(--llb-palette-ecd08a);

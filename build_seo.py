@@ -138,6 +138,78 @@ def robots_text() -> str:
     return '\n'.join(zeilen)
 
 
+def llms_text() -> str:
+    """Curated entry points for agents; keep these aligned with public app routes."""
+    pages = [
+        ('start', {'de': 'Startseite', 'en': 'Home', 'fr': 'Accueil'}),
+        ('karte', {'de': 'Karte mit Aufgaben und Taten', 'en': 'Map with quests and deeds', 'fr': 'Carte des quêtes et prouesses'}),
+        ('spielstand', {'de': 'Spielstand importieren', 'en': 'Import progress', 'fr': 'Importer la progression'}),
+        ('gegenstandssuche', {'de': 'Gegenstandssuche', 'en': 'Item search', 'fr': 'Recherche d’objets'}),
+        ('handwerk', {'de': 'Handwerk und Rezepte', 'en': 'Crafting and recipes', 'fr': 'Artisanat et recettes'}),
+        ('reise', {'de': 'Reise planen', 'en': 'Plan a journey', 'fr': 'Planifier un voyage'}),
+        ('ruf', {'de': 'Ruf und Fraktionen', 'en': 'Reputation and factions', 'fr': 'Réputation et factions'}),
+        ('belohnungen', {'de': 'Belohnungen', 'en': 'Rewards', 'fr': 'Récompenses'}),
+        ('givers', {'de': 'Questgeber', 'en': 'Quest givers', 'fr': 'Donneurs de quête'}),
+        ('vendors', {'de': 'Händler', 'en': 'Vendors', 'fr': 'Marchands'}),
+        ('landmarks', {'de': 'Orte in Mittelerde', 'en': 'Places in Middle-earth', 'fr': 'Lieux de la Terre du Milieu'}),
+        ('instances', {'de': 'Instanzen', 'en': 'Instances', 'fr': 'Instances'}),
+        ('companion', {'de': 'LOTRO Companion', 'en': 'LOTRO Companion', 'fr': 'LOTRO Companion'}),
+        ('plugin', {'de': 'Magic Quest Log Plugin', 'en': 'Magic Quest Log plugin', 'fr': 'Plugin Magic Quest Log'}),
+    ]
+    segments = {
+        'de': {'start': '', 'karte': 'karte', 'spielstand': 'spielstand',
+               'gegenstandssuche': 'gegenstandssuche', 'handwerk': 'handwerk/rezepte',
+               'reise': 'reise', 'ruf': 'ruf', 'belohnungen': 'belohnungen',
+               'givers': 'auftraggeber', 'vendors': 'haendler', 'landmarks': 'landmarke',
+               'instances': 'instanz', 'companion': 'companion', 'plugin': 'plugin'},
+        'en': {'start': '', 'karte': 'map', 'spielstand': 'progress',
+               'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
+               'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
+               'givers': 'quest-giver', 'vendors': 'vendor', 'landmarks': 'landmark',
+               'instances': 'instance', 'companion': 'companion', 'plugin': 'plugin'},
+        'fr': {'start': '', 'karte': 'carte', 'spielstand': 'progression',
+               'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
+               'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
+               'givers': 'donneur-de-quete', 'vendors': 'marchand', 'landmarks': 'site',
+               'instances': 'instance', 'companion': 'companion', 'plugin': 'plugin'},
+    }
+    summary = {
+        'de': 'LOTRO Log Book ist ein mehrsprachiger Katalog und Begleiter für Aufgaben, Taten, Gegenstände, Rezepte und die eigene LOTRO-Progression.',
+        'en': 'LOTRO Log Book is a multilingual LOTRO catalogue and companion for quests, deeds, items, recipes and personal progress.',
+        'fr': 'LOTRO Log Book est un catalogue et compagnon multilingue pour les quêtes, prouesses, objets, recettes et la progression dans LOTRO.',
+    }
+    lines = [
+        '# LOTRO Log Book',
+        '',
+        '> A multilingual catalogue and companion for The Lord of the Rings Online (LOTRO).',
+        '',
+        'Use the language-specific entry points below. Character progress is imported locally in the browser and is not part of the public catalogue.',
+    ]
+    from feature import ki_seiten
+    if ki_seiten():
+        lines += [
+            '',
+            '## MCP',
+            '',
+            'A read-only MCP endpoint answers catalogue lookups as JSON-RPC over stateless Streamable HTTP: %s/mcp' % BASE,
+            'Tools: `search_catalog` finds entries by name, type, level, area or reward; '
+            '`get_entry` reads one entry by its stable ID.',
+            'Names come in de, en and fr; objectives and steps only on request. Character progress is not available there.',
+            '',
+            '- [Guide: look it up in chat (DE)](%s/de/im-chat/)' % BASE,
+            '- [Guide: look it up in chat (EN)](%s/en/in-chat/)' % BASE,
+            '- [Guide: look it up in chat (FR)](%s/fr/dans-le-chat/)' % BASE,
+        ]
+    for lang, heading in [('de', 'Deutsch'), ('en', 'English'), ('fr', 'Français')]:
+        lines += ['', '## ' + heading, '', summary[lang], '']
+        for key, labels in pages:
+            segment = segments[lang][key]
+            url = BASE + '/' + lang + '/' + (segment + '/' if segment else '')
+            lines.append(f'- [{labels[lang]}]({url})')
+    lines.append('')
+    return '\n'.join(lines)
+
+
 def build(ziel):
     ziel = Path(ziel)
     preview_images(ziel)
@@ -175,3 +247,4 @@ def build(ziel):
     write_sitemap(ziel, 'sitemap-seiten.xml', ['/' + name for name in PAGES if name not in ('gegenstand.html', 'suche.html')])
     write_sitemap(ziel, 'sitemap.xml', ['/sitemap-seiten.xml'], index=True)
     (ziel / 'robots.txt').write_text(robots_text(), encoding='utf-8')
+    (ziel / 'llms.txt').write_text(llms_text(), encoding='utf-8')

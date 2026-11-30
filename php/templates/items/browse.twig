@@ -1,0 +1,35 @@
+<section class="item-browse" aria-labelledby="item-browse-heading">
+    <h2 id="item-browse-heading">{{ browse.label }}</h2>
+    {% if browse.jumps %}
+        <nav class="item-browse-pages" aria-label="{{ browse.page_label }}">
+            {% if browse.previous_url %}<a href="{{ browse.previous_url }}" rel="prev">‹ {{ browse.previous_label }}</a>{% endif %}
+            {% for jump in browse.jumps %}
+                {% if jump.gap %}<span aria-hidden="true">…</span>{% endif %}
+                {% if jump.current %}
+                    <strong aria-current="page" aria-label="{{ browse.page_label }}">{{ jump.number }}</strong>
+                {% else %}
+                    <a href="{{ jump.url }}" aria-label="{{ browse.jump_label|format(jump.number) }}">{{ jump.number }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if browse.next_url %}<a href="{{ browse.next_url }}" rel="next">{{ browse.next_label }} ›</a>{% endif %}
+        </nav>
+    {% endif %}
+    <div class="tabellen-rahmen">
+        <table class="llb-tabelle">
+            <thead><tr>
+                {% for label in browse.headings %}<th scope="col"{% if loop.first %} aria-sort="ascending"{% endif %}>{{ label }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+                {% for row in browse.rows %}
+                    <tr>
+                        <td><a class="item-catalogue-name gs-name" href="{{ row.url }}">{{ row.name }}</a></td>
+                        <td>{{ row.type }}</td>
+                        <td>{{ row.rarity }}</td>
+                        <td>{{ row.level ?: '' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if browse.next_url %}<p><a href="{{ browse.next_url }}">{{ browse.next_label }} ›</a></p>{% endif %}
+</section>

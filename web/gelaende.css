@@ -8,9 +8,10 @@
 .gelaende-zoom.inaktiv { visibility:hidden; }
 .gelaende-zoom button { min-width:30px; }
 .gelaende-zoom button:disabled { opacity:.4; cursor:default; }
-.gelaende-kacheln { position:absolute; inset:0; overflow:hidden; background:var(--llb-palette-111610); pointer-events:none; }
+.gelaende-kacheln { position:absolute; inset:0; overflow:hidden; background:transparent; pointer-events:none; will-change:opacity; }
 .gelaende-kacheln img { position:absolute; display:block; max-width:none; max-height:none; margin:0; padding:0; border:0; }
-.welt.gelaende-aktiv > #bild { visibility:hidden; }
+.welt > #bild, .welt > .gelaende-kacheln { z-index:0; }
+.welt > .marker { z-index:2; }
 .welt.gelaende-aktiv .punkt,.welt.gelaende-aktiv .schritt,.welt.gelaende-aktiv .jagdpunkt,.welt.gelaende-aktiv .hinweispunkt,.welt.gelaende-aktiv .notiz,
 .welt.karten-zoom-aktiv .punkt,.welt.karten-zoom-aktiv .schritt,.welt.karten-zoom-aktiv .jagdpunkt,.welt.karten-zoom-aktiv .hinweispunkt,.welt.karten-zoom-aktiv .notiz { scale:var(--gelaende-invers,1); }
 .buehne.gelaende-aktiv,.buehne.karten-zoom-aktiv { touch-action:none; cursor:grab; }

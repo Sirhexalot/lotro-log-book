@@ -1,10 +1,11 @@
 'use strict';
-/* Places: the component on the detail pages, the compact list in a source.
+/* Places: the component on the detail pages, in a source and on the map.
  *
- * Since 23.11.2026 there is one rule on detail pages: exactly one place is a
- * block, two or more are the picker. A source list inside an item or recipe
- * names its places compactly, without a map — the map belongs to the pages
- * where the place is the subject.
+ * One rule everywhere: exactly one place is a block, two or more are the
+ * picker. An item's vendor source carries the same component under its row,
+ * because "where do I get this?" is answered there. A recipe's short source
+ * list keeps its compact "Wo" without a map - a recipe can name a dozen
+ * sources, and a map per source would take over its page.
  *
  *   node tests/browser_wo.js http://127.0.0.1:8817
  */
@@ -55,19 +56,71 @@ const leseZeilen = (root) => root.evaluateAll((lis) => lis.map((li) => {
 		assert.equal(await gefiltert.locator('.wo-liste').count(), 0,
 			'"Wo" in einer gefilterten Quellenliste');
 
-		/* A vendor source row names no place of its own: the vendor page carries
-		   its location, and every row would only repeat it. */
-		await open(page, '/de/gegenstand/70056590/');
-		const barterTab = page.locator('[data-reiter-knopf="barter"]');
-		if (await barterTab.count()) {
-			await barterTab.click();
-			await page.waitForTimeout(400);
-		}
-		assert.equal(await page.locator('#item-tab-barter .wo-liste').count(), 0,
-			'Ortsangabe in einer Händlerquelle');
+		/* Exactly one place belongs into the page overview: the description
+		   spans the width, the values stand left, the place right. The source
+		   row only names the vendor, so the map is not shown twice. */
+		await open(page, '/de/gegenstand/7000ABAF/');
+		const paar = page.locator('.entity-detail-place-pair').first();
+		assert.ok(await paar.count(), 'Einzelner Ort ohne Übersichts-Paar');
+		const eineQuelle = paar.locator('.entity-detail-place .llb-ort').first();
+		assert.ok(await eineQuelle.count(), 'Händlerquelle ohne Ortsblock');
+		assert.equal(await eineQuelle.locator('.llb-ort-wahl').count(), 0,
+			'Einzelner Ort als Ortswahl');
+		assert.equal(await eineQuelle.locator('.llb-karte').count(), 1, 'Ortsblock ohne Karte');
+		assert.ok(await eineQuelle.locator('.llb-karte-pin').count(), 'Ortsblock ohne Pin');
+		const eineAktion = await eineQuelle.locator('.llb-aktionen a').first().getAttribute('href');
+		assert.match(eineAktion, /haendler=/, 'Ortsblock ohne Kartenlink');
+		assert.equal(await page.locator('#item-tab-woher .mql-row-detail .llb-ort').count(), 0,
+			'Ort zusätzlich unter der Quellenzeile');
+		const stats = await paar.locator('.entity-detail-stats').boundingBox();
+		const ort = await paar.locator('.entity-detail-place').boundingBox();
+		assert.ok(stats && ort && stats.x + stats.width <= ort.x + 1, 'Werte stehen nicht links vom Ort');
 
-		/* A short source list names its places compactly: name, coordinates and
-		   both actions, without a map of its own. */
+		/* Several places of one vendor are the picker, and a row switches the
+		   map - the same component as on the vendor page. */
+		await open(page, '/de/gegenstand/70074B81/');
+		const ortsWahl = page.locator('#item-tab-woher .mql-row-detail .llb-ort-wahl').first();
+		assert.ok(await ortsWahl.count(), 'Mehrere Händlerorte ohne Ortswahl');
+		assert.ok(await ortsWahl.locator('.llb-karte').count(), 'Ortswahl ohne Karte');
+		const wahlBild = ortsWahl.locator('[data-ort-bild]');
+		const wahlReihen = ortsWahl.locator('button.ort-zeile');
+		if (await wahlReihen.count() > 1) {
+			const vorher = await wahlBild.getAttribute('src');
+			await wahlReihen.nth(1).click();
+			await page.waitForTimeout(300);
+			assert.notEqual(await wahlBild.getAttribute('src'), vorher,
+				'Ortswahl in der Quelle schaltet die Karte nicht');
+		}
+
+		/* An item whose single vendor stands in a room opens that room, marks
+		   the vendor and offers the way back to its surrounding area. The
+		   vendor id is numeric, so this also guards the hex-key lookup. */
+		await open(page, '/de/gegenstand/70000D75/');
+		const innenOrt = page.locator('.entity-detail-place .llb-ort .llb-karte').first();
+		assert.ok(await innenOrt.count(), 'Innenort ohne Kartenbild');
+		const innenHref = await page.locator('.entity-detail-place .katalog-ortlink').first().getAttribute('href');
+		assert.match(innenHref, /innenkarte=\d+/, 'Innenort ohne Innenkarte');
+		assert.match(innenHref, /haendler=70000002/, 'Innenort ohne markierten Händler');
+		await page.goto(base + innenHref, { waitUntil: 'networkidle' });
+		await page.waitForTimeout(1500);
+		assert.equal(await page.locator('.innenkarte-haendlerpunkt.ausgewaehlt').count(), 1,
+			'Händler in der Innenkarte nicht markiert');
+		assert.equal(await page.locator('a').filter({ hasText: /Karte der Umgebung/ }).count(), 1,
+			'Innenkarte ohne Weg zur Umgebung');
+
+		/* The vendor side of the same rule: one place, no tab bar; its details
+		   stand left, the place right, the stock follows full width. */
+		await open(page, '/de/haendler/70000002/');
+		assert.equal(await page.locator('.llb-reiter').count(), 0, 'Einzelner Ort mit Reiterleiste');
+		const vendorPaar = page.locator('.vendor-overview').first();
+		assert.ok(await vendorPaar.count(), 'Händler ohne Übersichts-Paar');
+		const vendorFakten = await vendorPaar.locator('.entity-detail-stats').boundingBox();
+		const vendorOrt = await vendorPaar.locator('.entity-detail-place').boundingBox();
+		assert.ok(vendorFakten && vendorOrt && vendorFakten.x + vendorFakten.width <= vendorOrt.x + 1,
+			'Händlerangaben stehen nicht links vom Standort');
+		assert.equal(await page.locator('.llb-ort-wahl').count(), 0, 'Einzelner Händlerort als Ortswahl');
+
+		/* A recipe's short source list stays compact: no map of its own. */
 		await open(page, '/de/rezept/7001C145/');
 		await page.waitForSelector('.wo-liste', { state: 'attached' });
 		const rezeptWo = page.locator('.wo-liste:visible').filter({ has: page.locator('a[href*="haendler="]') }).first();
@@ -140,7 +193,7 @@ const leseZeilen = (root) => root.evaluateAll((lis) => lis.map((li) => {
 
 		assert.deepEqual(fehler, [], 'JavaScript-Fehler: ' + fehler.join(' | '));
 		await context.close();
-		console.log('Orte: Detailseiten Block/Ortswahl, Quellen kompakt ohne Karte, Kartenpunkte ok');
+		console.log('Orte: Übersichts-Paar bei einem Ort, Ortswahl bei mehreren, Innenkarte, Rezeptquelle kompakt, Kartenpunkte ok');
 	} finally {
 		await browser.close();
 	}

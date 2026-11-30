@@ -476,6 +476,178 @@ main {
 .punkt.haendler.art-k { background: linear-gradient(135deg, var(--gold) 50%, var(--llb-palette-fff2d9) 50%); }
 .punkt.haendler.hervor { box-shadow: 0 0 0 3px var(--llb-palette-rgba-240-166-60-p85), 0 1px 4px var(--llb-palette-rgba-0-0-0-p7); z-index: 2; }
 
+.punkt.innenkarten-punkt {
+	width: 24px;
+	height: 24px;
+	margin: -12px 0 0 -12px;
+	border-radius: 50% 50% 50% 3px;
+	transform: rotate(-45deg);
+	background: var(--ebene-innenkarten);
+	z-index: 2;
+}
+.punkt.innenkarten-punkt::after {
+	content: '';
+	position: absolute;
+	width: 7px;
+	height: 7px;
+	left: 6.5px;
+	top: 6.5px;
+	border: 2px solid var(--llb-palette-14100b);
+	border-radius: 50%;
+	background: var(--llb-palette-fff2d9);
+}
+.punkt.innenkarten-punkt:hover { transform: rotate(-45deg) scale(1.35); }
+.innenkarte-ansicht {
+	position: absolute;
+	z-index: 8;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--llb-palette-0d0b09);
+	color: var(--text);
+}
+.innenkarte-ansicht-kopf {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex: 0 0 auto;
+	min-height: 56px;
+	padding: 8px 12px;
+	background: var(--fläche);
+}
+.innenkarte-ansicht-kopf h2 {
+	margin: 0;
+	font-size: var(--text-titel);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.innenkarte-ansicht-kopf button,
+.innenkarte-umgebung-link {
+	min-height: 44px;
+	padding: 8px 12px;
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	border-radius: 3px;
+	background: var(--fläche-hell);
+	color: var(--text);
+	text-decoration: none;
+}
+.innenkarte-filter {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+	white-space: nowrap;
+}
+.innenkarte-filter input { width: 20px; height: 20px; }
+.innenkarte-schliessen {
+	flex: 0 0 auto;
+	width: 44px;
+	min-width: 44px;
+	height: 44px;
+	padding: 0;
+	margin-left: 4px;
+	font-size: var(--text-abschnitt);
+	line-height: 1;
+}
+.innenkarte-ansicht-inhalt {
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 8px;
+	padding: 8px;
+	overflow: auto;
+}
+.innenkarte-ansicht-leiste {
+	display: flex;
+	flex: 0 0 auto;
+	gap: 6px;
+	padding: 6px 12px;
+	overflow-x: auto;
+	white-space: nowrap;
+	background: var(--fläche);
+}
+.innenkarte-ansicht-leiste:empty { display: none; }
+.innenkarte-ebene-schalter {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 4px 10px;
+	border: 1px solid var(--rand);
+	border-radius: 18px;
+	background: var(--fläche-hell);
+	cursor: pointer;
+}
+.innenkarte-ebene-schalter input { width: 18px; height: 18px; margin: 0; }
+.innenkarte-ebene-schalter .ebenen-punkt { width: 10px; height: 10px; flex: none; }
+.innenkarte-bildrahmen {
+	position: relative;
+	width: min(100%, calc((100dvh - 118px) * 4 / 3));
+	aspect-ratio: 4 / 3;
+	flex: 0 0 auto;
+	margin: auto;
+}
+.innenkarte-ebene {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+.innenkarte-ansicht-inhalt img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+.innenkarte-haendlerpunkt {
+	position: absolute;
+	width: 22px;
+	height: 22px;
+	margin: -11px 0 0 -11px;
+	border: 3px solid var(--llb-palette-14100b);
+	border-radius: 50%;
+	background: var(--gold);
+	box-shadow: 0 0 0 2px var(--llb-palette-fff2d9), 0 2px 6px var(--llb-palette-rgba-0-0-0-p7);
+}
+.innenkarte-haendlerpunkt.ausgewaehlt {
+	width: 28px;
+	height: 28px;
+	margin: -14px 0 0 -14px;
+	background: var(--gold);
+	box-shadow: 0 0 0 3px var(--llb-palette-14100b), 0 0 0 5px var(--llb-palette-fff2d9);
+	z-index: 3;
+}
+.innenkarte-haendlerpunkt:hover { transform: scale(1.35); z-index: 2; }
+.innenkarte-ansicht-auswahl {
+	display: grid;
+	gap: 8px;
+	width: min(100%, 640px);
+	max-height: 100%;
+	padding: 16px;
+	overflow: auto;
+}
+.innenkarte-ansicht-auswahl button { min-height: 48px; padding: 8px 12px; text-align: left; }
+@media (max-width: 600px) {
+	.innenkarte-ansicht-kopf { gap: 8px; padding: 6px 8px; flex-wrap: wrap; }
+	.innenkarte-ansicht-kopf button,
+	.innenkarte-umgebung-link { padding: 6px 9px; }
+	/* The room name gets its own line instead of shrinking to one letter. */
+	.innenkarte-ansicht-kopf h2 {
+		order: 3;
+		flex: 1 1 100%;
+		font-size: var(--text-normal);
+		white-space: normal;
+	}
+	.innenkarte-filter { gap: 4px; }
+}
+
 /* Name of the vendor a page link named, right under its dot. */
 .marker-schild {
 	position: absolute;
@@ -1200,13 +1372,32 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 /* Frame, scrolling and shadow from `.llb-klappe-feld` (klappe.css). */
 .notizen-feld { bottom: calc(100% + 6px); left: 0; width: 280px; padding: 6px; }
 .notizen-alle { display: flex; gap: 6px; margin-bottom: 6px; }
-.notizen-alle button { flex: 1; font-size: var(--text-klein); padding: 2px 6px; }
+.notizen-alle button { flex: 1; font-size: var(--text-klein); padding: 2px 6px; white-space: nowrap; }
 .notizen-feld ul { list-style: none; margin: 0; padding: 0; }
 .notizen-feld label { display: flex; align-items: center; gap: 8px; padding: 2px 4px; cursor: pointer; color: var(--text); }
 .notizen-feld label:hover { background: var(--fläche-hell); }
 .notizen-feld label img { width: 24px; height: 24px; flex: none; filter: drop-shadow(0 1px 1px var(--llb-palette-000)); }
 .notizen-feld label span { flex: 1; }
 .notizen-feld input[type="checkbox"], .geber-schalter input { width: auto; margin: 0; flex: none; }
+.notizen-feld:not(.llb-klappe-feld) .ebenen-liste { max-height: 56vh; overflow-y: auto; }
+.ebenen-gruppe { border-top: 1px solid var(--rand); }
+.ebenen-gruppe:first-child { border-top: 0; }
+.ebenen-gruppe > summary { display: flex; align-items: baseline; gap: 8px; padding: 4px 4px; cursor: pointer; list-style-position: inside; color: var(--text); }
+.ebenen-gruppe > summary::-webkit-details-marker { display: none; }
+.ebenen-gruppe > summary::before { content: '▸'; flex: none; color: var(--schwach); font-size: var(--text-mikro); }
+.ebenen-gruppe[open] > summary::before { content: '▾'; }
+.ebenen-gruppe > summary > span:first-child { flex: 1; min-width: 0; }
+.ebenen-gruppe > summary:hover { background: var(--fläche-hell); }
+.ebenen-zahl { color: var(--schwach); font-size: var(--text-mikro); font-variant-numeric: tabular-nums; }
+.ebenen-zeile { display: flex; align-items: center; gap: 8px; padding: 4px; cursor: pointer; color: var(--text); }
+.ebenen-zeile:first-of-type { border-top: 1px solid var(--rand); margin-top: 4px; padding-top: 7px; }
+.ebenen-zeile:hover { background: var(--fläche-hell); }
+.ebenen-zeile .ebenen-name { flex: 1; min-width: 0; }
+.ebenen-zeile .ebenen-zahl { flex: none; margin-left: auto; }
+.ebenen-punkt { width: 10px; height: 10px; border-radius: 1px; flex: none; box-shadow: 0 0 0 1px var(--llb-palette-0009); }
+.ebenen-hinweis { margin: 6px 4px 0; color: var(--schwach); font-size: var(--text-mikro); }
+.ebenen-ebene { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; }
+#notizen.an > button { border-color: var(--gold); color: var(--gold); }
 
 /* Vorkommen: crafting resources from the game's placements. One switch group of
    its own next to the game's filter list; the colour is the legend. */
