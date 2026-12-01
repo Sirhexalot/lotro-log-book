@@ -249,6 +249,13 @@ Rules for the answer you give a player:
 - A vendor can be found by the item it sells (type vendor, query the item name),
   a quest giver by the area or by a quest (type quest-giver). Use the item page
   when the player asks where an item comes from.
+- "Vorkommen" names the gathering spots of a raw material, grouped by
+  region › landscape, with the number of spots. A vendor, gathering spot or
+  quest row in "Woher" or "Vorkommen" is evidence; name the area as the
+  catalogue does.
+- A missing "Woher" or "Vorkommen" section means the catalogue has no evidenced
+  source for that entry. Say that and point to the page; never claim the item
+  does not exist, and never fill the gap from other websites.
 TEXT;
     }
 
@@ -814,18 +821,59 @@ TEXT;
         if ($values !== []) {
             $sections[] = $this->section($labels['values'], $values);
         }
-        $sources = $page['sources'] ?? [];
-        if ($sources !== []) {
-            $sections[] = $this->section($labels['sources'], $this->rows($sources, 20));
+        // The page groups every source by kind: quests, deeds, gathering spots,
+        // crafting, vendors, barter and instance chests. Passing the groups on
+        // is what answers "where do I find this?" and "who sells it?"; a bare
+        // source list only ever knew tasks.
+        $covered = [];
+        $hasGroups = ($page['where_groups'] ?? []) !== [];
+        foreach ($page['where_groups'] ?? [] as $group) {
+            $label = trim((string) ($group['label'] ?? ''));
+            $entries = $group['entries'] ?? [];
+            if ($label === '' || !is_array($entries) || $entries === []) {
+                continue;
+            }
+            $rows = $this->itemSourceRows($entries, 5);
+            if ($rows === []) {
+                continue;
+            }
+            foreach ($rows as $row) {
+                if (!empty($row['url'])) {
+                    $covered[(string) $row['url']] = true;
+                }
+            }
+            $note = '';
+            if (count($entries) > 5) {
+                $note = sprintf('%d %s', count($entries) - 5, $labels['more']);
+            }
+            $sections[] = $this->section($label, $rows, $note);
         }
-        $crafted = [];
-        foreach ($page['crafted_by'] ?? [] as $row) {
-            $crafted[] = ['text' => (string) ($row['text'] ?? $row['result']['name'] ?? ''),
-                          'extra' => (string) ($row['profession'] ?? ''),
-                          'url' => $row['url'] ?? null];
+        // Older page models carry the quest and deed sources only, and an item
+        // source ("contained in") is in no group yet: keep both reachable.
+        $rest = [];
+        foreach ($page['sources'] ?? [] as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $url = (string) ($row['url'] ?? '');
+            if ($url !== '' && isset($covered[$url])) {
+                continue;
+            }
+            $rest[] = $row;
         }
-        if ($crafted !== []) {
-            $sections[] = $this->section($labels['crafted'], $crafted);
+        if ($rest !== []) {
+            $sections[] = $this->section($labels['sources'], $this->rows($rest, 20));
+        }
+        if (!$hasGroups) {
+            $crafted = [];
+            foreach ($page['crafted_by'] ?? [] as $row) {
+                $crafted[] = ['text' => (string) ($row['text'] ?? $row['result']['name'] ?? ''),
+                              'extra' => (string) ($row['profession'] ?? ''),
+                              'url' => $row['url'] ?? null];
+            }
+            if ($crafted !== []) {
+                $sections[] = $this->section($labels['crafted'], $crafted);
+            }
         }
         if (!empty($page['used_in'])) {
             $sections[] = $this->section($labels['used_for'], $this->rows($page['used_in'], 20));
@@ -837,6 +885,58 @@ TEXT;
             ]]);
         }
         return $sections;
+    }
+
+    /**
+     * One item source line with its places: a profession and tier, then the
+     * sub-areas with their count and the region › landscape they belong to.
+     */
+    private function itemSourceRows(array $entries, int $max): array
+    {
+        $out = [];
+        foreach (array_slice($entries, 0, $max) as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $text = trim((string) ($entry['text'] ?? $entry['name'] ?? ''));
+            if ($text === '') {
+                continue;
+            }
+            $extra = trim((string) ($entry['extra'] ?? ''));
+            $places = [];
+            $byChain = [];
+            $placeUrl = null;
+            foreach ($entry['places'] ?? [] as $place) {
+                if (!is_array($place) || (string) ($place['name'] ?? '') === '') {
+                    continue;
+                }
+                if ($placeUrl === null && !empty($place['url'])) {
+                    $placeUrl = (string) $place['url'];
+                }
+                $name = (string) $place['name'];
+                $count = (int) ($place['count'] ?? 0);
+                $byChain[trim((string) ($place['chain'] ?? ''))][] =
+                    $name . ($count > 0 ? ' (' . $count . ')' : '');
+            }
+            foreach ($byChain as $chain => $names) {
+                $places[] = ((string) $chain !== '' ? $chain . ': ' : '')
+                    . implode(', ', array_slice($names, 0, 6));
+            }
+            if ($places === []) {
+                foreach (array_slice($entry['map_places'] ?? [], 0, 2) as $place) {
+                    $chain = is_array($place) ? ($place['chain'] ?? []) : [];
+                    if (is_array($chain) && $chain !== []) {
+                        $places[] = implode(' › ', array_map('strval', $chain));
+                    }
+                }
+            }
+            if ($places !== []) {
+                $extra = trim($extra . ($extra !== '' ? ' — ' : '') . implode(' · ', $places));
+            }
+            $out[] = ['text' => $text, 'extra' => $extra,
+                      'url' => $entry['url'] ?? $entry['map_url'] ?? $placeUrl];
+        }
+        return $out;
     }
 
     private function recipeSections(array $labels, array $page): array

@@ -867,6 +867,8 @@ ITEM_DETAILS: dict | None = None
 ITEM_LABELS: dict | None = None
 ITEM_TYPEN: dict | None = None
 ITEM_BONI: dict | None = None
+ITEM_SKALIERUNG: dict | None = None
+ITEM_WERTE: dict | None = None
 
 
 BONI_DATEI = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
@@ -899,7 +901,7 @@ def damage_types(lore):
 def load_item_context(builder, model, lang):
     """Details, set tables, labels and resource places for the item pages."""
     global ITEM_SETS, ITEM_DETAILS, ITEM_LABELS, ITEM_TYPEN, ITEM_BONI
-    global ITEM_FULL, DAMAGE_TYPES
+    global ITEM_FULL, DAMAGE_TYPES, ITEM_SKALIERUNG, ITEM_WERTE
     from php_viewmodel import ItemContext
     if ITEM_DETAILS is None:
         ITEM_DETAILS = json.loads((DATEN / 'gegenstand-details.json').read_text(encoding='utf-8')).get('items') or {}
@@ -924,6 +926,22 @@ def load_item_context(builder, model, lang):
         ITEM_LABELS = json.loads((DATEN / 'gegenstand-stat-labels.json').read_text(encoding='utf-8'))
         ITEM_TYPEN = json.loads((DATEN / 'gegenstand-typen.json').read_text(encoding='utf-8'))
         ITEM_BONI = json.loads(BONI_DATEI.read_text(encoding='utf-8')) if BONI_DATEI.is_file() else {}
+        # Der Vergleich auf der Gegenstandsseite braucht die Skalierungskurve
+        # (Charakterstufe → Gegenstandsstufe) und die Wertekurven der Stücke.
+        skalierung_datei = DATEN / 'skalierung-index.json'
+        ITEM_SKALIERUNG = (json.loads(skalierung_datei.read_text(encoding='utf-8'))
+                           if skalierung_datei.is_file() else {})
+        if not skalierung_datei.is_file():
+            print('Hinweis: daten/skalierung-index.json fehlt '
+                  '(python3 build_gegenstandssuche.py) – skalierbare Stücke gehen '
+                  'ohne Stufenvergleich in die Seitenmodelle.', file=sys.stderr)
+        werte_datei = DATEN / 'gegenstand-werte.json'
+        ITEM_WERTE = (json.loads(werte_datei.read_text(encoding='utf-8'))
+                      if werte_datei.is_file() else {})
+        if not werte_datei.is_file():
+            print('Hinweis: daten/gegenstand-werte.json fehlt '
+                  '(python3 tools/build_ratwerte.py) – Gegenstandsvergleich ohne '
+                  'Werte und Kurven.', file=sys.stderr)
     vorkommen_datei = WEB / ('vorkommen-%s.js' % lang)
     vorkommen = (read_assignment(vorkommen_datei, 'MQL_VORKOMMEN')
                  if vorkommen_datei.is_file() else {'k': [], 'g': [], 'm': []})
@@ -935,7 +953,8 @@ def load_item_context(builder, model, lang):
                        vendor_ids=set((VENDOR_SOURCE or {}).get('vendors') or {}),
                        tausch=TAUSCH_SOURCE,
                        vendor_names={vid: (v.get('name') or {})
-                                     for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()})
+                                     for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()},
+                       skalierung=ITEM_SKALIERUNG, werte_tabelle=ITEM_WERTE)
 
 
 DEED_CATEGORIES: dict | None = None
@@ -1240,6 +1259,23 @@ def main() -> int:
         link_items(item_pages, set_source, lang)
         counts['page-i'] = len(item_pages)
         write_pages(target, lang, 'i', item_pages, sitemap_hashes)
+        # Raw materials name their gathering spots only by sub-area. The chains
+        # the page model resolved travel into the MCP item index, so "Totholz
+        # Gorgoroth" and area=Gorgoroth find the item as well.
+        item_areas = {}
+        for ident, page in item_pages.items():
+            chains = []
+            for group in page.get('where_groups') or []:
+                for entry in group.get('entries') or []:
+                    for place in entry.get('places') or []:
+                        chain = place.get('chain') if isinstance(place, dict) else ''
+                        if chain and chain not in chains:
+                            chains.append(chain)
+            if chains:
+                item_areas[ident] = ' · '.join(chains)
+        (folder / 'mcp-item-areas.json').write_text(
+            json.dumps({'areas': item_areas}, ensure_ascii=False,
+                       separators=(',', ':')), encoding='utf-8')
         items_index = item_index(item_ctx, data['i'], item_pages, item_filter)
         write_item_browse(folder, items_index)
         rewards = read_assignment(WEB / ('belohnungen-%s.js' % lang), 'MQL_BELOHNUNGEN')

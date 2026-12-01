@@ -274,3 +274,34 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--llb-palette-e6a94d); }
 /* The entries are inline text ("Name · Art · Stufe 130 · Region"), so the mark
  * sits beside the text instead of turning every text node into a grid cell. */
 .katalog-art { margin: 0 0 7px; color: var(--gold); font-size: var(--text-bedienung); }
+
+/* --- Item comparison (01.12.2026): the shown item against the worn piece.
+ * The table is the advisor's direct comparison, one value per row. Only the
+ * browser fills it: without an imported save the section stays hidden. */
+.item-vergleich-getragen { margin: 0 0 4px; font-size: var(--text-bedienung); color: var(--schwach); }
+.item-vergleich-getragen strong { color: var(--text); font-weight: var(--gewicht-medium); }
+.item-vergleich-auswahl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.item-vergleich-auswahl select { font: inherit; }
+.item-vergleich-fazit { margin: 0 0 10px; font-weight: var(--gewicht-medium); }
+.item-vergleich-fazit.ist-besser { color: var(--fertig); }
+.item-vergleich-fazit.ist-schlechter { color: var(--offen); }
+.item-vergleich-fazit.ist-tausch { color: var(--gold); }
+.item-vergleich-fazit.ist-gleich { color: var(--schwach); }
+.item-vergleich-zeile {
+	display: grid; grid-template-columns: minmax(0, 1fr) 96px 128px 96px;
+	gap: 8px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--rand);
+	font-size: var(--text-bedienung);
+}
+.item-vergleich-kopf { color: var(--schwach); font-size: var(--text-klein); border-top: 0; padding-bottom: 2px; }
+.item-vergleich-zeile span:not(:first-child), .item-vergleich-zeile strong {
+	text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.item-vergleich-zeile strong { font-weight: var(--gewicht-medium); }
+.item-vergleich-zeile .ist-besser { color: var(--fertig); }
+.item-vergleich-zeile .ist-schlechter { color: var(--offen); }
+.item-vergleich-zeile .ist-gleich { color: var(--schwach); }
+.item-vergleich-quiet { margin: 8px 0 0; font-size: var(--text-klein); color: var(--schwach); }
+.item-vergleich-hinweis { margin: 0; font-size: var(--text-bedienung); }
+@media (max-width: 640px) {
+	.item-vergleich-zeile { grid-template-columns: minmax(0, 1fr) 58px 78px 62px; gap: 5px; font-size: var(--text-klein); }
+}

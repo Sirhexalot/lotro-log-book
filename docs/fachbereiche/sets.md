@@ -52,6 +52,11 @@ emptied. Mandatory sources do not go missing silently: the build then aborts.
   but shows neither rarity colour nor values: the card stays empty, the row is
   the linked name only. A part without any item page stays plain text and
   counts repeated names in one row.
+- Set detail pages show available pieces as a responsive card grid. Each card
+  includes the item's recorded values and, when present, its compact „Woher“
+  sources; source links and extra location text reuse the item page model.
+  Set bonuses follow the grid directly, without tabs. Missing source data omits
+  the „Woher“ heading.
 - Filter features remain per part. A class value of part A may
   not produce a false hit with the armour type or level of part B.
 - **Suitability of a set (22.11.2026):** the pieces' wear requirements are

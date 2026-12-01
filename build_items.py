@@ -170,6 +170,39 @@ def rohstoff_kandidaten(name):
     return [token for token in re.split(r'[\s\-]+', rest) if len(token) >= 4], material
 
 
+def sammelholz_kandidaten(name):
+    """Names of gathered wood/logs whose harvest-node labels use another noun.
+
+    The resource table describes the node (for example "Langflood Branches"),
+    while the item catalogue describes what the forester gets ("Langflood Log").
+    Require a specific wood/region stem; the caller also constrains profession
+    and tier, so ordinary equipment names cannot become resource sources.
+    """
+    key = rohstoff_schluessel(name)
+    prefixes = ('bûche ', 'bûches ', 'branche ', 'branches ', 'stamm ')
+    for prefix in prefixes:
+        if key.startswith(prefix):
+            stem = key[len(prefix):]
+            tokens = [token for token in re.split(r'[\s\-]+', stem)
+                      if len(token) >= 4 and token not in {
+                          'starker', 'starke', 'starkes', 'dicker', 'dicke', 'dickes',
+                      }]
+            return tokens, 'holz'
+    suffixes = (
+        'baumstamm', 'baum', 'stamm', 'ast', 'zweig', 'holzspan',
+        'log', 'logs', 'branch', 'branches', 'wood chip', 'wood chips',
+    )
+    for suffix in sorted(suffixes, key=len, reverse=True):
+        if key.endswith(suffix):
+            stem = key[:-len(suffix)].strip(' -')
+            tokens = [token for token in re.split(r'[\s\-]+', stem)
+                      if len(token) >= 4 and token not in {
+                          'starker', 'starke', 'starkes', 'dicker', 'dicke', 'dickes',
+                      }]
+            return tokens, 'holz'
+    return [], ''
+
+
 def ressourcen_schluessel(text):
     """Strip rarity words so "Schwere Eichenzweige" becomes "eichenzweige"."""
     key = rohstoff_schluessel(text)
@@ -333,6 +366,11 @@ def baue():
             # crafted material -> node name
             tokens, material = rohstoff_kandidaten(name)
             if not tokens or not material:
+                tokens, material = sammelholz_kandidaten(name)
+                gesammelt = bool(tokens and material == 'holz')
+            else:
+                gesammelt = False
+            if not tokens or not material:
                 continue
             erlaubt = ('zweig', 'holz', 'äst', 'stapel', 'haufen', 'brett') if material == 'holz' else (
                 'ader', 'erz', 'skarn', 'vorkommen', 'metall')
@@ -340,8 +378,12 @@ def baue():
                 if not any(word in schluessel for word in erlaubt):
                     continue
                 sauber = ressourcen_schluessel(schluessel)
-                if any(sauber.startswith(token) for token in tokens):
+                passt = (all(token in sauber for token in tokens) if gesammelt
+                         else any(sauber.startswith(token) for token in tokens))
+                if passt:
                     for spalte in spalten:
+                        if gesammelt and spalte[2] != 'FORESTER':
+                            continue
                         gefunden[spalte[0]] = spalte
         # A wood/ore family exists at several tiers; keep the tier the item is
         # actually used at, not every later node of the same family.

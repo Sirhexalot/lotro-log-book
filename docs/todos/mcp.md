@@ -47,6 +47,10 @@ is read-only and serves the public catalogue only.
       character-level question answered from the Companion export (Feldobar,
       level 123; 29 catalogue hits, none recorded as completed in the export).
       The test exposed the missing progress prompt, now on the guide page.
+- [ ] Release the item sources together with the website data release, once the
+      open chats (sets, terrain) are finished: `php/src/Mcp.php`, the `page-i`
+      shards, `mcp-item.json` and `mcp-item-areas.json` in one build. Uploading
+      the current data alone would also publish their unfinished set pages.
 - [ ] Answer the same questions in Claude Code and Codex.
 - [x] Daily review: `php/cron/mcp-bericht.php` (09:00 mail + JSON) and the
       OpenChamber task **LOTRO MCP-Nutzung morgens 09:05**; the 08:00 entity
@@ -55,6 +59,12 @@ is read-only and serves the public catalogue only.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.
+- [x] Item sources (01.12.2026): `get_entry` passes the page's `where_groups`
+      through (Vorkommen with profession, count and region › landscape, vendors
+      with place chain, crafting, barter, instance chests), five rows per group
+      plus "n weitere"; the quest/deed group replaces the old bare `sources`
+      list. Items carry their gathering landscapes in `context`
+      (`mcp-item-areas.json`), so `area=` finds raw materials.
 - [x] Release 2: `Feature::KI_SEITEN = true`, sitemap and `llms.txt` rebuilt,
       guide, start block and footer link published.
 - [x] Reward as a search filter (`reward`, for example "quests that award a

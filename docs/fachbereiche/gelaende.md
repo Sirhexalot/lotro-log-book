@@ -21,10 +21,12 @@ between devices. Blocked browser storage is caught.
 
 Both views allow zoom and panning. Starting from the game map, zooming in
 automatically blends in terrain tiles from 1× to 1.65×; zooming back out
-reveals the game map again. The game map remains visible underneath the tiles,
-so unavailable terrain tiles leave the corresponding game-map area visible
-instead of a dark hole. The map image is positioned in its own geographic
-frame when the terrain view expands the map stage. Choosing **Gelände**
+reveals the game map again. Terrain gaps use a neutral background that fades
+in with the tiles, so parchment and labels do not show through the gaps at
+full terrain opacity. The epic story retains its Middle-earth backdrop.
+If a tile request fails, the view falls back to the game map. The map image
+is positioned in its own geographic frame when the terrain view expands
+the map stage. Choosing **Gelände**
 manually still shows the terrain at full opacity; **Spielkarte** returns to
 the fitted game map. Quest, list and selection remain unchanged. Quest, goal,
 hint and note symbols stay above the terrain tiles and keep their screen size

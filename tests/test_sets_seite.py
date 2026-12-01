@@ -21,7 +21,7 @@ SET_ID = '7006D9C0'
 def card(**values):
     """The key set `set_viewmodel` always delivers, empty by default."""
     keys = ('chips', 'armour', 'values', 'bonuses', 'scale', 'symbol',
-            'head_class', 'required_class')
+            'values_note', 'head_class', 'required_class', 'sources')
     return {key: None for key in keys} | values
 
 
@@ -38,7 +38,9 @@ class SetPageTest(unittest.TestCase):
             {'id': '7006D9C1', 'name': 'Armkette des Windsehers',
              'url': '/de/gegenstand/7006D9C1/', 'count': 1, 'missing': False,
              'card': card(head_class='q4', symbol='1234',
-                          values=[{'label': 'Rüstung', 'value': '12'}])},
+                          values=[{'label': 'Rüstung', 'value': '12'}],
+                          sources=[{'label': 'Tauschhändler', 'entries': [
+                              {'text': 'Ormur', 'extra': 'Great Barrow', 'url': '/de/haendler/70000004/'}]}])},
             # Item page exists, catalogue data does not: link without card.
             {'id': '7006D9C2', 'name': 'Shagâni-Buch des verhüllenden Sandes',
              'url': '/de/gegenstand/7006D9C2/', 'count': 1, 'missing': False,
@@ -108,17 +110,24 @@ class SetPageTest(unittest.TestCase):
 
     def test_piece_without_item_data_keeps_its_link(self):
         html = self.render('/de/set/%s/' % SET_ID)
-        self.assertEqual(html.count('<li class="mql-row'), 3)
-        # The complete piece keeps its icon and stays a link.
-        self.assertIn('<a class="mql-row-hit" href="/de/gegenstand/7006D9C1/">', html)
+        self.assertEqual(html.count('<article class="set-card'), 3)
+        # The complete piece keeps its icon and item link.
+        self.assertIn('<a class="q4" href="/de/gegenstand/7006D9C1/">', html)
         self.assertIn('/bild/items/1234.webp', html)
+        self.assertIn('Rüstung</dt><dd>12</dd>', html)
+        self.assertIn('Woher', html)
+        self.assertIn('Ormur', html)
+        self.assertIn('Great Barrow', html)
+        self.assertIn('href="/de/haendler/70000004/"', html)
+        self.assertIn('Setboni', html)
+        self.assertNotIn('role="tablist"', html)
         # A piece with an item page but without data stays a link, without an
         # invented icon or values.
         row = html.split('Shagâni-Buch des verhüllenden Sandes')[0]
-        self.assertIn('<a class="mql-row-hit" href="/de/gegenstand/7006D9C2/">', row)
+        self.assertIn('<a href="/de/gegenstand/7006D9C2/">', row)
         self.assertNotIn('/bild/items/', row.split('Armkette des Windsehers')[1])
         # A name without any item page stays plain text and counts its rows.
-        self.assertIn('Unbekanntes Teil</strong><small class="mql-row-meta">× 2</small>', html)
+        self.assertIn('Unbekanntes Teil <span class="set-card-count">· 2×</span>', html)
 
     def test_all_three_languages_render(self):
         for url in ('/de/set/%s/', '/en/set/%s/', '/fr/ensemble/%s/'):
@@ -129,7 +138,7 @@ class SetPageTest(unittest.TestCase):
     def test_set_head_carries_wear_requirements(self):
         """The chip in the set head is computed in the browser from `teile`."""
         html = self.render('/de/set/%s/' % SET_ID)
-        kopf = html.split('class="katalog-metazeile katalog-chips"')[1].split('</ul>')[0]
+        kopf = html.split('class="set-kopf"')[1].split('</p>')[0]
         self.assertIn('data-eignung-teile=', kopf)
         # Twig escapes the JSON for the attribute; the values stay readable.
         self.assertIn('120,', kopf)

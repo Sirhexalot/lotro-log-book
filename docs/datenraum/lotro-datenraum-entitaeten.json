@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "stand": "2026-11-25",
+  "stand": "2026-12-01",
   "regeln": {
     "komponente": "web/filter-ui.js mit filterzustand.js, filteradapter.js, filtergedaechtnis.js und filter-ui.css",
     "schwelle": 5,
@@ -334,8 +334,9 @@
         "mindeststufe",
         "stufe",
         "eignung",
-        "quelle",
-        "schaden"
+         "quelle",
+         "schaden",
+         "werte"
       ],
       "relationen": [
         "recipe",
@@ -450,6 +451,17 @@
             ],
             "status": "umgesetzt",
             "bedingung": "has_values"
+          },
+          {
+            "id": "vergleich",
+            "titel": "Vergleich mit dem getragenen Stück",
+            "komponente": "entity/item.twig + components/flaeche.twig + web/gegenstand-vergleich.js",
+            "quelle": [
+              "slot",
+              "vergleich"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "Platz und Werte vorhanden; der Browser füllt die Fläche nur mit importiertem Spielstand"
           },
           {
             "id": "varianten",

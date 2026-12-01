@@ -10,6 +10,26 @@ SEGMENT = {'de': 'set', 'en': 'set', 'fr': 'ensemble'}
 ITEM = {'de': 'gegenstand', 'en': 'item', 'fr': 'objet'}
 
 
+def quellen_fuer_karte(item_page):
+    """Keep only the compact, display-ready source fields needed on set cards."""
+    groups = []
+    for group in item_page.get('where_groups') or []:
+        entries = []
+        for entry in group.get('entries') or []:
+            text = str(entry.get('text') or '').strip()
+            if not text:
+                continue
+            entries.append({
+                'text': text,
+                'extra': str(entry.get('extra') or '').strip(),
+                'url': entry.get('url') or '',
+            })
+        if entries:
+            groups.append({'label': str(group.get('label') or '').strip(),
+                           'entries': entries})
+    return groups
+
+
 def set_pages(source, lang, item_pages, gegenstaende=None):
     gegenstaende = gegenstaende or {}
     pages = {}
@@ -43,7 +63,9 @@ def set_pages(source, lang, item_pages, gegenstaende=None):
                 'eignung': anforderungen(gegenstaende.get(member['id'])) or {},
                 'card': {key: card.get(key) for key in (
                     'chips', 'armour', 'values', 'bonuses', 'scale', 'symbol',
-                    'head_class', 'required_class')} if card else None,
+                    'values_note', 'head_class', 'required_class')} | {
+                        'sources': quellen_fuer_karte(card)
+                    } if card else None,
             })
         members += [unresolved[name] for name in sorted(unresolved)]
         bonuses = []

@@ -95,7 +95,7 @@ class RatwerteBauTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as ordner:
             ziel = Path(ordner)
             build_ratwerte.schreibe(daten, daten_ziel=ziel, web_ziel=ziel)
-            for name in ('gegenstand-werte.js', 'gegenstand-wertarten-de.js',
+            for name in ('gegenstand-werte.js', 'gegenstand-filterwerte.js', 'gegenstand-wertarten-de.js',
                          'gegenstand-wertarten-en.js', 'gegenstand-wertarten-fr.js'):
                 with self.subTest(name=name):
                     self.assertTrue((ziel / name).is_file())
@@ -104,6 +104,8 @@ class RatwerteBauTests(unittest.TestCase):
             self.assertIn('window.MQL_GEGENSTAND_WERTE', inhalt)
             payload = json.loads(inhalt.split('window.MQL_GEGENSTAND_WERTE = ', 1)[1].split(';', 1)[0])
             self.assertEqual(payload['stat_curves'], {})
+            filterwerte = (ziel / 'gegenstand-filterwerte.js').read_text(encoding='utf-8')
+            self.assertIn('window.MQL_GEGENSTAND_FILTERWERTE', filterwerte)
 
 
 

@@ -25,6 +25,8 @@
 {% if page.scale %}<p class="llb-hinweis">{{ w.scalable }} {{ page.scale }}</p>{% endif %}
 </section>{% endif %}
 {% if single_place %}<div class="entity-detail-place">{{ ort.block(lang, single_place.place, w, single_place.titel) }}</div>{% endif %}
+{% if page.vergleich|default(false) %}<section id="item-vergleich" class="llb-flaeche item-vergleich" data-ton="hell" hidden></section>
+<script type="application/json" id="item-vergleich-daten">{{ page.vergleich|json_encode|raw }}</script>{% endif %}
 {% set variants = page.variants|default([])|filter(variant => variant.label|default('')) %}
 {% if variants %}<section class="llb-flaeche"><h2>{{ w.variants }}</h2><ul class="katalog-chips katalog-varianten">
 {% for variant in variants %}
@@ -78,4 +80,9 @@
 {% if has_tabs %}</div>{% endif %}
 </div>
 </article>
+{% endblock %}
+{% block page_scripts %}
+<script src="/texte-vergleich.js?v={{ asset_stand }}" defer></script>
+<script src="/wertevergleich.js?v={{ asset_stand }}" defer></script>
+<script src="/gegenstand-vergleich.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

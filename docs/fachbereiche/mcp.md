@@ -32,22 +32,38 @@ not required for a visitor and has no effect on the website.
   `Bogens`, `bow` does not find `Bowl`.
   A `vendor` is also found by its stock (the item names of its page), and a
   `quest-giver` by its area or by one of its quests. Both are searched through
-  the same `query` and `area` parameters.
+  the same `query` and `area` parameters. An item carries the landscapes of its
+  gathering spots in `context` (e.g. `Mordor › Gorgoroth`), so `area=Gorgoroth`
+  finds a raw material as well.
 
 `get_entry`
 : Reads one entry by stable ID with facts, description and the sections that
   belong to its type: quest giver, place, requirements, rewards and chain for a
-  quest; rewards for a deed; values, sources, crafting and set for an item;
+  quest; rewards for a deed; values, source groups, usage and set for an item;
   ingredients and results for a recipe; places and quests for a giver; tiers and
   sources for a faction; and so on. Objectives and steps appear only with
   `include_objectives=true`, because they spoil the solution.
+
+  An item's sections follow the groups of its page: **Aufgaben**, **Taten**,
+  **Vorkommen**, **Herstellung**, **Händler**, **Tausch** and instance chests.
+  A gathering row names the profession and tier, then the sub-areas with their
+  number of spots and the region › landscape they belong to
+  (`Förster · Stufe 13 — Mordor › Gorgoroth: Cirith Ungol (236), Parth Daenath (210)`).
+  A vendor row carries the place chain. Five rows per group stay in the answer,
+  the rest as `note` ("151 weitere") because the page holds them all. The quest
+  and deed group replaces the old bare `sources` list, so no source appears
+  twice; older page models still fall back to `sources` and `crafted_by`.
 
 Both tools accept `language` (`de`, `en`, `fr`); without it the endpoint uses
 the visitor language derived from `Accept-Language`, falling back to German.
 The `initialize` answer carries short instructions for the model: use the
 minimum level for items, never claim character progress, keep objectives
 hidden, and answer with links — every mentioned entry gets its catalogue page
-link, preferably as a markdown link, never a bare list of names.
+link, preferably as a markdown link, never a bare list of names. It also says
+that `Vorkommen` names the gathering spots by region › landscape, and that a
+missing `Woher` or `Vorkommen` section means "no evidenced source in the
+catalogue" — not "the item does not exist" — and is never filled from other
+websites.
 
 ## Data
 
@@ -58,13 +74,14 @@ models as the website.
 `tools/mcp_index.py` builds the index from the prepared shards; the call sits
 at the end of every language in `tools/build_php_data.py`, so index and pages
 cannot drift. A missing index file only means an empty search result, not an
-error.
+error. Item contexts come from `phpdata/<lang>/mcp-item-areas.json`, written
+from the finished page models: the chains of the gathering spots of every item.
 
 | Type | Index source | Detail source |
 |---|---|---|
 | `quest` | `q` shards | `page-q` |
 | `deed` | `d` shards | `page-d` |
-| `item` | `i` shards (`level`, `min_level`) | `page-i` |
+| `item` | `i` shards (`level`, `min_level`) plus `mcp-item-areas.json` | `page-i` |
 | `recipe` | `recipe` shards | `page-recipe` |
 | `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
 | `set` | `set` shards | `page-set` |

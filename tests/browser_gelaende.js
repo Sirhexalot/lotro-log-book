@@ -61,6 +61,8 @@ async function mode(page){return page.locator('#welt').getAttribute('data-karten
           'the game map remains underneath terrain tiles');
         assert.ok(Number(await p.locator('.gelaende-kacheln').evaluate(e=>getComputedStyle(e).opacity))>0,
           'terrain tiles blend in during zoom');
+        assert.notEqual(await p.locator('.gelaende-kacheln').evaluate(e=>getComputedStyle(e).backgroundColor),
+          'rgba(0, 0, 0, 0)', 'terrain gaps fade with the layer and do not expose game-map fragments');
         assert.ok(Number(await p.locator('#marker').evaluate(e=>getComputedStyle(e).zIndex))>
           Number(await p.locator('.gelaende-kacheln').evaluate(e=>getComputedStyle(e).zIndex)),
           'markers stay above the terrain tiles');

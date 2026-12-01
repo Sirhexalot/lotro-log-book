@@ -93,6 +93,7 @@ body { background: var(--grund); color: var(--text); }
 .gs-name.q1 { color: var(--llb-palette-d8d2c4); } .gs-name.q2 { color: var(--llb-palette-e0c15c); } .gs-name.q3 { color: var(--llb-palette-b98cd6); }
 .gs-name.q4 { color: var(--llb-palette-6fc3c3); } .gs-name.q5 { color: var(--llb-palette-e6a94d); }
 .gs-meta { grid-column: 2; color: var(--schwach); font-size: var(--text-klein); }
+.gs-werte { grid-column: 2; color: var(--text); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
 .gs-leer { padding: 14px 4px; color: var(--schwach); }
 .gs-mehr-feld { margin: 16px 0 0; }
 
@@ -138,4 +139,5 @@ body { background: var(--grund); color: var(--text); }
 /* Result rows live in the shared table (tabelle.css). */
 .gs-ergebnis .llb-tabelle .gs-zeile { padding: 0 4px; }
 .gs-ergebnis .llb-tabelle .mql-row-eignung { grid-column: 2; }
+.gs-ergebnis .llb-tabelle .gs-werte { grid-column: 2; }
 .gs-ergebnis .llb-tabelle td { vertical-align: top; }

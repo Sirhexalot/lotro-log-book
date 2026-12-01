@@ -30,7 +30,7 @@ LISTEN = {
             # The category tree carries the client's category, type and slot.
             'tree': 'kategorie', 'eignung': 'eignung', 'level': 'stufe',
             'minLevel': 'mindeststufe', 'source': 'quelle',
-            'schaden': 'schaden', 'quality': 'seltenheit',
+            'schaden': 'schaden', 'stats': 'werte', 'quality': 'seltenheit',
         },
         'spalten': {'name': 'name', 'mindeststufe': 'mindeststufe'},
     },

@@ -343,7 +343,7 @@ final class Page
         if ($page === 'gegenstandssuche') {
             $filtered = array_intersect_key($_GET, array_fill_keys(
                 ['q', 'kat', 'art', 'platz', 'buendel', 'klasse', 'gattung', 'k', 'qual', 'von', 'bis',
-                 'mvon', 'mbis', 'eig', 'quelle', 'schaden', 'sort'], true));
+                 'mvon', 'mbis', 'eig', 'quelle', 'schaden', 'werte', 'sort'], true));
             $browse = null;
             if (!$filtered) {
                 $browse = Items::browse($this->catalogue, $this->data, $lang, $_GET['page'] ?? '1');

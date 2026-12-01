@@ -19,7 +19,14 @@ class SetViewModelTest(unittest.TestCase):
 
     def test_cards_reuse_values_without_recursive_set_data(self):
         items = {'70000002': {'symbol': 1090000001, 'armour': 1234, 'bonuses': [{'display': '+5', 'label': 'Macht'}],
-                              'set': {'head': 'Old · Level 515–154'}, 'required_class': 'Hunter'}}
+                              'set': {'head': 'Old · Level 515–154'}, 'required_class': 'Hunter',
+                              'where_groups': [
+                                  {'label': 'Tauschhändler', 'barter_filter': True,
+                                   'entries': [{'text': 'Ormur', 'extra': 'Great Barrow - Armour Set',
+                                                'url': '/de/haendler/70000004/',
+                                                'map_places': [{'coords': 'discard this detail'}]}]},
+                                  {'label': 'Empty', 'entries': []},
+                              ]}}
         source = self.source()
         link_items(items, source, 'de')
         self.assertIsNone(items['70000002']['set'])
@@ -27,6 +34,11 @@ class SetViewModelTest(unittest.TestCase):
         page = set_pages(source, 'de', items)['70000001']
         self.assertEqual(page['members'][0]['card']['armour'], 1234)
         self.assertEqual(page['members'][0]['card']['required_class'], 'Jäger')
+        self.assertEqual(page['members'][0]['card']['sources'], [{
+            'label': 'Tauschhändler',
+            'entries': [{'text': 'Ormur', 'extra': 'Great Barrow - Armour Set',
+                         'url': '/de/haendler/70000004/'}],
+        }])
         self.assertNotIn('set', page['members'][0]['card'])
         self.assertIsNone(page['members'][1]['url'])
         self.assertIsNone(page['members'][1]['card'])

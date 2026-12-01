@@ -8,7 +8,9 @@
 .gelaende-zoom.inaktiv { visibility:hidden; }
 .gelaende-zoom button { min-width:30px; }
 .gelaende-zoom button:disabled { opacity:.4; cursor:default; }
-.gelaende-kacheln { position:absolute; inset:0; overflow:hidden; background:transparent; pointer-events:none; will-change:opacity; }
+.gelaende-kacheln { position:absolute; inset:0; overflow:hidden; pointer-events:none; will-change:opacity; }
+/* Fade the terrain and its gaps together. The epic story supplies its own backdrop. */
+.buehne:not(.epik-grund) .gelaende-kacheln { background:var(--llb-palette-111610); }
 .gelaende-kacheln img { position:absolute; display:block; max-width:none; max-height:none; margin:0; padding:0; border:0; }
 .welt > #bild, .welt > .gelaende-kacheln { z-index:0; }
 .welt > .marker { z-index:2; }

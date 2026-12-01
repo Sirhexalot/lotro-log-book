@@ -1,0 +1,41 @@
+/* A dead-end station can still be reached directly with the matching class port.
+ *
+ * Usage: node tests/browser_reise.js http://127.0.0.1:8817
+ */
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+
+const base = (process.argv[2] || 'http://127.0.0.1:8817').replace(/\/$/, '');
+const ANNÂK = '1879409830';
+
+(async () => {
+	const browser = await chromium.launch({ channel: 'chrome' });
+	try {
+		const context = await browser.newContext({ viewport: { width: 1400, height: 950 } });
+		await context.route('**/*', route =>
+			route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+		const page = await context.newPage();
+		const errors = [];
+		page.on('pageerror', error => errors.push(error.message));
+
+		const response = await page.goto(`${base}/de/reise/?nach=Ann%C3%A2k-khurfu`);
+		assert.equal(response.status(), 200);
+		await page.locator('#reise-von').fill('Südbree');
+		await page.locator('#reise-von-liste button').first().click();
+		await page.getByRole('button', { name: 'Weg zeigen', exact: true }).click();
+		assert.match(await page.locator('#reise-ergebnis').innerText(), /keinen Weg über Stallmeister/);
+
+		await page.locator('#reise-skills > summary').click();
+		await page.locator('#reise-klasse').selectOption('guide');
+		await page.getByRole('button', { name: 'Weg zeigen', exact: true }).click();
+		assert.match(await page.locator('#reise-ergebnis').innerText(),
+			/Direkt mit deiner Reisefertigkeit: Führer nach Annâk-khurfu/);
+		assert.deepEqual(errors, [], 'browser errors: ' + errors.join('; '));
+		console.log('travel dead-end class-port test passed');
+	} finally {
+		await browser.close();
+	}
+})().catch(error => {
+	console.error(error);
+	process.exitCode = 1;
+});

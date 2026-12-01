@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import unittest
 
+from build_reise import skill_knoten
+
 DATEN = Path(__file__).resolve().parents[1] / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 
@@ -136,6 +138,29 @@ class ReiseDatenTest(unittest.TestCase):
         self.assertGreater(len(ports), 20)
         for port in ports:
             self.assertIn(port['knoten'], knoten)
+
+    def test_annak_class_ports_are_built_for_every_language(self):
+        for sprache in SPRACHEN:
+            ports = {s['id']: s for s in lade_seite(sprache)['skills']}
+            self.assertEqual(ports['1879410033']['knoten'], '1879409830', sprache)
+            self.assertEqual(ports['1879410034']['knoten'], '1879409830', sprache)
+
+    def test_skill_destination_is_only_inferred_from_unique_station_name(self):
+        englische_stationen = lade('en')['knoten']
+        skills = [
+            {'ziel': 'Guide to Annâk-khurfu', 'knoten': None},
+            {'ziel': 'Muster in Annâk-khurfu', 'knoten': None},
+            {'ziel': 'Guide to Annâk-khurfu', 'knoten': 'existing'},
+            {'ziel': 'Guide to ambiguous', 'knoten': None},
+        ]
+        skill_knoten(skills, englische_stationen + [
+            {'id': 'duplicate-one', 'n': 'Ambiguous'},
+            {'id': 'duplicate', 'n': 'Ambiguous'},
+        ])
+        self.assertEqual(skills[0]['knoten'], '1879409830')
+        self.assertEqual(skills[1]['knoten'], '1879409830')
+        self.assertEqual(skills[2]['knoten'], 'existing')
+        self.assertIsNone(skills[3]['knoten'])
 
     def test_every_map_the_page_draws_exists_as_an_image(self):
         for sprache in SPRACHEN:

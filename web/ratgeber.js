@@ -10,6 +10,15 @@
 	var t = window.MQL_T || function (k) { return k; };
 	var speicher = window.MQL_SPEICHER;
 	var sprache = window.MQL_SPRACHE || 'de';
+	/* Units, differences and the slot map live in one shared module: the item
+	   page compares with the same rules as the advisor. */
+	var V = window.MQL_WERTVERGLEICH;
+	var wertAnzeige = V.wertAnzeige;
+	var progressionWert = V.progressionWert;
+	var wertDelta = V.delta;
+	var deltaText = V.deltaText;
+	var deltaZeilen = V.deltaZeilen;
+	var KATALOG_PLATZ = V.KATALOG_PLATZ;
 
 	function el(id) { return document.getElementById(id); }
 	function text(id, wert) { var feld = el(id); if (feld) { feld.textContent = wert == null ? '' : String(wert); } }
@@ -172,11 +181,7 @@
 		if (!tabelle || !tabelle.kurven || index === undefined || index < 0) {
 			return Number(row[7]) || 0;
 		}
-		var kurve = tabelle.kurven[index] || [], wert = null;
-		for (var i = 0; i < kurve.length; i++) {
-			if (kurve[i][0] <= stufe) { wert = kurve[i][1]; }
-			else { break; }
-		}
+		var wert = V.kurvenWert(tabelle.kurven[index] || [], stufe);
 		return wert === null ? (Number(row[7]) || 0) : wert;
 	}
 
@@ -256,29 +261,6 @@
 		return {stufe: stufe || (eintrag && eintrag[0]), werte: werte};
 	}
 
-	/** Evaluiert die Client-Progression für den effektiven Gegenstandswert. */
-	function progressionWert(progression, stufe) {
-		if (!progression) { return null; }
-		if (progression[0] === 'array') {
-			var values = progression[2] || [];
-			if (!values.length) { return null; }
-			var index = Math.round(Number(stufe)) - progression[1];
-			return Number(values[Math.max(0, Math.min(values.length - 1, index))]);
-		}
-		var points = progression[1] || [];
-		if (!points.length) { return null; }
-		var level = Number(stufe), first = points[0], last = points[points.length - 1];
-		if (level <= first[0]) { return Math.round(first[1]); }
-		if (level >= last[0]) { return Math.round(last[1]); }
-		for (var i = 0; i < points.length - 1; i++) {
-			var a = points[i], b = points[i + 1];
-			if (level >= a[0] && level <= b[0]) {
-				return Math.round(a[1] + (b[1] - a[1]) * (level - a[0]) / (b[0] - a[0]));
-			}
-		}
-		return null;
-	}
-
 	/**
 	 * Die Werte des getragenen Stücks.
 	 *
@@ -308,12 +290,6 @@
 		return {werte: werte, quelle: quelle};
 	}
 
-	/** Der Import rechnet in Hundertsteln; angezeigt wird der ganze Wert. */
-	function wertAnzeige(wert) {
-		var n = Number(wert);
-		return isFinite(n) ? Math.round(n / 100) : 0;
-	}
-
 	/** Zeigen Import und Katalog für dasselbe Stück dieselbe Größenordnung? */
 	function werteStimmen(importWerte, katalogWerte) {
 		var geprueft = 0, passt = true;
@@ -326,78 +302,6 @@
 		});
 		return geprueft === 0 || passt;
 	}
-
-	/**
-	 * Was ein Kandidat gegenüber dem getragenen Stück gewinnt und verliert.
-	 *
-	 * Verglichen wird jeder Wert, den eine der beiden Seiten nennt. Fehlt er auf
-	 * einer Seite, zählt er als 0 – ein Wert, den nur das getragene Stück hat,
-	 * geht also als Verlust ein. „Niedriger ist besser“ gilt nur, wo der
-	 * Schlüssel es sagt (Zeiten, Kraftkosten).
-	 */
-	function wertDelta(eigene, kandidat, tabelle) {
-		if (!eigene || !kandidat) { return null; }
-		var besser = [], schlechter = [], gesehen = {}, reihenfolge = [];
-		[Object.keys(eigene.werte), Object.keys(kandidat.werte)].forEach(function (liste) {
-			liste.forEach(function (key) {
-				if (!gesehen[key]) { gesehen[key] = true; reihenfolge.push(key); }
-			});
-		});
-		reihenfolge.forEach(function (key) {
-			/* Was die Wertedatei nicht kennt, bleibt außen vor: sonst stünde
-			   ein Schlüssel wie „HOPE“ als roher Name in der Zeile. */
-			if (!tabelle.namen || !tabelle.namen[key]) { return; }
-			var unterschied = Number(kandidat.werte[key] || 0) - Number(eigene.werte[key] || 0);
-			if (!unterschied) { return; }
-			var richtung = (tabelle.niedriger && tabelle.niedriger[key]) ? -1 : 1;
-			var posten = {
-				key: key, wert: unterschied, besser: (unterschied * richtung) > 0,
-				prozent: !!(tabelle.prozent && tabelle.prozent[key])
-			};
-			(posten.besser ? besser : schlechter).push(posten);
-		});
-		return {besser: besser, schlechter: schlechter};
-	}
-
-	/** Ein Vergleichsposten als Text: „Moral +1.234“, „Beweglichkeit −30“. */
-	function deltaText(tabelle, posten) {
-		var name = (tabelle.namen && tabelle.namen[posten.key]) || posten.key;
-		return name + ' ' + (posten.wert > 0 ? '+' : '−') + zahl(Math.abs(posten.wert)) +
-			(posten.prozent ? ' %' : '');
-	}
-
-	/**
-	 * Die Zeilen unter dem Namen: die stärksten Unterschiede je Seite.
-	 *
-	 * Beide Seiten bekommen Platz, damit ein kleiner Verlust nicht hinter fünf
-	 * Gewinnen verschwindet – im Tausch soll man sehen, was man hergibt. Der
-	 * Titel der Zeile nennt alle Unterschiede.
-	 */
-	function deltaZeilen(tabelle, delta) {
-		function nachGroesse(a, b) { return Math.abs(b.wert) - Math.abs(a.wert); }
-		var besser = (delta.besser || []).slice().sort(nachGroesse);
-		var schlechter = (delta.schlechter || []).slice().sort(nachGroesse);
-		var alle = besser.concat(schlechter);
-		var gezeigt = besser.slice(0, 4).concat(schlechter.slice(0, 4));
-		return {
-			zeilen: gezeigt.map(function (posten) {
-				return {text: deltaText(tabelle, posten), besser: posten.besser};
-			}),
-			titel: alle.map(function (posten) { return deltaText(tabelle, posten); }).join(' · ')
-		};
-	}
-
-	var KATALOG_PLATZ = {
-		HEAD: ['HEAD'], SHOULDER: ['SHOULDER'], BACK: ['BACK'], BREAST: ['CHEST'],
-		HANDS: ['HAND'], LEGS: ['LEGS'], FEET: ['FEET'],
-		LEFT_EAR: ['EAR'], RIGHT_EAR: ['EAR'], NECK: ['NECK'],
-		LEFT_WRIST: ['WRIST'], RIGHT_WRIST: ['WRIST'],
-		LEFT_FINGER: ['FINGER'], RIGHT_FINGER: ['FINGER'], POCKET: ['POCKET'],
-		// Ein Dolch steht im Client als EITHER_HAND: er passt in beide Hände.
-		MAIN_MELEE: ['MAIN_HAND', 'EITHER_HAND'],
-		OTHER_MELEE: ['OFF_HAND', 'EITHER_HAND'], RANGED: ['RANGED_ITEM'],
-		TOOL: ['TOOL'], CLASS_ITEM: ['CLASS_SLOT'], BRIDLE: ['BRIDLE']
-	};
 
 	function aktiverCharakter() {
 		if (!speicher) { return null; }

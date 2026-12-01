@@ -51,7 +51,7 @@ shows. Every page starts with the head and ends with its way back to the list.
 |---|---|
 | Quest (`entity/quest.twig`) | Chips and progress · description · facts (where from) · rewards · objectives fold · place · related lists as tabs |
 | Deed (`entity/deed.twig`) | as quest, related lists split by same area / same category |
-| Item (`entity/item.twig`) | chips · description across the width · values left, the single place right · variants · set · sources and uses as tabs · item search |
+| Item (`entity/item.twig`) | chips · description across the width · values left, the single place right · comparison with the worn piece (browser, imported save) · variants · set · sources and uses as tabs · item search |
 | Recipe (`entity/recipe.twig`) | classification · ingredients · optional ingredients · results · sources |
 | Set (`sets/detail.twig`) | piece count and suitability chip · pieces as result rows (rarity and level) · bonuses by threshold |
 | Quest giver (`givers/detail.twig`) | description · greeting (folded) · places · quests · same-name entries |
@@ -87,6 +87,19 @@ left, and the place stands right in the same 7/5 split quest and deed pages use;
 below 768 px both stack in that order. The source row keeps the vendor's name
 and link, so the map is not shown twice. Two or more places keep the tab or the
 picker — the form follows the count, never the page.
+
+## Item comparison
+
+The item page hands the browser the slot, the item level and the values in a
+`vergleich` payload; `web/gegenstand-vergleich.js` fills the hidden surface
+`#item-vergleich` only when a save is imported. The table is the advisor's
+direct comparison: the worn piece on the left, this item on the right, one row
+per value with its difference. Catalogue values stay in game units; only
+import values are divided by 100 (`MQL_WERTVERGLEICH.wertAnzeige`), exactly
+once. A scalable item is evaluated at the item level the character's level maps
+to (client curve); without a curve the stated values stay and the surface says
+so. Armour follows the Companion export, so page, advisor and import share one
+basis (the older equipment file differs by one for 9.262 pieces).
 
 ## Tabs
 

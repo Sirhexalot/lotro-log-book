@@ -48,8 +48,19 @@ const SPRACHEN = [
 		const text = await page.locator('.katalog-werteflaeche').innerText();
 		assert.equal(/Werte auf Höchststufe/.test(text), false,
 			'nicht skalierbares Stück trägt den Höchststufen-Hinweis');
+
+		/* A scalable item with a client curve names the level of its values
+		 * without calling it the maximum: the game shows other values at the
+		 * character's own level. */
+		await page.goto(base + '/de/gegenstand/700290A4/', { waitUntil: 'networkidle' });
+		const kurve = await page.locator('.katalog-werteflaeche').innerText();
+		assert.match(kurve, /Werte auf Gegenstandsstufe 75\./);
+		assert.equal(/Werte auf Höchststufe/.test(kurve), false,
+			'skalierbares Stück mit Kurve darf nicht „Höchststufe“ sagen');
+
 		await context.close();
 		console.log('de: nicht skalierbares Stück ohne Höchststufen-Hinweis ok');
+		console.log('de: skalierbares Stück mit Kurve nennt die Gegenstandsstufe ok');
 	} finally {
 		await browser.close();
 	}

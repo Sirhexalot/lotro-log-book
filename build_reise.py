@@ -165,9 +165,33 @@ def bereichere(daten, sprache, karten, zonen):
     return ohne
 
 
+def skill_knoten(skills, englische_stationen):
+    """Resolve class ports whose client effect includes a travel-skill prefix.
+
+    The exporter stores `Guide to X` and `Muster in X` as the effect name,
+    while the route network stores the stable as `X`. Keep only unique matches:
+    an area name that could mean several stables is not a proven destination.
+    """
+    nach_name = collections.defaultdict(list)
+    for ort in englische_stationen:
+        nach_name[ort['n'].strip().casefold()].append(ort['id'])
+
+    for skill in skills:
+        if skill.get('knoten') or not skill.get('ziel'):
+            continue
+        ziel = re.sub(r'^(?:Guide to|Muster in)\s+', '',
+                      skill['ziel'].strip(), flags=re.I)
+        treffer = nach_name.get(ziel.casefold(), [])
+        if len(treffer) == 1:
+            skill['knoten'] = treffer[0]
+
+
 def baue(ziel=HIER):
     karten = Karten()
     zonen = zone_regionen()
+    englische_daten = json.loads(
+        (HIER / 'daten' / 'reise-en.json').read_text(encoding='utf-8'))
+    englische_stationen = englische_daten['knoten']
     for sprache in SPRACHEN:
         quelle = HIER / 'daten' / ('reise-%s.json' % sprache)
         if not quelle.is_file():
@@ -175,6 +199,7 @@ def baue(ziel=HIER):
         daten = json.loads(quelle.read_text(encoding='utf-8'))
         if not daten['knoten'] or not daten['strecken']:
             raise SystemExit('EMPTY travel data: %s' % quelle)
+        skill_knoten(daten['skills'], englische_stationen)
         ohne = bereichere(daten, sprache, karten, zonen)
         ziel_datei = Path(ziel) / 'web' / ('reise-%s.js' % sprache)
         ziel_datei.write_text(

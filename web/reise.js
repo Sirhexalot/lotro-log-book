@@ -533,6 +533,11 @@
 				hinweise.forEach(function (text) { ergebnis.appendChild(eltern('p', text, 'reise-hinweis')); });
 			}
 			ergebnis.appendChild(eltern('p', t('reise_kein_weg'), 'reise-fehler'));
+			var direkterPort = klassenPort(nachOrt.id);
+			if (direkterPort) {
+				ergebnis.appendChild(eltern('p',
+					t('reise_port_direkt') + ': ' + direkterPort.n, 'reise-hinweis'));
+			}
 			return;
 		}
 		var langsam = route(vonOrt.id, nachOrt.id, true);

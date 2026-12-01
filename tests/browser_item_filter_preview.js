@@ -73,6 +73,39 @@ const base=process.env.LLB_ITEM_PREVIEW || 'http://127.0.0.1:8924';
 					return input && input.closest('label').querySelector('small').textContent===rows.filter(r=>r[3]===i).length.toLocaleString(document.documentElement.lang);
 				});
 			}),true);
+			// Stats are a separate filter group; selecting several is AND-linked
+			// and shows the selected values in each matching result row.
+			const stats = page.locator('details[data-key="stats"]');
+			assert.equal(await stats.count(),1);
+			await stats.locator('summary.filter-group-heading').click();
+			assert.equal(await stats.locator('.filter-heading-label').evaluate(n=>
+				n.getBoundingClientRect().height<=parseFloat(getComputedStyle(n).lineHeight)+1
+			),true,'More stats heading should remain on one line');
+			for (const key of ['AGILITY','VITALITY']) {
+				await stats.locator('input[data-filter-key="stats:\\"'+key+'\\""]').check();
+			}
+			await page.waitForFunction(()=>!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+			assert.deepEqual(await page.evaluate(()=>MQL_ITEM_FILTER.getState().filters.stats),['AGILITY','VITALITY']);
+			assert.match(new URL(page.url()).searchParams.get('werte')||'',/AGILITY/);
+			assert.match(new URL(page.url()).searchParams.get('werte')||'',/VITALITY/);
+			assert.equal(await page.locator('#gs-ergebnis .gs-werte').count(),50);
+			assert.equal(await page.locator('#gs-ergebnis .gs-werte').first().evaluate(n=>{
+				const wanted=['AGILITY','VITALITY'].map(k=>MQL_WERTARTEN.namen[k]);
+				return wanted.every(name=>n.textContent.includes(name));
+			}),true);
+			if(lang==='de') {
+				// Catalogue stats are already in game units (unlike imported
+				// character values). The level-50 bow has 14 Agility, not 0.
+				await page.goto(base+'/gegenstaende.html?lang=de&q=Fortgeschrittener+Bogen&werte=AGILITY',{waitUntil:'domcontentloaded'});
+				await page.waitForFunction(()=>window.MQL_ITEM_FILTER&&!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+				const bow=page.locator('#gs-ergebnis a[href*="/7003A431/"] .gs-werte');
+				assert.equal(await bow.count(),1);
+				assert.equal(await bow.evaluate(n=>
+					n.textContent.includes(MQL_WERTARTEN.namen.AGILITY+' 14')
+				),true,'catalogue Agility should display 14');
+			}
+			await page.evaluate(()=>MQL_ITEM_FILTER.dispatch({type:'reset'}));
+			await page.waitForFunction(()=>!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
 			await page.setViewportSize({width:390,height:844});await page.locator('.filter-open').click();
 			await page.locator('dialog input[type=checkbox]').first().check();
 			await page.waitForFunction(()=>!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));

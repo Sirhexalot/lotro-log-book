@@ -21,7 +21,10 @@ _DATA_FILE = re.compile(
     r"kartenebenen|notizen|reise|rezepte|ruf-quellen|suche|vorkommen|ersetzt)"
     r"-(?:de|en|fr)\.js$")
 # Language-neutral data files that belong to the same family.
-_EINZELDATEN = {"kartenebenen-uebersicht.js", "gegenstand-werte.js", "rat-sets.js"}
+_EINZELDATEN = {
+    "kartenebenen-uebersicht.js", "gegenstand-werte.js",
+    "gegenstand-filterwerte.js", "rat-sets.js",
+}
 _ASSET_EXTENSIONS = {".gif", ".ico", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 _PROGRAM_EXTENSIONS = {
     ".css", ".html", ".htaccess", ".js", ".json", ".php", ".txt", ".xml",

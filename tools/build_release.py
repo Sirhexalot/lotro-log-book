@@ -289,6 +289,7 @@ def pruefen(ziel: Path) -> list[str]:
                  'skalierung.js', 'umschmieden.js', 'ratgeber.js', 'ratgeber.css',
                  'texte-ratgeber.js', 'eignung.js', 'klassen-proficiency.js',
                  'gegenstand-werte.js', 'rat-sets.js',
+                 'wertevergleich.js', 'gegenstand-vergleich.js', 'texte-vergleich.js',
                  'php/templates/app/ratgeber.twig', 'erkennung/de/000.js',
                  'flaeche.css', 'php/templates/components/flaeche.twig', 'fakten.css', 'kachel.css', 'hinweis.css', 'knopf.css', 'karte.css',
                  'php/templates/components/karte.twig',
@@ -328,6 +329,8 @@ def pruefen(ziel: Path) -> list[str]:
         # nur der Stufenvergleich.
         if not (ziel / ('gegenstand-wertarten-%s.js' % sprache)).is_file():
             fehler.append('fehlt: gegenstand-wertarten-%s.js' % sprache)
+        if not (ziel / 'gegenstand-filterwerte.js').is_file():
+            fehler.append('fehlt: gegenstand-filterwerte.js')
         # Browser data of the set list (tools/build_sets_client.py); the
         # suitability filter needs the piece requirements in the browser.
         if not (ziel / ('sets-%s.js' % sprache)).is_file():

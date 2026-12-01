@@ -10,6 +10,12 @@
 		settings=settings||{};
 		var lang = window.MQL_SPRACHE || document.documentElement.lang || 'de', T = window.MQL_T || function (key) { return key; };
 		if (!data || !data.e) { return; }
+		var statData = settings.statsFilter ? window.MQL_GEGENSTAND_FILTERWERTE : null;
+		var statTypes = settings.statsFilter ? window.MQL_WERTARTEN : null;
+		var statKeys = statData && statTypes ? statData.keys.filter(function (key) {
+			return Boolean(statTypes.namen && statTypes.namen[key]);
+		}) : [];
+		var statCache = new Map();
 		// An explicit id list also means "none" when it is empty; the class
 		// profile uses that to show its empty state instead of the whole index.
 		if (Array.isArray(settings.ids)) {
@@ -27,6 +33,65 @@
 		 * Vielfaches. Die Zeile trägt den Index in `schaden`, Position 17. */
 		var schadenListe=data.schaden||[], schadenKeys=data.schadenKey||[];
 		function schadenVon(row){var i=row[17];return (i===undefined||i<0)?null:(schadenKeys[i]||null);}
+		function progressionWert(progression, level) {
+			if (!progression) { return null; }
+			if (progression[0] === 'array') {
+				var values = progression[2] || [];
+				if (!values.length) { return null; }
+				return Number(values[Math.max(0, Math.min(values.length - 1,
+					Math.round(Number(level)) - progression[1]))]);
+			}
+			var points = progression[1] || [];
+			if (!points.length) { return null; }
+			var first = points[0], last = points[points.length - 1];
+			if (level <= first[0]) { return Math.round(first[1]); }
+			if (level >= last[0]) { return Math.round(last[1]); }
+			for (var i = 0; i < points.length - 1; i += 1) {
+				var a = points[i], b = points[i + 1];
+				if (level >= a[0] && level <= b[0]) {
+					return Math.round(a[1] + (b[1] - a[1]) * (level - a[0]) / (b[0] - a[0]));
+				}
+			}
+			return null;
+		}
+		function werteVon(row) {
+			if (!statData) { return {}; }
+			var cacheKey = row[0] + ':' + (row[7] || '');
+			if (statCache.has(cacheKey)) { return statCache.get(cacheKey); }
+			var entry = statData.items[row[0]], values = {};
+			(entry && entry[1] || []).forEach(function (pair) {
+				var key = statData.keys[pair[0]];
+				if (key) { values[key] = Number(pair[1]) || 0; }
+			});
+			var curves = statData.stat_curves[row[0]];
+			if (row[7] && curves) {
+				curves.forEach(function (pair) {
+					var key = statData.keys[pair[0]];
+					var value = progressionWert(statData.progressions[pair[1]], row[7]);
+					if (key && value !== null) { values[key] = value; }
+				});
+			}
+			statCache.set(cacheKey, values);
+			return values;
+		}
+		var wichtigeStats = ['AGILITY', 'VITALITY', 'MIGHT', 'WILL', 'ARMOUR', 'MORALE',
+			'PHYSICAL_MASTERY', 'TACTICAL_MASTERY', 'CRITICAL_RATING', 'FINESSE',
+			'OUTGOING_HEALING', 'INCOMING_HEALING', 'DPS'];
+		var statOptionen = statKeys.map(function (key) {
+			return {value:key,label:statTypes.namen[key],groupId:'stats'};
+		});
+		var haeufigeStatOptionen = wichtigeStats.map(function (key) {
+			return statOptionen.find(function (option) { return option.value === key; });
+		}).filter(Boolean);
+		var weitereStatOptionen = statOptionen.filter(function (option) {
+			return wichtigeStats.indexOf(option.value) < 0;
+		});
+		var statsGruppe = statOptionen.length ? {
+			id:'stats',kind:'multi',label:beschriftung('stats',T('gs_werte')),
+			initialOpen:false, options:haeufigeStatOptionen.concat([{
+				heading:true,label:T('gs_weitere_werte'),children:weitereStatOptionen
+			}])
+		} : null;
 		var schadenOptionen=[];
 		if(schadenKeys.length){
 			var vorhanden=new Set();
@@ -102,9 +167,10 @@
 			minLevel:settings.levelGroups!==false?{id:'minLevel',kind:'range',label:beschriftung('minLevel',T('gs_mindeststufe')),rangeLabel:rangeLabel(beschriftung('minLevel',T('gs_mindeststufe')))}:null,
 			source:showSource?{id:'source',kind:'multi',label:beschriftung('source',T('gs_quelle')),options:[{value:'instanztruhe',label:T('gs_instanztruhe')}]}:null,
 			schaden:zeigeSchaden?{id:'schaden',kind:'multi',label:beschriftung('schaden',T('gs_schaden')),options:schadenOptionen}:null,
+			stats:settings.statsFilter?statsGruppe:null,
 			quality:{id:'quality',kind:'multi',label:beschriftung('quality',T('gs_qualitaet')),options:[0,1,2,3,4,5].map(function (v) { return {value:v,label:T('gs_qual_'+v)}; })}
 		};
-		var reihenfolge=L&&L.filter?L.filter:[{id:'tree'},{id:'eignung'},{id:'level'},{id:'minLevel'},{id:'source'},{id:'schaden'},{id:'quality'}];
+		var reihenfolge=L&&L.filter?L.filter:[{id:'tree'},{id:'eignung'},{id:'level'},{id:'minLevel'},{id:'source'},{id:'schaden'},{id:'stats'},{id:'quality'}];
 		var groups=reihenfolge.map(function (def) { return gruppen[def.id]||null; }).filter(Boolean);
 		/* The class profile asks for its own default and keeps its descending
 		 * order; the item list itself starts with the definition's default. */
@@ -120,7 +186,7 @@
 		var ersteRichtung=(L&&L.sortierung&&L.sortierung.ersteRichtung)||{name:'asc',mindeststufe:'asc'};
 		var groesse=(L&&L.blaettern&&L.blaettern.groesse)||50;
 		function defaults() {
-			var filters={tree:[],quality:[],source:[],eignung:[],schaden:[]};
+			var filters={tree:[],quality:[],source:[],eignung:[],schaden:[],stats:[]};
 			if (settings.levelGroups !== false) {
 				filters.minLevel={min:null,max:null}; filters.level={min:null,max:null};
 			}
@@ -145,6 +211,9 @@
 			decode:function (v) { return [v]; },encode:function (v) { return v[0]||null; }});}
 		if(zeigeSchaden){codecFields.push({param:'schaden',path:['filters','schaden'],
 			decode:function (v) { return String(v).split(',').filter(Boolean); },
+			encode:function (v) { return (v&&v.length)?v.join(','):null; }});}
+		if(statsGruppe){codecFields.push({param:'werte',path:['filters','stats'],
+			decode:function (v) { return String(v).split(',').filter(function (key) { return statKeys.indexOf(key)>=0; }); },
 			encode:function (v) { return (v&&v.length)?v.join(','):null; }});}
 		var baseCodec=A.codec(codecFields,config.defaults);
 		/* A sort value in the address is a stable key and a direction:
@@ -200,10 +269,13 @@
 		function searchMatches(row,q){if(q!==lastQuery){lastQuery=q;words=fold(q).split(/\s+/).filter(Boolean);}var name=searchIndex.get(row[0]);return words.every(function(w){return name.includes(w);});}
 		function matches(row,s,skip){
 			var quality=s.filters.quality, source=s.filters.source, level=s.filters.level, minLevel=s.filters.minLevel;
-			var eignung=s.filters.eignung||[], schaden=s.filters.schaden||[];
+			var eignung=s.filters.eignung||[], schaden=s.filters.schaden||[], stats=s.filters.stats||[];
 			var stand=eignung.length?eignungVon(row):null;
 			return (skip==='eignung'||!eignung.length||!!(stand&&eignung.indexOf(stand.code)>=0)) &&
 				(skip==='schaden'||!schaden.length||schaden.indexOf(schadenVon(row))>=0) &&
+				(skip==='stats'||!stats.length||stats.every(function (key) {
+					return Object.prototype.hasOwnProperty.call(werteVon(row),key);
+				})) &&
 				(skip==='tree'||!s.filters.tree.length||s.filters.tree.some(function(p){return matchesPath(row,p);})) &&
 				(skip==='source'||!(source||[]).length||chestIds.has(row[0])) &&
 				(skip==='quality'||!quality.length||quality.includes(row[4])) &&
@@ -227,7 +299,7 @@
 		var adapter=A.client({rows:data.e,id:function(r){return r[0];},matches:matches,
 			compare:compare,
 			facets:function(rows,s){
-				var counts=new Map(),qualityCounts=[0,0,0,0,0,0],chestCount=0,eignungCounts={},schadenCounts={};
+				var counts=new Map(),qualityCounts=[0,0,0,0,0,0],chestCount=0,eignungCounts={},schadenCounts={},statsCounts={};
 				rows.forEach(function(row){
 					if(matches(row,s,'tree')){rowBranches.get(row[0]).forEach(function(id){counts.set(id,(counts.get(id)||0)+1);});}
 					if(matches(row,s,'quality')){qualityCounts[row[4]]++;}
@@ -235,6 +307,10 @@
 					if(zeigeSchaden&&matches(row,s,'schaden')){
 						var schadensart=schadenVon(row);
 						if(schadensart){schadenCounts[schadensart]=(schadenCounts[schadensart]||0)+1;}
+					}
+					if(statsGruppe&&matches(row,s,'stats')){
+						var rowStats=werteVon(row);
+						statKeys.forEach(function(key){if(Object.prototype.hasOwnProperty.call(rowStats,key)){statsCounts[key]=(statsCounts[key]||0)+1;}});
 					}
 					if(zeigeEignung&&matches(row,s,'eignung')){
 						var stand=eignungVon(row);
@@ -244,7 +320,8 @@
 				return {tree:Array.from(branchIndex,function(pair){return {value:pair[1],count:counts.get(pair[0])||0};}),quality:qualityCounts.map(function(count,value){return {value:value,count:count};}),
 					source:showSource?[{value:'instanztruhe',count:chestCount}]:[],
 					eignung:zeigeEignung?eignungOptionen.map(function(o){return {value:o.value,count:eignungCounts[o.value]||0};}):[],
-					schaden:zeigeSchaden?schadenOptionen.map(function(o){return {value:o.value,count:schadenCounts[o.value]||0};}):[]};
+					schaden:zeigeSchaden?schadenOptionen.map(function(o){return {value:o.value,count:schadenCounts[o.value]||0};}):[],
+					stats:statsGruppe?statOptionen.map(function(o){return {value:o.value,count:statsCounts[o.value]||0};}):[]};
 			},renderResults:function(r,target){
 				target.replaceChildren();
 				var tabelle=window.MQL_TABELLE,EIGN=window.MQL_EIGNUNG;
@@ -274,6 +351,19 @@
 					['art','gattung','klasse','platz'].forEach(function(dim){if(row[fields[dim]]>=0){teile.push(label(dim,key(dim,row[fields[dim]])));}});
 					if(row[7]>0){teile.push(T('gs_gegenstandsstufe')+' '+row[7]);}
 					var meta=document.createElement('span');meta.className='gs-meta';meta.textContent=teile.filter(Boolean).join(' · ');a.appendChild(meta);
+					var selectedStats=r.state.filters.stats||[];
+					if(selectedStats.length){
+						var values=werteVon(row), shown=selectedStats.filter(function(key){return Object.prototype.hasOwnProperty.call(values,key);});
+						if(shown.length){
+							var statsLine=document.createElement('span');statsLine.className='gs-werte';
+							statsLine.textContent=shown.map(function(key){
+								var value=values[key], formatted=key==='DPS'
+									?Number(value).toFixed(1):String(Math.round(Number(value)));
+								return statTypes.namen[key]+' '+formatted+(statTypes.prozent&&statTypes.prozent[key]?' %':'');
+							}).join(' · ');
+							a.appendChild(statsLine);
+						}
+					}
 					var stand=EIGN?eignungVon(row):null;
 					if(stand){var marke=document.createElement('span');marke.className='mql-row-eignung';marke.appendChild(EIGN.chip(stand));a.appendChild(marke);}
 					bau.koerper.appendChild(tabelle.zeile(sichtbar,[a,row[14]>0?String(row[14]):'']));
@@ -289,7 +379,8 @@
 		Array.prototype.forEach.call(document.querySelectorAll('main.gs,[data-item-filter-root]'),function (main) {
 			if(main.dataset.filterMounted==='1'){return;}
 			var ids=(main.dataset.itemIds||'').split(',').filter(Boolean);
-			var setup=window.MQL_ITEM_FILTER_SETUP(window.MQL_GEGENSTAENDE,{area:main.dataset.filterArea||(ids.length?'haendler':'gegenstaende'),ids:ids.length?ids:null});
+			var area=main.dataset.filterArea||(ids.length?'haendler':'gegenstaende');
+			var setup=window.MQL_ITEM_FILTER_SETUP(window.MQL_GEGENSTAENDE,{area:area,ids:ids.length?ids:null,statsFilter:area==='gegenstaende'});
 			if(!setup){return;}
 			var list=main.querySelector('[data-filter-results]')||main.querySelector('#gs-ergebnis');
 			if(!list){return;}

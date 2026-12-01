@@ -1062,7 +1062,8 @@ class ItemContext:
                  typen: dict, vorkommen: dict, boni: dict, boni_labels: dict,
                  referenz: dict, full: dict | None = None, damage_types: dict | None = None,
                  vendor_ids: set | None = None, tausch: dict | None = None,
-                 vendor_names: dict | None = None):
+                 vendor_names: dict | None = None,
+                 skalierung: dict | None = None, werte_tabelle: dict | None = None):
         self.builder = builder
         self.details = details
         self.sets = sets
@@ -1082,6 +1083,10 @@ class ItemContext:
         self.tausch = tausch_index(tausch)
         self.tausch_profiles = (tausch or {}).get('profiles') or {}
         self.tausch_names = (tausch or {}).get('names') or {}
+        # Für den Vergleich auf der Gegenstandsseite: die Skalierungskurve des
+        # Stücks (Charakterstufe → Gegenstandsstufe) und die Wertekurven.
+        self.skalierung = {str(k): v for k, v in (skalierung or {}).items()}
+        self.werte_tabelle = werte_tabelle or {}
         self.by_name = {}
         for ident, item in builder.items.items():
             name = sauber(builder_name(builder, item))
@@ -1100,12 +1105,37 @@ class ItemContext:
                 if not pair:
                     continue
                 places.setdefault(str(pair[0]), []).append(
-                    [area[1], area[2], pair[1] if len(pair) > 1 else 0])
+                    [area[1], area[2], pair[1] if len(pair) > 1 else 0,
+                     self._map_chain(area[2])])
         # The place table keys its pairs by the position in 'k', zero-based.
         # Numbering from one shifted every item's places to the next family.
         index = {str(row[0]): number for number, row in enumerate(self.vorkommen.get('k') or [])}
         names = {str(row[0]): row[1] for row in self.vorkommen.get('k') or []}
         return places, index, names
+
+    def _map_chain(self, map_id) -> str:
+        """Region and landscape of a map, walked up the client's map parents.
+
+        A gathering spot names only its sub-area ("Flutfelsen"). The parent
+        chain of the map adds the wider area a player knows ("Rhovanion ›
+        Quellen des Langflut"), so the MCP can answer "in which region?" from
+        the catalogue instead of guessing.
+        """
+        parts = []
+        seen = set()
+        current = self.builder.maps.get(str(map_id))
+        while current and str(current.get('idx')) not in seen:
+            seen.add(str(current.get('idx')))
+            tier = int(current.get('tier') or 0)
+            name = current.get('name') or ''
+            if name and tier in (1, 2):
+                parts.append((tier, name))
+            current = self.builder.maps.get(str(current.get('eltern')))
+        parts.sort()
+        names = [name for _, name in parts]
+        if len(names) > 1 and names[0] == names[1]:
+            names = names[:1]
+        return ' › '.join(names)
 
     def profession_name(self, key):
         entry = (self.referenz.get('berufe') or {}).get(key) or {}
@@ -1147,6 +1177,32 @@ class ItemContext:
         result['damageType'] = self.damage_types.get(damage_type, damage_type) if damage_type else (
             self.damage_types.get(raw.get('dt')))
         return result
+
+    def skalierung_index(self, ident: str) -> int:
+        """Die Kurve, die die Charakterstufe auf die Gegenstandsstufe abbildet."""
+        try:
+            return int(self.skalierung.get(str(ident), -1))
+        except (TypeError, ValueError):
+            return -1
+
+    def skalierungskurven(self, ident: str) -> list:
+        """Die Wertekurven eines skalierbaren Stücks, samt ihrer Progressionen.
+
+        `daten/gegenstand-werte.json` nennt je Gegenstand Wertindex und
+        Progressionsindex; erst `keys` und `progressions` machen daraus die
+        Namen und Daten, die der Browser auf der Charakterstufe auswertet.
+        """
+        if not self.werte_tabelle:
+            return []
+        kurven = (self.werte_tabelle.get('stat_curves') or {}).get(str(ident)) or []
+        keys = self.werte_tabelle.get('keys') or []
+        daten = self.werte_tabelle.get('progressions') or []
+        ergebnis = []
+        for wert_index, kurven_index in kurven:
+            if not (0 <= wert_index < len(keys)) or not (0 <= kurven_index < len(daten)):
+                return []
+            ergebnis.append([keys[wert_index], daten[kurven_index]])
+        return ergebnis
 
     def variant_choices(self, ident, item):
         w, lang = self.builder.w, self.builder.lang
@@ -1257,6 +1313,16 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     values = ctx.item_values(ident, item, details)
     armour, dps, damage, speed, damage_type = (values[key] for key in
         ('armour', 'dps', 'damage', 'speed', 'damageType'))
+    boni_paare = [(str(schluessel), wert)
+                  for schluessel, wert in ((ctx.boni.get(ident) or {}).get('s') or [])
+                  if isinstance(wert, (int, float)) and wert]
+    # Die Rüstung folgt der Companion-Auswertung: Import, Ratgeber und der
+    # Vergleich auf dieser Seite zeigen dann dieselbe Zahl. Die ältere
+    # Ausrüstungsdatei weicht bei 9.262 Stücken um 1 ab.
+    for schluessel, wert in boni_paare:
+        if schluessel == 'ARMOUR':
+            armour = wert
+            break
     def zahl(value):
         if isinstance(value, float):
             text = f'{value:.2f}'.rstrip('0').rstrip('.')
@@ -1283,7 +1349,7 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
             ('+' + str(value)) if isinstance(value, (int, float)) and value
             else ('–' if value is None else str(value)))
         bonuses.append({'label': label, 'display': text})
-    for key, value in (ctx.boni.get(ident) or {}).get('s') or []:
+    for key, value in boni_paare:
         if key == 'ARMOUR':
             continue
         # Stat bonus names come from the bonus export; unknown keys stay raw.
@@ -1299,11 +1365,21 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     # diesen Hinweis liest ein Stufe-123-Charakter 525 und 765 DPS als seine Werte.
     values_note = None
     if (details or {}).get('scalable') and item.get('l'):
-        values_note = {
-            'de': 'Werte auf Höchststufe: Gegenstandsstufe %s.',
-            'en': 'Stats at maximum level: item level %s.',
-            'fr': 'Valeurs au niveau maximal : niveau d’objet %s.',
-        }[lang] % item['l']
+        if ctx.skalierung_index(ident) >= 0:
+            # Das Stück wächst mit der Stufe; die Werte oben gelten nur für die
+            # genannte Gegenstandsstufe, nicht für die des Charakters.
+            values_note = {
+                'de': 'Werte auf Gegenstandsstufe %s.',
+                'en': 'Stats at item level %s.',
+                'fr': 'Valeurs au niveau d’objet %s.',
+            }[lang] % item['l']
+        else:
+            # Ohne Client-Kurve bleibt die genannte Stufe die einzige Grundlage.
+            values_note = {
+                'de': 'Werte auf Höchststufe: Gegenstandsstufe %s.',
+                'en': 'Stats at maximum level: item level %s.',
+                'fr': 'Valeurs au niveau maximal : niveau d’objet %s.',
+            }[lang] % item['l']
 
     resources = []
     for entry in item.get('vor') or []:
@@ -1324,7 +1400,8 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
             'name': res_name,
             'meta': ' · '.join(part for part in parts if part),
             'places': [{'url': app_url(lang, 'karte', vorkommen=art_id, vorkarte=place[1]),
-                        'name': place[0], 'count': place[2]} for place in places[:6]],
+                        'name': place[0], 'count': place[2],
+                        'chain': place[3] if len(place) > 3 else ''} for place in places[:6]],
         })
 
     sources = []
@@ -1565,6 +1642,33 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         browse = {'url': app_url(lang, 'gegenstandssuche', kat=category, platz=slot),
                   'text': w['browse_link'], 'note': w['browse_text']}
 
+    # Der Vergleich mit dem getragenen Stück rechnet im Browser. Die Seite
+    # liefert dafür nur, was ohnehin auf ihr steht: Platz, Gegenstandsstufe und
+    # die Werte in Spielschreibweise – ohne Charakterdaten, ohne neue Anfrage.
+    vergleich = None
+    if slot and (boni_paare or dps):
+        werte = {schluessel: wert for schluessel, wert in boni_paare}
+        try:
+            dps_zahl = float(dps or 0)
+        except (TypeError, ValueError):
+            dps_zahl = 0
+        if dps_zahl > 0:
+            werte['DPS'] = round(dps_zahl, 1)
+        if werte:
+            vergleich = {
+                'slot': slot,
+                # Die Werte gelten für die Stufe, die der Export nennt.
+                'stufe': ((ctx.boni.get(ident) or {}).get('l')
+                          or item_level or item.get('l') or 0),
+                'skaliert': 1 if (item.get('sc') or (details or {}).get('scalable')) else 0,
+                'skalierung': ctx.skalierung_index(ident),
+                'werte': werte,
+            }
+            if vergleich['skaliert'] and vergleich['skalierung'] >= 0:
+                kurven = ctx.skalierungskurven(ident)
+                if kurven:
+                    vergleich['kurven'] = kurven
+
     quality_text = ctx.label('quality', quality) if quality else ''
     seo_block = seo.item(
         lang, name=name, quality=quality_text, category=eyebrow,
@@ -1584,6 +1688,8 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         'chips': chips,
         'description': description,
         'armour': armour,
+        'slot': slot,
+        'vergleich': vergleich,
         # The generator emits the values section when it has any value or a
         # raw scale record, even if that record renders no text (10 pages).
         'has_values': bool(armour or basic or bonuses or scale),

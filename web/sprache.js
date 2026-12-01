@@ -218,7 +218,11 @@
 	}
 	if (seite === 'gegenstaende') {
 		lade('stand.js?t=' + Date.now(), function () {
-			lade('gegenstaende-' + sprache + '.js' + stempel(), function () {
+			ladeParallel([
+				'gegenstaende-' + sprache + '.js' + stempel(),
+				'gegenstand-filterwerte.js' + stempel(),
+				'gegenstand-wertarten-' + sprache + '.js' + stempel()
+			], function () {
 				if (window.MQL_GEGENSTAENDE_ZEICHNEN) { window.MQL_GEGENSTAENDE_ZEICHNEN(); }
 			});
 		});

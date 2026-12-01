@@ -73,6 +73,37 @@ ITEM_PAGE = {
     'crafted_by': [], 'used_in': [], 'set': None,
 }
 
+# A raw material: the page groups its gathering spots (with the wider area the
+# page model resolved), a vendor group above the row cap, and the quest source
+# that must not appear twice.
+RESOURCE_PAGE = {
+    'id': '700534FB', 'kind': 'i', 'name': 'Stamm Mordor-Totholz', 'eyebrow': 'Holz',
+    'chips': [], 'description': 'Vielseitig verwendbares Holz.', 'bonuses': [],
+    'sources': [{'kind': 'q', 'level': 27, 'text': 'Requisiten der Jagd',
+                 'extra': 'Eriador › Breeland', 'url': '/de/aufgabe/70000036/'}],
+    'crafted_by': [], 'set': None,
+    'used_in': [{'text': 'Minas-Ithil-Brett', 'url': '/de/rezept/7005345A/'}],
+    'where_groups': [
+        {'label': 'Aufgaben', 'entries': [
+            {'text': 'Requisiten der Jagd', 'extra': 'Eriador › Breeland',
+             'url': '/de/aufgabe/70000036/'}]},
+        {'label': 'Vorkommen', 'entries': [
+            {'text': 'Schwere Totholzzweige aus Mordor', 'extra': 'Förster · Stufe 13',
+             'places': [
+                 {'name': 'Cirith Ungol', 'count': 236, 'chain': 'Mordor › Gorgoroth',
+                  'url': '/de/karte/?vorkommen=1879396357&vorkarte=268452251'},
+                 {'name': 'Parth Daenath', 'count': 210, 'chain': 'Mordor › Gorgoroth',
+                  'url': '/de/karte/?vorkommen=1879396357&vorkarte=268453374'}]},
+        ]},
+        {'label': 'Händler', 'entries': [
+            {'text': 'Händler %d' % number,
+             'url': '/de/haendler/70003%03X/' % number,
+             'map_places': [{'chain': ['Eriador', 'Breeland', 'Bree']}]}
+            for number in range(6)
+        ]},
+    ],
+}
+
 PROBE = r'''require $argv[1] . '/php/src/Catalogue.php';
 require $argv[1] . '/php/src/Data.php';
 require $argv[1] . '/php/src/Mcp.php';
@@ -132,11 +163,12 @@ class McpTest(unittest.TestCase):
         write_index(de, 'item', [
             [ITEM['i'], ITEM['name'], '', 48, 45, ''],
             ['7000FFFF', 'Bogen aus Eisenholz', '', 60, 58, ''],
+            ['700534FB', 'Stamm Mordor-Totholz', 'Mordor › Gorgoroth', 116, 116, ''],
         ])
         write_index(de, 'quest-giver', [['700000A2', 'Dwalin', '', None, None, '']])
         write_pages(de, 'q', {QUEST['i']: QUEST_PAGE, '70000096': dict(QUEST_PAGE, id='70000096')})
         write_pages(de, 'd', {'70005C1D': DEED_PAGE})
-        write_pages(de, 'i', {ITEM['i']: ITEM_PAGE})
+        write_pages(de, 'i', {ITEM['i']: ITEM_PAGE, '700534FB': RESOURCE_PAGE})
         write_pages(de, 'giver', {'700000A2': {
             'id': '700000A2', 'name': 'Dwalin', 'description': None,
             'places': [{'name': 'Thorins Tor', 'ort': '',
@@ -321,6 +353,41 @@ class McpTest(unittest.TestCase):
         self.assertEqual(giver['sections'][0]['label'], 'Orte')
         self.assertEqual(giver['sections'][0]['items'][0]['text'], 'Thorins Tor')
 
+    def test_item_sources_carry_places_and_vendors(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '700534FB', 'type': 'item'}}},
+        ])
+        entry = out[0]['body']['result']['structuredContent']
+        labels = [section['label'] for section in entry['sections']]
+        self.assertEqual(labels, ['Aufgaben', 'Vorkommen', 'Händler', 'Wofür'])
+        # The quest source stands once, under its group, not again as "Woher".
+        self.assertNotIn('Woher', labels)
+        quest = entry['sections'][0]['items']
+        self.assertEqual(len(quest), 1)
+        self.assertEqual(quest[0]['url'], BASE + '/de/aufgabe/70000036/')
+        spots = entry['sections'][1]['items'][0]
+        self.assertEqual(spots['text'], 'Schwere Totholzzweige aus Mordor')
+        self.assertEqual(spots['extra'],
+                         'Förster · Stufe 13 — Mordor › Gorgoroth: Cirith Ungol (236), '
+                         'Parth Daenath (210)')
+        vendors = entry['sections'][2]
+        self.assertEqual(len(vendors['items']), 5)
+        self.assertEqual(vendors['note'], '1 weitere')
+        self.assertEqual(vendors['items'][0]['extra'], 'Eriador › Breeland › Bree')
+        self.assertEqual(vendors['items'][0]['url'], BASE + '/de/haendler/70003000/')
+
+    def test_item_area_search(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'item', 'area': 'gorgoroth'}}},
+        ])
+        rows = out[0]['body']['result']['structuredContent']['results']
+        self.assertEqual([row['id'] for row in rows], ['700534FB'])
+        self.assertEqual(rows[0]['context'], 'Mordor › Gorgoroth')
+
     def test_entry_errors(self):
         out = self.run_requests([
             {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
@@ -443,7 +510,8 @@ class McpIndexTest(unittest.TestCase):
         shards('q', {'700000A4': QUEST})
         shards('d', {'70005C1D': {'i': '70005C1D', 'n': 'Wurm-Bezwinger',
                                    'f': ['Eriador', 'Angmar'], 'l': '43'}})
-        shards('i', {ITEM['i']: ITEM})
+        shards('i', {ITEM['i']: ITEM,
+                     '700534FB': {'name': 'Stamm Mordor-Totholz', 'l': '116', 'ml': '116'}})
         shards('recipe', {'70001E76': ['Lebethron-Armbrust', 4, 34, 'Drechsler',
                                        'Virtuose', 'Fernkampfwaffen (Stufe 32)', [], [],
                                        'Edle Lebethron-Armbrust', 'WOODWORKER', '70001E76']})
@@ -470,17 +538,22 @@ class McpIndexTest(unittest.TestCase):
             {'id': '7001A78B', 'name': 'Die Belagerung von Gondamon',
              'cluster': 'Defensiv', 'level': 20, 'search': 'gondamon defensiv'},
         ]}), encoding='utf-8')
+        (de / 'mcp-item-areas.json').write_text(json.dumps({'areas': {
+            '700534FB': 'Mordor › Gorgoroth'}}), encoding='utf-8')
 
         total = baue(tmp, 'de')
-        self.assertEqual(total, 11)
+        self.assertEqual(total, 12)
         quests = json.loads((de / 'mcp-quest.json').read_text(encoding='utf-8'))['rows']
         self.assertEqual(quests[0][0], QUEST['i'])
         self.assertEqual(quests[0][2], 'Eriador › Ered Luin › Thorins Tor')
         self.assertEqual(quests[0][3], 8)
         self.assertEqual(quests[0][5], 'Dwalin')
         self.assertEqual(quests[0][6], 'Bogen der Jagd')
-        items = json.loads((de / 'mcp-item.json').read_text(encoding='utf-8'))['rows']
-        self.assertEqual(items[0][3:5], [48, 45])
+        items = {row[0]: row for row in json.loads(
+            (de / 'mcp-item.json').read_text(encoding='utf-8'))['rows']}
+        self.assertEqual(items[ITEM['i']][2], '')
+        self.assertEqual(items['700534FB'][2], 'Mordor › Gorgoroth')
+        self.assertEqual(items[ITEM['i']][3:5], [48, 45])
         recipes = json.loads((de / 'mcp-recipe.json').read_text(encoding='utf-8'))['rows']
         self.assertEqual(recipes[0][2], 'Drechsler · Fernkampfwaffen (Stufe 32)')
         self.assertEqual(recipes[0][3], 34)

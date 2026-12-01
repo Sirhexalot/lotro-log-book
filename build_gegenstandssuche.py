@@ -209,6 +209,7 @@ def schadensarten() -> dict:
 
 
 SKALIERUNG = HIER / 'web' / 'skalierung.js'
+SKALIERUNG_INDEX = HIER / 'daten' / 'skalierung-index.json'
 PROGRESSIONS = CLIENT_LORE / 'progressions.xml'
 
 
@@ -486,6 +487,15 @@ def main():
             kurven.append(je_spec[spec])
     spec_index = {spec: kurven_index[json.dumps(kurve, separators=(',', ':'))]
                   for spec, kurve in je_spec.items()}
+    # Which curve turns the character level into the effective item level, per
+    # item. The item page evaluates a scalable item's values at that level.
+    item_kurven = {}
+    for ident in items:
+        index = spec_index.get((klassen.get(ident) or {}).get('scaling') or '', -1)
+        if index >= 0:
+            item_kurven[ident] = index
+    SKALIERUNG_INDEX.write_text(
+        json.dumps(item_kurven, separators=(',', ':')), encoding='utf-8')
     SKALIERUNG.write_text(
         '/* Written by build_gegenstandssuche.py. Do not edit by hand. */\n'
         'window.MQL_SKALIERUNG = %s;\n'

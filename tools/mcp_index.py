@@ -97,13 +97,15 @@ def _deed(entries: dict) -> list:
     return rows
 
 
-def _item(entries: dict) -> list:
+def _item(entries: dict, areas: dict | None = None) -> list:
     rows = []
+    areas = areas or {}
     for ident, row in entries.items():
         name = (row.get('name') or '').strip()
         if not name:
             continue
-        rows.append([ident, name, '', _level(row.get('l')), _level(row.get('ml')), '', ''])
+        rows.append([ident, name, str(areas.get(ident) or ''), _level(row.get('l')),
+                     _level(row.get('ml')), '', ''])
     return rows
 
 
@@ -246,10 +248,21 @@ def baue(ziel: Path, sprache: str) -> int:
     folder = ziel / sprache
     if not folder.is_dir():
         return 0
+    # Optional: the landscapes in which a raw material occurs. Written by
+    # tools/build_php_data.py from the finished page models; a checkout without
+    # the file keeps the items searchable by name only.
+    item_areas = {}
+    areas_file = folder / 'mcp-item-areas.json'
+    if areas_file.is_file():
+        try:
+            item_areas = (json.loads(areas_file.read_text(encoding='utf-8'))
+                          .get('areas') or {})
+        except json.JSONDecodeError:
+            item_areas = {}
     rows_by_kind = {
         'quest': _quest(_entities(folder, 'q')),
         'deed': _deed(_entities(folder, 'd')),
-        'item': _item(_entities(folder, 'i')),
+        'item': _item(_entities(folder, 'i'), item_areas),
         'recipe': _recipe(_entities(folder, 'recipe')),
         'title': _simple(_entities(folder, 'title')),
         'virtue': _simple(_entities(folder, 'virtue')),
