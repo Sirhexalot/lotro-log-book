@@ -270,15 +270,19 @@ def build(catalogue: set[str], maps, known_maps: set[int],
     count['quests_with_giver'] = len(links)
     count['quest_links'] = sum(len(ids) for ids in links.values())
     count['givers'] = len(givers)
-    count['givers_with_place'] = sum(1 for row in givers.values() if row['places'])
-    count['givers_with_map'] = sum(1 for row in givers.values()
-                                   if any(spot['map'] is not None for spot in row['places']))
     count['givers_with_title'] = sum(1 for row in givers.values() if row.get('title'))
     count['givers_with_greeting'] = sum(1 for row in givers.values() if row.get('greeting'))
     sys.path.insert(0, str(ROOT / 'tools'))
     from zonen import anreichern
     anreichern([(int(ident, 16), spot) for ident, row in givers.items()
                 for spot in row['places']])
+    # Places in the client's test areas are no live content: the tavern copy of
+    # a real NPC goes, and a giver who stands only there keeps no place.
+    for row in givers.values():
+        row['places'] = [spot for spot in row['places'] if not spot.get('testort')]
+    count['givers_with_place'] = sum(1 for row in givers.values() if row['places'])
+    count['givers_with_map'] = sum(1 for row in givers.values()
+                                   if any(spot['map'] is not None for spot in row['places']))
     count['givers_with_ort'] = sum(1 for row in givers.values()
                                    if any(spot.get('ort') for spot in row['places']))
     count['places_with_bild'] = sum(1 for row in givers.values()

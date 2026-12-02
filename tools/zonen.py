@@ -48,6 +48,21 @@ PLATZHALTER = {
 # placements of the same NPC in different rooms.
 STELLEN = 5
 
+# Places the client ships in every installation but only the Bullroarer test
+# server opens (geoAreas.xml / dungeons.xml; the names are identical in
+# DE/EN/FR). Their NPCs and objects are developer and test content: the Eyes
+# and Guard Tavern hands out endgame gear for test currencies. A catalogue of
+# the live servers must not present them, so `anreichern()` marks every place
+# that resolves to one of these ids and the builders drop it. The tavern has
+# one area of its own and two interior rooms on blocks of the surrounding area.
+TESTORTE = {
+    1879140598: 'Eyes and Guard Tavern (area)',
+    1879087594: 'Eyes and Guard Tavern (room)',
+    1879232927: 'Eyes and Guard Tavern (room)',
+    1879063920: 'Test',
+    1879224060: 'Mount Test Area',
+}
+
 
 def karten_infos() -> dict[tuple[int, str], tuple[int, int]]:
     """Client area name -> unique catalogue map id and its actual tier.
@@ -368,6 +383,11 @@ def anreichern(plaetze, lore: Path = LORE) -> None:
         if not block or len(block) != 4:
             continue
         area, dungeon = treffer.get((did, *block), (0, 0))
+        if area in TESTORTE or dungeon in TESTORTE:
+            # Test hub: the builder drops this place, so it gets no name, map
+            # or pin that another reader could pick up.
+            place['testort'] = True
+            continue
         if dungeon and dungeon in namen:
             place['ort'] = namen[dungeon]['name']
             # A room is not on a world map, whatever frame its coordinates

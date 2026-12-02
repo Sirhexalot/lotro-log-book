@@ -194,6 +194,10 @@ def baue(export: Path) -> dict:
     sys.path.insert(0, str(HIER / 'tools'))
     from zonen import anreichern
     anreichern([(int(ident, 16), seite) for ident, seite in seiten.items()])
+    # A landmark in the client's test areas is no live content; none of the
+    # current entries stands there, but the rule holds for a refreshed export.
+    for ident in [k for k, seite in seiten.items() if seite.get('testort')]:
+        seiten.pop(ident)
 
     return {'schema': 1, 'landmarken': seiten,
             'zaehler': {'gesamt': len(seiten), 'ohne_ort': ohne_ort,

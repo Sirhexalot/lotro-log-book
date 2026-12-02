@@ -5,26 +5,28 @@ entries, and both belong in the same catalogue:
 
 | Kind | Source | Count |
 |---|---|---|
-| Vendor (sells) | `vendor-items-2026-11-08/vendor-items.json` | 1.168 |
+| Vendor (sells) | `vendor-items-2026-11-08/vendor-items.json` | 1.166 |
 | Vendor and barter vendor | the same file, additionally in `barters.xml` | 259 |
 | Barter vendor (barter only) | `barters.xml`, no entry in the vendor export | 804 |
 
-Together 2.231 entries in `daten/haendler.json`. Their offers (price → goods)
+Together 2.229 entries in `daten/haendler.json`. Their offers (price → goods)
 come from `daten/tausch.json` (`tools/tausch.py`): 42.612 offers at 3.470
 profiles, with prices named in DE/EN/FR from the client labels. `build_haendler.py` writes
 them, `tools/vendor_viewmodel.py` and `php/src/Vendors.php` make pages out of
 them under `/de/haendler/<ID>/`, `/en/vendor/`, `/fr/marchand/`.
 
-**The preview server is no source (02.12.2026):** The client export also
-contains the Bullroarer test hub, the Eyes and Guard Tavern
-(„Gasthaus Zum Wachsamen Auge“). Its NPCs are developer and test characters
-that sell endgame gear for test currencies; the place exists only in the
-preview client. `nur_spielwelt()` in `build_haendler.py` drops that place, and
-a vendor with no other place disappears with it. Real NPCs that the client
-also copies into the tavern (Orion, Coldfells quartermasters) keep their
-regular places. A barter row whose counter has no catalogue page is not shown
-on the item page (`tools/php_viewmodel.py`). The rule matches the English
-place name, so it holds in DE/EN/FR. Test:
+**The test server is no source (02.12.2026):** Every client ships the
+Bullroarer test areas — the Eyes and Guard Tavern („Gasthaus Zum Wachsamen
+Auge“) and the areas „Test“ and „Mount Test Area“ — but only the test server
+opens them. Its NPCs are developer and test characters that sell endgame gear
+for test currencies. `tools/zonen.py` names their client ids in `TESTORTE`
+(one area, two tavern rooms, two test areas; `geoAreas.xml`/`dungeons.xml`) and
+`anreichern()` marks a place that resolves to one of them. `build_haendler.py`,
+`build_auftraggeber.py` and `tools/build_landmarken.py` drop marked places: a
+vendor with no other place disappears (Edgecase), a copied real NPC keeps its
+regular places (Orion, the metalsmith), and a barter row whose counter has no
+catalogue page is not shown on the item page (`tools/php_viewmodel.py`). The
+ids are language-neutral, so the rule holds in DE/EN/FR. Test:
 `tests/test_haendler_spielwelt.py`.
 
 ## Identifiers

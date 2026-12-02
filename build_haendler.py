@@ -55,21 +55,18 @@ def orte_bestimmen(output: dict, lore) -> None:
                 for place in row['places']])
 
 
-def nur_spielwelt(output: dict) -> dict:
-    """Leave out the Bullroarer test hub.
+def ohne_testorte(output: dict) -> dict:
+    """Leave out places in the client's test areas.
 
-    The Eyes and Guard Tavern exists only in the public preview client; its
-    NPCs are developer and test characters (Edgecase, Vastin, Squidtank …) that
-    sell endgame gear for test currencies. A live-server catalogue must not
-    present them as vendors. Copies of real NPCs also stand in the tavern, so
-    only that place is dropped from them; a vendor with no other place goes.
+    The Eyes and Guard Tavern (and the two test areas next to it) is shipped in
+    every client but only the Bullroarer server opens it. `tools/zonen.py` marks
+    such places after resolving their landblock; a vendor with no other place
+    disappears with them.
     """
-    tavern = 'Eyes and Guard Tavern'
     ergebnis = {}
     for ident, row in output.items():
         orte = row.get('places') or []
-        sauber = [place for place in orte
-                  if tavern not in ((place.get('ort') or {}).get('en') or '')]
+        sauber = [place for place in orte if not place.get('testort')]
         if orte and not sauber:
             continue
         row['places'] = sauber
@@ -260,7 +257,7 @@ def main() -> int:
         payload['barterProfiles'] = barter_profiles
         payload['barterNames'] = tausch.get('names') or {}
     orte_bestimmen(output, LORE)
-    output = nur_spielwelt(output)
+    output = ohne_testorte(output)
     payload['vendors'] = output
     ziel = getattr(args, 'ziel', None) or (ROOT / 'daten/haendler.json')
     ziel.parent.mkdir(parents=True, exist_ok=True)

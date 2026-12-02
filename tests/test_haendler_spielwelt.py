@@ -1,67 +1,79 @@
 """The Bullroarer test hub is no part of the live-server catalogue.
 
-The Eyes and Guard Tavern exists only in the preview client. Its NPCs sell
-endgame gear for test currencies, so a vendor page for them would describe
-something no player can visit.
+The Eyes and Guard Tavern (and the two test areas next to it) is shipped in
+every client but only the test server opens it. Its NPCs sell endgame gear for
+test currencies, so a vendor page for them would describe something no player
+can visit. `tools/zonen.py` marks such places by their client area id.
 """
 import json
 import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tools'))
 import build_haendler
+import zonen
 
 
-def platz(ort_en, ort_de=''):
-    return {'ort': {'en': ort_en, 'de': ort_de}}
+def platz(testort=False, ort_en=''):
+    return {'ort': {'en': ort_en}, 'testort': testort} if testort else {'ort': {'en': ort_en}}
 
 
 def haendler(name, plaetze):
     return {'name': {'en': name}, 'places': plaetze}
 
 
+class TestHubAreasTest(unittest.TestCase):
+    def test_the_client_test_areas_are_known(self):
+        self.assertIn(1879140598, zonen.TESTORTE)  # Eyes and Guard Tavern
+        self.assertIn(1879087594, zonen.TESTORTE)  # tavern room
+        self.assertIn(1879063920, zonen.TESTORTE)  # Test
+        self.assertIn(1879224060, zonen.TESTORTE)  # Mount Test Area
+
+
 class TestHubFilterTest(unittest.TestCase):
     def test_vendor_with_only_the_test_place_disappears(self):
-        rows = {'7003E002': haendler('Edgecase', [platz('Eyes and Guard Tavern')])}
-        self.assertEqual(build_haendler.nur_spielwelt(rows), {})
-
-    def test_article_variant_of_the_name_is_recognised(self):
-        rows = {'7003E010': haendler('Tybur', [platz('The Eyes and Guard Tavern')])}
-        self.assertEqual(build_haendler.nur_spielwelt(rows), {})
+        rows = {'7003E002': haendler('Edgecase', [platz(True)])}
+        self.assertEqual(build_haendler.ohne_testorte(rows), {})
 
     def test_copied_npc_keeps_its_real_places(self):
         rows = {'7000BF4F': haendler('Orion', [
-            platz('Eyes and Guard Tavern'),
-            platz('Glân Vraig'),
+            platz(True),
+            platz(False, 'Glân Vraig'),
         ])}
-        sauber = build_haendler.nur_spielwelt(rows)['7000BF4F']
+        sauber = build_haendler.ohne_testorte(rows)['7000BF4F']
         self.assertEqual([p['ort']['en'] for p in sauber['places']], ['Glân Vraig'])
 
     def test_vendor_without_a_place_stays(self):
         rows = {'70000001': haendler('Händler', [])}
-        self.assertIn('70000001', build_haendler.nur_spielwelt(rows))
+        self.assertIn('70000001', build_haendler.ohne_testorte(rows))
 
     def test_regular_place_stays(self):
-        rows = {'70000002': haendler('Bert Goldblatt', [platz('Südbree')])}
-        self.assertIn('70000002', build_haendler.nur_spielwelt(rows))
+        rows = {'70000002': haendler('Bert Goldblatt', [platz(False, 'Südbree')])}
+        self.assertIn('70000002', build_haendler.ohne_testorte(rows))
 
 
 class BuiltVendorDataTest(unittest.TestCase):
-    """The built catalogue must not carry the test hub in any language."""
+    """The built catalogue must not carry a test area in any language."""
 
     @classmethod
     def setUpClass(cls):
-        pfad = Path(__file__).resolve().parents[1] / 'daten/haendler.json'
+        pfad = ROOT / 'daten/haendler.json'
         if not pfad.is_file():
             raise unittest.SkipTest('daten/haendler.json not built')
         cls.vendors = json.loads(pfad.read_text(encoding='utf-8'))['vendors']
 
-    def test_no_vendor_stands_in_the_test_tavern(self):
+    def test_no_vendor_stands_in_a_test_area(self):
+        verboten = {'Eyes and Guard Tavern', 'The Eyes and Guard Tavern',
+                    'Gasthaus „Zum Wachsamen Auge“',
+                    'Taverne des Yeux du Garde', 'Test', 'Mount Test Area'}
         treffer = [ident for ident, row in self.vendors.items()
-                   if any('Eyes and Guard Tavern'
-                          in ((place.get('ort') or {}).get('en') or '')
-                          for place in row.get('places') or [])]
+                   for place in row.get('places') or []
+                   if ((place.get('ort') or {}).get('en') in verboten
+                       or (place.get('ort') or {}).get('de') in verboten
+                       or (place.get('ort') or {}).get('fr') in verboten)]
         self.assertEqual(treffer, [])
 
 

@@ -34,6 +34,14 @@ class LandblockTest(unittest.TestCase):
         self.assertEqual([teil['name']['de'] for teil in eintrag['kette']],
                          ['Eriador', 'Breeland'])
 
+    def test_place_in_the_test_hub_is_marked_not_named(self):
+        platz = {'block': [1, 247, 154, 7], 'lat': -1.1854784, 'lon': 50.674236}
+        zonen.anreichern([(1, platz)])
+        self.assertTrue(platz.get('testort'))
+        # A test place gets neither a display name nor a map pin.
+        self.assertNotIn('ort', platz)
+        self.assertNotIn('bild', platz)
+
     def test_cell_dungeon_beats_the_block(self):
         block = {'area': 1, 'dungeon': 2, 'zellen': {7: 3}}
         self.assertEqual(zonen.ort(block, 7), (1, 3))
