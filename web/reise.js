@@ -117,6 +117,9 @@
 		var treffer = [];
 		for (var i = 0; i < stationen.length; i += 1) {
 			var ort = stationen[i];
+			// A counter registered at several places has no location of its own
+			// and is no travel point; it never appears as a suggestion.
+			if (ort.netz) { continue; }
 			var name = normal(ort.n);
 			var gebiet = normal(ort.gebiet);
 			var rang = name === suche ? 0 : name.indexOf(suche) === 0 ? 1
@@ -726,6 +729,11 @@
 			// name is no help to the player and only pads the list.
 			if (nachId[kante.von] && nachId[kante.nach]
 				&& nachId[kante.von].n === nachId[kante.nach].n) { return; }
+			/* The settlement network counter stands at several places; no single
+			   counter sells its tickets (Südbree does not sell Estolad Lân). The
+			   way therefore uses the counters that really sell, and the network
+			   node is no transfer. */
+			if ((nachId[kante.von] || {}).netz || (nachId[kante.nach] || {}).netz) { return; }
 			if (!kanten[kante.von]) { kanten[kante.von] = []; }
 			kanten[kante.von].push(kante);
 		});

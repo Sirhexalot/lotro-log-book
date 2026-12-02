@@ -90,6 +90,40 @@ class ReiseDatenTest(unittest.TestCase):
         self.assertNotIn((suedbree['id'], estolad), kanten)
         self.assertIn((anwohner['id'], estolad), kanten)
 
+    def test_the_planned_way_uses_only_counters_that_sell_it(self):
+        """The settlement network node is no stop; the way goes over real counters.
+
+        Südbree does not sell Estolad Lân. The planner must not hop through the
+        neighbourhood counter, whose tickets no single counter offers.
+        """
+        inhalt = lade('de')
+        knoten = {k['id']: k for k in inhalt['knoten']}
+        nach_name = {k['n']: k['id'] for k in inhalt['knoten']}
+        kanten = {}
+        for strecke in inhalt['strecken']:
+            if knoten[strecke['von']].get('netz') or knoten[strecke['nach']].get('netz'):
+                continue
+            kanten.setdefault(strecke['von'], []).append(strecke['nach'])
+        start, ziel = nach_name['Südbree'], nach_name['Estolad Lân']
+        gesehen, rand = {start: None}, [start]
+        while rand:
+            neu = []
+            for knoten_id in rand:
+                for naechster in kanten.get(knoten_id, []):
+                    if naechster in gesehen:
+                        continue
+                    gesehen[naechster] = knoten_id
+                    neu.append(naechster)
+            rand = neu
+        self.assertIn(ziel, gesehen, 'Estolad Lân ist über echte Theken erreichbar')
+        kette, lauf = [], ziel
+        while lauf is not None:
+            kette.append(knoten[lauf]['n'])
+            lauf = gesehen[lauf]
+        kette.reverse()
+        self.assertEqual(kette, ['Südbree', 'Osgiliath', 'Estolad Lân'])
+        self.assertNotIn('Ansässiger Stallmeister', kette)
+
     def test_every_route_names_the_counter_that_sells_it(self):
         for sprache in SPRACHEN:
             inhalt = lade(sprache)

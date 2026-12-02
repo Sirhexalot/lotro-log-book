@@ -39,6 +39,15 @@ const ANNÂK = '1879409830';
 		assert.match(coordinate, /Südbree\s*→\s*Magh Ashtu/);
 		assert.doesNotMatch(coordinate, /Ansässiger Stallmeister/);
 
+		// The settlement network counter sells nothing on its own: the way to a
+		// destination it does not sell goes over counters that do (Osgiliath).
+		await page.goto(`${base}/de/reise/?von=S%C3%BCdbree&nach=64.6S%2C2.0W`);
+		const estolad = await page.locator('#reise-ergebnis').innerText();
+		assert.doesNotMatch(estolad, /Ansässiger Stallmeister/,
+			'Netzknoten als Umstieg: ' + estolad.replace(/\n/g, ' | '));
+		assert.match(estolad, /Südbree\s*→\s*Osgiliath/);
+		assert.match(estolad, /Osgiliath\s*→\s*Estolad Lân/);
+
 		// Degree signs are the notation players copy from other tools.
 		await page.goto(`${base}/de/reise/?von=S%C3%BCdbree&nach=47.7%C2%B0S%2C%208.2%C2%B0E`);
 		assert.match(await page.locator('#reise-ergebnis').innerText(),
