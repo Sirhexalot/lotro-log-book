@@ -75,7 +75,8 @@ a chest source (235 of them at item level 400 or higher).
   **Sets aus den Truhen** folds one entry per chest series, naming the tiers it
   is used for and the number of distinct sets. Inside, one line per class with
   its sets and the chance. Identical content of one series (tier 3 to 5 sharing
-  a table) becomes one entry instead of three.
+  a table) becomes one entry instead of three, and twelve class entries with the
+  same sets collapse into one line "Alle Klassen".
 - Both blocks are `<details data-nosnippet>`: chest contents are spoilers, and
   the page stays readable without JavaScript.
 

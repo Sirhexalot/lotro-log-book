@@ -171,6 +171,13 @@ class Truhen:
                 leer['sets'] = uebrig
                 klassen.insert(0, leer)
         klassen.sort(key=lambda row: (row['key'] != '', row['label']))
+        # Identical content for every class (a class-neutral loot table behind
+        # twelve class entries) is one line, not twelve.
+        signaturen = {tuple(entry['id'] for entry in gruppe['sets']) for gruppe in klassen
+                      if gruppe['key']}
+        if len(klassen) > 1 and len(signaturen) == 1 and len(klassen) == len(
+                [gruppe for gruppe in klassen if gruppe['key']]):
+            return [{'key': '', 'label': '', 'sets': klassen[0]['sets']}]
         return klassen
 
     def instanz(self, instanz: str, lang: str) -> list[dict]:

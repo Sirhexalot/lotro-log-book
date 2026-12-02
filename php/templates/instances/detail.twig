@@ -69,7 +69,7 @@
         <h2>{{ iw.chest_sets }}</h2>
         {% for chest in page.chest_sets %}
         <details class="instanz-truhe" data-nosnippet>
-            <summary>{{ chest.name }}{% if chest.tier %}<span class="instanz-truhe-stufe">{{ chest.tier }}</span>{% endif %}<span class="instanz-truhe-zahl">{{ iw.sets_count|format(chest.anzahl) }}</span></summary>
+            <summary>{{ chest.name }}{% if chest.tier %}<span class="instanz-truhe-stufe">{{ chest.tier }}</span>{% endif %}<span class="instanz-truhe-zahl">{{ (chest.anzahl == 1 ? iw.sets_count_one : iw.sets_count)|format(chest.anzahl) }}</span></summary>
             <div class="instanz-truhe-klassen">
                 {% for gruppe in chest.klassen %}
                 <p class="instanz-truhe-klasse"><span class="instanz-truhe-label">{{ gruppe.label }}</span>{% if gruppe.chance %}<span class="instanz-truhe-chance">{{ gruppe.chance }}</span>{% endif %}
