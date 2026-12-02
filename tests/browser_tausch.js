@@ -20,6 +20,8 @@ const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817')
 		assert.equal(await page.title(), 'Tauschwaren – LOTRO Log Book');
 		const zeilen = await page.locator('.llb-tabelle tbody tr').count();
 		assert.equal(zeilen, 30, 'erste Seite zeigt 30 Tauschlisten');
+		const erste = await page.locator('.llb-tabelle tbody tr').first().innerText();
+		assert.doesNotMatch(erste.split('\n')[0], /^\d{8}$/, 'rohe Profil-ID statt Name');
 		assert.ok(await page.locator('input[name="region[]"]').count() > 0, 'Regionfilter fehlt');
 
 		await page.goto(`${base}/de/tausch/?q=Remmorchant`, { waitUntil: 'domcontentloaded' });

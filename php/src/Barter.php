@@ -218,7 +218,8 @@ final class Barter
         $filters = $this->query($input, $rows);
         $sort = 'name';
         $dir = 'asc';
-        $raw_sort = is_string($input['sort'] ?? '') ? trim((string) $input['sort']) : '';
+        $roh_sort = $input['sort'] ?? '';
+        $raw_sort = is_string($roh_sort) ? trim($roh_sort) : '';
         if ($raw_sort !== '') {
             $key = str_starts_with($raw_sort, '-') ? substr($raw_sort, 1) : $raw_sort;
             if (!in_array($key, ['name', 'angebote'], true)) {

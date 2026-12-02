@@ -66,8 +66,7 @@ def barter_index(daten: dict, lang: str, haendler: dict, maps: dict) -> dict:
                     regions[region_id] = vendor['region']
                     area_region[area_id] = region_id
                 places.append([region_id, area_id])
-        name = sauberer_name((profile.get('name') or {}).get(lang)
-                             or (profile.get('name') or {}).get('en') or ident, lang)
+        name = _profilname(profile, ident, lang, vendors)
         search = ' '.join([name] + [v['name'] for v in vendors]).casefold()
         rows.append({
             'id': ident,
@@ -84,6 +83,18 @@ def barter_index(daten: dict, lang: str, haendler: dict, maps: dict) -> dict:
     return {'schema': 1, 'lang': lang,
             'labels': {'region': regions, 'area': areas, 'area_region': area_region},
             'profiles': rows}
+
+
+def _profilname(profile: dict, ident: str, lang: str, vendors: list[dict]) -> str:
+    roh = (profile.get('name') or {}).get(lang) or (profile.get('name') or {}).get('en') or ''
+    name = sauberer_name(roh, lang).strip() if roh else ''
+    if name and name != ident:
+        return name
+    vendor = (vendors[0].get('name') if vendors else '') or ''
+    if not vendor:
+        return ident
+    return {'de': 'Tauschliste bei %s', 'en': 'Barter list at %s',
+            'fr': 'Liste de troc chez %s'}[lang] % vendor
 
 
 def _link(lang: str, iid: str, catalogue: set[str]) -> str:
@@ -126,8 +137,7 @@ def barter_pages(daten: dict, lang: str, haendler: dict, maps: dict,
                 })
                 goods[row['i']] = receive[-1]
             offers.append({'give': give, 'receive': receive})
-        name = sauberer_name((profile.get('name') or {}).get(lang)
-                             or (profile.get('name') or {}).get('en') or ident, lang)
+        name = _profilname(profile, ident, lang, vendors)
         pages[ident] = {
             'id': ident,
             'name': name,
@@ -164,10 +174,8 @@ def ware_pages(daten: dict, lang: str, catalogue: set[str], words: dict) -> dict
                              'text': sauberer_name((row.get('name') or {}).get(lang) or iid, lang),
                              'url': _link(lang, iid, catalogue)})
             offers.append({'profile': offer.get('profile'),
-                           'profile_name': sauberer_name(
-                               (profile.get('name') or {}).get(lang)
-                               or (profile.get('name') or {}).get('en')
-                               or offer.get('profile') or '', lang),
+                           'profile_name': _profilname(profile, offer.get('profile') or '',
+                                                       lang, profile.get('vendors') or []),
                            'profile_url': barter_url(lang, offer.get('profile')),
                            'vendor': (vendor.get('name') or {}).get(lang, ''),
                            'vendor_url': '/%s/%s/%s/' % (
