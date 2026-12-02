@@ -39,6 +39,11 @@ const ANNÂK = '1879409830';
 		assert.match(coordinate, /Südbree\s*→\s*Magh Ashtu/);
 		assert.doesNotMatch(coordinate, /Ansässiger Stallmeister/);
 
+		// Degree signs are the notation players copy from other tools.
+		await page.goto(`${base}/de/reise/?von=S%C3%BCdbree&nach=47.7%C2%B0S%2C%208.2%C2%B0E`);
+		assert.match(await page.locator('#reise-ergebnis').innerText(),
+			/Ziel-Stallmeister: Ruinen von Díngarth/);
+
 		// A place with two counters names the one that sells the leg.
 		await page.goto(`${base}/de/reise/?nach=Kh%C3%BBtra`);
 		await page.locator('#reise-von').fill('Jax Phanâl');

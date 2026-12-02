@@ -71,12 +71,14 @@
 
 	/* --- Eingabe ------------------------------------------------------- */
 
-	/** Coordinates as the game prints them: "5.8S, 105.1W" or a whole /loc line. */
+	/** Coordinates as the game prints them: "5.8S, 105.1W" or a whole /loc line.
+	 *  Degree signs and spaces are tolerated: "47.7°S, 8.2°E". */
 	function koordinaten(text) {
-		var treffer = String(text).match(/(\d{1,3}(?:[.,]\d+)?)\s*([NSEWnsew])/g);
+		var muster = /(\d{1,3}(?:[.,]\d+)?)\s*[°º˚]?\s*([NSEWnsew])/g;
+		var treffer = String(text).match(muster);
 		if (!treffer || treffer.length < 2) { return null; }
 		var zahlen = treffer.slice(0, 2).map(function (stueck) {
-			var teile = /(\d{1,3}(?:[.,]\d+)?)\s*([NSEWnsew])/.exec(stueck);
+			var teile = /(\d{1,3}(?:[.,]\d+)?)\s*[°º˚]?\s*([NSEWnsew])/.exec(stueck);
 			return { wert: parseFloat(teile[1].replace(',', '.')), richtung: teile[2].toUpperCase() };
 		});
 		var lat = zahlen[0].richtung === 'S' ? -zahlen[0].wert : zahlen[0].wert;
