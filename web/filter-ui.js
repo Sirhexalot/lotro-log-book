@@ -197,7 +197,8 @@
 						(optionsList || []).forEach(function (option) {
 							if (option.heading) {
 								// A labelled subsection of a branch (e.g. the area
-								// groups of Rohan); no value of its own.
+								// groups of Rohan); no value of its own. Its children
+								// keep the parent's depth: a caption is no tree level.
 								if (!visibleOption(group, option)) { return; }
 								var sub = node('details'); sub.className = 'filter-branch filter-heading-branch';
 								sub.dataset.key = group.id + ':heading:' + option.label;
@@ -208,7 +209,7 @@
 								var subLabel = node('span', option.label); subLabel.className = 'filter-heading-label';
 								subSummary.append(arrow(), subLabel);
 								sub.appendChild(subSummary);
-								draw(option.children, sub, depth + 1); parent.appendChild(sub);
+								draw(option.children, sub, depth); parent.appendChild(sub);
 								return;
 							}
 							var effective = option.groupId ? config.groups.find(function(g){return g.id===option.groupId;}) : group;

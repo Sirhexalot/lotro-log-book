@@ -128,6 +128,45 @@ async function bereit(page) {
 			console.log('de: Eignungsfilter in Adresse, Panel und Chip ok');
 		}
 
+		/* Values: they depend on the pieces, not on the character. */
+		{
+			const {context, page, fehler} = await neueSeite(browser, false);
+			await page.goto(base + '/de/set/', {waitUntil: 'networkidle'});
+			await bereit(page);
+			await page.waitForTimeout(300);
+			const gruppe = page.locator('details[data-key="werte"]');
+			assert.equal(await gruppe.count(), 1, 'Wertegruppe fehlt');
+			const text = await gruppe.innerText();
+			assert.match(text, /Beweglichkeit/, 'häufiger Wert fehlt');
+			assert.match(text, /Weitere Werte/, 'Überschrift der weiteren Werte fehlt');
+			/* A caption is no tree level: its values stand at the same edge. */
+			const kante = await page.locator('input[data-filter-key=\'werte:"VITALITY"\']').boundingBox();
+			const weitere = await page.locator('details[data-key^="werte:heading:"] input').first().boundingBox();
+			assert.ok(Math.abs(weitere.x - kante.x) < 1,
+				'Weitere Werte rückt ein: ' + weitere.x + ' statt ' + kante.x);
+
+			const vorher = await page.locator('.filter-result-toolbar [role=status]').innerText();
+			await page.locator('input[data-filter-key=\'werte:"AGILITY"\']').check();
+			await page.waitForTimeout(500);
+			await page.locator('input[data-filter-key=\'werte:"VITALITY"\']').check();
+			await page.waitForTimeout(600);
+			assert.match(page.url(), /werte=AGILITY%2CVITALITY/,
+				'beide Werte stehen nicht in der Adresse: ' + page.url());
+			const nachher = await page.locator('.filter-result-toolbar [role=status]').innerText();
+			const zaehler = Number((nachher.match(/[\d.]+/) || ['0'])[0].replace(/\./g, ''));
+			const erwartet = await page.evaluate(() => {
+				const d = window.MQL_SETS;
+				const a = d.wertKeys.indexOf('AGILITY'), v = d.wertKeys.indexOf('VITALITY');
+				return d.sets.filter(s => s[7].includes(a) && s[7].includes(v)).length;
+			});
+			assert.equal(zaehler, erwartet, 'Zähler passt nicht zu den Sets mit beiden Werten');
+			assert.ok(zaehler > 0 && zaehler < 2218, 'Wertefilter grenzt ein: ' + nachher);
+			assert.notEqual(nachher, vorher);
+			assert.deepEqual(fehler, []);
+			await context.close();
+			console.log('de: Wertefilter in Adresse, Zähler und Ausrichtung ok');
+		}
+
 		/* Phone: the filters open in the dialog, suitability included. */
 		{
 			const {context, page, fehler} = await neueSeite(browser, true, 390);
@@ -137,6 +176,8 @@ async function bereit(page) {
 			await page.waitForTimeout(300);
 			assert.equal(await page.locator('dialog.filter-dialog details[data-key="eignung"]').count(), 1,
 				'Eignungsgruppe im Filterdialog');
+			assert.equal(await page.locator('dialog.filter-dialog details[data-key="werte"]').count(), 1,
+				'Wertegruppe im Filterdialog');
 			const breite = await page.evaluate(() => document.documentElement.scrollWidth);
 			assert.ok(breite <= 400, 'kein Querlauf auf dem Telefon: ' + breite);
 			assert.deepEqual(fehler, []);

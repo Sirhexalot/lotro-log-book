@@ -55,6 +55,7 @@ final class Sets
                     'min' => 'Von', 'max' => 'Bis', 'placeholder' => 'Name des Sets oder Setteils',
                     'category' => 'Ausrüstungsart', 'eignung' => 'Eignung', 'class' => 'Klasse',
                     'armour' => 'Rüstungsart', 'level' => 'Benötigte Charakterstufe',
+                    'werte' => 'Werte', 'weitereWerte' => 'Weitere Werte',
                     'parts' => '%s Teile', 'empty' => 'Keine passenden Sets gefunden.',
                     'page' => 'Seite %s von %s', 'previous' => 'Zurück', 'next' => 'Weiter',
                     'pageAria' => 'Seitenzahlen',
@@ -87,6 +88,7 @@ final class Sets
                     'min' => 'From', 'max' => 'To', 'placeholder' => 'Name of the set or a piece',
                     'category' => 'Equipment type', 'eignung' => 'Suitability', 'class' => 'Class',
                     'armour' => 'Armour type', 'level' => 'Required character level',
+                    'werte' => 'Stats', 'weitereWerte' => 'More stats',
                     'parts' => '%s pieces', 'empty' => 'No matching sets found.',
                     'page' => 'Page %s of %s', 'previous' => 'Previous', 'next' => 'Next',
                     'pageAria' => 'Page numbers',
@@ -119,6 +121,7 @@ final class Sets
                     'min' => 'De', 'max' => 'À', 'placeholder' => 'Nom de l’ensemble ou d’une pièce',
                     'category' => 'Type d’équipement', 'eignung' => 'Compatibilité', 'class' => 'Classe',
                     'armour' => 'Type d’armure', 'level' => 'Niveau de personnage requis',
+                    'werte' => 'Caractéristiques', 'weitereWerte' => 'Autres caractéristiques',
                     'parts' => '%s pièces', 'empty' => 'Aucun ensemble correspondant.',
                     'page' => 'Page %s sur %s', 'previous' => 'Précédent', 'next' => 'Suivant',
                     'pageAria' => 'Numéros de page',
@@ -172,6 +175,14 @@ final class Sets
         $out['eig'] = implode(',', array_values(array_filter(
             array_map('trim', explode(',', $eignung)),
             static fn ($v) => in_array($v, self::EIGNUNG, true))));
+        // The values filter is judged in the browser too (its data lives in
+        // `sets-<lang>.js`). The server keeps the keys only so that a filtered
+        // list stays noindex and names itself in the canonical address.
+        $werte = $input['werte'] ?? '';
+        $werte = is_array($werte) ? implode(',', array_map('strval', $werte)) : (string) $werte;
+        $out['werte'] = implode(',', array_values(array_filter(
+            array_map('trim', explode(',', $werte)),
+            static fn ($v) => preg_match('/^[A-Z][A-Z0-9_]{1,40}$/', $v) === 1)));
         return $out;
     }
 

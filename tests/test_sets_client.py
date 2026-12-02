@@ -71,9 +71,13 @@ class BrowserDataTest(unittest.TestCase):
                 self.assertEqual([row[0] for row in daten['sets']],
                                  [row['id'] for row in index['sets']])
                 for zeile in daten['sets']:
-                    self.assertEqual(len(zeile), 7, '%s: Zeile ohne Wahlpflichtfelder' % zeile[0])
+                    self.assertEqual(len(zeile), 8, '%s: Zeile ohne Wahlpflichtfelder' % zeile[0])
                     self.assertIsInstance(zeile[5], list)
                     self.assertIsInstance(zeile[6], list)
+                    self.assertIsInstance(zeile[7], list, 'Werte als Indexliste')
+                    for nummer in zeile[7]:
+                        self.assertGreaterEqual(nummer, 0)
+                        self.assertLess(nummer, len(daten['wertKeys']))
                     for member in zeile[5]:
                         self.assertEqual(len(member), 7, '%s: Teilform' % zeile[0])
                         self.assertIsInstance(member[3], str, 'Klassen als ";"-String')
@@ -81,6 +85,20 @@ class BrowserDataTest(unittest.TestCase):
                         self.assertEqual(len(eintrag), 8, '%s: Anforderungsform' % zeile[0])
                         self.assertGreater(eintrag[0], 0, 'nur Teile mit Mindeststufe zählen')
                         self.assertGreaterEqual(eintrag[7], 1)
+
+    def test_values_are_the_union_of_the_pieces(self):
+        daten = self.datei('de')
+        self.assertTrue(daten['wertKeys'], 'keine Werte im Setbestand')
+        self.assertEqual(set(daten['wertNamen']), set(daten['wertKeys']))
+        self.assertEqual(daten['wertKeys'], sorted(set(daten['wertKeys'])))
+        # The example set carries armour and vitality on its pieces.
+        zeile = next(z for z in daten['sets'] if z[0] == '7005D82B')
+        namen = {daten['wertKeys'][nummer] for nummer in zeile[7]}
+        self.assertIn('ARMOUR', namen)
+        self.assertIn('VITALITY', namen)
+        # Every index list is sorted and free of duplicates.
+        for eintrag in daten['sets']:
+            self.assertEqual(eintrag[7], sorted(set(eintrag[7])), eintrag[0])
 
     def test_every_list_entry_keeps_its_parts(self):
         daten = self.datei('de')

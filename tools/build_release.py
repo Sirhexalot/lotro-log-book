@@ -395,12 +395,13 @@ def main() -> int:
 
     baue_karten_kurz(ziel)
     baue_epik()
-    baue_sets_client()
     baue_haendler_karte()
     # Generate the start files and both shard trees before copying web/.
     # Otherwise a release could contain stale shards from the previous build.
     baue_gegenstandssuche()
     baue_ratwerte()
+    # The set list carries the item values, so it comes after `baue_ratwerte`.
+    baue_sets_client()
     baue_rat_sets()
     baue_erkennung()
     baue_klassen()

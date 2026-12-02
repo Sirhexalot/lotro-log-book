@@ -93,6 +93,11 @@ const base=process.env.LLB_ITEM_PREVIEW || 'http://127.0.0.1:8924';
 				const wanted=['AGILITY','VITALITY'].map(k=>MQL_WERTARTEN.namen[k]);
 				return wanted.every(name=>n.textContent.includes(name));
 			}),true);
+			/* A caption is no tree level: its values keep the same left edge. */
+			const kante = await page.locator('input[data-filter-key=\'stats:"AGILITY"\']').boundingBox();
+			const weitere = await page.locator('details[data-key^="stats:heading:"] input').first().boundingBox();
+			assert.ok(Math.abs(weitere.x - kante.x) < 1,
+				'Weitere Werte rückt ein: ' + weitere.x + ' statt ' + kante.x);
 			if(lang==='de') {
 				// Catalogue stats are already in game units (unlike imported
 				// character values). The level-50 bow has 14 Agility, not 0.

@@ -186,6 +186,13 @@ class SetPageTest(unittest.TestCase):
         offen = self.render('/de/set/')
         self.assertNotIn('noindex', offen)
 
+    def test_values_stay_in_the_address(self):
+        """The browser filters by values; the server keeps the keys for noindex."""
+        html = self.render('/de/set/?werte=AGILITY,bogus')
+        self.assertIn('<meta name="robots" content="noindex,follow">', html)
+        self.assertIn('werte=AGILITY', html)
+        self.assertNotIn('bogus', html)
+
 
 if __name__ == '__main__':
     unittest.main()

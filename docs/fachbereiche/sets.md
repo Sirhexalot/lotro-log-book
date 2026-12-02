@@ -57,6 +57,26 @@ Source and target paths can be overridden with `--quelle`, `--items`, `--details
 `--ziel`. A dedicated target folder is created, but not
 emptied. Mandatory sources do not go missing silently: the build then aborts.
 
+## Values filter (02.12.2026)
+
+The set list offers a **Werte** group like the item search. A set carries a
+value as soon as **one** of its pieces carries it; several selected values are
+AND-linked. The counters are set counts and are computed without the group's
+own selection (the facet rule of every list). The common values come first,
+the rest stand under "Weitere Werte" — a caption heading whose values keep the
+same indent since 02.12.2026 (`web/filter-ui.js` treats a heading as no tree
+level).
+
+Data: `tools/build_sets_client.py` reads `daten/gegenstand-werte.json` (the
+same evaluation as the item search) and writes `wertKeys`, `wertNamen` and a
+sorted index list `w` per set into `sets-<sprache>.js` (about 10 KB gzip more);
+`build_release.py` runs the generator after `baue_ratwerte()`. The address
+carries `werte=AGILITY,VITALITY`; the server keeps the keys only for `noindex`
+and the canonical address — without JavaScript the GET form does not offer the
+group, like the suitability. Verification: `tests/test_sets_client.py`
+(contract), `tests/browser_sets.js` (counters, AND, address, alignment, phone),
+`tests/test_sets_seite.py` (noindex).
+
 ## Data contract
 
 - New public set IDs: eight-character upper-case hex of the game ID.
