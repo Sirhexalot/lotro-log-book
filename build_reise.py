@@ -156,6 +156,12 @@ def bereichere(daten, sprache, karten, zonen):
     for ort in daten['knoten']:
         region = zonen.get(str(ort.get('zone')))
         ort['region'] = region
+        if ort.get('netz'):
+            # A counter registered at several places has no single spot to pin;
+            # its first position is an entrance, not the counter's home.
+            ort['karte'] = None
+            ohne += 1
+            continue
         treffer = karten.tiefste(region, ort['lat'], ort['lon']) if region is not None else None
         anzeige = karten.anzeigekarte(treffer, sprache, ort['lat'], ort['lon']) if treffer else None
         ort['karte'] = anzeige['idx'] if anzeige else None

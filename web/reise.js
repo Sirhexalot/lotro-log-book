@@ -106,6 +106,9 @@
 		var land = null, landAbstand = Infinity, bestes = null, abstand = Infinity;
 		for (var i = 0; i < stationen.length; i += 1) {
 			var ort = stationen[i];
+			// A counter registered at several places does not stand at any one of
+			// them: its stored position is just the first entrance.
+			if (ort.netz) { continue; }
 			var d = (ort.lat - lat) * (ort.lat - lat) + (ort.lon - lon) * (ort.lon - lon);
 			if (d < abstand) { abstand = d; bestes = ort; }
 			// A dock only sells boat trips; on foot it is rarely the way to go.
@@ -310,6 +313,21 @@
 		return nachId[id] ? nachId[id].n : id;
 	}
 
+	/** Who sells this leg: only named when the place has several counters. */
+	function anbieterName(kante) {
+		var ort = nachId[kante.von];
+		if (!kante.anbieter || !ort || !ort.anbieter) { return null; }
+		var namen = [];
+		ort.anbieter.forEach(function (a) {
+			if (a.n && namen.indexOf(a.n) < 0) { namen.push(a.n); }
+		});
+		if (namen.length < 2) { return null; }
+		for (var i = 0; i < ort.anbieter.length; i += 1) {
+			if (ort.anbieter[i].k === kante.anbieter) { return ort.anbieter[i].n; }
+		}
+		return null;
+	}
+
 	/** One leg list, used for the planned route and for the way without swift travel. */
 	function ketteListe(kette) {
 		var liste = eltern('ol', null, 'reise-kette');
@@ -328,6 +346,10 @@
 			if (kante.stufe) { angaben.appendChild(eltern('span', t('reise_stufe') + ' ' + kante.stufe)); }
 			if (kante.quest) { angaben.appendChild(eltern('span', t('reise_quest_bedingung'))); }
 			if (kante.ruf) { angaben.appendChild(eltern('span', t('reise_ruf_bedingung'))); }
+			var verkauf = anbieterName(kante);
+			if (verkauf) {
+				angaben.appendChild(eltern('span', t('reise_anbieter') + ' ' + verkauf, 'anbieter'));
+			}
 			punkt.appendChild(angaben);
 			liste.appendChild(punkt);
 		});

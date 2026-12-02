@@ -18,9 +18,12 @@ For architecture, data contracts and operating guides, see the [documentation in
 stable-master from here, and which chain of stables gets me to that spot?*
 
 - **Data** comes from the client: `daten/reise-<lang>.json`, built by
-  `Companion-Test/source-exporter/travel_export.py` from the DAT-derived lore
-  files, and wrapped as `web/reise-<lang>.js` by `build_reise.py`. 382 stables,
-  5,103 routes, 289 travel skills.
+  `tools/travel_export.py` from the DAT-derived lore files, and wrapped as
+  `web/reise-<lang>.js` by `build_reise.py`. One travel node is one counter
+  (`travelNPCs.xml` names the NPC that stands there), and each leg keeps the
+  counter that sells it. A counter registered at several places – the
+  neighbourhood stable-master – is its own station without a map pin. The
+  current local data contains 390 stations, 5,220 routes and 289 travel skills.
 - **Input**: a place name with suggestions, coordinates (`31.2S 68.4W`) or a
   whole `/loc` line pasted from the game. `/loc` is a built-in chat command, so
   no plugin is needed.

@@ -1,4 +1,5 @@
 """Reisedaten: exported from the game files, checked against known examples."""
+import collections
 import json
 from pathlib import Path
 import unittest
@@ -17,6 +18,17 @@ def lade_seite(sprache):
     """What the page really loads: build_reise.py adds regions and maps."""
     text = (DATEN.parent / 'web' / ('reise-%s.js' % sprache)).read_text(encoding='utf-8')
     return json.loads(text[text.index('{', text.index('=')):text.rindex(';')])
+
+
+def station(inhalt, name):
+    """One station by name. A name used twice resolves to the busiest counter."""
+    treffer = [k for k in inhalt['knoten'] if k['n'] == name]
+    if not treffer:
+        raise AssertionError('Station fehlt: %s' % name)
+    if len(treffer) == 1:
+        return treffer[0]
+    zahl = collections.Counter(s['von'] for s in inhalt['strecken'])
+    return max(treffer, key=lambda k: (zahl[k['id']], k['id']))
 
 
 class ReiseDatenTest(unittest.TestCase):
@@ -49,16 +61,67 @@ class ReiseDatenTest(unittest.TestCase):
 
     def test_known_stables_and_prices(self):
         inhalt = lade('de')
-        nach_name = {k['n']: k for k in inhalt['knoten']}
         for name in ('Michelbinge', 'Südbree', 'Westbree', 'Udûn-Brückenkopf'):
-            self.assertIn(name, nach_name)
+            station(inhalt, name)
         ziele = {(s['von'], s['nach']) for s in inhalt['strecken']}
-        michel = nach_name['Michelbinge']['id']
-        celondim = nach_name['Celondim']['id']
-        bockland = nach_name['Bockland']['id']
-        westbree = nach_name['Westbree']['id']
+        michel = station(inhalt, 'Michelbinge')['id']
+        celondim = station(inhalt, 'Celondim')['id']
+        bockland = station(inhalt, 'Bockland')['id']
+        westbree = station(inhalt, 'Westbree')['id']
         self.assertIn((michel, bockland), ziele)
         self.assertIn((celondim, westbree), ziele)
+
+    def test_south_bree_does_not_inherit_neighbourhood_stable_routes(self):
+        inhalt = lade('de')
+        suedbree = station(inhalt, 'Südbree')
+        anwohner = station(inhalt, 'Ansässiger Stallmeister')
+        estolad = '1879395116'
+        magh_ashtu = '1879357199'
+        kanten = {(s['von'], s['nach']) for s in inhalt['strecken']}
+
+        self.assertEqual(suedbree['id'], '1879072572')
+        self.assertEqual(anwohner['id'], '1879399380')
+        self.assertEqual({a['n'] for a in suedbree['anbieter']}, {'Bert Goldblatt'})
+        self.assertEqual(suedbree['knoten'], ['1879072572'])
+        # The neighbourhood counter is registered at several places; it is no
+        # town stable and must not be pinned to one of its entrances.
+        self.assertTrue(anwohner['netz'])
+        self.assertIn((suedbree['id'], magh_ashtu), kanten)
+        self.assertNotIn((suedbree['id'], estolad), kanten)
+        self.assertIn((anwohner['id'], estolad), kanten)
+
+    def test_every_route_names_the_counter_that_sells_it(self):
+        for sprache in SPRACHEN:
+            inhalt = lade(sprache)
+            knoten = {k['id']: k for k in inhalt['knoten']}
+            for strecke in inhalt['strecken']:
+                self.assertIn('anbieter', strecke, (sprache, strecke))
+                self.assertIn(strecke['anbieter'], knoten[strecke['von']]['knoten'],
+                              (sprache, strecke['von'], strecke['n']))
+
+    def test_a_place_names_its_counters_when_they_differ(self):
+        inhalt = lade('de')
+        anbieter = {k['n']: {a['n'] for a in k['anbieter']} for k in inhalt['knoten']}
+        self.assertEqual(anbieter['Ställe in Bruchtal'],
+                         {'Ladrochan', 'Helfer des Stallmeisters'})
+        self.assertIn('Sûg-Nidar-Entdeckerin', anbieter['Urmâkh'])
+        self.assertIn('Sûg-Nidar-Entdecker', anbieter['Ub Nishir'])
+        self.assertIn('Sûg-Nidar-Entdeckerin', anbieter['Malgâma'])
+        self.assertEqual(anbieter['Jax Phanâl'], {'Hafenmeister', 'Stallmeisterin'})
+        self.assertEqual(anbieter['Wulfs Kluft (Aussichtspunkt)'],
+                         {'Reservepferd', 'Gwin'})
+        # The housing counter keeps its own offer instead of bleeding into a town.
+        self.assertNotIn('Stallmeister', anbieter['Südbree'])
+
+    def test_network_counter_is_not_pinned_to_one_entrance(self):
+        """A counter registered at several places has no single spot on a map."""
+        for sprache in SPRACHEN:
+            inhalt = lade_seite(sprache)
+            netz = [k for k in inhalt['knoten'] if k.get('netz')]
+            self.assertTrue(netz, sprache)
+            for ort in netz:
+                self.assertIsNone(ort['karte'], (sprache, ort['n']))
+                self.assertIn('region', ort)
 
     def test_swift_and_slow_are_separate_routes(self):
         inhalt = lade('de')

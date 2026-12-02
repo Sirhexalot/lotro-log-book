@@ -20,7 +20,8 @@ const ANNÂK = '1879409830';
 
 		const response = await page.goto(`${base}/de/reise/?nach=Ann%C3%A2k-khurfu`);
 		assert.equal(response.status(), 200);
-		await page.locator('#reise-von').fill('Südbree');
+		// This stable network of its own does not connect to the main net.
+		await page.locator('#reise-von').fill('Echad-in-Edhil');
 		await page.locator('#reise-von-liste button').first().click();
 		await page.getByRole('button', { name: 'Weg zeigen', exact: true }).click();
 		assert.match(await page.locator('#reise-ergebnis').innerText(), /keinen Weg über Stallmeister/);
@@ -30,6 +31,22 @@ const ANNÂK = '1879409830';
 		await page.getByRole('button', { name: 'Weg zeigen', exact: true }).click();
 		assert.match(await page.locator('#reise-ergebnis').innerText(),
 			/Direkt mit deiner Reisefertigkeit: Führer nach Annâk-khurfu/);
+
+		// Coordinates of South Bree must start at the town stable, not at the
+		// neighbourhood counter that is registered at the same spot.
+		await page.goto(`${base}/de/reise/?von=31.9S%2050.4W&nach=Magh%20Ashtu`);
+		const coordinate = await page.locator('#reise-ergebnis').innerText();
+		assert.match(coordinate, /Südbree\s*→\s*Magh Ashtu/);
+		assert.doesNotMatch(coordinate, /Ansässiger Stallmeister/);
+
+		// A place with two counters names the one that sells the leg.
+		await page.goto(`${base}/de/reise/?nach=Kh%C3%BBtra`);
+		await page.locator('#reise-von').fill('Jax Phanâl');
+		await page.locator('#reise-von-liste button').first().click();
+		await page.getByRole('button', { name: 'Weg zeigen', exact: true }).click();
+		assert.match(await page.locator('#reise-ergebnis').innerText(),
+			/verkauft von Stallmeisterin/);
+
 		assert.deepEqual(errors, [], 'browser errors: ' + errors.join('; '));
 		console.log('travel dead-end class-port test passed');
 	} finally {
