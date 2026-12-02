@@ -26,7 +26,9 @@ stable-master from here, and which chain of stables gets me to that spot?*
   current local data contains 390 stations, 5,220 routes and 289 travel skills.
 - **Input**: a place name with suggestions, coordinates (`31.2S 68.4W`) or a
   whole `/loc` line pasted from the game. `/loc` is a built-in chat command, so
-  no plugin is needed.
+  no plugin is needed. Named places outside the stables – ruins, inns, camps –
+  come from a separate index that loads only when a search finds no
+  stable-master; the nearest stable is then taken as the start.
 - **Output**: the nearest stable to a free position, then the chain of stables
   with the price in silver, the minimum level and whether a leg is swift travel
   or a ride. A second line shows the same trip without swift travel when that is

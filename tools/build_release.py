@@ -339,6 +339,10 @@ def pruefen(ziel: Path) -> list[str]:
         # loads it on demand, so a missing file would only show up on a click.
         if not (ziel / ('haendler-karte-%s.js' % sprache)).is_file():
             fehler.append('fehlt: haendler-karte-%s.js' % sprache)
+        # Named places for the travel planner (tools/build_reise_orte.py); the
+        # page asks for it only when a search finds no stable-master.
+        if not (ziel / ('reise-orte-%s.js' % sprache)).is_file():
+            fehler.append('fehlt: reise-orte-%s.js' % sprache)
         # Optional map layers (tools/build_kartenebenen.py); the filter offers
         # them, so the overview and the language files belong in every build.
         if not (ziel / ('kartenebenen-%s.js' % sprache)).is_file():

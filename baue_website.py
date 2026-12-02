@@ -264,6 +264,7 @@ def main():
     for sprache in SPRACHEN:
         for name in ('daten-%s.js' % sprache, 'daten-taten-%s.js' % sprache, 'notizen-%s.js' % sprache,
                      'belohnungen-%s.js' % sprache, 'rezepte-%s.js' % sprache, 'reise-%s.js' % sprache,
+                     'reise-orte-%s.js' % sprache,
                      'vorkommen-%s.js' % sprache,
                      'webp/%s' % sprache):
             pfad = WEB / name if name.endswith('.js') else HIER / name
@@ -283,6 +284,8 @@ def main():
     zaehler_einbauen(ziel)
     for sprache in SPRACHEN:
         shutil.copy2(WEB / ('reise-%s.js' % sprache), ziel / ('reise-%s.js' % sprache))
+        shutil.copy2(WEB / ('reise-orte-%s.js' % sprache),
+                     ziel / ('reise-orte-%s.js' % sprache))
         shutil.copy2(WEB / ('daten-%s.js' % sprache), ziel / ('daten-%s.js' % sprache))
         shutil.copy2(WEB / ('daten-taten-%s.js' % sprache), ziel / ('daten-taten-%s.js' % sprache))
         shutil.copy2(WEB / ('karten-kurz-%s.js' % sprache), ziel / ('karten-kurz-%s.js' % sprache))

@@ -43,6 +43,31 @@
 	// "the nearest station" (see naechsteStation).
 	var STATION_GRENZE = 10;
 
+	// Named places (landmarks, inns, camps) live in their own file and arrive
+	// only when a search finds no stable: the planner is about stables.
+	var orteIndex = null, orteLaedt = false, orteFehlt = false;
+	var BASIS = (function () {
+		var quelle = (document.currentScript && document.currentScript.src) || '';
+		return quelle ? quelle.replace(/reise\.js(?:\?.*)?$/, '') : '/';
+	})();
+
+	function orteLaden() {
+		if (orteIndex || orteLaedt || orteFehlt) { return; }
+		orteLaedt = true;
+		var skript = document.createElement('script');
+		skript.src = BASIS + 'reise-orte-' + sprache + '.js?v=' + (window.MQL_STAND || '0');
+		skript.async = true;
+		skript.onload = function () {
+			orteIndex = (window.MQL_REISE_ORTE && window.MQL_REISE_ORTE.orte) || [];
+			orteLaedt = false;
+			// The list may be open already: show the places that just arrived.
+			if (document.activeElement === feldVon) { vorschlaegeZeigen(feldVon, listeVon, 'von'); }
+			if (document.activeElement === feldNach) { vorschlaegeZeigen(feldNach, listeNach, 'nach'); }
+		};
+		skript.onerror = function () { orteFehlt = true; orteLaedt = false; };
+		document.head.appendChild(skript);
+	}
+
 	function normal(text) {
 		return String(text == null ? '' : text)
 			.toLowerCase()
@@ -98,6 +123,25 @@
 				: name.indexOf(suche) >= 0 ? 2 : gebiet.indexOf(suche) >= 0 ? 3 : -1;
 			if (rang >= 0) { treffer.push({ ort: ort, rang: rang }); }
 		}
+		if (orteIndex) {
+			// A named place only says where to start walking; every stable stays
+			// ahead of it in the list.
+			for (var j = 0; j < orteIndex.length; j += 1) {
+				var zeile = orteIndex[j];
+				var ortsname = normal(zeile[0]);
+				var platz = ortsname === suche ? 4 : ortsname.indexOf(suche) === 0 ? 5
+					: ortsname.indexOf(suche) >= 0 ? 6 : -1;
+				if (platz >= 0) {
+					treffer.push({
+						ort: { n: zeile[0], lat: zeile[1], lon: zeile[2], art: zeile[3] },
+						rang: platz
+					});
+				}
+			}
+		} else if (!treffer.length) {
+			// No stable matches this text; the place index may still know it.
+			orteLaden();
+		}
 		treffer.sort(function (a, b) {
 			return a.rang - b.rang || MQL_SORT.compare(a.ort.n, b.ort.n);
 		});
@@ -123,11 +167,21 @@
 		return abstand <= STATION_GRENZE * STATION_GRENZE ? (land || bestes) : null;
 	}
 
+	/** A stable carries an id; a named place only carries a position. */
+	function alsStart(treffer) {
+		if (!treffer) { return null; }
+		if (treffer.id != null) { return { ort: treffer }; }
+		if (treffer.lat != null && treffer.lon != null) {
+			return { lat: treffer.lat, lon: treffer.lon, name: treffer.n };
+		}
+		return null;
+	}
+
 	/** What the user typed, as a station or as a free position. */
 	function deuten(feld, liste, schluessel) {
 		var merker = gewaehlt[schluessel];
 		if (merker && normal(merker.n) === normal(feld.value)) {
-			return { ort: merker };
+			return alsStart(merker);
 		}
 		gewaehlt[schluessel] = null;
 		var text = feld.value.trim();
@@ -138,8 +192,8 @@
 		// A name typed exactly means that stable, even when other places only
 		// contain it ("Bree" must not become "Bree-land Homesteads").
 		var genau = treffer.filter(function (ort) { return normal(ort.n) === normal(text); });
-		if (genau.length === 1) { return { ort: genau[0] }; }
-		if (treffer.length === 1) { return { ort: treffer[0] }; }
+		if (genau.length === 1) { return alsStart(genau[0]); }
+		if (treffer.length === 1) { return alsStart(treffer[0]); }
 		if (treffer.length > 1) { return { unklar: treffer }; }
 		return { unbekannt: true };
 	}
@@ -157,6 +211,12 @@
 			knopf.setAttribute('role', 'option');
 			knopf.appendChild(eltern('span', ort.n));
 			if (ort.gebiet) { knopf.appendChild(eltern('small', ort.gebiet)); }
+			else if (ort.art === 0 || ort.art === 1) {
+				knopf.appendChild(eltern('small',
+					t(ort.art === 0 ? 'reise_art_landmarke' : 'reise_art_ort')));
+			}
+			// Keep the chosen row itself: two places may share one name.
+			knopf.reiseOrt = ort;
 			// pointerdown, not click: the field keeps the focus and the list does
 			// not close before the choice is read (mouse, pen and touch alike).
 			knopf.addEventListener('pointerdown', function (ereignis) {
@@ -190,10 +250,7 @@
 		function waehlen(knopf) {
 			if (!knopf) { return; }
 			feld.value = knopf.querySelector('span').textContent;
-			var ort = orteSuchen(feld.value, 8).filter(function (k) {
-				return normal(k.n) === normal(feld.value);
-			})[0] || null;
-			gewaehlt[schluessel] = ort;
+			gewaehlt[schluessel] = knopf.reiseOrt || null;
 			liste.hidden = true;
 			feld.setAttribute('aria-expanded', 'false');
 			markiere(-1);

@@ -44,6 +44,19 @@ const ANNÂK = '1879409830';
 		assert.match(await page.locator('#reise-ergebnis').innerText(),
 			/Ziel-Stallmeister: Ruinen von Díngarth/);
 
+		// A named place resolves to its position; the nearest stable follows.
+		await page.goto(`${base}/de/reise/`);
+		await page.locator('#reise-von').fill('Südbree');
+		await page.locator('#reise-von-liste button').first().click();
+		await page.locator('#reise-nach').fill('Tänzelnden');
+		const platz = page.locator('#reise-nach-liste button').first();
+		await platz.waitFor();
+		assert.match(await platz.innerText(), /Landmarke/);
+		await platz.click();
+		await page.getByRole('button', { name: 'Weg zeigen', exact: true }).click();
+		assert.match(await page.locator('#reise-ergebnis').innerText(),
+			/Ziel-Stallmeister: Westbree/);
+
 		// A place with two counters names the one that sells the leg.
 		await page.goto(`${base}/de/reise/?nach=Kh%C3%BBtra`);
 		await page.locator('#reise-von').fill('Jax Phanâl');
