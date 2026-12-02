@@ -708,6 +708,16 @@
             "bedingung": "immer"
           },
           {
+            "id": "herkunft",
+            "titel": "Woher die Teile kommen",
+            "komponente": "sets/detail.twig",
+            "quelle": [
+              "herkunft"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "nur mit belegter Quelle"
+          },
+          {
             "id": "teile",
             "titel": "Reiter Setteile: Ergebniszeilen mit Name, Einordnung und Stufe",
             "komponente": "components/reiter.twig + entity/_result_row.twig",
@@ -1528,6 +1538,16 @@
             ],
             "status": "umgesetzt",
             "bedingung": "belegt"
+          },
+          {
+            "id": "truhen",
+            "titel": "Sets aus den Truhen, eingeklappt",
+            "komponente": "instances/detail.twig",
+            "quelle": [
+              "chest_sets"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "nur mit Truhensets"
           },
           {
             "id": "beute",

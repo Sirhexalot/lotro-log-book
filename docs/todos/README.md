@@ -18,6 +18,8 @@ Currently open are:
   order source groups on item pages.
 - [`gegenstandsseiten-woher-wofuer.md`](gegenstandsseiten-woher-wofuer.md) –
   extend item pages with sources and uses.
+- [`instanztruhen.md`](instanztruhen.md) – chest sets on set and instance
+  pages; item pages and the map layer open.
 - [`klassen-voelker-filter.md`](klassen-voelker-filter.md) – extend class/race profiles
   with verified quest, deed and equipment filters.
 - [`mcp.md`](mcp.md) – read-only MCP endpoint for agents; client check and

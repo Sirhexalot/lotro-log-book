@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""The client's loot graph: which table yields which item, and for whom.
+
+`loots.xml` holds five kinds of table that reference each other:
+
+- `itemsTable` - the items themselves, each with a weight.
+- `trophyList`, `treasureList`, `weightedTreasureTable` - weighted pools.
+- `filteredTrophyTable` - **alternatives**. Each entry names the condition it
+  applies to (`requiredClass`, `requiredDifficulty`, `requiredRace`,
+  `requiredLevelCap`, `requiredMinLevel`/`requiredMaxLevel`, `requiredWorldEvent`).
+  Exactly the matching entry applies, so its content is certain, not weighted.
+
+Two rules decide the numbers:
+
+- `weight` is a share inside its own table.
+- `dropFrequency` is the chance of that one roll per chest and overrides the
+  weight; independent rolls may add up past 1 (a chest always holds its bounty
+  and may hold a scroll).
+
+`requiredClass` is a semicolon list ("Burglar;Hunter;Warden") and mixes player
+and monster-player classes. Only the entries of `classes.xml` are playable; the
+client keys them in English (`Corsair`) and shows another name (`Mariner`).
+
+Instance chests and world containers use the same resolver (`build_truhen.py`,
+`build_behaelter.py`); no second implementation of the probability rules.
+"""
+from __future__ import annotations
+
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from zonen import LORE
+
+# Client tables that carry loot rows.
+TABELLEN = ('itemsTable', 'trophyList', 'treasureList', 'weightedTreasureTable',
+            'filteredTrophyTable', 'relicsList', 'relicsTreasureGroup')
+
+# The application folder's own dump is newer than the Companion-Test copy the
+# other builders read. Use whichever file is newer, like `zonen.landdatei()`.
+WEITERE = Path('/Users/adrian/Applications/LotRO Companion/app/data/lore')
+
+ARTEN = ('de', 'en', 'fr')
+
+
+def quelle(name: str, verzeichnis: Path | None = None) -> Path:
+    """The newer of the known copies of one lore file."""
+    if verzeichnis is not None:
+        return Path(verzeichnis) / name
+    kandidaten = [pfad for pfad in (LORE / name, WEITERE / name) if pfad.is_file()]
+    if not kandidaten:
+        raise SystemExit('MISSING: %s (Companion lore dump)' % name)
+    return max(kandidaten, key=lambda pfad: pfad.stat().st_mtime)
+
+
+def lade_graph(pfad: Path) -> dict:
+    """Every loot element by (kind, id). The raw ids stay as the client writes them."""
+    graph = {}
+    for _, element in ET.iterparse(pfad, events=('end',)):
+        if element.tag in TABELLEN:
+            graph[(element.tag, element.get('id'))] = element
+    return graph
+
+
+def lade_namen(pfad: Path, sprache: str) -> dict:
+    """Item id -> name in one language, from the label files."""
+    namen = {}
+    for _, element in ET.iterparse(pfad, events=('end',)):
+        if element.tag != 'label':
+            continue
+        wert = (element.get('value') or '').strip()
+        if wert:
+            namen[element.get('key')] = wert
+        element.clear()
+    return namen
+
+
+def gewicht(eintrag) -> float:
+    if eintrag.get('weight') is not None:
+        return float(eintrag.get('weight') or 0)
+    if eintrag.get('dropFrequency') is not None:
+        return float(eintrag.get('dropFrequency') or 0)
+    return 1.0
+
+
+def chance(eintrag, gesamt: float) -> float:
+    if eintrag.get('dropFrequency') is not None:
+        return float(eintrag.get('dropFrequency') or 0)
+    return (float(eintrag.get('weight') or 0) / gesamt) if gesamt else 0.0
+
+
+def kennung(roh) -> str:
+    """Eight-digit hex id; the client writes decimal."""
+    try:
+        return '%08X' % (int(roh) & 0xffffffff)
+    except (TypeError, ValueError):
+        return ''
+
+
+def klassen(verzeichnis: Path | None = None) -> dict[str, dict]:
+    """Playable class key -> id, English name and the three labels.
+
+    Only `classes.xml` entries are playable; monster-player classes
+    (`Blackarrow`, `Reaver`, …) appear in loot conditions but not there.
+    """
+    datei = quelle('classes.xml', verzeichnis)
+    roh = {row.get('id'): row.get('key') for row in ET.parse(datei).getroot()}
+    ergebnis = {}
+    for art in ARTEN:
+        pfad = quelle('labels/%s/classes.xml' % art, verzeichnis)
+        namen = {row.get('key'): row.get('value', '') for row in ET.parse(pfad).getroot()}
+        for ident, key in roh.items():
+            wert = (namen.get(ident) or '').strip()
+            if not key:
+                continue
+            eintrag = ergebnis.setdefault(key, {'key': key, 'id': ident, 'namen': {}})
+            if wert:
+                eintrag['namen'][art] = wert
+    for eintrag in ergebnis.values():
+        eintrag['name'] = eintrag['namen'].get('en') or eintrag['key']
+    return ergebnis
+
+
+def bedingung(eintrag) -> str:
+    """Client conditions that are not evaluated, as they stand in the source."""
+    teile = []
+    for feld, name in (('requiredRace', 'requiredRace'),
+                       ('requiredLevelCap', 'requiredLevelCap'),
+                       ('requiredWorldEvent', 'requiredWorldEvent')):
+        wert = (eintrag.get(feld) or '').strip()
+        if wert:
+            teile.append('%s=%s' % (name, wert))
+    return ' '.join(teile)
+
+
+def passt(eintrag, klasse: str | None, tier: str | None) -> bool:
+    """Whether a filtered-table entry applies to this class and difficulty."""
+    gefordert = [wert for wert in (eintrag.get('requiredClass') or '').split(';') if wert]
+    if gefordert and klasse not in gefordert:
+        return False
+    stufe = (eintrag.get('requiredDifficulty') or '').strip()
+    if stufe:
+        if not tier:
+            # A chest whose name names no tier cannot prove the tier-gated row.
+            return False
+        try:
+            if int(stufe) > int(tier):
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def loese(graph: dict, kind: str, kennung_id: str, *, klasse: str | None = None,
+          tier: str | None = None, faktor: float = 1.0, tiefe: int = 0,
+          pfad: frozenset = frozenset()) -> list[dict]:
+    """Rows ``{i, qty, p, tier, klasse, bedingung}`` for one table.
+
+    `klasse` restricts a class-filtered table to that class; class-neutral
+    entries keep their row without a class. `tier` is the difficulty the chest
+    itself names ("Tier 3" -> ``"3"``), so difficulty-gated rows apply only
+    where the chest proves them.
+    """
+    knoten = graph.get((kind, kennung_id))
+    if knoten is None or tiefe > 9 or (kind, kennung_id) in pfad:
+        return []
+    pfad = pfad | {(kind, kennung_id)}
+    if knoten.tag in ('relicsList', 'relicsTreasureGroup'):
+        # Relics are not items; callers handle them separately.
+        return []
+    gesamt = sum(gewicht(e) for e in knoten) or 1.0
+    rows = []
+    for e in knoten:
+        if knoten.tag == 'filteredTrophyTable':
+            if not passt(e, klasse, tier):
+                continue
+            anteil = 1.0
+        else:
+            anteil = chance(e, gesamt)
+        eigene_klasse = (e.get('requiredClass') or '').strip() if knoten.tag == 'filteredTrophyTable' else ''
+        eigene_stufe = (e.get('requiredDifficulty') or '').strip() if knoten.tag == 'filteredTrophyTable' else ''
+        wert = round(faktor * anteil, 6)
+        if wert <= 0:
+            continue
+        if e.get('itemId'):
+            rows.append({'i': kennung(e.get('itemId')),
+                         'qty': int(e.get('quantity') or 1),
+                         'p': wert, 'tier': eigene_stufe, 'klasse': eigene_klasse,
+                         'bedingung': bedingung(e)})
+            continue
+        unter_kind = ('itemsTable' if e.get('treasureGroupProfileId')
+                      else 'trophyList' if e.get('trophyListId')
+                      else 'weightedTreasureTable' if e.get('weightedTreasureTableId')
+                      else 'treasureList' if e.get('treasureListId')
+                      else '')
+        unter_id = (e.get('treasureGroupProfileId') or e.get('trophyListId')
+                    or e.get('weightedTreasureTableId') or e.get('treasureListId'))
+        if not unter_kind or not unter_id:
+            continue
+        for row in loese(graph, unter_kind, unter_id, klasse=klasse, tier=tier,
+                         faktor=wert, tiefe=tiefe + 1, pfad=pfad):
+            if eigene_klasse:
+                row['klasse'] = eigene_klasse
+            if eigene_stufe:
+                row['tier'] = eigene_stufe
+            rows.append(row)
+    return rows
+
+
+def stufe(name: str) -> tuple[str, bool]:
+    """"… - Tier 3" -> ("3", False); "… - Tier 3+" -> ("3", True)."""
+    treffer = re.search(r'Tier\s*(\d+)\s*(\+)?', name or '', re.I)
+    if not treffer:
+        return '', False
+    return treffer.group(1), bool(treffer.group(2))

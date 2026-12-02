@@ -68,6 +68,15 @@ class SetPageTest(unittest.TestCase):
                           [135, 'Hunter', '', '', '', 0, 0, 2]],
                 'bonuses': [{'pieces': 2, 'valid': True,
                              'texts': ['+10 Willenskraft'], 'pending': []}],
+                # Grouped sources: the set page names kinds, not every chest.
+                'herkunft': [
+                    {'label': 'Truhenbeute aus Instanzen',
+                     'places': [{'text': 'Remmorchant', 'pieces': 2,
+                                 'url': '/de/instanz/7005489A/'}]},
+                    {'label': 'Tauschhändler',
+                     'places': [{'text': 'Ormur', 'pieces': 2,
+                                 'url': '/de/haendler/70000004/'}]},
+                ],
                 'seo': {'title': 'Insignien des Verhüllten Jägers',
                         'description': 'Set'},
             }}}
@@ -137,6 +146,15 @@ class SetPageTest(unittest.TestCase):
         self.assertNotIn('/bild/items/', row.split('Armkette des Windsehers')[1])
         # A name without any item page stays plain text and counts its rows.
         self.assertIn('Unbekanntes Teil <span class="set-card-count">· 2×</span>', html)
+
+    def test_where_the_pieces_come_from(self):
+        """Chest, barter and vendor stand once, with their number of pieces."""
+        html = self.render('/de/set/%s/' % SET_ID)
+        self.assertIn('Woher die Teile kommen', html)
+        self.assertIn('<a href="/de/instanz/7005489A/">Remmorchant</a> (2 Teile)', html)
+        self.assertIn('<a href="/de/haendler/70000004/">Ormur</a> (2 Teile)', html)
+        # The overview must not become a second piece list.
+        self.assertLess(html.count('id="setherkunft"'), 2)
 
     def test_cards_fragment_is_shared_and_has_no_page_shell(self):
         html = self.render('/de/set/%s/karten/' % SET_ID)

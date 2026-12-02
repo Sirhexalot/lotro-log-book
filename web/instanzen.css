@@ -9,8 +9,7 @@
 .instanz-art { margin: 0 0 .3rem; padding-left: .9rem; }
 .instanz-art-name { color: var(--gold); font-size: var(--text-kompakt); font-weight: var(--gewicht-medium); margin-right: .45rem; }
 .instanz-art-namen { color: var(--schwach); font-size: var(--text-kompakt); line-height: var(--zeile-detail); }
-.instanz-reiter > [role="tabpanel"] > h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-.instanz-listenflaeche:not([role="tabpanel"]) {
+.instanz-reiter > [role="tabpanel"] > h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }.instanz-listenflaeche:not([role="tabpanel"]) {
 	box-sizing:border-box; min-width:0; padding:var(--llb-flaechen-innen);
 	border:1px solid var(--llb-flaechen-rand); border-radius:var(--llb-flaechen-radius); background:var(--llb-flaechen-ton);
 }
@@ -19,3 +18,12 @@
 @media (min-width:701px) {
 	#aufgabenbelohnungen .mql-row-single-level { grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); }
 }
+/* Chest fold: one line per class, its sets behind it as links. */
+.instanz-truhen .instanz-truhe + .instanz-truhe { margin-top: .5rem; }
+.instanz-truhe > summary { cursor: pointer; font-weight: var(--gewicht-medium); }
+.instanz-truhe-zahl { margin-left: .5rem; color: var(--schwach); font-size: var(--text-kompakt); }
+.instanz-truhe-klassen { margin: .5rem 0 0; display: grid; gap: .35rem; }
+.instanz-truhe-klasse { margin: 0; }
+.instanz-truhe-label { font-weight: var(--gewicht-medium); margin-right: .4rem; }
+.instanz-truhe-chance { color: var(--schwach); font-size: var(--text-kompakt); margin-right: .4rem; }
+.instanz-truhe-stufe { margin-left: .4rem; color: var(--schwach); font-size: var(--text-kompakt); }

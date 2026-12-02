@@ -173,6 +173,22 @@ without chest markers (skirmishes like Gondamon) and ambiguous chests get
 no boss section; nothing is guessed. Boss loot remains not
 derivable.
 
+## Chest sets (02.12.2026)
+
+The chests' own tables (`containers.xml`, `loots.xml`) hold the gear that
+`instanceLoots.xml` lacks: one filtered table per class, and every chest stands
+in exactly one instance's rooms. `tools/build_truhen.py` joins chest → marker
+(`did`) → room (`parentZoneId`) → instance and keeps the set pieces; rules,
+numbers and limits are in [`truhen.md`](truhen.md).
+
+The instance page names them in its own block **Sets aus den Truhen**: one
+folded entry per chest series with the tiers it serves and its number of
+distinct sets, inside one line per class with its sets and the chance. It is a
+spoiler fold, not the loot tab — that tab keeps the conditions from
+`instanceLoots.xml`. 172 chests in 44 instances carry equipment sets; the other
+instances keep their flat loot list only. Chest content is never derived from
+an enemy's species.
+
 ## Pages and use
 
 The finder is flat and sorted alphabetically. Each row shows the same

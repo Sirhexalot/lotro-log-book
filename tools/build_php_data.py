@@ -587,20 +587,21 @@ def chest_source_rows(sources, lang, item_id):
 def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dict,
                            maps: dict, items: dict, quest_pages: dict, loot_data: dict,
                            map_previews: dict, instance_data: dict,
-                           sitemap_hashes: dict | None = None) -> dict:
+                           sitemap_hashes: dict | None = None,
+                           truhen=None) -> dict:
     """Localized instance pages from the finder, quest catalogue and loot audit."""
     from php_viewmodel import route, eignung_daten
     loot_instances = loot_data.get('instanzen') or {}
     pools = loot_data.get('pools') or []
     labels = {
         'de': {'level': 'Stufe', 'players': 'Spieler', 'tiers': 'Schwierigkeit',
-               'duration': 'Dauer',
+               'duration': 'Dauer', 'all_classes': 'Alle Klassen',
                'cluster': 'Instanzgruppe'},
         'en': {'level': 'Level', 'players': 'Players', 'tiers': 'Difficulty',
-               'duration': 'Duration',
+               'duration': 'Duration', 'all_classes': 'All classes',
                'cluster': 'Instance group'},
         'fr': {'level': 'Niveau', 'players': 'Joueurs', 'tiers': 'Difficulté',
-               'duration': 'Durée',
+               'duration': 'Durée', 'all_classes': 'Toutes les classes',
                'cluster': 'Groupe d’instances'},
     }[lang]
     quest_segment = {'de': 'aufgabe', 'en': 'quest', 'fr': 'quete'}[lang]
@@ -608,6 +609,35 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
     details = {}
     item_sources: dict[str, dict[str, dict]] = {}
     instance_segment = {'de': 'instanz', 'en': 'instance', 'fr': 'instance'}[lang]
+    from set_viewmodel import (SEGMENT as SET_SEGMENT, WORDS as SET_WORDS,
+                               chance_spanne, spanne)
+
+    def chest_sets(ident: str) -> list:
+        """Per chest series: the sets it yields, grouped by class (client-evidenced)."""
+        if truhen is None:
+            return []
+        rows = []
+        for chest in truhen.instanz(ident, lang):
+            klassen = []
+            for gruppe in chest['klassen']:
+                werte = [entry['chance'] for entry in gruppe['sets'] if entry['chance']]
+                spanne_ = chance_spanne((min(w[0] for w in werte), max(w[1] for w in werte)),
+                                        lang) if werte else ''
+                klassen.append({
+                    'label': gruppe['label'] or labels['all_classes'],
+                    'chance': SET_WORDS[lang]['each'] % spanne_ if spanne_ else '',
+                    'sets': [{'name': entry['name'], 'pieces': entry['pieces'],
+                              'url': '/%s/%s/%s/' % (lang, SET_SEGMENT[lang], entry['id'])}
+                             for entry in gruppe['sets']],
+                })
+            rows.append({'name': chest['name'],
+                         'tier': ('%s %s' % (labels['level'], spanne(chest['tiers']))
+                                  if chest['tiers'] else ''),
+                         'anzahl': len({entry['url'] for klasse in klassen
+                                        for entry in klasse['sets']}),
+                         'klassen': klassen})
+        return rows
+
     for ident, entry in instanzen.items():
         name = (entry.get('name') or {}).get(lang) or ''
         if not name:
@@ -719,6 +749,7 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
                                       for (band, tier, group), values in sorted(conditions.items())
                                   ]))
         details[ident]['chest_loot'] = chest_loot
+        details[ident]['chest_sets'] = chest_sets(ident)
     (target / lang / 'instance-details.json').write_text(
         json.dumps({'instances': details}, ensure_ascii=False, separators=(',', ':')),
         encoding='utf-8')
@@ -1084,6 +1115,9 @@ def main() -> int:
     chest_items = beute_ergaenzen({}, roh_export(), chest_ids) if chest_ids else {}
     instance_maps = instanzkarten(instance_loot.get('instanzen') or {})
     instance_data = instanzdaten(instanz_source, DATEN / 'instanzen-roh.jsonl')
+    # Chest data for set pages and instance loot; optional, like the loot audit.
+    from truhen_index import Truhen
+    truhen = Truhen() if (DATEN / 'beute-truhen.json').is_file() else None
     from set_viewmodel import set_pages, link_items
 
     global GIVER_SOURCE, QUEST_GIVERS, VENDOR_SOURCE, RECIPE_SOURCE, TAUSCH_SOURCE, TAUSCHWAREN_SOURCE
@@ -1218,7 +1252,7 @@ def main() -> int:
         write_boss_index(target, lang, instanz_source, instance_data)
         loot_sources = write_instance_details(
             target, lang, instanz_source, data['q'], maps, data['i'], quest_pages, instance_loot,
-            instance_maps, instance_data, sitemap_hashes)
+            instance_maps, instance_data, sitemap_hashes, truhen=truhen)
 
         # The vendor pages already resolve every place from the client's
         # landblocks. Item and recipe sources show that same list, so "Wo"
@@ -1313,7 +1347,7 @@ def main() -> int:
         counts['page-recipe'] = len(recipe_pages)
         write_pages(target, lang, 'recipe', recipe_pages, sitemap_hashes)
 
-        sets = set_pages(set_source, lang, item_pages, builder.items)
+        sets = set_pages(set_source, lang, item_pages, builder.items, truhen)
         data['set'] = {sid: {'id': sid, 'name': row['name']} for sid, row in sets.items()}
         write_shards(target, lang, 'set', data['set'])
         write_pages(target, lang, 'set', sets, sitemap_hashes)

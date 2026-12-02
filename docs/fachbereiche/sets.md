@@ -226,3 +226,26 @@ The block loads the file only when it is opened. Worn sets come from the
 imported gear IDs; the suggestions use the same candidate selection as the
 gear sheet. The set page remains the place that lists missing pieces.
 Tests: `tests/test_ratsets.py`, `tests/browser_ratgeber_sets.js`.
+
+## Where the pieces come from (02.12.2026)
+
+The set page answers "do I have to raid for the whole set?" with one block,
+**Woher die Teile kommen** (`sw.provenance`), one line per source kind: how
+many pieces come from chests (with the instance), from barter, vendors, quests
+or crafting. `tools/set_viewmodel.py` builds it from the item pages' own source
+groups, so a set card and its item page never disagree. The piece cards keep
+their exact rows, the chest row names the instance, the tier range, the class
+restriction and the chance (`tools/truhen_index.py`).
+
+Two rules keep the block honest:
+
+- A source group whose entries are only chest names — the item page names the
+  chests a **barter cost** drops from — is dropped on the set card. It would
+  read as if the piece itself lay in those chests.
+- Sets named there are the cleaned names: `sauberer_setname()` in
+  `itemnamen.py` removes the exporter's `/n`, `[p]` and „Höchststufe“/„Niveau
+  max.“ markers, which also fixed the set titles ("Jäger-Gewand des toten
+  Herzens/n(Höchststufe: 134)" → "Jäger-Gewand des toten Herzens").
+
+Data, sources and limits: [`truhen.md`](truhen.md). Checks:
+`tests/test_truhen.py`, `tests/test_sets_seite.py`.

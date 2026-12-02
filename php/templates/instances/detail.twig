@@ -64,6 +64,23 @@
         </div>{% endif %}
     </div>
     {% endif %}
+    {% if page.chest_sets|default([]) %}
+    <section class="instanz-truhen llb-flaeche" id="truhen">
+        <h2>{{ iw.chest_sets }}</h2>
+        {% for chest in page.chest_sets %}
+        <details class="instanz-truhe" data-nosnippet>
+            <summary>{{ chest.name }}{% if chest.tier %}<span class="instanz-truhe-stufe">{{ chest.tier }}</span>{% endif %}<span class="instanz-truhe-zahl">{{ iw.sets_count|format(chest.anzahl) }}</span></summary>
+            <div class="instanz-truhe-klassen">
+                {% for gruppe in chest.klassen %}
+                <p class="instanz-truhe-klasse"><span class="instanz-truhe-label">{{ gruppe.label }}</span>{% if gruppe.chance %}<span class="instanz-truhe-chance">{{ gruppe.chance }}</span>{% endif %}
+                    {% for entry in gruppe.sets %}<a href="{{ entry.url }}">{{ entry.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+                </p>
+                {% endfor %}
+            </div>
+        </details>
+        {% endfor %}
+    </section>
+    {% endif %}
     {% set sections = {
         aufgaben: {tab: iw.task_tab, heading: iw.tasks, rows: task_fallback, zahl: page.tasks|length},
         aufgabenbelohnungen: {tab: iw.reward_tab, heading: iw.quest_rewards, rows: page.quest_rewards, zahl: page.quest_rewards|length},

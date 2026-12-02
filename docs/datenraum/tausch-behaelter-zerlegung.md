@@ -193,18 +193,22 @@ instance chests.
 
 ### 4.5 Shared loot graph `tools/lootgraph.py`
 
-The resolution of trophy, treasure, weighted and filtered tables
-currently sits in `tools/build_instanz_beute.py` (described in domain terms in
-[`docs/fachbereiche/instanzenfinder-dat.md`](../fachbereiche/instanzenfinder-dat.md)).
-It is extracted as its own module so that instance chests and containers
-use the same logic:
+**Built 02.12.2026.** The rules live in [`tools/lootgraph.py`](../../tools/lootgraph.py);
+`tools/build_instanz_beute.py` and `tools/build_behaelter.py` delegate to it:
 
 - `lade_graph(pfad)` → `{(tag, id): element}`
-- `loese(graph, "trophyList", id)` → `{item_id: chance}`
+- `lade_namen(pfad, sprache)` → `{item id: name}`
+- `loese(graph, kind, id, klasse=…, tier=…)` → rows `{i, qty, p, tier, klasse, bedingung}`
 - `chance()` and `gewicht()` encapsulate the rule "`dropFrequency` is a chance,
   `weight` is relative to its pool".
+- A `filteredTrophyTable` is **not** weighted: its entries are alternatives, so
+  exactly the matching entry applies (certain). Conditions: `requiredClass`
+  (semicolon list), `requiredDifficulty`, `requiredRace`, `requiredLevelCap`,
+  `requiredWorldEvent`; `weightedTreasureTableId` links are followed.
 
-No second resolver, no deviating probability calculation.
+`build_instanz_beute.loese()` keeps its decimal-id return value and delegates;
+its rebuild is identical to the previous file (checked on all 330 tables of
+`instanceLoots.xml`). No second resolver, no deviating probability calculation.
 
 ## 5. Integration into pages and contract
 

@@ -8,6 +8,21 @@
 {{ heading.detail(kind, lang, w, set.name, icon, '', '', entity_filter_url|default(''), entity_filter_label|default('')) }}
 <p class="set-kopf"><span>{{ sw.parts|replace({'%s': set.parts}) }}</span>{% if set.teile|default([]) %}<span class="set-eignung" data-eignung-teile="{{ set.teile|json_encode|e('html_attr') }}"></span>{% endif %}</p>
 
+{# One line per source kind: how many pieces come from chests, barter, vendors,
+   quests or crafting, and where. The exact rows per piece stay in the piece
+   cards below; this block answers "do I have to raid for the whole set?". #}
+{% if set.herkunft|default([]) %}
+<section class="set-herkunft llb-flaeche" id="setherkunft">
+<h2>{{ sw.provenance }}</h2>
+<dl class="llb-fakten">
+{% for row in set.herkunft %}
+    <dt>{{ row.label }}</dt>
+    <dd>{% for place in row.places %}{% if place.url %}<a href="{{ place.url }}">{{ place.text }}</a>{% else %}{{ place.text }}{% endif %} ({{ sw.parts|replace({'%s': place.pieces}) }}){% if not loop.last %} · {% endif %}{% endfor %}</dd>
+{% endfor %}
+</dl>
+</section>
+{% endif %}
+
 {% set teile = set.members|filter(member => member.name) %}
 {% if teile %}
 <section class="set-teile llb-flaeche" id="setteile">

@@ -32,10 +32,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lootgraph  # noqa: E402
 
 HIER = Path(__file__).resolve().parents[1]
 DATEN = HIER / 'daten'
@@ -71,85 +75,37 @@ def hole(relativ: str, name: str, verzeichnis: Path | None) -> Path:
 
 
 def lade_namen(pfad: Path, sprache: str) -> dict:
-    """Item id -> name in one language, from the label files."""
-    namen = {}
-    for _, element in ET.iterparse(pfad, events=('end',)):
-        if element.tag != 'label':
-            continue
-        wert = (element.get('value') or '').strip()
-        if wert:
-            namen[element.get('key')] = wert
-        element.clear()
-    return namen
+    """Item id -> name in one language; the loader lives in `lootgraph`."""
+    return lootgraph.lade_namen(pfad, sprache)
 
 
 def lade_graph(pfad: Path) -> dict:
-    """Every loot element by (kind, id)."""
-    graph = {}
-    for _, element in ET.iterparse(pfad, events=('end',)):
-        if element.tag in ('itemsTable', 'trophyList', 'treasureList',
-                            'weightedTreasureTable', 'filteredTrophyTable',
-                            'relicsList', 'relicsTreasureGroup'):
-            graph[(element.tag, element.get('id'))] = element
-    return graph
+    """Every loot element by (kind, id); the loader lives in `lootgraph`."""
+    return lootgraph.lade_graph(pfad)
 
 
 def gewicht(eintrag) -> float:
-    if eintrag.get('weight') is not None:
-        return float(eintrag.get('weight') or 0)
-    if eintrag.get('dropFrequency') is not None:
-        return float(eintrag.get('dropFrequency') or 0)
-    return 1.0
+    return lootgraph.gewicht(eintrag)
 
 
 def chance(eintrag, gesamt: float) -> float:
     """dropFrequency is a chance per chest; weight is relative to its pool."""
-    if eintrag.get('dropFrequency') is not None:
-        return float(eintrag.get('dropFrequency') or 0)
-    return (float(eintrag.get('weight') or 0) / gesamt) if gesamt else 0.0
+    return lootgraph.chance(eintrag, gesamt)
 
 
 def loese(graph: dict, kind: str, kennung: str, faktor: float = 1.0,
           tiefe: int = 0, pfad: frozenset = frozenset()) -> dict:
-    """Item id -> probability for one table."""
-    knoten = graph.get((kind, kennung))
-    if knoten is None or tiefe > 8 or (kind, kennung) in pfad:
-        return {}
-    pfad = pfad | {(kind, kennung)}
+    """Item id -> probability for one table, in the client's decimal spelling.
+
+    The rules live in `tools/lootgraph.py`. `instanceLoots.xml` names plain
+    trophy lists, whose pools carry no class or tier condition; the
+    class-neutral call is therefore the former behaviour, checked on all 330
+    tables of the file.
+    """
     ergebnis: dict = {}
-
-    def dazu(item_id, chance_wert):
-        if not item_id or chance_wert <= 0:
-            return
-        ergebnis[item_id] = ergebnis.get(item_id, 0.0) + chance_wert
-
-    if knoten.tag == 'itemsTable':
-        gesamt = sum(gewicht(e) for e in knoten) or 1.0
-        for e in knoten:
-            dazu(e.get('itemId'), faktor * chance(e, gesamt))
-        return ergebnis
-
-    if knoten.tag in ('trophyList', 'treasureList', 'weightedTreasureTable',
-                      'filteredTrophyTable'):
-        gesamt = sum(gewicht(e) for e in knoten) or 1.0
-        for e in knoten:
-            if e.get('itemId'):
-                dazu(e.get('itemId'), faktor * chance(e, gesamt))
-                continue
-            # A trophy or treasure entry names a profile; a weighted or filtered
-            # table names another trophy list.
-            unter_kind = ('itemsTable' if e.get('treasureGroupProfileId')
-                          else 'trophyList')
-            unter_id = e.get('treasureGroupProfileId') or e.get('trophyListId')
-            if not unter_id:
-                continue
-            for item_id, wert in loese(graph, unter_kind, unter_id,
-                                       faktor * chance(e, gesamt),
-                                       tiefe + 1, pfad).items():
-                dazu(item_id, wert)
-        return ergebnis
-
-    # relicsList / relicsTreasureGroup: relics, not items.
+    for row in lootgraph.loese(graph, kind, kennung, faktor=faktor, tiefe=tiefe, pfad=pfad):
+        wert = str(int(row['i'], 16))
+        ergebnis[wert] = min(1.0, ergebnis.get(wert, 0.0) + row['p'])
     return ergebnis
 
 

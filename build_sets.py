@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
-from itemnamen import sauberer_name
+from itemnamen import sauberer_name, sauberer_setname
 from tools.sortierung import schluessel
 
 ROOT = Path(__file__).resolve().parent
@@ -131,7 +131,7 @@ def build(lore, items, details):
         for lang in LANGS:
             # The second line carries unrelated max-level metadata, not a name.
             name = words[lang]['sets'].get(source.get('id'), '').split('\n')[0]
-            names[lang] = readable(name, lang)
+            names[lang] = sauberer_setname(name, lang)
             if not names[lang]:
                 problem('unusable_set_name' if name else 'missing_set_translation', sid, lang=lang)
         members, seen = [], set()

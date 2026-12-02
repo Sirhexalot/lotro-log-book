@@ -91,3 +91,22 @@ def saubere_namen(namen):
     for sprache in list(namen):
         namen[sprache] = sauberer_name(namen.get(sprache), sprache)
     return namen
+
+
+# Set names carry markers the item names do not: a gender/plural hint the
+# exporter leaves as "/n", a "[p]" tag and a level note that belongs on the set
+# page, not in its name ("Jäger-Gewand des toten Herzens/n(Höchststufe: 134)").
+# Setzplatzhalter sind keine Spielnamen ("DNT", "key:…").
+SETZEN_MARKER = re.compile(
+    r'/n(?=\(|\s*$)'
+    r'|\s*\[[a-z]{1,3}\]'
+    r'|\s*\((?:Höchststufe|Niveau max\.|Highest [Ll]evel|max\.? [Ll]evel)[^)]*\)',
+    re.I)
+SETZEN_PLATZHALTER = re.compile(r'\bDNT\b|^key:', re.I)
+
+
+def sauberer_setname(text, sprache='de'):
+    """One set name without export markers; empty when it is no game name."""
+    sauber = sauberer_name(text or '', sprache).strip()
+    sauber = re.sub(r'\s{2,}', ' ', SETZEN_MARKER.sub('', sauber)).strip(' -–·')
+    return '' if SETZEN_PLATZHALTER.search(sauber) else sauber
