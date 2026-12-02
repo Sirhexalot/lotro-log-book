@@ -1,21 +1,21 @@
 {
   "start-de": {
-    "sha256": "63c75acfa9286ed982844ed36444925071bc7c30e94a3e54b6e1224c6605f356",
+    "sha256": "bc7ebaebd3f3caff6a0a7e752372a029d229b8088133a6401b55bdd60487ca9c",
     "width": 1440,
     "height": 900
   },
   "start-en": {
-    "sha256": "50d1198161b25d31c0885be7f779aa3e0ac0b1307d680fa4fd18b8e78fdeaf46",
+    "sha256": "3fd8e590fc516ad76b061b28f87166560b5cefc93ad9b7116b9a98db57406584",
     "width": 1440,
     "height": 900
   },
   "start-fr": {
-    "sha256": "338f3aa21967edd8d52c786b28b218c65ac4d3df72f8716ea1750d4368f6f824",
+    "sha256": "3e87b16957fa6f45c708ecd979565a3770563ebe2f38b606380465894f2dd068",
     "width": 1440,
     "height": 900
   },
   "item-de-mobile": {
-    "sha256": "54e852299030bd61471c3540a8604d207ebb863d60de2684c0eb132baeb944c3",
+    "sha256": "27db8e1bbc90dcb4994bb5e27f76f68d9eab16778237519a74ac3f66bbf97568",
     "width": 390,
     "height": 844
   },
@@ -25,7 +25,7 @@
     "height": 900
   },
   "finder-de": {
-    "sha256": "f12dfdd36849be57d3dd51a33a60410a2f60ccbc17adcb2ff318bbce1bae77cf",
+    "sha256": "579216afa26c1189416d72405aef3b13621118fb5557886062305bad21c08fb0",
     "width": 390,
     "height": 844
   }
