@@ -5,15 +5,27 @@ entries, and both belong in the same catalogue:
 
 | Kind | Source | Count |
 |---|---|---|
-| Vendor (sells) | `vendor-items-2026-11-08/vendor-items.json` | 1.199 |
-| Vendor and barter vendor | the same file, additionally in `barters.xml` | 270 |
-| Barter vendor (barter only) | `barters.xml`, no entry in the vendor export | 818 |
+| Vendor (sells) | `vendor-items-2026-11-08/vendor-items.json` | 1.168 |
+| Vendor and barter vendor | the same file, additionally in `barters.xml` | 259 |
+| Barter vendor (barter only) | `barters.xml`, no entry in the vendor export | 804 |
 
-Together 2.287 entries in `daten/haendler.json`. Their offers (price → goods)
+Together 2.231 entries in `daten/haendler.json`. Their offers (price → goods)
 come from `daten/tausch.json` (`tools/tausch.py`): 42.612 offers at 3.470
 profiles, with prices named in DE/EN/FR from the client labels. `build_haendler.py` writes
 them, `tools/vendor_viewmodel.py` and `php/src/Vendors.php` make pages out of
 them under `/de/haendler/<ID>/`, `/en/vendor/`, `/fr/marchand/`.
+
+**The preview server is no source (02.12.2026):** The client export also
+contains the Bullroarer test hub, the Eyes and Guard Tavern
+(„Gasthaus Zum Wachsamen Auge“). Its NPCs are developer and test characters
+that sell endgame gear for test currencies; the place exists only in the
+preview client. `nur_spielwelt()` in `build_haendler.py` drops that place, and
+a vendor with no other place disappears with it. Real NPCs that the client
+also copies into the tavern (Orion, Coldfells quartermasters) keep their
+regular places. A barter row whose counter has no catalogue page is not shown
+on the item page (`tools/php_viewmodel.py`). The rule matches the English
+place name, so it holds in DE/EN/FR. Test:
+`tests/test_haendler_spielwelt.py`.
 
 ## Identifiers
 

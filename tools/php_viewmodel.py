@@ -1522,6 +1522,10 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     barter_entries = []
     for source in item.get('tausch') or []:
         haendler = vendor_key(source.get('id'))
+        # A barter counter without a catalogue page is no source we show: the
+        # beta test hub has none (see `nur_spielwelt` in build_haendler.py).
+        if ctx.vendor_ids and haendler not in ctx.vendor_ids:
+            continue
         # Der Preis steht in daten/tausch.json; die Zeile in items.json kennt
         # nur den Händler. Ohne Preisdaten bleibt der englische Listenname.
         zeilen = [row for row in (ctx.tausch.get(ident) or [])
