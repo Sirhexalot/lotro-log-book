@@ -11,6 +11,7 @@
 	var t = window.MQL_T || function (schluessel) { return schluessel; };
 	var ersetze = window.MQL_ERSETZE || function (muster) { return String(muster); };
 	var sprache = window.MQL_SPRACHE || 'de';
+	var seitenTitel = document.title;
 	var bildOrdner = '../Karten' + (sprache === 'de' ? '/' : '_' + sprache + '/');
 	// WebP is about 90 % smaller. Locally it lives under webp/<sprache>/, on the
 	// website under karten/<sprache>/ – hence the {sprache} placeholder.
@@ -5077,9 +5078,20 @@
 		}) || null;
 	}
 	function mapPageview(url, title) {
+		var titel = kartenTitel(title);
+		// The tab title and the reported page title name the same view, so a
+		// landscape is not counted as a bare map name in analytics.
+		document.title = titel;
 		window.dataLayer = window.dataLayer || [];
 		window.dataLayer.push({ event: 'llb_virtual_page_view', page_path: url.pathname + url.search,
-			page_title: title });
+			page_title: titel });
+	}
+	function kartenTitel(name) {
+		var taten = mapPathSegments().length > 2;
+		var art = taten
+			? { de: 'Taten', en: 'Deeds', fr: 'Prouesses' }[sprache]
+			: { de: 'Karte', en: 'Map', fr: 'Carte' }[sprache];
+		return name + ' – ' + art + ' – LOTRO Log Book';
 	}
 	function landschaftFinde(knoten) {
 		function enthaelt(k) { return k.schluessel === knoten.schluessel || k.reihenfolge.some(enthaelt); }
@@ -5141,6 +5153,7 @@
 	}
 	function landschaftUebersicht(ohneVerlauf) {
 		if (abmeldenUebersichtAnsicht) { abmeldenUebersichtAnsicht(); abmeldenUebersichtAnsicht = null; }
+		document.title = seitenTitel;
 		landschaftBereich = null;
 		haupt.classList.add('landschaft-start'); landschaftStart.hidden = false;
 		listeTitel.classList.remove('als-link');
