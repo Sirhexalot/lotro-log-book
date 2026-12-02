@@ -62,10 +62,10 @@ emptied. Mandatory sources do not go missing silently: the build then aborts.
 The set list offers a **Werte** group like the item search. A set carries a
 value as soon as **one** of its pieces carries it; several selected values are
 AND-linked. The counters are set counts and are computed without the group's
-own selection (the facet rule of every list). The common values come first,
-the rest stand under "Weitere Werte" — a caption heading whose values keep the
-same indent since 02.12.2026 (`web/filter-ui.js` treats a heading as no tree
-level).
+own selection (the facet rule of every list). The common values stand in
+**Werte**, the remaining ones in their **own group** "Weitere Werte" that shares
+the same filter state (one set of chips, one `werte=` key, `stateGroup` in the
+filter group).
 
 Data: `tools/build_sets_client.py` reads `daten/gegenstand-werte.json` (the
 same evaluation as the item search) and writes `wertKeys`, `wertNamen` and a

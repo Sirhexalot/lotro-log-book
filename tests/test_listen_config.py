@@ -31,6 +31,8 @@ LISTEN = {
             'tree': 'kategorie', 'eignung': 'eignung', 'level': 'stufe',
             'minLevel': 'mindeststufe', 'source': 'quelle',
             'schaden': 'schaden', 'stats': 'werte', 'quality': 'seltenheit',
+            # The remaining values share the `werte` group.
+            'stats-mehr': 'werte',
         },
         'spalten': {'name': 'name', 'mindeststufe': 'mindeststufe'},
     },

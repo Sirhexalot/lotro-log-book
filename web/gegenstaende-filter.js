@@ -88,9 +88,13 @@
 		});
 		var statsGruppe = statOptionen.length ? {
 			id:'stats',kind:'multi',label:beschriftung('stats',T('gs_werte')),
-			initialOpen:false, options:haeufigeStatOptionen.concat([{
-				heading:true,label:T('gs_weitere_werte'),children:weitereStatOptionen
-			}])
+			initialOpen:false, options:haeufigeStatOptionen
+		} : null;
+		/* The remaining values are their own group but share the same filter:
+		   one state, one set of chips, one address key. */
+		var statsMehrGruppe = weitereStatOptionen.length ? {
+			id:'stats-mehr',kind:'multi',label:T('gs_weitere_werte'),
+			initialOpen:false,stateGroup:'stats',options:weitereStatOptionen
 		} : null;
 		var schadenOptionen=[];
 		if(schadenKeys.length){
@@ -168,9 +172,10 @@
 			source:showSource?{id:'source',kind:'multi',label:beschriftung('source',T('gs_quelle')),options:[{value:'instanztruhe',label:T('gs_instanztruhe')}]}:null,
 			schaden:zeigeSchaden?{id:'schaden',kind:'multi',label:beschriftung('schaden',T('gs_schaden')),options:schadenOptionen}:null,
 			stats:settings.statsFilter?statsGruppe:null,
+			'stats-mehr':settings.statsFilter?statsMehrGruppe:null,
 			quality:{id:'quality',kind:'multi',label:beschriftung('quality',T('gs_qualitaet')),options:[0,1,2,3,4,5].map(function (v) { return {value:v,label:T('gs_qual_'+v)}; })}
 		};
-		var reihenfolge=L&&L.filter?L.filter:[{id:'tree'},{id:'eignung'},{id:'level'},{id:'minLevel'},{id:'source'},{id:'schaden'},{id:'stats'},{id:'quality'}];
+		var reihenfolge=L&&L.filter?L.filter:[{id:'tree'},{id:'eignung'},{id:'level'},{id:'minLevel'},{id:'source'},{id:'schaden'},{id:'stats'},{id:'stats-mehr'},{id:'quality'}];
 		var groups=reihenfolge.map(function (def) { return gruppen[def.id]||null; }).filter(Boolean);
 		/* The class profile asks for its own default and keeps its descending
 		 * order; the item list itself starts with the definition's default. */

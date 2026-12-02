@@ -138,10 +138,16 @@ async function bereit(page) {
 			assert.equal(await gruppe.count(), 1, 'Wertegruppe fehlt');
 			const text = await gruppe.innerText();
 			assert.match(text, /Beweglichkeit/, 'häufiger Wert fehlt');
-			assert.match(text, /Weitere Werte/, 'Überschrift der weiteren Werte fehlt');
-			/* A caption is no tree level: its values stand at the same edge. */
+			/* The remaining values are their own group but share the filter. */
+			const mehr = page.locator('details[data-key="werte-mehr"]');
+			assert.equal(await mehr.count(), 1, 'Gruppe „Weitere Werte“ fehlt');
+			assert.match(await mehr.innerText(), /Weitere Werte/);
+			if (!(await mehr.evaluate(n => n.open))) {
+				await mehr.locator('summary.filter-group-heading').click();
+			}
+			/* Same filter, same edge: the second group is no sub-level. */
 			const kante = await page.locator('input[data-filter-key=\'werte:"VITALITY"\']').boundingBox();
-			const weitere = await page.locator('details[data-key^="werte:heading:"] input').first().boundingBox();
+			const weitere = await mehr.locator('input').first().boundingBox();
 			assert.ok(Math.abs(weitere.x - kante.x) < 1,
 				'Weitere Werte rückt ein: ' + weitere.x + ' statt ' + kante.x);
 
@@ -178,6 +184,18 @@ async function bereit(page) {
 				'Eignungsgruppe im Filterdialog');
 			assert.equal(await page.locator('dialog.filter-dialog details[data-key="werte"]').count(), 1,
 				'Wertegruppe im Filterdialog');
+			assert.equal(await page.locator('dialog.filter-dialog details[data-key="werte-mehr"]').count(), 1,
+				'Gruppe „Weitere Werte“ im Filterdialog');
+			/* The dialog body scrolls; the long values group stays reachable. */
+			const koerper = page.locator('.filter-dialog-body');
+			const masse = await koerper.evaluate(n => ({client: n.clientHeight, scroll: n.scrollHeight}));
+			assert.ok(masse.scroll > masse.client, 'Filterdialog muss scrollen: ' + JSON.stringify(masse));
+			await koerper.evaluate(n => { n.scrollTop = n.scrollHeight; });
+			await page.waitForTimeout(200);
+			const letzter = await page.locator('input[data-filter-key=\'werte:"DPS"\']').boundingBox();
+			const rahmen = await koerper.boundingBox();
+			assert.ok(letzter && letzter.y + letzter.height <= rahmen.y + rahmen.height + 1,
+				'letzter Wert im Dialog erreichbar');
 			const breite = await page.evaluate(() => document.documentElement.scrollWidth);
 			assert.ok(breite <= 400, 'kein Querlauf auf dem Telefon: ' + breite);
 			assert.deepEqual(fehler, []);

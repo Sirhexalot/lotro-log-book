@@ -146,4 +146,19 @@ assert.equal(api.reduce(directed,sorted.state,{type:'sort',value:{key:'level',di
 // A list without column sorting keeps its old state shape (no direction field).
 assert.equal('sortDir' in api.normalize(config,{}).state,false);
 
+// Two groups can share one filter (common values, rest in a second group):
+// chips of the second group's values resolve through the primary group.
+const geteilt = {
+	groups: [
+		{id:'stat',kind:'multi',options:[{value:'x',label:'X'}]},
+		{id:'stat-mehr',kind:'multi',stateGroup:'stat',
+			options:[{value:'y',label:'Y',groupId:'stat'}]}
+	],
+	pagination:{size:50},
+	defaults:() => ({q:'',filters:{stat:[]},sort:'name',pagination:{kind:'limit',limit:50}})
+};
+const geteilteChips = api.chips(geteilt,{q:'',filters:{stat:['y']}});
+assert.deepEqual(geteilteChips.map(chip => chip.label),['Y']);
+assert.deepEqual(api.reduce(geteilt,{q:'',filters:{stat:['y']}},geteilteChips[0].action).state.filters.stat,[]);
+
 console.log('Filter state: normalization, validation, branch deduplication, reset and pagination passed.');

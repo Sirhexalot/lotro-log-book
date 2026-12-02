@@ -20,6 +20,8 @@
 			{id: 'source', labelKey: 'gs_quelle'},
 			{id: 'schaden', labelKey: 'gs_schaden'},
 			{id: 'stats', labelKey: 'gs_werte'},
+			// The remaining values: own group, same filter state as `stats`.
+			{id: 'stats-mehr', labelKey: 'gs_weitere_werte'},
 			{id: 'quality', labelKey: 'gs_qualitaet'}
 		],
 		// Table head and row: name with its label line, then the wear requirement.

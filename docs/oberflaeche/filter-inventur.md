@@ -26,7 +26,7 @@ wording.
 
 | Surface | Filter order as rendered | Verdict |
 | --- | --- | --- |
-| Item search (`/de/gegenstandssuche/`) | category (tree) → suitability → item level → minimum level → source → damage type → rarity | sound; "source" is a single checkbox |
+| Item search (`/de/gegenstandssuche/`) | category (tree) → suitability → item level → minimum level → source → damage type → values (common, then “more stats”) → rarity | sound; "source" is a single checkbox |
 | Class profile, items tab | category → suitability → damage type → rarity | sound (level sits above the list on purpose) |
 | Quest finder (`/de/aufgabenfinder/`) | progress → level → region and area → theme → class → origin → properties | reference order, keep; class and origin values come from the theme path `tp` (client key in the address, label shown) |
 | Quest/deed lists on detail pages | completion → (deed: type, reward - quest: properties) → region and area → level | differs from the finder |

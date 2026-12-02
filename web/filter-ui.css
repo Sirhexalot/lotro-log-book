@@ -213,7 +213,7 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 .filter-dialog::backdrop { background:var(--llb-palette-0009); }
 .filter-dialog header,.filter-dialog footer { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px; flex-shrink:0; }
 .filter-dialog footer { padding-bottom:max(16px,env(safe-area-inset-bottom)); }
-.filter-dialog-body { overflow-y:auto; padding:0 16px 16px; overscroll-behavior:contain; }
+.filter-dialog-body { flex:1 1 auto; min-height:0; overflow-y:auto; padding:0 16px 16px; overscroll-behavior:contain; }
 .filter-dialog button { min-height:44px; }
 /* Lucide symbols for gathering nodes: no client art exists, so the
    established icon fills the same slot as the item image. */

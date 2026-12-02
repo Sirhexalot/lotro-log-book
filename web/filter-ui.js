@@ -172,7 +172,8 @@
 				if (['multi','single','tree'].includes(group.kind) && !(group.options||[]).some(function(option){return visibleOption(group,option);})) { return; }
 				var details = node('details'); details.dataset.key = group.id;
 				details.className = 'filter-group filter-group-'+group.kind;
-				details.open = openStates.has(group.id) ? openStates.get(group.id) : group.initialOpen !== false || (Array.isArray(state.filters[group.id]) && state.filters[group.id].length > 0);
+				var gruppenZustand = state.filters[group.stateGroup || group.id];
+				details.open = openStates.has(group.id) ? openStates.get(group.id) : group.initialOpen !== false || (Array.isArray(gruppenZustand) && gruppenZustand.length > 0);
 				var groupSummary = node('summary'); groupSummary.className = 'filter-group-heading';
 				groupSummary.append(arrow(),node('span',group.label)); details.appendChild(groupSummary);
 				if (group.kind === 'range') {

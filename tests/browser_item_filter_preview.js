@@ -78,9 +78,12 @@ const base=process.env.LLB_ITEM_PREVIEW || 'http://127.0.0.1:8924';
 			const stats = page.locator('details[data-key="stats"]');
 			assert.equal(await stats.count(),1);
 			await stats.locator('summary.filter-group-heading').click();
-			assert.equal(await stats.locator('.filter-heading-label').evaluate(n=>
-				n.getBoundingClientRect().height<=parseFloat(getComputedStyle(n).lineHeight)+1
-			),true,'More stats heading should remain on one line');
+			/* The remaining values are their own group but share the filter. */
+			const statsMehr = page.locator('details[data-key="stats-mehr"]');
+			assert.equal(await statsMehr.count(),1,'More stats group missing');
+			if (!(await statsMehr.evaluate(n => n.open))) {
+				await statsMehr.locator('summary.filter-group-heading').click();
+			}
 			for (const key of ['AGILITY','VITALITY']) {
 				await stats.locator('input[data-filter-key="stats:\\"'+key+'\\""]').check();
 			}
@@ -93,9 +96,9 @@ const base=process.env.LLB_ITEM_PREVIEW || 'http://127.0.0.1:8924';
 				const wanted=['AGILITY','VITALITY'].map(k=>MQL_WERTARTEN.namen[k]);
 				return wanted.every(name=>n.textContent.includes(name));
 			}),true);
-			/* A caption is no tree level: its values keep the same left edge. */
+			/* Both groups share one filter: same edge, one state, one address key. */
 			const kante = await page.locator('input[data-filter-key=\'stats:"AGILITY"\']').boundingBox();
-			const weitere = await page.locator('details[data-key^="stats:heading:"] input').first().boundingBox();
+			const weitere = await statsMehr.locator('input').first().boundingBox();
 			assert.ok(Math.abs(weitere.x - kante.x) < 1,
 				'Weitere Werte rückt ein: ' + weitere.x + ' statt ' + kante.x);
 			if(lang==='de') {
