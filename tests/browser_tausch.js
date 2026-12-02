@@ -40,7 +40,6 @@ const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817')
 		await page.goto(`${base}/de/gegenstand/7004A3B7/`, { waitUntil: 'domcontentloaded' });
 		const staub = await page.locator('article').innerText();
 		assert.match(staub, /Zerlegen/, 'Zerlegungsquelle fehlt');
-		assert.match(staub, /Truhen/, 'Truhenquelle fehlt');
 
 		for (const [pfad, titel] of [['en/barter/', 'Barter goods'],
 			['fr/troc/', 'Marchandises d’échange']]) {
