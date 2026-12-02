@@ -1577,10 +1577,11 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         if dis:
             mengen = dis.get('quantities') or {}
             menge = max(mengen, key=mengen.get) if mengen else ''
+            stueck = {'de': 'Gegenstände', 'en': 'items', 'fr': 'objets'}[lang]
             where_groups.append({
                 'label': w['source_disenchant'], 'filter': None,
                 'entries': [{'text': w['source_disenchant'],
-                             'extra': ('%s · %s×' % (dis.get('rows') or 0, menge)).strip(' ·')}],
+                             'extra': '%s %s · %s×' % (dis.get('rows') or 0, stueck, menge)}],
             })
         chests = src.get('chests') or []
         if chests:
@@ -1599,8 +1600,12 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
                     teile.append('%s×' % chest['qty'])
                 rows.append({'text': key[0] or w['source_chests'],
                              'extra': ' · '.join(teile)})
-            where_groups.append({'label': w['source_chests'], 'filter': None,
-                                 'entries': rows})
+            # A chest list longer than a dozen rows is noise on an item page
+            # (Motes drop from almost every instance chest); the barter-good
+            # page carries the full list where it is the subject.
+            if len(rows) <= 12:
+                where_groups.append({'label': w['source_chests'], 'filter': None,
+                                     'entries': rows})
 
     # One place belongs into the page overview, not under a source row: the
     # visitor sees where to get the item right next to its values. Only a place
