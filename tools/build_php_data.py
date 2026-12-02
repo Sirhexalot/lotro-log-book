@@ -56,13 +56,14 @@ ARTEN = ('q', 'd', 'i', 'recipe', 'title', 'virtue', 'area', 'region', 'p', 'f',
 # every profession address answers 301 to the crafting page, and a sitemap must
 # only list pages that answer 200. The router keeps the redirects for old links.
 SITEMAP_KINDS = ('q', 'd', 'i', 'area', 'region', 'recipe', 'title', 'virtue', 'set', 'giver',
-                   'vendor', 'f', 'l')
+                   'vendor', 'barter', 'barterware', 'f', 'l')
 
 # Quest-giver source, read once in main() and used by every language.
 GIVER_SOURCE: dict | None = None
 QUEST_GIVERS: dict = {}
 VENDOR_SOURCE: dict | None = None
 TAUSCH_SOURCE: dict | None = None
+TAUSCHWAREN_SOURCE: dict | None = None
 RECIPE_SOURCE: dict | None = None
 
 
@@ -751,6 +752,12 @@ def write_pages(target: Path, lang: str, kind: str, pages: dict,
         elif kind == 'vendor':
             from vendor_viewmodel import vendor_url
             make_url = lambda ident: vendor_url(lang, ident)
+        elif kind == 'barter':
+            from barter_viewmodel import barter_url
+            make_url = lambda ident: barter_url(lang, ident)
+        elif kind == 'barterware':
+            from barter_viewmodel import ware_url
+            make_url = lambda ident: ware_url(lang, ident)
         else:
             make_url = lambda ident: route(lang, kind, ident)
         from sitemap_lastmod import fingerprint
@@ -952,6 +959,7 @@ def load_item_context(builder, model, lang):
                        vorkommen, boni, boni_labels, referenz, ITEM_FULL, DAMAGE_TYPES.get(lang, {}),
                        vendor_ids=set((VENDOR_SOURCE or {}).get('vendors') or {}),
                        tausch=TAUSCH_SOURCE,
+                       barter=TAUSCHWAREN_SOURCE,
                        vendor_names={vid: (v.get('name') or {})
                                      for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()},
                        skalierung=ITEM_SKALIERUNG, werte_tabelle=ITEM_WERTE)
@@ -1078,7 +1086,7 @@ def main() -> int:
     instance_data = instanzdaten(instanz_source, DATEN / 'instanzen-roh.jsonl')
     from set_viewmodel import set_pages, link_items
 
-    global GIVER_SOURCE, QUEST_GIVERS, VENDOR_SOURCE, RECIPE_SOURCE, TAUSCH_SOURCE
+    global GIVER_SOURCE, QUEST_GIVERS, VENDOR_SOURCE, RECIPE_SOURCE, TAUSCH_SOURCE, TAUSCHWAREN_SOURCE
     if not (DATEN / 'auftraggeber.json').is_file():
         raise SystemExit('MISSING: daten/auftraggeber.json (run python3 build_auftraggeber.py first)')
     GIVER_SOURCE = json.loads((DATEN / 'auftraggeber.json').read_text(encoding='utf-8'))
@@ -1091,6 +1099,8 @@ def main() -> int:
     # Gegenstandsseite beim Händler ohne Preis.
     TAUSCH_SOURCE = (json.loads((DATEN / 'tausch.json').read_text(encoding='utf-8'))
                      if (DATEN / 'tausch.json').is_file() else None)
+    TAUSCHWAREN_SOURCE = (json.loads((DATEN / 'tauschwaren.json').read_text(encoding='utf-8'))
+                          if (DATEN / 'tauschwaren.json').is_file() else {'profiles': {}, 'costs': {}})
     RECIPE_SOURCE = (json.loads(RECIPE_SOURCE_DATEI.read_text(encoding='utf-8'))
                      if RECIPE_SOURCE_DATEI.is_file() else {'sources': {}})
     region_ids = {
@@ -1099,6 +1109,7 @@ def main() -> int:
         if row.get('tier') == 1 and row.get('region') is not None
     }
     from vendor_viewmodel import vendor_index, vendor_pages
+    from barter_viewmodel import barter_index, barter_pages, ware_pages
 
     manifest_path = target / 'manifest.json'
     manifest = {'schema': SCHEMA, 'languages': {}, 'kinds': list(ARTEN)}
@@ -1333,6 +1344,25 @@ def main() -> int:
         write_pages(target, lang, 'vendor', vendor_detail, sitemap_hashes)
         counts['vendor'] = counts['page-vendor'] = len(vendor_detail)
 
+        barter_rows = barter_index(TAUSCHWAREN_SOURCE, lang,
+                                   (VENDOR_SOURCE or {}).get('vendors') or {}, maps)
+        (folder / 'barter-index.json').write_text(
+            json.dumps(barter_rows, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        barter_detail = barter_pages(TAUSCHWAREN_SOURCE, lang,
+                                     (VENDOR_SOURCE or {}).get('vendors') or {}, maps,
+                                     set(builder.items), builder.w)
+        write_pages(target, lang, 'barter', barter_detail, sitemap_hashes)
+        data['barter'] = {ident: {'id': ident, 'name': row['name']}
+                          for ident, row in barter_detail.items()}
+        write_shards(target, lang, 'barter', data['barter'])
+        counts['barter'] = counts['page-barter'] = len(barter_detail)
+        ware_detail = ware_pages(TAUSCHWAREN_SOURCE, lang, set(builder.items), builder.w)
+        write_pages(target, lang, 'barterware', ware_detail, sitemap_hashes)
+        data['barterware'] = {ident: {'id': ident, 'name': row['name']}
+                              for ident, row in ware_detail.items()}
+        write_shards(target, lang, 'barterware', data['barterware'])
+        counts['barterware'] = counts['page-barterware'] = len(ware_detail)
+
         members = members_index(builder, model)
         for kind in ('area', 'region'):
             pages = {ident: area_view(builder, entry, kind, members)
@@ -1382,6 +1412,12 @@ def main() -> int:
                 segment = SEGMENT[lang]
                 detail_routes[lang][segment] = [vendor_url(lang, ident)
                                                 for ident in sorted(ids)]
+            elif kind == 'barter':
+                from barter_viewmodel import barter_url
+                detail_routes[lang]['tausch'] = [barter_url(lang, ident) for ident in sorted(ids)]
+            elif kind == 'barterware':
+                from barter_viewmodel import ware_url
+                detail_routes[lang]['tauschware'] = [ware_url(lang, ident) for ident in sorted(ids)]
             elif kind == 'giver':
                 from giver_viewmodel import SEGMENT
                 segment = SEGMENT[lang]
@@ -1403,7 +1439,7 @@ def main() -> int:
                 item_urls.append(url)
 
         manifest['languages'][lang] = counts
-        for kind in ('set', 'giver', 'vendor'):
+        for kind in ('set', 'giver', 'vendor', 'barter', 'barterware'):
             if kind not in manifest['kinds']:
                 manifest['kinds'].append(kind)
         if not options.still:

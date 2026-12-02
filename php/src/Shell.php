@@ -167,6 +167,9 @@ final class Shell
             ['key' => 'gegenstaende', 'text' => $w['familie_gegenstaende'], 'tabs' => [
                 ['i', $app('gegenstandssuche'), $w['menue_gegenstandssuche'], $w['d_gegenstand']],
                 ['vendor', $app('vendors'), Vendors::words($lang)['title'], $w['d_haendler']],
+                ['barter', $app('barter'), Barter::words($lang)['title'],
+                 ['de' => 'Was Händler wofür verlangen', 'en' => 'What vendors ask for which goods',
+                  'fr' => 'Ce que les marchands demandent'][$lang]],
                 ['set', $app('sets'), Sets::words($lang)['title'], Sets::words($lang)['intro']],
                 ['craft', $app('handwerk'), $w['menue_handwerk'], $w['d_handwerk']],
             ]],
@@ -194,7 +197,7 @@ final class Shell
             'klassen' => 'charakter',
             'ratgeber', 'spielstand' => 'charakter',
             'giver', 'instances', 'bosses' => 'welt',
-            'vendor' => 'gegenstaende',
+            'vendor' => 'gegenstaende', 'barter' => 'gegenstaende', 'barterware' => 'gegenstaende',
             default => $this->catalogue->famille()[$kind] ?? null,
         };
     }
@@ -301,6 +304,7 @@ final class Shell
             'adventures' => ['welt', $w['menue_abenteuer']],
              'givers' => ['welt', Givers::words($lang)['title']],
              'vendors' => ['gegenstaende', Vendors::words($lang)['title']],
+             'barter' => ['gegenstaende', Barter::words($lang)['title']],
             'landmarks' => ['welt', $w['menue_landmarken']],
             'factions' => ['erfolge', Factions::words($lang)['title']],
             'titles' => ['erfolge', Titles::words($lang)['title']],

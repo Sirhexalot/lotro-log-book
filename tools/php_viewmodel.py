@@ -1062,7 +1062,7 @@ class ItemContext:
                  typen: dict, vorkommen: dict, boni: dict, boni_labels: dict,
                  referenz: dict, full: dict | None = None, damage_types: dict | None = None,
                  vendor_ids: set | None = None, tausch: dict | None = None,
-                 vendor_names: dict | None = None,
+                 vendor_names: dict | None = None, barter: dict | None = None,
                  skalierung: dict | None = None, werte_tabelle: dict | None = None):
         self.builder = builder
         self.details = details
@@ -1081,6 +1081,7 @@ class ItemContext:
         # Tauschpreise stehen in daten/tausch.json; sie gehören zur Ware, nicht
         # zur Liste, deshalb ein Index Ware → Zeilen.
         self.tausch = tausch_index(tausch)
+        self.barter = barter or {}
         self.tausch_profiles = (tausch or {}).get('profiles') or {}
         self.tausch_names = (tausch or {}).get('names') or {}
         # Für den Vergleich auf der Gegenstandsseite: die Skalierungskurve des
@@ -1569,12 +1570,49 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         where_groups.append({'label': w['source_barters'], 'filter': None,
                              'vendor_filter': True, 'barter_filter': True,
                              'entries': barter_entries})
+    cost = ((ctx.barter or {}).get('costs') or {}).get(ident)
+    if cost:
+        src = cost.get('sources') or {}
+        dis = src.get('disenchant')
+        if dis:
+            mengen = dis.get('quantities') or {}
+            menge = max(mengen, key=mengen.get) if mengen else ''
+            where_groups.append({
+                'label': w['source_disenchant'], 'filter': None,
+                'entries': [{'text': w['source_disenchant'],
+                             'extra': ('%s · %s×' % (dis.get('rows') or 0, menge)).strip(' ·')}],
+            })
+        chests = src.get('chests') or []
+        if chests:
+            rows, seen = [], {}
+            for chest in chests:
+                key = ((chest.get('name') or {}).get(lang),
+                       (chest.get('area') or {}).get(lang),
+                       chest.get('tier') or '')
+                if key in seen:
+                    continue
+                seen[key] = True
+                teile = [key[1]] if key[1] else []
+                if key[2]:
+                    teile.append(key[2])
+                if chest.get('qty'):
+                    teile.append('%s×' % chest['qty'])
+                rows.append({'text': key[0] or w['source_chests'],
+                             'extra': ' · '.join(teile)})
+            where_groups.append({'label': w['source_chests'], 'filter': None,
+                                 'entries': rows})
 
     # One place belongs into the page overview, not under a source row: the
     # visitor sees where to get the item right next to its values. Only a place
     # the component can actually show counts (picture or map); a recorded
     # position without either would be no place block. Two or more places stay
     # with their source row, which offers the picker.
+    cost_extra = 0
+    if cost:
+        cost_src = cost.get('sources') or {}
+        if cost_src.get('disenchant'):
+            cost_extra += 1
+        cost_extra += len(cost_src.get('chests') or [])
     single_place = None
     place_rows = []
     for group in where_groups:
@@ -1720,13 +1758,12 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         # and recipes that consume it. Merging them told the wrong story.
         'related_crafted_by': [entry['url'].strip('/').split('/')[-1] for entry in crafted_by],
         'related_used_in': [entry['url'].strip('/').split('/')[-1] for entry in used_in],
-        'where_from_count': len(resources) + len(sources) + len(crafted_by) +
-                            len(vendor_entries) + len(barter_entries),
+        'where_from_count': sum(len(group.get('entries') or []) for group in where_groups),
         'used_for_count': len(used_in),
-        'has_where_from': bool(resources or sources or crafted_by or vendor_entries or barter_entries),
+        'has_where_from': bool(where_groups),
         # Der Reiter „Woher“ zeigt nur, was nicht Tausch ist. Ein Stück, das
         # ausschließlich am Tauschhändler hängt, hat keinen leeren Woher-Reiter.
-        'has_where_other': bool(resources or sources or crafted_by or vendor_entries),
+        'has_where_other': any(not group.get('barter_filter') for group in where_groups),
         'has_used_for': bool(used_in),
         'where_groups': where_groups,
         'single_place': single_place,

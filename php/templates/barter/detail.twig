@@ -1,0 +1,34 @@
+{% extends 'layout.twig' %}
+{% import 'entity/_header.twig' as heading %}
+{% block inhalt %}
+<article class="giver-detail entity-detail-layout">
+{{ heading.detail('barter', lang, w, page.name, entity_symbol, '', '', entity_filter_url, entity_filter_label) }}
+{% if page.vendors %}
+<section class="katalog-abschnitt llb-flaeche">
+<h2>{{ gw.where }}</h2>
+<ul class="gs-ergebnis">
+{% for vendor in page.vendors %}
+<li><a class="gs-zeile" href="{{ vendor.url }}"><span class="gs-name">{{ vendor.name }}</span>{% if vendor.area %}<span class="gs-meta">{{ vendor.area }}</span>{% endif %}</a></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+<section class="katalog-abschnitt llb-flaeche">
+<h2>{{ gw.offers }} · {{ page.total }}</h2>
+<div class="tabellen-rahmen">
+<table class="llb-tabelle">
+<thead><tr><th scope="col">{{ gw.goods }}</th><th scope="col">{{ gw.costs }}</th></tr></thead>
+<tbody>
+{% for offer in page.offers %}
+<tr>
+<td>{% for row in offer.receive %}{% if not loop.first %}<br>{% endif %}{% if row.url %}<a href="{{ row.url }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}{% if row.qty > 1 %} × {{ row.qty }}{% endif %}{% endfor %}</td>
+<td>{% for row in offer.give %}{% if not loop.first %}<br>{% endif %}{{ row.qty }} × {% if row.url %}<a href="{{ row.url }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}{% endfor %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</section>
+<p><a href="{{ list_url }}">‹ {{ gw.back }}</a></p>
+</article>
+{% endblock %}

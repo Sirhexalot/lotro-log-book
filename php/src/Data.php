@@ -120,6 +120,11 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/vendors-index.json');
     }
 
+    public function barterIndex(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/barter-index.json');
+    }
+
     public function landmarkIndex(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/landmarks-index.json');

@@ -1,0 +1,65 @@
+{% extends 'layout.twig' %}
+{% block inhalt %}
+<div class="sets-browser" data-filter-schema="1" data-filter-area="tausch" data-filter-total="{{ count }}" data-filter-count-label="{{ gw.count }}">
+<script type="application/json" data-filter-model>{{ filter_model_json|raw }}</script>
+<h1>{{ gw.title }}</h1><p>{{ gw.intro }}</p>
+<form method="get" action="{{ list_url }}" class="sets-form" data-filter-fallback>
+    <div class="sets-search"><label for="barter-query">{{ gw.search }}</label><div><input type="search" id="barter-query" name="q" value="{{ filters.q }}"><button type="submit">{{ gw.search }}</button></div></div>
+    <div class="sets-grid">
+        <details class="sets-filters" open>
+            <summary>{{ gw.filter }}</summary>
+            {% if facets.region %}
+            <fieldset class="giver-tree"><legend>{{ gw.region }}</legend>
+                {% for region in facets.region %}
+                {% set kinder = area_by_region[region.value]|default([]) %}
+                <div class="giver-zweig" data-region="{{ region.value }}">
+                    <div class="giver-region">
+                        {% if kinder %}<button type="button" class="giver-pfeil" aria-expanded="true" aria-label="{{ region.label }}">▾</button>{% else %}<span class="giver-pfeil giver-pfeil-leer"></span>{% endif %}
+                        <label class="sets-option"><input type="checkbox" name="region[]" value="{{ region.value }}"{% if region.checked %} checked{% endif %}><span>{{ region.label }}</span><small>{{ region.count }}</small></label>
+                    </div>
+                    {% if kinder %}<div class="giver-kinder">
+                        {% for option in kinder %}<label class="sets-option giver-kind"><input type="checkbox" name="area[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+                    </div>{% endif %}
+                </div>
+                {% endfor %}
+                {% if area_rest %}<fieldset><legend>{{ gw.area }}</legend>
+                    {% for option in area_rest %}<label class="sets-option"><input type="checkbox" name="area[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+                </fieldset>{% endif %}
+            </fieldset>
+            {% endif %}
+            <fieldset><legend>{{ gw.level }}</legend><div class="sets-range"><label>{{ gw.from }}<input type="number" name="from" min="0" max="999" inputmode="numeric" value="{{ filters.from }}"></label><label>{{ gw.to }}<input type="number" name="to" min="0" max="999" inputmode="numeric" value="{{ filters.to }}"></label></div></fieldset>
+            <div class="sets-filter-actions"><button type="submit">{{ gw.apply }}</button><a href="{{ list_url }}">{{ gw.reset }}</a></div>
+        </details>
+        <section class="sets-results" data-filter-results aria-label="{{ gw.title }}">
+            <p class="sets-count" role="status">{{ (count == 1 ? gw.count_one : gw.count)|replace({'%s': count}) }}</p>
+            {% set name_aria = sort_key == 'name' ? (sort_dir == 'asc' ? 'ascending' : 'descending') : 'none' %}
+            {% set count_aria = sort_key == 'angebote' ? (sort_dir == 'asc' ? 'ascending' : 'descending') : 'none' %}
+            <div class="tabellen-rahmen">
+            <table class="llb-tabelle">
+                <thead><tr>
+                    <th scope="col" role="columnheader" aria-sort="{{ name_aria }}"><a href="{{ sort_name_url }}" data-sort-key="name">{{ gw.name }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'name' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
+                    <th scope="col" role="columnheader" class="llb-zahl" aria-sort="{{ count_aria }}"><a href="{{ sort_count_url }}" data-sort-key="angebote">{{ gw.sort_count }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'angebote' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
+                </tr></thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr role="row"><td role="cell"><a class="gs-zeile" href="{{ row.url }}">
+                        <span class="mql-row-icon mql-row-icon-entity">{{ entity_symbol|raw }}</span>
+                        <span class="gs-name">{{ row.name }}</span>
+                        <span class="gs-meta">{% if row.meta %}{{ row.meta }}{% endif %}{% if row.meta and row.offers_label %} · {% endif %}{{ row.offers_label }}{% if row.level_label %} · {{ gw.level }} {{ row.level_label }}{% endif %}</span>
+                    </a></td><td role="cell" class="llb-zahl">{{ row.count }}</td></tr>
+                {% else %}
+                    <tr role="row"><td role="cell" colspan="2">{{ gw.empty }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if previous_url or next_url %}<nav class="sets-pagination" aria-label="{{ gw.title }}">
+                {% if previous_url %}<a href="{{ previous_url }}">‹ {{ gw.previous }}</a>{% endif %}
+                <span>{{ page_label }}</span>
+                {% if next_url %}<a href="{{ next_url }}">{{ gw.next }} ›</a>{% endif %}
+            </nav>{% endif %}
+        </section>
+    </div>
+</form>
+</div>
+{% endblock %}
