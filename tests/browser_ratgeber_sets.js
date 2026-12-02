@@ -126,6 +126,17 @@ function importOrdner(dateiname) {
 		assert.match(setZeile.text, /ab 2 Teilen/, 'geltender Bonus fehlt: ' + setZeile.text);
 		assert.match(setZeile.text, /\+208 Beweglichkeit/,
 			'Bonuswert fehlt: ' + setZeile.text);
+		const setLi = page.locator('#rat-sets-liste li.rat-set').filter({ hasText: SET_NAME }).first();
+		await setLi.locator('details > summary').click();
+		await setLi.locator('.set-card[data-teil]').first().waitFor({ timeout: 20000 });
+		assert.ok(await setLi.locator('.set-card-values').count() > 0,
+			'Setkarten mit Werten wurden nicht nachgeladen');
+		assert.ok(await setLi.locator('.set-card-sources').count() > 0,
+			'Quellen fehlen auf den nachgeladenen Setkarten');
+		await page.goto(base + '/de/ratgeber/?set=' + setId, { waitUntil: 'load' });
+		await page.waitForFunction(() => document.querySelector('#rat-sets')?.open
+			&& document.querySelector('#rat-sets-liste details[open]'),
+		{ timeout: 20000 });
 
 		await page.click('#rat-sets-pruefen');
 		await page.waitForFunction(() => !document.getElementById('rat-sets-ergebnis').hidden

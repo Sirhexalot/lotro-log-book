@@ -1,0 +1,4 @@
+{% import 'components/setkarte.twig' as setkarte %}
+<section class="set-teile" data-set-karten="{{ set.id }}">
+{{ setkarte.liste(set.members|filter(member => member.name), sw) }}
+</section>

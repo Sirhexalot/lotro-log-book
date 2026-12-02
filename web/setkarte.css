@@ -1,0 +1,33 @@
+.set-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; align-items: start; }
+.set-card { min-width: 0; background: var(--fläche); border-radius: 3px; padding: 1rem; overflow-wrap: anywhere; }
+.set-card h3 { font-size: var(--text-normal); margin: 0 0 .75rem; }
+.set-card h3 img { vertical-align: middle; margin-right: .5rem; }
+.set-card h3 a { color: var(--gold); }
+.set-card h3 a.q1 { color: var(--llb-palette-d8d2c4); }
+.set-card h3 a.q2 { color: var(--llb-palette-e0c15c); }
+.set-card h3 a.q3 { color: var(--llb-palette-b98cd6); }
+.set-card h3 a.q4 { color: var(--llb-palette-6fc3c3); }
+.set-card h3 a.q5 { color: var(--llb-palette-e6a94d); }
+.set-card p, .set-card ul, .set-card dl, .set-card > a { font-size: var(--text-bedienung); }
+.set-card-meta span { display: block; }
+.set-card-fact { margin: .25rem 0; }
+.set-card-values { margin: .75rem 0; }
+.set-card .schwach { color: var(--schwach); }
+.set-card-stats { list-style: none; padding-left: 0; color: var(--llb-palette-91b97c); }
+.set-card dl { display: grid; grid-template-columns: 1fr auto; gap: .25rem .5rem; }
+.set-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.set-card-values dd { color: var(--llb-palette-91b97c); }
+.set-card-note { color: var(--schwach); margin: -.25rem 0 .65rem; }
+.set-card-sources { border-top: 1px solid var(--rand); margin-top: .75rem; padding-top: .55rem; }
+.set-card-sources h4 { color: var(--gold); font-size: var(--text-bedienung); margin: 0 0 .35rem; }
+.set-card-source-group + .set-card-source-group { margin-top: .45rem; }
+.set-card-source-group h5 { color: var(--schwach); font-size: var(--text-bedienung); font-weight: var(--gewicht-normal); margin: 0; }
+.set-card-source-group ul { list-style: none; margin: .15rem 0 0; padding: 0; }
+.set-card-source-group li { display: flex; flex-wrap: wrap; column-gap: .35rem; }
+.set-card-source-group a { color: var(--gold); }
+.set-card-source-group li span { color: var(--schwach); }
+.set-card-item { display: inline-block; margin-top: .65rem; color: var(--gold); }
+.set-card-missing { color: var(--schwach); }
+.set-card.angelegt { outline: 2px solid var(--fertig); }
+.set-card.auswahl { outline: 2px solid var(--gold); background: var(--auswahl); }
+.set-teile > h2 { margin-top: 0; }

@@ -106,6 +106,20 @@ final class Page
         return $this->view->render($template, $context);
     }
 
+    public function renderFragment(string $fragment, string $identifier): ?string
+    {
+        if ($fragment !== 'set-karten') {
+            return null;
+        }
+        $set = $this->data->page($this->lang, 'set', $identifier);
+        if ($set === null) {
+            return null;
+        }
+        return $this->view->render('sets/karten.twig', [
+            'set' => $set, 'sw' => Sets::words($this->lang),
+        ]);
+    }
+
     /**
      * An overview page: same shell, list body from `entity/list.twig`.
      *

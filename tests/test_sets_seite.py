@@ -129,6 +129,21 @@ class SetPageTest(unittest.TestCase):
         # A name without any item page stays plain text and counts its rows.
         self.assertIn('Unbekanntes Teil <span class="set-card-count">· 2×</span>', html)
 
+    def test_cards_fragment_is_shared_and_has_no_page_shell(self):
+        html = self.render('/de/set/%s/karten/' % SET_ID)
+        self.assertIn('<section class="set-teile" data-set-karten="%s">' % SET_ID, html)
+        self.assertIn('class="set-card"', html)
+        self.assertIn('data-teil="7006D9C1"', html)
+        self.assertIn('Rüstung</dt><dd>12</dd>', html)
+        self.assertIn('Ormur', html)
+        self.assertNotIn('<html', html)
+        self.assertNotIn('<header', html)
+
+    def test_set_detail_links_back_to_advisor(self):
+        html = self.render('/de/set/%s/' % SET_ID)
+        self.assertIn('/de/ratgeber/?set=%s' % SET_ID, html)
+        self.assertIn('Im Ratgeber prüfen', html)
+
     def test_all_three_languages_render(self):
         for url in ('/de/set/%s/', '/en/set/%s/', '/fr/ensemble/%s/'):
             html = self.render(url % SET_ID)

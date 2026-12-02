@@ -50,6 +50,20 @@ final class Router
                     'redirect' => $this->catalogue->appRoute('en', 'karte')];
         }
 
+        if (preg_match('~^/([a-z]{2})/([a-z-]+)/([0-9A-Za-z_]+)/karten/$~', $path, $m)
+            && $this->catalogue->isLang($m[1])
+            && $this->catalogue->kindOf($m[1], $m[2]) === 'set') {
+            $id = Catalogue::canonicalId($m[3]);
+            if (!Catalogue::validId('set', $id) || !$this->data->has($m[1], 'set', $id)) {
+                return ['status' => 404];
+            }
+            if ($id !== $m[3]) {
+                return ['status' => 301,
+                    'redirect' => $this->catalogue->route($m[1], 'set', $id) . 'karten/'];
+            }
+            return ['status' => 200, 'fragment' => 'set-karten', 'lang' => $m[1], 'id' => $id];
+        }
+
         if (preg_match('~^/([a-z]{2})/([a-z]+)(?:/index\.html|/seite/([1-9][0-9]*)(?:/|\.html)?)?/?$~', $path, $m)
             && $this->catalogue->kindOf($m[1], $m[2]) === 'i') {
             // Browsing now uses the same screen as the item search.

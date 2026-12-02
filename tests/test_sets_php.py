@@ -72,11 +72,14 @@ class SetsPHPTest(unittest.TestCase):
             $router=new \\Llb\\Router($catalogue,new \\Llb\\Data($dir));
             $paths=['/de/set/','/en/set/','/fr/ensemble/','/de/set/70069B64/',
                     '/de/set/70069b64/','/de/set/70069B64.html','/de/set/ffffffff/',
-                    '/de/set/XYZ/','/de/set/123456789/'];
+                    '/de/set/XYZ/','/de/set/123456789/','/de/set/70069B64/karten/',
+                    '/de/set/70069b64/karten/','/de/set/ffffffff/karten/'];
             echo json_encode(array_map(fn($p)=>$router->resolve($p),$paths));
             ''' % json.dumps(directory))
-            self.assertEqual([r['status'] for r in results], [200, 200, 200, 200, 301, 301, 404, 404, 404])
+            self.assertEqual([r['status'] for r in results],
+                             [200, 200, 200, 200, 301, 301, 404, 404, 404, 200, 301, 404])
             self.assertEqual(results[4]['redirect'], '/de/set/70069B64/')
+            self.assertEqual(results[10]['redirect'], '/de/set/70069B64/karten/')
 
 
 if __name__ == '__main__':

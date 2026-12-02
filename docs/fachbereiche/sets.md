@@ -6,6 +6,27 @@ missing values, effects and items are visibly treated as incomplete.
 
 ## Generator
 
+## Set cards in the advisor
+
+The set detail page and the character advisor share the same Twig card macro,
+`php/templates/components/setkarte.twig`. The detail page renders it directly;
+the advisor requests only the card fragment at
+`/<language>/<set-segment>/<id>/karten/` when a carried set is expanded or a
+set is shown in the candidate comparison. The fragment is server-rendered from
+the same page model and includes the item values, suitability, and evidenced
+sources. The advisor caches each fragment for the current page view and keeps
+its compact legacy comparison if the request fails.
+
+The shared card presentation lives in `web/setkarte.css`. Set-piece cards mark
+carried and selected pieces with `angelegt` and `auswahl`; `data-teil` carries
+the stable item ID. Set detail pages link back to the advisor with `?set=<id>`,
+which opens and scrolls to the matching carried set when the local character
+has one.
+
+Verification: `tests/test_sets_seite.py` covers the card fragment and advisor
+backlink; `tests/browser_ratgeber_sets.js` covers carried sets and the advisor
+set checks.
+
 ```bash
 python3 build_sets.py
 python3 tools/build_sets_client.py

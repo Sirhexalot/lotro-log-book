@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/filter-ui.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/ratgeber.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/setkarte.css?v={{ asset_stand }}">
 {% endblock %}
 
 {% block haupt %}
@@ -72,6 +73,7 @@
 						<h5 id="rat-set-vergleich-titel"></h5>
 						<p id="rat-set-vergleich-stand" class="rat-quiet"></p>
 						<div id="rat-set-vergleich-teile" class="rat-set-vergleich-teile"></div>
+						<a id="rat-set-vergleich-link" class="rat-set-page-link" hidden></a>
 						<div id="rat-set-vergleich-boni" class="rat-set-vergleich-boni"></div>
 					</section>
 					<ul id="rat-kandidaten-liste" class="mql-row-list"></ul>
@@ -88,7 +90,7 @@
 					</section>
 				</section>
 			</section>
-			<details id="rat-sets" class="rat-sets" hidden>
+			<details id="rat-sets" class="rat-sets" data-asset-stand="{{ asset_stand }}" hidden>
 				<summary><span id="rat-sets-titel">Sets</span></summary>
 				<p id="rat-sets-hinweis" class="rat-quiet"></p>
 				<ul id="rat-sets-liste" class="rat-set-liste"></ul>

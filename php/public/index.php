@@ -256,6 +256,19 @@ if (isset($result['sitemap'])) {
 $lang = explode('/', trim($path, '/'))[0];
 $shell = new Shell($catalogue, $data, $webRoot, $lang);
 $page = new Page($catalogue, $data, $shell, $view, $lang);
+if (isset($result['fragment'])) {
+    $html = $page->renderFragment($result['fragment'], $result['id']);
+    if ($html === null) {
+        http_response_code(404);
+        header('X-Robots-Tag: noindex');
+        return;
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: public, max-age=3600');
+    header('X-Robots-Tag: noindex');
+    echo $html;
+    return;
+}
 $html = match (true) {
     isset($result['app']) => $page->renderApp($result['lang'], $result['app']),
     isset($result['list']) => $page->renderList($result['list']),

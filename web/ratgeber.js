@@ -792,6 +792,8 @@
 		if (!block || !teileBox || !boniBox) { return; }
 		teileBox.textContent = '';
 		boniBox.textContent = '';
+		var setLink = el('rat-set-vergleich-link');
+		if (setLink) { setLink.hidden = true; }
 		ladeSets().then(function (daten) {
 			if (!daten || !block.isConnected || !direkterVergleich ||
 				direkterVergleich.row[0] !== row[0]) { return; }
@@ -813,6 +815,12 @@
 			text('rat-set-vergleich-stand', t('rat_set_vergleich_stand')
 				.replace('{vorher}', zahl(bisher)).replace('{nachher}', zahl(danach))
 				.replace('{gesamt}', zahl(ids.length)));
+			var setLink = el('rat-set-vergleich-link');
+			if (setLink) {
+				setLink.href = setWeg(setId);
+				setLink.textContent = t('rat_set_ganzes_set');
+				setLink.hidden = false;
+			}
 			ids.forEach(function (id) {
 				var item = catalogRows[id];
 				var box = document.createElement('div');
@@ -830,6 +838,14 @@
 					: getragen[id] ? t('rat_set_vergleich_angelegt') : t('rat_set_vergleich_fehlend');
 				box.append(symbol, slot, name, state);
 				teileBox.appendChild(box);
+			});
+			ladeSetKarten(setId).then(function (fragment) {
+				if (!fragment || !teileBox.isConnected || !direkterVergleich ||
+					direkterVergleich.row[0] !== row[0]) { return; }
+				var auswahl = {};
+				auswahl[row[0]] = true;
+				markiereSetKarten(fragment, getragen, auswahl);
+				teileBox.replaceChildren(fragment);
 			});
 			(eintrag.b || []).slice().sort(function (a, b) { return a[0] - b[0]; })
 				.forEach(function (bonus) {
@@ -983,6 +999,38 @@
 			+ '/' + id + '/';
 	}
 
+	var setKartenCache = {};
+	function ladeSetKarten(id) {
+		if (!setKartenCache[id]) {
+			var version = (el('rat-sets') && el('rat-sets').dataset.assetStand) || '';
+			var url = setWeg(id) + 'karten/' + (version ? '?v=' + encodeURIComponent(version) : '');
+			setKartenCache[id] = fetch(url, { credentials: 'same-origin' }).then(function (antwort) {
+				if (!antwort.ok) { throw new Error('Set-Karten nicht verfügbar'); }
+				return antwort.text();
+			}).then(function (html) {
+				var vorlage = document.createElement('template');
+				vorlage.innerHTML = html;
+				var abschnitt = vorlage.content.querySelector('[data-set-karten]');
+				if (!abschnitt) { throw new Error('Ungültiges Set-Kartenfragment'); }
+				return abschnitt;
+			}).catch(function () {
+				delete setKartenCache[id];
+				return null;
+			});
+		}
+		return setKartenCache[id].then(function (abschnitt) {
+			return abschnitt && abschnitt.cloneNode(true);
+		});
+	}
+
+	function markiereSetKarten(container, getragen, ausgewaehlt) {
+		container.querySelectorAll('.set-card[data-teil]').forEach(function (karte) {
+			var id = karte.dataset.teil;
+			if (getragen && getragen[id]) { karte.classList.add('angelegt'); }
+			if (ausgewaehlt && ausgewaehlt[id]) { karte.classList.add('auswahl'); }
+		});
+	}
+
 	/** Gegenstands-ID → Set-IDs. */
 	function setIndexVon(daten) {
 		if (setIndexTabelle) { return setIndexTabelle; }
@@ -1052,6 +1100,29 @@
 				+ ' ' + setBonusText(daten, naechster);
 			li.appendChild(p);
 		}
+		var details = document.createElement('details');
+		details.className = 'rat-set-karten';
+		var summary = document.createElement('summary');
+		summary.textContent = t('rat_setteile_anzeigen');
+		details.appendChild(summary);
+		var karten = document.createElement('div');
+		karten.className = 'rat-set-karten-inhalt';
+		details.appendChild(karten);
+		details.addEventListener('toggle', function () {
+			if (!details.open || details.dataset.geladen === '1') { return; }
+			details.dataset.geladen = '1';
+			ladeSetKarten(setId).then(function (fragment) {
+				if (fragment) {
+					var angelegt = {};
+					(daten.sets[setId].i || []).forEach(function (id) { angelegt[id] = true; });
+					markiereSetKarten(fragment, angelegt, null);
+					karten.replaceChildren(fragment);
+				} else {
+					details.dataset.geladen = '0';
+				}
+			});
+		});
+		li.appendChild(details);
 		return li;
 	}
 
@@ -1080,9 +1151,16 @@
 			hinweis.textContent = ids.length ? t('rat_sets_hinweis') : t('rat_sets_keine');
 		}
 		ids.forEach(function (setId) {
-			liste.appendChild(setZeile(daten, setId, t('rat_sets_stand')
+			var zeile = setZeile(daten, setId, t('rat_sets_stand')
 				.replace('{haben}', zahl(getragen[setId]))
-				.replace('{gesamt}', zahl(daten.sets[setId].i.length)), getragen[setId]));
+				.replace('{gesamt}', zahl(daten.sets[setId].i.length)), getragen[setId]);
+			liste.appendChild(zeile);
+			var fokus = new URLSearchParams(location.search).get('set');
+			if (fokus && fokus.toUpperCase() === setId.toUpperCase()) {
+				el('rat-sets').open = true;
+				zeile.querySelector('details').open = true;
+				zeile.scrollIntoView({ block: 'center' });
+			}
 		});
 	}
 
@@ -1321,6 +1399,9 @@
 				zeichneGetrageneSets(daten);
 			});
 		});
+		if (new URLSearchParams(location.search).has('set')) {
+			block.open = true;
+		}
 	}
 
 	// --- Bags and vault --------------------------------------------------------

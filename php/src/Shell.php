@@ -82,6 +82,7 @@ final class Shell
             $this->assetTag('ort.css'),
             $this->assetTag('reiter.css'),
              $this->assetTag('sets.css'),
+             $this->assetTag('setkarte.css'),
              $this->assetTag('gegenstaende.css'),
              $this->assetTag('filter-ui.css'),
              $this->assetTag('tabelle.css'),
