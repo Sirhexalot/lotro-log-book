@@ -218,7 +218,15 @@ $result = $router->resolve($path, $_GET);
 
 if ($result['status'] === 301 || $result['status'] === 302) {
     $code = $result['status'] === 301 ? 301 : 302;
-    header('Location: ' . $result['redirect'], true, $code);
+    /* A redirect target without its own query keeps the request's parameters:
+       `/de/reise?nach=…` must not lose its destination on the way to the
+       trailing-slash address. Targets that carry a query keep it untouched. */
+    $ziel = $result['redirect'];
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    if ($query !== '' && !str_contains($ziel, '?')) {
+        $ziel .= '?' . $query;
+    }
+    header('Location: ' . $ziel, true, $code);
     header('X-Robots-Tag: noindex');
     return;
 }

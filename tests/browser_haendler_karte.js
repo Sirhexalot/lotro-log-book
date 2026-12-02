@@ -60,6 +60,13 @@ const HAENDLER = '70003BD7';
 		assert.match(await page.locator('#bild').getAttribute('src'), /268442330/,
 			'Bild entspricht nicht der expliziten vorkarte');
 
+		// The travel action keeps its destination: canonical address with the
+		// trailing slash, so the router's 301 cannot drop `nach`.
+		const reiseLink = page.locator('.hinweis-aktionen a', { hasText: 'Wie komme ich hierhin' });
+		assert.equal(await reiseLink.count(), 1, 'Reise-Link der Händleransicht fehlt');
+		const reiseHref = await reiseLink.getAttribute('href');
+		assert.match(reiseHref, /^\/de\/reise\/\?nach=/, 'Reise-Link ohne Ziel: ' + reiseHref);
+
 		// 2) "Alle Aufgaben zeigen" gives back the quest map, all vendors included.
 		await page.locator('.hinweis-aktionen button').click();
 		await page.waitForTimeout(800);

@@ -2908,7 +2908,7 @@
 		aktionen.appendChild(seite);
 		var reise = eltern('a', t('hin_reise'));
 		reise.href = '/' + sprache + '/' + ({ de: 'reise', en: 'travel', fr: 'voyage' }[sprache]) +
-			'?nach=' + encodeURIComponent(haendlerReiseZiel(eintrag[2], eintrag[3]));
+			'/?nach=' + encodeURIComponent(haendlerReiseZiel(eintrag[2], eintrag[3]));
 		aktionen.appendChild(reise);
 		var alle = eltern('button', t('haendler_alle_aufgaben'));
 		alle.type = 'button';
@@ -4251,8 +4251,9 @@
 		var punkt = quest.gt || (quest.t && quest.t[0]);
 		if (punkt) {
 			var reise = eltern('a', t('hin_reise'));
-			reise.href = 'reise.html?lang=' + sprache + '&nach=' +
-				encodeURIComponent(koordinatenText(punkt[1], punkt[2]));
+			/* Canonical travel address: the flat `reise.html` form is a 301. */
+			reise.href = '/' + sprache + '/' + ({ de: 'reise', en: 'travel', fr: 'voyage' }[sprache]) +
+				'/?nach=' + encodeURIComponent(koordinatenText(punkt[1], punkt[2]));
 			aktionen.appendChild(reise);
 		}
 		aktionenBox.appendChild(aktionen);
