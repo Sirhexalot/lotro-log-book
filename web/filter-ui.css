@@ -244,3 +244,11 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
    chain of a vendor. Links stay links, the block never pushes the row. */
 .mql-row-detail { display: block; margin-top: 2px; }
 .mql-row-detail a { font-size: inherit; }
+
+/* A barter offer keeps its exact exchange relation together: list, what to
+   give, and the linked items whose own pages may show further sources. */
+.llb-tausch-angebote { list-style: none; margin: .35rem 0 0; padding: 0; }
+.llb-tausch-angebote li + li { margin-top: .35rem; }
+.llb-tausch-angebote strong,
+.llb-tausch-angebote span { display: block; }
+.llb-tausch-angebote span { color: var(--schwach); }

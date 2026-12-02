@@ -1530,21 +1530,25 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         # nur den Händler. Ohne Preisdaten bleibt der englische Listenname.
         zeilen = [row for row in (ctx.tausch.get(ident) or [])
                   if row['vendor'] == haendler]
-        preise = []
-        listen = []
+        offers = []
         for row in zeilen:
-            preis = tausch_preis(row['give'], ctx.tausch_names, lang)
-            if preis and preis not in preise:
-                preise.append(preis)
-            liste = ((ctx.tausch_profiles.get(row['profile']) or {}).get('name') or {}).get(lang)
-            if liste and liste not in listen:
-                listen.append(liste)
-        teile = []
-        if preise:
-            teile.append('%s %s' % (w['costs'], ' · '.join(preise)))
-        if listen:
-            teile.append(' · '.join(listen))
-        extra = ' · '.join(teile) if teile else (source.get('area') or '')
+            profile = (ctx.tausch_profiles.get(row['profile']) or {}).get('name') or {}
+            costs = []
+            for cost_id, quantity in row['give']:
+                cost_name = (ctx.tausch_names.get(cost_id) or {}).get(lang) or cost_id
+                costs.append({
+                    'id': cost_id,
+                    'name': cost_name,
+                    'quantity': quantity,
+                    'url': route(lang, 'i', cost_id) if cost_id in builder.items else '',
+                })
+            offers.append({
+                'profile': profile.get(lang) or '',
+                'label': {'de': 'Du gibst', 'en': 'You give',
+                          'fr': 'Vous donnez'}[lang],
+                'costs': costs,
+            })
+        extra = source.get('area') or ''
         # Der Händlername kommt aus der Händlerdatei; die Tauschzeile trägt ihn
         # nur englisch, wie der Client ihn schreibt. Nicht `name` nennen: das
         # ist der Gegenstandsname der Seite.
@@ -1555,6 +1559,7 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
             'name': haendler_name,
             'title': source.get('title'),
             'area': source.get('area'),
+            'barter_offers': offers,
             'text': haendler_name,
             'extra': extra,
             'url': vendor_url(lang, haendler) if haendler in ctx.vendor_ids else '',

@@ -14,8 +14,10 @@ the advisor requests only the card fragment at
 `/<language>/<set-segment>/<id>/karten/` when a carried set is expanded or a
 set is shown in the candidate comparison. The fragment is server-rendered from
 the same page model and includes the item values, suitability, and evidenced
-sources. The advisor caches each fragment for the current page view and keeps
-its compact legacy comparison if the request fails.
+sources. Barter sources retain each translated offer profile and its exact
+costs; catalogued cost items link to their own pages. The advisor caches each
+fragment for the current page view and keeps its compact legacy comparison if
+the request fails.
 
 The shared card presentation lives in `web/setkarte.css`. Set-piece cards mark
 carried and selected pieces with `angelegt` and `auswahl`; `data-teil` carries

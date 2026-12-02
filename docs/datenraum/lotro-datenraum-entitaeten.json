@@ -382,8 +382,8 @@
           "id": "where_barter",
           "label": "Woher: Tausch",
           "oberflaeche": "detail",
-          "status": "open",
-          "grund": "Quelle barters.xml und Modell stehen (docs/datenraum/tausch-behaelter-zerlegung.md); die Seite baut die Gruppe noch nicht."
+          "status": "component",
+          "hinweis": "Keep each barter offer separate with its profile and costs; link catalogued costs to their item pages."
         },
         {
           "id": "where_containers",

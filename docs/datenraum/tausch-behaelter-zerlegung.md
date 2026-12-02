@@ -1,6 +1,7 @@
 # Barter, containers, disenchanting and a slim item set
 
-**Status as of:** 22.11.2026. **Status:** barter built (data, vendor page);
+**Status as of:** 02.12.2026. **Status:** barter built (data, vendor page,
+item pages and set cards);
 containers and disenchanting still drafted, no pipeline and no page. The numbers are measured on the client dump of 01.11.2026
 (`lore/` of the Companion installation, same state as
 `LotroCompanion/lotro-data`) and on the own full item export of 08.11.2026.
@@ -138,8 +139,12 @@ Rules:
   `barterProfiles` and `barterNames`; `tools/vendor_viewmodel.py` groups the
   offers by profile and names the price. 2,287 vendors, 818 pure barterers,
   1,086 with offers.
-- **Item page.** The group exists (`source_barters`), but the price text needs
-  `php_viewmodel.py`, which belongs to the item pipeline until it commits.
+- **Item and set pages.** Each received item keeps its exact offer rows,
+  translated profile name and individual costs. Catalogue costs link to their
+  item pages, where players can follow the evidenced source relations; costs
+  without a catalogue page remain plain text. Set cards reuse the same offer
+  data from their member item pages. Do not combine costs and profile names
+  into separate lists: that would imply combinations the source does not define.
 - **No silver price.** Barter costs items, not coins. Vendor prices in silver
   are in `vendors.xml` and remain a separate statement.
 
@@ -205,7 +210,8 @@ No second resolver, no deviating probability calculation.
 
 | Place | Group | Content | From six records |
 |---|---|---|---|
-| Item | **Where from: barter** | vendor, place, costs | filter component |
+| Item | **Where from: barter** | vendor, place, profile, exact costs | filter component |
+| Set piece | **Where from: barter** | same offer rows as the item page | shared item model |
 | Item | **Where from: containers** | container name, chance | filter component |
 | Item | **Disenchanting yields** | result, quantity | directly |
 | Vendor | **Barter goods** | gift, costs, condition | filter component |

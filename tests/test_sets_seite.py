@@ -40,7 +40,13 @@ class SetPageTest(unittest.TestCase):
              'card': card(head_class='q4', symbol='1234',
                           values=[{'label': 'Rüstung', 'value': '12'}],
                           sources=[{'label': 'Tauschhändler', 'entries': [
-                              {'text': 'Ormur', 'extra': 'Great Barrow', 'url': '/de/haendler/70000004/'}]}])},
+                              {'text': 'Ormur', 'extra': 'Great Barrow', 'url': '/de/haendler/70000004/',
+                               'barter_offers': [{'profile': 'Armour set',
+                                                  'label': 'You give',
+                                                  'costs': [{'id': '70000005',
+                                                             'name': 'Mark',
+                                                             'quantity': 3,
+                                                             'url': '/de/gegenstand/70000005/'}]}]}]}])},
             # Item page exists, catalogue data does not: link without card.
             {'id': '7006D9C2', 'name': 'Shagâni-Buch des verhüllenden Sandes',
              'url': '/de/gegenstand/7006D9C2/', 'count': 1, 'missing': False,
@@ -119,6 +125,9 @@ class SetPageTest(unittest.TestCase):
         self.assertIn('Ormur', html)
         self.assertIn('Great Barrow', html)
         self.assertIn('href="/de/haendler/70000004/"', html)
+        self.assertIn('Armour set', html)
+        self.assertIn('You give:', html)
+        self.assertIn('href="/de/gegenstand/70000005/">Mark</a> × 3', html)
         self.assertIn('Setboni', html)
         self.assertNotIn('role="tablist"', html)
         # A piece with an item page but without data stays a link, without an

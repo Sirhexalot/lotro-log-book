@@ -23,6 +23,7 @@ def quellen_fuer_karte(item_page):
                 'text': text,
                 'extra': str(entry.get('extra') or '').strip(),
                 'url': entry.get('url') or '',
+                'barter_offers': entry.get('barter_offers') or [],
             })
         if entries:
             groups.append({'label': str(group.get('label') or '').strip(),

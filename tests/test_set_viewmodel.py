@@ -21,10 +21,16 @@ class SetViewModelTest(unittest.TestCase):
         items = {'70000002': {'symbol': 1090000001, 'armour': 1234, 'bonuses': [{'display': '+5', 'label': 'Macht'}],
                               'set': {'head': 'Old · Level 515–154'}, 'required_class': 'Hunter',
                               'where_groups': [
-                                  {'label': 'Tauschhändler', 'barter_filter': True,
-                                   'entries': [{'text': 'Ormur', 'extra': 'Great Barrow - Armour Set',
-                                                'url': '/de/haendler/70000004/',
-                                                'map_places': [{'coords': 'discard this detail'}]}]},
+                                   {'label': 'Tauschhändler', 'barter_filter': True,
+                                    'entries': [{'text': 'Ormur', 'extra': 'Great Barrow - Armour Set',
+                                                 'url': '/de/haendler/70000004/',
+                                                 'barter_offers': [{'profile': 'Armour set',
+                                                                    'label': 'Du gibst',
+                                                                    'costs': [{'id': '70000005',
+                                                                               'name': 'Mark',
+                                                                               'quantity': 1,
+                                                                               'url': '/de/gegenstand/70000005/'}]}],
+                                                 'map_places': [{'coords': 'discard this detail'}]}]},
                                   {'label': 'Empty', 'entries': []},
                               ]}}
         source = self.source()
@@ -36,8 +42,14 @@ class SetViewModelTest(unittest.TestCase):
         self.assertEqual(page['members'][0]['card']['required_class'], 'Jäger')
         self.assertEqual(page['members'][0]['card']['sources'], [{
             'label': 'Tauschhändler',
-            'entries': [{'text': 'Ormur', 'extra': 'Great Barrow - Armour Set',
-                         'url': '/de/haendler/70000004/'}],
+                         'entries': [{'text': 'Ormur', 'extra': 'Great Barrow - Armour Set',
+                          'url': '/de/haendler/70000004/',
+                          'barter_offers': [{'profile': 'Armour set',
+                                             'label': 'Du gibst',
+                                             'costs': [{'id': '70000005',
+                                                        'name': 'Mark',
+                                                        'quantity': 1,
+                                                        'url': '/de/gegenstand/70000005/'}]}]}],
         }])
         self.assertNotIn('set', page['members'][0]['card'])
         self.assertIsNone(page['members'][1]['url'])

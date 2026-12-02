@@ -1,0 +1,18 @@
+{% macro liste(offers) %}
+{% if offers %}
+<ul class="llb-tausch-angebote">
+{% for offer in offers %}
+    <li>
+        {% if offer.profile|default('') %}<strong>{{ offer.profile }}</strong>{% endif %}
+        {% if offer.costs %}
+        <span>{{ offer.label }}:
+            {% for cost in offer.costs %}{% if not loop.first %} + {% endif %}
+                {% if cost.url %}<a href="{{ cost.url }}">{{ cost.name }}</a>{% else %}{{ cost.name }}{% endif %} × {{ cost.quantity }}
+            {% endfor %}
+        </span>
+        {% endif %}
+    </li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}

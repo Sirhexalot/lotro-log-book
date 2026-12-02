@@ -174,20 +174,46 @@ class ItemModelTests(unittest.TestCase):
         self.assertTrue(all('/de/haendler/' in source['url']
                             for source in recipe['sources'] if source['url']))
 
-    def test_barter_row_names_the_price_and_the_translated_list(self):
-        """Eine Tauschzeile nennt Preis und Liste in der Seitensprache."""
+    def test_barter_row_keeps_each_exchange_and_links_catalogue_costs(self):
+        """Tauschlisten show each exact offer and link costs with catalogue pages."""
         import hashlib
         item = '70000F2C'
-        for lang, preis, liste in (('de', 'kostet', 'Geringe Klassen-Gegenstände'),
-                                   ('en', 'costs', 'Minor Class Items'),
-                                   ('fr', 'coûte', 'Objets de classe mineurs')):
+        for lang, profile in (('de', 'Geringe Klassen-Gegenstände'),
+                              ('en', 'Minor Class Items'),
+                              ('fr', 'Objets de classe mineurs')):
             shard = hashlib.md5(item.encode()).hexdigest()[:2]
             page = json.loads((DATEN / ('%s/page-i/%s.json' % (lang, shard))).read_text(
                 encoding='utf-8'))['entities'][item]
             group = next(g for g in page['where_groups'] if g.get('barter_filter'))
-            extra = group['entries'][0]['extra']
-            self.assertIn(preis, extra, lang)
-            self.assertIn(liste, extra, lang)
+            offers = group['entries'][0]['barter_offers']
+            self.assertTrue(any(offer['profile'] == profile for offer in offers), lang)
+            self.assertTrue(all(offer['costs'] for offer in offers), lang)
+            self.assertTrue(all('label' in offer for offer in offers), lang)
+
+    def test_remmorchant_exchange_preserves_each_piece_and_dust_cost(self):
+        """Costs are not flattened into a misleading cross-product of labels."""
+        item = '7005650A'
+        shard = __import__('hashlib').md5(item.encode()).hexdigest()[:2]
+        page = json.loads((DATEN / ('de/page-i/%s.json' % shard)).read_text(
+            encoding='utf-8'))['entities'][item]
+        group = next(g for g in page['where_groups'] if g.get('barter_filter'))
+        offers = [offer for entry in group['entries'] for offer in entry['barter_offers']]
+        matching = [offer for offer in offers
+                    if offer['profile'] == 'Jäger - Seidenverstärkte Lederrüstung (Tausch)']
+        self.assertTrue(matching)
+        self.assertTrue(any(
+            any(cost['name'] == 'Staub der Verzauberung' and cost['quantity'] == 250
+                for cost in offer['costs'])
+            and any(cost['quantity'] == 1 and 'Rückzugs' in cost['name']
+                    for cost in offer['costs'])
+            for offer in matching
+        ))
+        self.assertFalse(any(offer['profile'] == 'Remmorchant-Rüstung: Jäger & Hüter'
+                             for offer in offers))
+        template = (ROOT / 'php/templates/components/tausch-angebote.twig').read_text(
+            encoding='utf-8')
+        self.assertIn('offer.profile', template)
+        self.assertIn('cost.url', template)
 
     def test_barter_item_page_keeps_its_own_name(self):
         """Der Händlername in der Tauschzeile darf den Seitentitel nicht ersetzen."""
@@ -232,7 +258,8 @@ class ItemModelTests(unittest.TestCase):
         result_ids = {entry['id'] for entry in recipe['results']}
         self.assertTrue({'70052A0A', '700529EE', '70052A0F', '70052A13'} <= result_ids)
         sources = {entry['id']: entry for entry in recipe['sources']}
-        self.assertEqual(sources['70020870']['url'], '/de/haendler/70020870/')
+        # Source links are emitted only when the vendor has a catalogue page.
+        self.assertEqual(sources['70020870']['url'], '')
         self.assertEqual(sources['70020870']['label'], 'Händler')
         self.assertEqual(sources['70053663']['url'], '/de/haendler/70053663/')
         self.assertEqual(sources['70053663']['label'], 'Tauschhändler')

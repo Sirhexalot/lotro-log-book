@@ -9,6 +9,7 @@
    overview instead (`place_aussen`), and a filtered list carries none. #}
 {% import 'entity/_result_row.twig' as result %}
 {% import 'components/ort.twig' as ort %}
+{% import 'components/tausch-angebote.twig' as tausch %}
 {% if group.instance_chests|default(false) %}
 <section>
 <h3>{{ group.label }}</h3>
@@ -82,7 +83,8 @@
 {% elseif not gefiltert and orte %}
 {% set ortsblock = ort.wahl(lang, orte, gw, false) %}
 {% endif %}
-{{ result.row(lang, entry.url|default(''), entry.text, teile|join(' · '), symbol(art), '', '', '', '', '', '', '', {}, (gefiltert ? 'data-item-filter-row data-role="' ~ (entry.role|default('')) ~ '"' : ''), ortsblock) }}
+{% set row_detail %}{% if entry.barter_offers|default([]) %}{{ tausch.liste(entry.barter_offers) }}{% endif %}{{ ortsblock }}{% endset %}
+{{ result.row(lang, entry.url|default(''), entry.text, teile|join(' · '), symbol(art), '', '', '', '', '', '', '', {}, (gefiltert ? 'data-item-filter-row data-role="' ~ (entry.role|default('')) ~ '"' : ''), row_detail) }}
 {% endif %}
 {% endfor %}
 </ul>

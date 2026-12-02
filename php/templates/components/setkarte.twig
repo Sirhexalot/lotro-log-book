@@ -1,5 +1,6 @@
 {% macro karte(member, sw) %}
 {% import 'components/eignung.twig' as eignung %}
+{% import 'components/tausch-angebote.twig' as tausch %}
 {% set karte = member.card|default(null) %}
 <article class="set-card{% if member.missing %} set-card-missing{% endif %}"{% if member.id|default('') %} data-teil="{{ member.id }}"{% endif %}>
     <div class="set-card-head">
@@ -24,7 +25,7 @@
             <div class="set-card-source-group">
                 {% if group.label %}<h5>{{ group.label }}</h5>{% endif %}
                 <ul>{% for source in group.entries %}
-                    <li>{% if source.url %}<a href="{{ source.url }}">{{ source.text }}</a>{% else %}{{ source.text }}{% endif %}{% if source.extra %}<span>{{ source.extra }}</span>{% endif %}</li>
+                    <li>{% if source.url %}<a href="{{ source.url }}">{{ source.text }}</a>{% else %}{{ source.text }}{% endif %}{% if source.extra %}<span>{{ source.extra }}</span>{% endif %}{% if source.barter_offers|default([]) %}{{ tausch.liste(source.barter_offers) }}{% endif %}</li>
                 {% endfor %}</ul>
             </div>
             {% endfor %}
