@@ -19,13 +19,14 @@ its compact legacy comparison if the request fails.
 
 The shared card presentation lives in `web/setkarte.css`. Set-piece cards mark
 carried and selected pieces with `angelegt` and `auswahl`; `data-teil` carries
-the stable item ID. Set detail pages link back to the advisor with `?set=<id>`,
-which opens and scrolls to the matching carried set when the local character
-has one.
+the stable item ID. A piece keeps the shared icon tile (64/54 px) beside its
+name; its details (quality, level, binding, essence slots) are quoted lines,
+and the suitability chip keeps the width of its text. The advisor links to the
+set page; the set page itself carries no way into the advisor since 01.12.2026.
 
-Verification: `tests/test_sets_seite.py` covers the card fragment and advisor
-backlink; `tests/browser_ratgeber_sets.js` covers carried sets and the advisor
-set checks.
+Verification: `tests/test_sets_seite.py` covers the card fragment and the
+absence of an advisor link; `tests/browser_ratgeber_sets.js` covers carried sets
+and the advisor set checks.
 
 ```bash
 python3 build_sets.py

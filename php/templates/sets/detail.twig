@@ -7,7 +7,6 @@
 {% import 'components/setkarte.twig' as setkarte %}
 {{ heading.detail(kind, lang, w, set.name, icon, '', '', entity_filter_url|default(''), entity_filter_label|default('')) }}
 <p class="set-kopf"><span>{{ sw.parts|replace({'%s': set.parts}) }}</span>{% if set.teile|default([]) %}<span class="set-eignung" data-eignung-teile="{{ set.teile|json_encode|e('html_attr') }}"></span>{% endif %}</p>
-<p class="llb-aktionen"><a class="llb-knopf" data-art="rand" href="{{ advisor_url }}?set={{ set.id }}">{{ sw.advisor_check }}</a></p>
 
 {% set teile = set.members|filter(member => member.name) %}
 {% if teile %}

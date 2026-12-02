@@ -1,7 +1,9 @@
 .set-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; align-items: start; }
 .set-card { min-width: 0; background: var(--fläche); border-radius: 3px; padding: 1rem; overflow-wrap: anywhere; }
-.set-card h3 { font-size: var(--text-normal); margin: 0 0 .75rem; }
-.set-card h3 img { vertical-align: middle; margin-right: .5rem; }
+/* The piece keeps the shared icon tile (64/54 px), name and details beside it. */
+.set-card-head { display: flex; gap: .7rem; align-items: flex-start; margin: 0 0 .75rem; }
+.set-card-head h3 { flex: 1 1 auto; min-width: 0; font-size: var(--text-normal); margin: 0; }
+.set-card-head .mql-row-icon { flex: 0 0 auto; }
 .set-card h3 a { color: var(--gold); }
 .set-card h3 a.q1 { color: var(--llb-palette-d8d2c4); }
 .set-card h3 a.q2 { color: var(--llb-palette-e0c15c); }
@@ -10,6 +12,9 @@
 .set-card h3 a.q5 { color: var(--llb-palette-e6a94d); }
 .set-card p, .set-card ul, .set-card dl, .set-card > a { font-size: var(--text-bedienung); }
 .set-card-meta span { display: block; }
+/* The quoted facts stand on their own lines; the suitability chip keeps the
+   width of its text instead of stretching across the card. */
+.set-card-meta .eignung-chip { display: inline-flex; margin-top: .35rem; }
 .set-card-fact { margin: .25rem 0; }
 .set-card-values { margin: .75rem 0; }
 .set-card .schwach { color: var(--schwach); }

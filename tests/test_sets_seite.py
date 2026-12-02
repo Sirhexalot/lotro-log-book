@@ -139,10 +139,11 @@ class SetPageTest(unittest.TestCase):
         self.assertNotIn('<html', html)
         self.assertNotIn('<header', html)
 
-    def test_set_detail_links_back_to_advisor(self):
+    def test_set_detail_has_no_advisor_link(self):
+        """The set page no longer sends readers into the advisor (01.12.2026)."""
         html = self.render('/de/set/%s/' % SET_ID)
-        self.assertIn('/de/ratgeber/?set=%s' % SET_ID, html)
-        self.assertIn('Im Ratgeber prüfen', html)
+        self.assertNotIn('Im Ratgeber prüfen', html)
+        self.assertNotIn('/de/ratgeber/?set=', html)
 
     def test_all_three_languages_render(self):
         for url in ('/de/set/%s/', '/en/set/%s/', '/fr/ensemble/%s/'):

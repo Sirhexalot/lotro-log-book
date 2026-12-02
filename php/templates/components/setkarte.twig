@@ -2,7 +2,10 @@
 {% import 'components/eignung.twig' as eignung %}
 {% set karte = member.card|default(null) %}
 <article class="set-card{% if member.missing %} set-card-missing{% endif %}"{% if member.id|default('') %} data-teil="{{ member.id }}"{% endif %}>
-    <h3>{% if karte and karte.symbol %}<img src="/bild/items/{{ karte.symbol }}.webp" alt="" width="32" height="32" loading="lazy">{% endif %}{% if member.url %}<a{% if karte and karte.head_class %} class="{{ karte.head_class }}"{% endif %} href="{{ member.url }}">{{ member.name }}</a>{% else %}{{ member.name }}{% endif %}{% if member.count > 1 %} <span class="set-card-count">· {{ member.count }}×</span>{% endif %}</h3>
+    <div class="set-card-head">
+        <span class="mql-row-icon{% if karte and karte.symbol %} mql-row-icon-item{% endif %}" aria-hidden="true">{% if karte and karte.symbol %}<img src="/bild/items/{{ karte.symbol }}.webp" alt="" width="48" height="48" loading="lazy" decoding="async">{% endif %}</span>
+        <h3>{% if member.url %}<a{% if karte and karte.head_class %} class="{{ karte.head_class }}"{% endif %} href="{{ member.url }}">{{ member.name }}</a>{% else %}{{ member.name }}{% endif %}{% if member.count > 1 %} <span class="set-card-count">· {{ member.count }}×</span>{% endif %}</h3>
+    </div>
     {% if karte %}
         {% if karte.chips %}<p class="set-card-meta">{% for chip in karte.chips %}<span{{ eignung.attribute(chip.eignung|default({})) }}>{{ chip.text }}</span>{% endfor %}</p>{% endif %}
         {% if karte.required_class %}<p class="set-card-fact">{{ sw.class }}: {{ karte.required_class }}</p>{% endif %}

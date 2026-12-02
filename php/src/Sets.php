@@ -41,7 +41,6 @@ final class Sets
                 'missing' => 'Zu diesem Teil fehlen Gegenstandsdaten.', 'unnamed' => 'Name nicht belegt',
                 'item' => 'Gegenstand ansehen', 'where' => 'Woher',
                 'back' => 'Alle Sets', 'unknown' => 'Unbekannt',
-                'advisor_check' => 'Im Ratgeber prüfen',
                 'scale' => 'Die Werte gelten für den vorliegenden Datenstand. Der Gegenstand ist skalierbar.',
                 'details_description' => 'Setteile, Gegenstandswerte und belegte Bonusangaben.',
                 'filter_note' => 'Filter beziehen sich auf die belegten Angaben der Setteile.',
@@ -76,7 +75,6 @@ final class Sets
                 'missing' => 'Item data is missing for this piece.', 'unnamed' => 'Name not recorded',
                 'item' => 'View item', 'where' => 'Source',
                 'back' => 'All sets', 'unknown' => 'Unknown',
-                'advisor_check' => 'Check in the advisor',
                 'scale' => 'Values reflect the available data. This item scales with level.',
                 'details_description' => 'Set pieces, item stats and recorded bonus information.',
                 'filter_note' => 'Filters use the recorded properties of the set pieces.',
@@ -109,7 +107,6 @@ final class Sets
                 'missing' => 'Les données de cette pièce sont manquantes.', 'unnamed' => 'Nom non attesté',
                 'item' => 'Voir l’objet', 'where' => 'Provenance',
                 'back' => 'Tous les ensembles', 'unknown' => 'Inconnu',
-                'advisor_check' => 'Vérifier dans le conseiller',
                 'scale' => 'Les valeurs reflètent les données disponibles. Cet objet évolue avec le niveau.',
                 'details_description' => 'Pièces, caractéristiques des objets et bonus attestés.',
                 'filter_note' => 'Les filtres utilisent les propriétés attestées des pièces.',
@@ -285,7 +282,6 @@ final class Sets
             [['text' => $set['name'], 'url' => null]]
         ));
         $context['icon'] = $this->shell->icon('set');
-        $context['advisor_url'] = $this->catalogue->appRoute($this->lang, 'ratgeber');
         return $this->view->render('sets/detail.twig', $context + ['set' => $set]);
     }
 }
