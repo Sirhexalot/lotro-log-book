@@ -95,14 +95,6 @@ if ($path === '/mcp' || $path === '/mcp/') {
         return;
     }
     header('Content-Type: application/json; charset=utf-8');
-    $protocol = (string) ($_SERVER['HTTP_MCP_PROTOCOL_VERSION'] ?? '');
-    if ($protocol !== '' && !Mcp::supportsVersion($protocol)) {
-        http_response_code(400);
-        echo json_encode(['jsonrpc' => '2.0', 'id' => null, 'error' => [
-            'code' => -32600, 'message' => 'Unsupported MCP-Protocol-Version: ' . $protocol,
-        ]], JSON_UNESCAPED_UNICODE);
-        return;
-    }
     $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
     if ($length > 65536) {
         http_response_code(413);
@@ -119,6 +111,15 @@ if ($path === '/mcp' || $path === '/mcp/') {
             'code' => -32700, 'message' => 'Parse error',
         ]], JSON_UNESCAPED_UNICODE);
         return;
+    }
+    // A client may announce a revision we do not speak (claude.ai's connector
+    // check sends the newest header before it negotiates). Refusing with 400
+    // makes claude.ai read it as "sign-in required", so an unknown header is
+    // taken as a hint: initialize negotiates down to the newest version we
+    // support, and every other method is version-agnostic here anyway.
+    $protocol = (string) ($_SERVER['HTTP_MCP_PROTOCOL_VERSION'] ?? '');
+    if ($protocol !== '' && !Mcp::supportsVersion($protocol)) {
+        header('MCP-Protocol-Version: ' . Mcp::VERSIONS[0]);
     }
     $mcp = new Mcp($catalogue, $data, $sprache, $root . '/phptmp',
         new McpNutzung($envFile));

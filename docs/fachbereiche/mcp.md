@@ -10,8 +10,11 @@ not required for a visitor and has no effect on the website.
   POST. The response is a JSON body, never an SSE stream. `GET /mcp` answers
   `405` with `Allow: POST`; `OPTIONS` answers `204`.
 - Protocol versions: `2025-06-18`, `2025-03-26`, `2024-11-05`. An unknown
-  `MCP-Protocol-Version` header is refused with `400`; a client that names an
-  unknown version in `initialize` gets the newest supported one.
+  `MCP-Protocol-Version` header is taken as a hint, not refused: `initialize`
+  negotiates down to the newest supported version and the response names it in
+  that header. claude.ai's connector check sends a newer revision before it
+  negotiates and used to read the `400` as "sign-in required"; a client that
+  names an unknown version in `initialize` gets the newest supported one.
 - Methods: `initialize`, `ping`, `tools/list`, `tools/call`, and the
   `notifications/*` messages (accepted with `202`). There is no session and no
   server-initiated stream, so `Mcp-Session-Id` is never set.

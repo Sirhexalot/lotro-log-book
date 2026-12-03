@@ -298,6 +298,15 @@ class McpTest(unittest.TestCase):
             self.assertTrue(out[index]['body']['result']['isError'])
         self.assertIn('Unknown type', out[3]['body']['result']['content'][0]['text'])
 
+    def test_unknown_version_header_is_negotiated_down(self):
+        # claude.ai's connector check sends a newer MCP-Protocol-Version header
+        # and reads a plain 400 as "sign-in required". The endpoint therefore
+        # takes an unknown header as a hint: initialize negotiates down and the
+        # answer names the version it settled on.
+        text = (ROOT / 'php' / 'public' / 'index.php').read_text(encoding='utf-8')
+        self.assertNotIn('Unsupported MCP-Protocol-Version', text)
+        self.assertIn("header('MCP-Protocol-Version: ' . Mcp::VERSIONS[0])", text)
+
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([
             {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
