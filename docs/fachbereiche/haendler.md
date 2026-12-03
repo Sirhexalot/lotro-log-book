@@ -22,12 +22,13 @@ opens them. Its NPCs are developer and test characters that sell endgame gear
 for test currencies. `tools/zonen.py` names their client ids in `TESTORTE`
 (one area, two tavern rooms, two test areas; `geoAreas.xml`/`dungeons.xml`) and
 `anreichern()` marks a place that resolves to one of them. `build_haendler.py`,
-`build_auftraggeber.py` and `tools/build_landmarken.py` drop marked places: a
-vendor with no other place disappears (Edgecase), a copied real NPC keeps its
-regular places (Orion, the metalsmith), and a barter row whose counter has no
-catalogue page is not shown on the item page (`tools/php_viewmodel.py`). The
-ids are language-neutral, so the rule holds in DE/EN/FR. Test:
-`tests/test_haendler_spielwelt.py`.
+`build_auftraggeber.py` and `tools/build_landmarken.py` drop marked places. A
+copy of a real NPC keeps its page and loses only the tavern place (Orion, the
+metalsmith, **Relikt von Umbar**); a QA NPC without another place disappears
+(Edgecase, Squidtank), because `TESTHAENDLER` names them. A barter row whose
+counter has no catalogue page is not shown on the item page
+(`tools/php_viewmodel.py`). The ids are language-neutral, so the rule holds in
+DE/EN/FR. Test: `tests/test_haendler_spielwelt.py`.
 
 ## Identifiers
 

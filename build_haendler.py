@@ -55,19 +55,25 @@ def orte_bestimmen(output: dict, lore) -> None:
                 for place in row['places']])
 
 
+# QA-NPCs of the Bullroarer client. They are no live content and disappear
+# with their only place in the test tavern. Copies of real NPCs stand there
+# too; they keep their page and lose only the place (e.g. Relic of Umbar).
+TESTHAENDLER = {'7003E002', '7003DFFE'}
+
+
 def ohne_testorte(output: dict) -> dict:
     """Leave out places in the client's test areas.
 
     The Eyes and Guard Tavern (and the two test areas next to it) is shipped in
     every client but only the Bullroarer server opens it. `tools/zonen.py` marks
-    such places after resolving their landblock; a vendor with no other place
-    disappears with them.
+    such places after resolving their landblock. A copy of a real NPC stays as
+    a page without a place; only a QA NPC disappears with its tavern place.
     """
     ergebnis = {}
     for ident, row in output.items():
         orte = row.get('places') or []
         sauber = [place for place in orte if not place.get('testort')]
-        if orte and not sauber:
+        if orte and not sauber and ident in TESTHAENDLER:
             continue
         row['places'] = sauber
         ergebnis[ident] = row

@@ -46,6 +46,17 @@ class TestHubFilterTest(unittest.TestCase):
         sauber = build_haendler.ohne_testorte(rows)['7000BF4F']
         self.assertEqual([p['ort']['en'] for p in sauber['places']], ['Glân Vraig'])
 
+    def test_copied_real_vendor_keeps_its_page_without_a_place(self):
+        # Relic of Umbar is a real vendor whose only recorded position is the
+        # tavern copy; its page stays, only the place goes.
+        rows = {'70071EA1': haendler('Relik von Umbar', [platz(True)])}
+        sauber = build_haendler.ohne_testorte(rows)['70071EA1']
+        self.assertEqual(sauber['places'], [])
+
+    def test_qa_vendor_without_another_place_disappears(self):
+        rows = {'7003DFFE': haendler('Squidtank', [platz(True)])}
+        self.assertEqual(build_haendler.ohne_testorte(rows), {})
+
     def test_vendor_without_a_place_stays(self):
         rows = {'70000001': haendler('Händler', [])}
         self.assertIn('70000001', build_haendler.ohne_testorte(rows))
@@ -64,6 +75,14 @@ class BuiltVendorDataTest(unittest.TestCase):
         if not pfad.is_file():
             raise unittest.SkipTest('daten/haendler.json not built')
         cls.vendors = json.loads(pfad.read_text(encoding='utf-8'))['vendors']
+
+    def test_real_tavern_copy_is_in_the_catalogue(self):
+        self.assertIn('70071EA1', self.vendors)
+        self.assertEqual(self.vendors['70071EA1']['places'], [])
+
+    def test_qa_vendors_are_not_in_the_catalogue(self):
+        for ident in ('7003E002', '7003DFFE'):
+            self.assertNotIn(ident, self.vendors)
 
     def test_no_vendor_stands_in_a_test_area(self):
         verboten = {'Eyes and Guard Tavern', 'The Eyes and Guard Tavern',

@@ -259,7 +259,9 @@ class ItemModelTests(unittest.TestCase):
         self.assertTrue({'70052A0A', '700529EE', '70052A0F', '70052A13'} <= result_ids)
         sources = {entry['id']: entry for entry in recipe['sources']}
         # Source links are emitted only when the vendor has a catalogue page.
-        self.assertEqual(sources['70020870']['url'], '')
+        # The bookshelf vendor stands only as a tavern copy, so its page stays
+        # (without a place) and the source row links it.
+        self.assertEqual(sources['70020870']['url'], '/de/haendler/70020870/')
         self.assertEqual(sources['70020870']['label'], 'Händler')
         self.assertEqual(sources['70053663']['url'], '/de/haendler/70053663/')
         self.assertEqual(sources['70053663']['label'], 'Tauschhändler')
