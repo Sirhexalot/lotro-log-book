@@ -35,10 +35,23 @@ const seiten = [
 
 				await page.locator('button[data-kopiere="#chat-adresse"]').click();
 				await page.waitForTimeout(150);
-				assert.equal((await page.locator('.chat-status').first().textContent()).trim(), quittung,
+				assert.equal((await page.locator('.chat-adresse .chat-status').textContent()).trim(), quittung,
 					design + ' ' + pfad + ': Quittung');
 				assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
 					'https://llb.sirhexalot.de/mcp', design + ' ' + pfad + ': Adresse kopiert');
+
+				// "Connect" row: Claude gets the prefilled connector dialog, Codex
+				// has no install link and only copies its command.
+				const claude = page.locator('.chat-knoepfe a[href*="claude.ai/customize/connectors"]');
+				const href = await claude.getAttribute('href');
+				assert.match(href, /modal=add-custom-connector/);
+				assert.match(href, /connectorUrl=https%3A%2F%2Fllb\.sirhexalot\.de%2Fmcp/);
+				assert.equal(await claude.getAttribute('target'), '_blank');
+				await page.locator('.chat-knoepfe button[data-kopiere="#cmd-codex"]').first().click();
+				await page.waitForTimeout(150);
+				assert.equal(await page.evaluate(() => navigator.clipboard.readText()),
+					'codex mcp add lotro-log-book --url https://llb.sirhexalot.de/mcp',
+					design + ' ' + pfad + ': Codex-Befehl kopiert');
 
 				await page.locator('button[data-kopiere="#chat-prompt"]').click();
 				const prompt = await page.evaluate(() => navigator.clipboard.readText());
@@ -82,6 +95,9 @@ const seiten = [
 			const kiOben = (await page.locator('.ki-gefaehrte').boundingBox()).y;
 			const familienOben = (await page.locator('.familien').boundingBox()).y;
 			assert.equal(kiOben < familienOben, true, design + ': KI-Block steht nicht über den Familien');
+			const nav = page.locator('.chat-nav-link');
+			assert.equal(await nav.count(), 1, design + ': Menü-Link zur Anleitung fehlt');
+			assert.match(await nav.getAttribute('href'), /\/de\/im-chat\/$/);
 			await context.close();
 		}
 		console.log('Chat-Seite: OK');

@@ -64,6 +64,25 @@ class ChatPageTest(unittest.TestCase):
         css = (ROOT / 'web' / 'chat.css').read_text(encoding='utf-8')
         self.assertIn('.chat-feedback', css)
 
+    def test_connect_buttons(self):
+        claude = ('https://claude.ai/customize/connectors?modal=add-custom-connector'
+                  '&amp;connectorName=LOTRO%20Log%20Book'
+                  '&amp;connectorUrl=https%3A%2F%2Fllb.sirhexalot.de%2Fmcp')
+        for lang in PAGES:
+            text = (TEMPLATES / 'app' / ('chat-%s.twig' % lang)).read_text(encoding='utf-8')
+            self.assertIn(claude, text)
+            self.assertIn('rel="noopener"', text)
+            self.assertIn('data-kopiere="#cmd-codex"', text)
+            # Codex has no install link; its button only copies the command.
+            self.assertNotIn('codex://', text)
+
+    def test_nav_link_to_the_guide(self):
+        shell = (ROOT / 'php' / 'src' / 'Shell.php').read_text(encoding='utf-8')
+        self.assertIn('chat-nav-link', shell)
+        js = (ROOT / 'web' / 'menue.js').read_text(encoding='utf-8')
+        self.assertIn('chat-nav-link', js)
+        self.assertIn('data-ki-seiten', js)
+
     def test_start_page_names_the_ai_companion(self):
         for lang, (segment, heading) in PAGES.items():
             start = (TEMPLATES / 'app' / ('start-%s.twig' % lang)).read_text(encoding='utf-8')

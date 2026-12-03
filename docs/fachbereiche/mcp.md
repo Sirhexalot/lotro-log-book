@@ -103,6 +103,11 @@ entry: `/de/im-chat/`, `/en/in-chat/`, `/fr/dans-le-chat/` (`chat` in
 templates `app/chat-<lang>.twig` hold the wording:
 
 - the Claude setup in three steps with the server address and a copy button;
+- a **KI verbinden** row above it: **Mit Claude verbinden** opens the documented
+  claude.ai install link (`/customize/connectors?modal=add-custom-connector`,
+  name and server URL prefilled, the user still confirms) and **Codex-Befehl
+  kopieren** copies `codex mcp add` — Codex has no install link by design. The
+  manual three-step path stays for Claude Desktop and older accounts;
 - the copyable setup prompt for Claude Code and Codex, plus both terminal
   commands in a folded section;
 - two example questions to copy: what a quest rewards, and which quests fit

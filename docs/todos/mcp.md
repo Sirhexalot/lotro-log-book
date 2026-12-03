@@ -1,10 +1,10 @@
 # TODO: MCP endpoint
 
 **Project:** LOTRO Log Book, website only
-**Status as of:** 26 November 2026
-**Status:** release 3 published on 26.11.2026 (guide, start block, footer link,
-`llms.txt` and the guide's feedback block live); Claude Code and Codex test
-still open
+**Status as of:** 3 December 2026
+**Status:** release 4 published on 03.12.2026 (guide, start block, footer link,
+`llms.txt`, feedback block, connect row and the item source answers with
+places and landscapes live); Claude Code and Codex test still open
 **Reference:** [`docs/fachbereiche/mcp.md`](../fachbereiche/mcp.md)
 
 Plugin, game installation and character progress stay untouched. The endpoint
@@ -47,15 +47,18 @@ is read-only and serves the public catalogue only.
       character-level question answered from the Companion export (Feldobar,
       level 123; 29 catalogue hits, none recorded as completed in the export).
       The test exposed the missing progress prompt, now on the guide page.
-- [ ] Release the item sources together with the website data release, once the
-      open chats (sets, terrain) are finished: `php/src/Mcp.php`, the `page-i`
-      shards, `mcp-item.json` and `mcp-item-areas.json` in one build. Uploading
-      the current data alone would also publish their unfinished set pages.
+- [x] Released on 03.12.2026 together with the website data build: full build,
+      377.578 addresses checked, live gate passed; the MCP answers item sources
+      with places, landscapes and vendors, and `area=` finds raw materials.
 - [ ] Answer the same questions in Claude Code and Codex.
 - [x] Daily review: `php/cron/mcp-bericht.php` (09:00 mail + JSON) and the
       OpenChamber task **LOTRO MCP-Nutzung morgens 09:05**; the 08:00 entity
       report also writes `phptmp/llb-mcp-bericht.json`.
 - [ ] Read the first day of counters in `llb_mcp_nutzung`.
+- [x] Connect row on the guide (03.12.2026): **Mit Claude verbinden** uses the
+      documented claude.ai install link (prefilled custom connector dialog);
+      **Codex-Befehl kopieren** copies `codex mcp add` because Codex has no
+      install link. Live in DE/EN/FR, checked by `tests/browser_chat.js`.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.

@@ -55,13 +55,13 @@
 .rat-set-teil { min-width: 0; padding: 7px; text-align: center; border: 1px solid var(--rand); border-radius: 3px; font-size: var(--text-klein); overflow-wrap: anywhere; }
 .rat-set-teil.angelegt { border-color: var(--fertig); }
 .rat-set-teil.auswahl { border-color: var(--gold); background: var(--auswahl); }
-.rat-set-teil-symbol { color: var(--gold); font-size: 1.25em; }
+.rat-set-teil-symbol { color: var(--gold); font-size: var(--text-normal); }
 .rat-set-vergleich-boni { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .rat-set-page-link { display: inline-block; margin-top: .55rem; color: var(--gold); }
 .rat-set-karten { margin-top: .6rem; }
 .rat-set-karten > summary { cursor: pointer; font-size: var(--text-bedienung); }
 .rat-set-karten-inhalt { margin-top: .7rem; }
-.rat-set-karten .set-teile { padding: 0; background: transparent; }
+.rat-set-karten .set-teile { padding: 0; background: none; }
 .rat-set-karten .set-card { background: var(--grund); }
 .rat-set-karten .set-card.angelegt, .rat-set-karten .set-card.auswahl { outline-offset: 1px; }
 .rat-set-bonus-chip { padding: 4px 7px; border-radius: 3px; background: var(--fläche-hell); font-size: var(--text-klein); }
