@@ -37,15 +37,15 @@
 	var APP = {
 		de: { start: '', karte: 'karte', questfinder: 'aufgabenfinder', taten: 'karte/taten', gegenstandssuche: 'gegenstandssuche', klassen: 'klassen',
 			handwerk: 'handwerk/rezepte', reise: 'reise', ruf: 'ruf', belohnungen: 'belohnungen',
-			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback',
+			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback', chat: 'im-chat',
 			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber' },
 		en: { start: '', karte: 'map', questfinder: 'quest-finder', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
 			handwerk: 'crafting/recipes', reise: 'travel', ruf: 'reputation', belohnungen: 'rewards',
-			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback',
+			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback', chat: 'in-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor' },
 		fr: { start: '', karte: 'carte', questfinder: 'recherche-quetes', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
 			handwerk: 'artisanat/recettes', reise: 'voyage', ruf: 'reputation', belohnungen: 'recompenses',
-			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour',
+			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour', chat: 'dans-le-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller' }
 	};
 	function app(seite) {
@@ -156,6 +156,14 @@
 		}
 		ziel.appendChild(feld);
 	});
+	if (document.body.getAttribute('data-ki-seiten') !== 'false') {
+		var chatLink = document.createElement('a');
+		chatLink.className = 'chat-nav-link';
+		chatLink.href = app('chat');
+		chatLink.textContent = { de: 'Mit KI nutzen', en: 'Use with AI', fr: 'Utiliser avec l’IA' }[sprache] || 'Use with AI';
+		if (seite === 'chat') { chatLink.setAttribute('aria-current', 'page'); }
+		ziel.appendChild(chatLink);
+	}
 	// Open/close behaviour lives in familienmenue.js, which catalogue pages use
 	// too. It is loaded right after this file.
 	function familieMenue() {

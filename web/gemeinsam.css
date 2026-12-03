@@ -528,6 +528,7 @@ button:disabled:hover { background: var(--fläche-hell); }
 	padding: 5px 7px;
 	border-radius: 4px;
 }
+.menue .chat-nav-link { display: inline-flex; align-items: center; min-height: 2.25rem; }
 .menue a:hover, .menue .familie-knopf:hover { color: var(--gold); }
 .menue a[aria-current="page"] { color: var(--gold); font-weight: var(--gewicht-semibold); }
 .menue .familie-knopf {
@@ -789,6 +790,7 @@ body[data-seite="start"] main { max-width: var(--huelle); margin-inline: auto; p
 	.kopf.menue-offen .menue { display: flex; gap: 0; }
 	.kopf.menue-offen { max-height: calc(100dvh - 3rem); overflow-y: auto; }
 	.kopf .menue a { width: 100%; padding: 8px 7px; }
+	.kopf .menue .chat-nav-link { padding: 10px 2px; }
 	.kopf .menue .menue-plugin { margin-left: 0; font-size: var(--text-bedienung); }
 	.kopf .menue .theme-toggle { align-self: flex-start; margin: 8px 0 4px; }
 	.kopf .charakter { display: none; }

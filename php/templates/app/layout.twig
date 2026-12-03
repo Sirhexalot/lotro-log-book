@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="/theme-light.css?v={{ asset_stand }}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
-<body{{ block('koerper_attribute') }}>
+<body data-ki-seiten="{{ ki_sichtbar ? 'true' : 'false' }}"{{ block('koerper_attribute') }}>
 
 <header class="kopf">
 	<div class="kopf-innen">

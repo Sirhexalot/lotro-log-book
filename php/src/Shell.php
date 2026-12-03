@@ -224,6 +224,12 @@ final class Shell
                 . esc($family['text']) . '<span class="familie-pfeil" aria-hidden="true">▾</span></button>'
                 . '<span class="familie-flieger" id="familie-' . esc($key) . '">' . $flyout . '</span></span>';
         }
+        if (Feature::kiSeiten()) {
+            $chatPath = $this->catalogue->appRoute($this->lang, 'chat');
+            $chatText = ['de' => 'Mit KI nutzen', 'en' => 'Use with AI', 'fr' => 'Utiliser avec l’IA'][$this->lang];
+            $out .= '<a class="chat-nav-link" href="' . esc($chatPath) . '"'
+                . ($kind === 'chat' ? ' aria-current="page"' : '') . '>' . esc($chatText) . '</a>';
+        }
         return $out;
     }
 

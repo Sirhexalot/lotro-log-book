@@ -28,7 +28,7 @@
 {% if related_lists|default([]) %}<link rel="stylesheet" href="/handwerk.css?v={{ asset_stand }}"><link rel="stylesheet" href="/gegenstaende.css?v={{ asset_stand }}"><link rel="stylesheet" href="/entitaeten-listen.css?v={{ asset_stand }}"><link rel="stylesheet" href="/tabelle.css?v={{ asset_stand }}">{% endif %}
 {% if index_filter|default(false) %}<link rel="stylesheet" href="/gegenstaende.css?v={{ asset_stand }}"><link rel="stylesheet" href="/filter-ui.css?v={{ asset_stand }}"><link rel="stylesheet" href="/entitaeten-listen.css?v={{ asset_stand }}"><link rel="stylesheet" href="/tabelle.css?v={{ asset_stand }}">{% endif %}
 <noscript><style>.kopf .menue,.kopf .charakter{display:flex}.menue-knopf{display:none}</style></noscript>
-</head><body class="seite-text katalog-seite" data-art="{{ kind }}" data-entity-id="{{ entity_id|default('') }}" data-katalog-texte="{{ katalog_texte }}">
+</head><body class="seite-text katalog-seite" data-ki-seiten="{{ ki_sichtbar ? 'true' : 'false' }}" data-art="{{ kind }}" data-entity-id="{{ entity_id|default('') }}" data-katalog-texte="{{ katalog_texte }}">
 <header class="kopf"><div class="kopf-innen">
 <a class="katalog-marke" href="{{ start_page }}"><svg class="marken-zeichen" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="/lotro-log-book-mark.svg#marke"></use></svg><span class="marken-text">LOTRO Log Book</span></a>
 <form class="kopf-suche" action="{{ suche_pfad }}" method="get" role="search"><input type="search" name="q" placeholder="{{ w.search }}" aria-label="{{ w.search }}" autocomplete="off"></form>
