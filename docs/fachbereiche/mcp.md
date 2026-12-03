@@ -38,6 +38,10 @@ not required for a visitor and has no effect on the website.
   the same `query` and `area` parameters. An item carries the landscapes of its
   gathering spots in `context` (e.g. `Mordor › Gorgoroth`), so `area=Gorgoroth`
   finds a raw material as well.
+  `class` narrows quests, deeds and items to one character class and accepts
+  the key or any of its three names (`Hunter`, `Jäger`, `Chasseur`). It returns
+  class quests, the class deeds that grant traits and class-restricted gear; an
+  unknown class fails with the list of known ones.
 
 `get_entry`
 : Reads one entry by stable ID with facts, description and the sections that
@@ -66,7 +70,9 @@ link, preferably as a markdown link, never a bare list of names. It also says
 that `Vorkommen` names the gathering spots by region › landscape, and that a
 missing `Woher` or `Vorkommen` section means "no evidenced source in the
 catalogue" — not "the item does not exist" — and is never filled from other
-websites.
+websites. For class questions it names what the catalogue holds (class quests,
+class deeds, class gear, the class profile page) and what it does not (skill
+lists, trait trees, rotations, builds).
 
 ## Data
 
@@ -84,7 +90,7 @@ from the finished page models: the chains of the gathering spots of every item.
 |---|---|---|
 | `quest` | `q` shards | `page-q` |
 | `deed` | `d` shards | `page-d` |
-| `item` | `i` shards (`level`, `min_level`) plus `mcp-item-areas.json` | `page-i` |
+| `quest`, `deed`, `item` | shards plus `mcp-item-areas.json` / `mcp-class.json` | `page-q`, `page-d`, `page-i` |
 | `recipe` | `recipe` shards | `page-recipe` |
 | `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
 | `set` | `set` shards | `page-set` |
@@ -114,7 +120,9 @@ templates `app/chat-<lang>.twig` hold the wording:
 - the copyable setup prompt for Claude Code and Codex, plus both terminal
   commands in a folded section;
 - two example questions to copy: what a quest rewards, and which quests fit
-  the player's level;
+  the player's level. Every copyable prompt starts with **Nutze das LOTRO Log
+  Book MCP** (EN "Use the LOTRO Log Book MCP", FR "Utilisez le MCP LOTRO Log
+  Book"), so an assistant with several connected servers picks this one;
 - an optional section for checking a local Companion export with its own
   copyable prompt. It asks what the player has already done, matches by game
   ID and tells completed, started and not recorded apart. Not recorded never

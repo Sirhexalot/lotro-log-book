@@ -1039,6 +1039,47 @@ def write_item_browse(folder: Path, index: dict) -> None:
         json.dumps({'offsets': offsets}, separators=(',', ':')), encoding='utf-8')
 
 
+def write_mcp_classes(folder: Path, lang: str, data: dict) -> int:
+    """Which character class each quest, deed and item belongs to.
+
+    The catalogue stores it in three places: a quest carries only the translated
+    label in its theme path, a deed its class in the class catalogue, an item its
+    requirement. The MCP filter needs one stable key per entry plus the names in
+    all languages, so "Hunter", "Jäger" and "Chasseur" all answer.
+    """
+    klassen = read_assignment(WEB / ('klassen-%s.js' % lang), 'MQL_KLASSEN')
+    classes = klassen.get('classes') or {}
+    names = {key: [str(name) for name in (entry.get('names') or {}).values() if name]
+             for key, entry in classes.items()}
+    lookup = {}
+    for key, entry in classes.items():
+        for name in (entry.get('names') or {}).values():
+            if name:
+                lookup[str(name)] = key
+    mapping = {}
+    for ident, row in data['q'].items():
+        theme = row.get('tp') or []
+        if len(theme) > 1 and isinstance(theme[0], list) and theme[0] \
+                and theme[0][0] == 'theme:class' and isinstance(theme[1], list) and len(theme[1]) > 1:
+            key = lookup.get(str(theme[1][1] or ''))
+            if key:
+                mapping[str(ident)] = key
+    try:
+        katalog = read_assignment(WEB / ('klassen-katalog-%s.js' % lang), 'MQL_KLASSEN_KATALOG')
+    except SystemExit:
+        katalog = {}
+    for row in katalog.get('deeds') or []:
+        if len(row) > 3 and row[3]:
+            mapping[str(row[0])] = str(row[3])
+    for ident, row in data['i'].items():
+        if row.get('rk'):
+            mapping[str(ident)] = str(row['rk'])
+    (folder / 'mcp-class.json').write_text(
+        json.dumps({'classes': mapping, 'names': names}, ensure_ascii=False,
+                   separators=(',', ':')), encoding='utf-8')
+    return len(mapping)
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1416,6 +1457,7 @@ def main() -> int:
         # Small per-kind search index for the read-only MCP endpoint. It reads
         # the shards written above, so endpoint and pages cannot drift.
         from mcp_index import baue as baue_mcp_index
+        counts['mcp-class'] = write_mcp_classes(folder, lang, data)
         counts['mcp'] = baue_mcp_index(target, lang)
 
         # Overview pages, addressed by their own path instead of an id.

@@ -208,6 +208,12 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/mcp-' . $type . '.json')['rows'] ?? [];
     }
 
+    /** Class key and class names per entry, written by the PHP data build. */
+    public function mcpClasses(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-class.json');
+    }
+
     private function read(string $file): array
     {
         if (!is_file($file)) {

@@ -177,6 +177,10 @@ class McpTest(unittest.TestCase):
             'quests': [{'id': '700000A4', 'name': QUEST['n'], 'level': '8',
                         'url': '/de/aufgabe/700000A4/'}],
         }})
+        (de / 'mcp-class.json').write_text(json.dumps({
+            'classes': {QUEST['i']: 'Hunter', '70005C1D': 'Hunter'},
+            'names': {'Hunter': ['Hunter', 'Jäger', 'Chasseur']},
+        }), encoding='utf-8')
         (de / 'instances-index.json').write_text(json.dumps({'instances': []}), encoding='utf-8')
         (de / 'deed-redirects.json').write_text(json.dumps({'redirects': {}}), encoding='utf-8')
 
@@ -306,6 +310,30 @@ class McpTest(unittest.TestCase):
         text = (ROOT / 'php' / 'public' / 'index.php').read_text(encoding='utf-8')
         self.assertNotIn('Unsupported MCP-Protocol-Version', text)
         self.assertIn("header('MCP-Protocol-Version: ' . Mcp::VERSIONS[0])", text)
+
+    def test_class_filter(self):
+        out = self.run_requests([
+            call({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+                  'params': {'name': 'search_catalog',
+                             'arguments': {'type': 'quest', 'class': 'Hunter'}}}),
+            call({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+                  'params': {'name': 'search_catalog',
+                             'arguments': {'type': 'quest', 'class': 'Jäger'}}}),
+            call({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+                  'params': {'name': 'search_catalog',
+                             'arguments': {'type': 'quest', 'class': 'Beorning'}}}),
+            call({'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+                  'params': {'name': 'search_catalog',
+                             'arguments': {'type': 'recipe', 'class': 'Hunter'}}}),
+        ])
+        for index in (0, 1):
+            rows = out[index]['body']['result']['structuredContent']['results']
+            self.assertEqual([row['id'] for row in rows], [QUEST['i']])
+        self.assertTrue(out[2]['body']['result']['isError'])
+        self.assertIn('Known classes: Hunter', out[2]['body']['result']['content'][0]['text'])
+        self.assertTrue(out[3]['body']['result']['isError'])
+        self.assertIn('applies to quests, deeds and items',
+                      out[3]['body']['result']['content'][0]['text'])
 
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([

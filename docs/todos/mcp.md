@@ -62,6 +62,11 @@ is read-only and serves the public catalogue only.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.
+- [x] Class filter, released 03.12.2026: `search_catalog` takes `class` (Hunter, Jäger,
+      Chasseur) for quests, deeds and items; `mcp-class.json` per language maps
+      25.420 entries from the quest theme path, the class catalogue and the item
+      requirement. Instructions say what the catalogue lacks (skills, trait
+      trees, builds) and point to `/de/klassen/?klasse=Hunter`.
 - [x] Item sources (01.12.2026): `get_entry` passes the page's `where_groups`
       through (Vorkommen with profession, count and region › landscape, vendors
       with place chain, crafting, barter, instance chests), five rows per group

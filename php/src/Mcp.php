@@ -256,6 +256,16 @@ Rules for the answer you give a player:
 - A missing "Woher" or "Vorkommen" section means the catalogue has no evidenced
   source for that entry. Say that and point to the page; never claim the item
   does not exist, and never fill the gap from other websites.
+- For class questions narrow with the class parameter (Hunter, Jäger,
+  Chasseur) instead of searching for the class name alone: it returns class
+  quests, the class deeds that grant traits and class-restricted gear.
+- The catalogue has no skill lists, trait trees, rotations or builds. Say that
+  plainly and point to the class profile, e.g.
+  https://llb.sirhexalot.de/de/klassen/?klasse=Hunter (en /en/classes/,
+  fr /fr/classes/), which holds races, armour and weapon proficiencies, class
+  quests, class deeds and the gear for that class.
+- A broad name query can match thousands of rows. Narrow it by type, class,
+  level or area; never answer with unrelated name matches.
 TEXT;
     }
 
@@ -291,6 +301,11 @@ TEXT;
                         'reward' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 80,
                                      'description' => 'Only quests and deeds that give a reward '
                                          . 'whose name contains this text, e.g. Bogen.'],
+                        'class' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 60,
+                                    'description' => 'Only entries of one character class, e.g. '
+                                        . 'Hunter, Jäger or Chasseur. Applies to quests, deeds '
+                                        . 'and items; class quests, class deeds (the ones that '
+                                        . 'grant traits) and class-restricted gear.'],
                         'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::LIMIT_MAX,
                                     'description' => 'Hits per call, default 10.'],
                         'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => self::OFFSET_MAX,
@@ -377,6 +392,7 @@ TEXT;
         $query = trim($this->stringArg($arguments, 'query'));
         $area = trim($this->stringArg($arguments, 'area'));
         $reward = trim($this->stringArg($arguments, 'reward'));
+        $class = trim($this->stringArg($arguments, 'class'));
         $type = $this->stringArg($arguments, 'type');
         $limit = $this->clampInt($arguments['limit'] ?? 10, 1, self::LIMIT_MAX, 10);
         $offset = $this->clampInt($arguments['offset'] ?? 0, 0, self::OFFSET_MAX, 0);
@@ -385,12 +401,15 @@ TEXT;
         if ($minLevel !== null && $maxLevel !== null && $minLevel > $maxLevel) {
             throw new McpError('min_level must not be greater than max_level.');
         }
-        if ($query === '' && $area === '' && $reward === '' && $minLevel === null
-            && $maxLevel === null && $type === '') {
-            throw new McpError('Give a query, a type, an area, a reward or a level range.');
+        if ($query === '' && $area === '' && $reward === '' && $class === ''
+            && $minLevel === null && $maxLevel === null && $type === '') {
+            throw new McpError('Give a query, a type, an area, a reward, a class or a level range.');
         }
         if ($reward !== '' && mb_strlen($reward, 'UTF-8') < 2) {
             throw new McpError('The reward needs at least two characters.');
+        }
+        if ($class !== '' && mb_strlen($class, 'UTF-8') < 2) {
+            throw new McpError('The class needs at least two characters.');
         }
         if ($query !== '' && mb_strlen($query, 'UTF-8') < 2) {
             throw new McpError('The query needs at least two characters.');
@@ -400,6 +419,15 @@ TEXT;
         }
 
         $types = $type === '' ? self::DEFAULT_TYPES : [$type];
+        $classes = null;
+        if ($class !== '') {
+            foreach ($types as $oneType) {
+                if (!in_array($oneType, ['quest', 'deed', 'item'], true)) {
+                    throw new McpError('The class filter applies to quests, deeds and items.');
+                }
+            }
+            $classes = $this->classFilter($lang, $class);
+        }
         $foldedArea = $area === '' ? '' : self::fold($area);
         $rewardTerms = $reward === '' ? [] : explode(' ', self::fold($reward));
         $terms = $query === '' ? [] : explode(' ', self::fold($query));
@@ -408,6 +436,9 @@ TEXT;
         foreach ($types as $oneType) {
             foreach ($this->indexRows($lang, $oneType) as $row) {
                 [$id, $name, $context, $level, $min, $extra] = $row;
+                if ($classes !== null && ($classes['byId'][$id] ?? '') !== $classes['key']) {
+                    continue;
+                }
                 $rewardText = (string) ($row[6] ?? '');
                 $foldedName = self::fold((string) $name);
                 $haystack = $foldedName . ' ' . self::fold((string) $context) . ' ' . self::fold((string) $extra);
@@ -595,6 +626,41 @@ TEXT;
     {
         $rows = $this->data->mcpIndex($lang, $type);
         return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * Resolve a class name to its stable key and hand back the map entry → class.
+     *
+     * The catalogue stores the class of a quest only as a translated label, of a
+     * deed in the class catalogue and of an item as its requirement. The data
+     * build normalises all three to the English key; the names travel along so
+     * "Hunter", "Jäger" and "Chasseur" all answer.
+     *
+     * @return array{key:string, byId:array<string,string>}
+     */
+    private function classFilter(string $lang, string $given): array
+    {
+        $file = $this->data->mcpClasses($lang);
+        $byId = is_array($file['classes'] ?? null) ? $file['classes'] : [];
+        $names = is_array($file['names'] ?? null) ? $file['names'] : [];
+        $needle = self::fold($given);
+        $key = null;
+        foreach ($names as $candidate => $list) {
+            $words = array_merge([(string) $candidate], array_map('strval', (array) $list));
+            foreach ($words as $word) {
+                if (self::fold($word) === $needle) {
+                    $key = (string) $candidate;
+                    break 2;
+                }
+            }
+        }
+        if ($key === null) {
+            $known = array_keys($names);
+            sort($known);
+            throw new McpError('Unknown class: ' . $given
+                . ($known === [] ? '' : '. Known classes: ' . implode(', ', $known)));
+        }
+        return ['key' => $key, 'byId' => $byId];
     }
 
     // ----------------------------------------------------------------- entry
@@ -1428,7 +1494,7 @@ TEXT;
     private function filterNames(array $arguments): array
     {
         $names = [];
-        foreach (['query', 'type', 'area', 'reward', 'min_level', 'max_level'] as $name) {
+        foreach (['query', 'type', 'area', 'reward', 'class', 'min_level', 'max_level'] as $name) {
             $value = $arguments[$name] ?? null;
             if ($value !== null && $value !== '' && $value !== []) {
                 $names[] = $name;
