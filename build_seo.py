@@ -193,8 +193,11 @@ def llms_text() -> str:
             '',
             'A read-only MCP endpoint answers catalogue lookups as JSON-RPC over stateless Streamable HTTP: %s/mcp' % BASE,
             'Tools: `search_catalog` finds entries by name, type, level, area or reward; '
-            '`get_entry` reads one entry by its stable ID.',
-            'Names come in de, en and fr; objectives and steps only on request. Character progress is not available there.',
+            '`get_entry` reads one entry by its stable ID; `plan_travel` finds a route '
+            'over stable masters and returns the legs, fare and evidenced requirements.',
+            'The catalogue has no walking routes, travel times or character unlock state. '
+            'All tools are read-only; character progress is not available.',
+            'Names come in de, en and fr; objectives and steps only on request.',
             '',
             '- [Guide: look it up in chat (DE)](%s/de/im-chat/)' % BASE,
             '- [Guide: look it up in chat (EN)](%s/en/in-chat/)' % BASE,

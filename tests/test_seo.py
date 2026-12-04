@@ -77,6 +77,9 @@ class SeoTest(unittest.TestCase):
             self.assertIn(BASE + '/de/karte/', links)
             self.assertIn(BASE + '/en/map/', links)
             self.assertIn(BASE + '/fr/carte/', links)
+            self.assertIn('`plan_travel`', llms)
+            self.assertIn('stable masters', llms)
+            self.assertIn('no walking routes', llms)
 
 
 if __name__ == '__main__':

@@ -44,6 +44,21 @@ class ChatPageTest(unittest.TestCase):
             self.assertNotIn('/Users/', text)
             self.assertNotIn('Companion-Daten-2026-11-22', text)
 
+    def test_chatgpt_connection_guide_is_localised_and_grounded(self):
+        labels = {
+            'de': ('ChatGPT verbinden', 'Benutzerdefinierten MCP-Server hinzufügen'),
+            'en': ('Connect ChatGPT', 'Add custom MCP server'),
+            'fr': ('Connecter ChatGPT', 'Ajouter un serveur MCP personnalisé'),
+        }
+        for lang, (heading, action) in labels.items():
+            text = (TEMPLATES / 'app' / ('chat-%s.twig' % lang)).read_text(encoding='utf-8')
+            self.assertIn(heading, text)
+            self.assertIn(action, text)
+            self.assertIn('https://llb.sirhexalot.de/mcp', text)
+            self.assertIn('help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt', text)
+            self.assertIn('keine Authentifizierung' if lang == 'de' else
+                          'no authentication' if lang == 'en' else 'absence d’authentification', text)
+
     def test_topic_examples_for_class_travel_and_sets(self):
         for lang in PAGES:
             text = (TEMPLATES / 'app' / ('chat-%s.twig' % lang)).read_text(encoding='utf-8')
