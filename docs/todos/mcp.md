@@ -62,6 +62,10 @@ is read-only and serves the public catalogue only.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.
+- [x] Recipe filter (04.12.2026): `search_catalog` takes `profession` and
+      `tier` (number or label) for recipes, from `mcp-recipes.json` (7.926
+      recipes, 10 professions, tiers 0–16). Without `type` a crafting question
+      searches recipes only.
 - [x] Item category filter (04.12.2026): `search_catalog` takes `category`,
       `item_type` and `slot` for items, from `mcp-item-categories.json` (77.061 items
       per language, written from the item search data). "Legendary bows" is

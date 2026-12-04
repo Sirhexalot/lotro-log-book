@@ -1162,6 +1162,31 @@ def write_mcp_item_categories(folder: Path, lang: str) -> int:
     return len(items)
 
 
+def write_mcp_recipes(folder: Path, lang: str, recipes: dict) -> int:
+    """Profession and crafting tier per recipe, for the MCP filter.
+
+    The recipe row carries the profession key (WOODWORKER), the tier number and
+    its label; both keys are language-independent, the labels are not.
+    """
+    rows = {}
+    professions = {}
+    tiers = {}
+    for ident, row in recipes.items():
+        if not isinstance(row, list) or len(row) < 12:
+            continue
+        key = str(row[9] or '')
+        tier = row[11] if isinstance(row[11], int) else 0
+        label = str(row[4] or '')
+        rows[str(ident)] = [key, tier, label]
+        if key:
+            professions[key] = str(row[3] or key)
+        tiers[str(tier)] = label
+    (folder / 'mcp-recipes.json').write_text(
+        json.dumps({'recipes': rows, 'professions': professions, 'tiers': tiers},
+                   ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    return len(rows)
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1541,6 +1566,7 @@ def main() -> int:
         from mcp_index import baue as baue_mcp_index
         counts['mcp-class'] = write_mcp_classes(folder, lang, data)
         counts['mcp-item-categories'] = write_mcp_item_categories(folder, lang)
+        counts['mcp-recipes'] = write_mcp_recipes(folder, lang, data['recipe'])
         counts['mcp-class-profile'] = write_mcp_class_profile(
             folder, lang, json.loads((folder / 'mcp-class.json').read_text(encoding='utf-8'))['classes'], data)
         counts['mcp'] = baue_mcp_index(target, lang)

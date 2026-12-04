@@ -276,6 +276,9 @@ Rules for the answer you give a player:
   their names), by type (item_type=BOW, SWORD) and by slot (slot=HEAD, CHEST,
   FEET or Kopf, Brust, Füße). "Legendary bows" is category=LEGENDARY_WEAPON with
   item_type=BOW; pass type=item with them.
+- Recipes are filtered by profession (profession=WOODWORKER or Drechsler) and
+  crafting tier (tier=4 or Virtuose). A crafting question is answered with
+  type=recipe; do not fall back to items or quests.
 - "Vorkommen" names the gathering spots of a raw material, grouped by
   region › landscape, with the number of spots. A vendor, gathering spot or
   quest row in "Woher" or "Vorkommen" is evidence; name the area as the
@@ -348,6 +351,13 @@ TEXT;
                         'slot' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 40,
                                    'description' => 'Items only: worn slot such as HEAD, CHEST, '
                                        . 'FEET or their names (Kopf, Brust, Füße).'],
+                        'profession' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 40,
+                                         'description' => 'Recipes only: crafting profession such '
+                                             . 'as WOODWORKER, FORESTER or their names (Drechsler, '
+                                             . 'Förster, Woodworker).'],
+                        'tier' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 30,
+                                   'description' => 'Recipes only: crafting tier as a number (1) '
+                                       . 'or its name (Lehrling, Virtuose).'],
                         'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::LIMIT_MAX,
                                     'description' => 'Hits per call, default 10.'],
                         'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => self::OFFSET_MAX,
@@ -438,6 +448,8 @@ TEXT;
         $category = trim($this->stringArg($arguments, 'category'));
         $itemType = trim($this->stringArg($arguments, 'item_type'));
         $slot = trim($this->stringArg($arguments, 'slot'));
+        $profession = trim($this->stringArg($arguments, 'profession'));
+        $tier = trim($this->stringArg($arguments, 'tier'));
         $type = $this->stringArg($arguments, 'type');
         $limit = $this->clampInt($arguments['limit'] ?? 10, 1, self::LIMIT_MAX, 10);
         $offset = $this->clampInt($arguments['offset'] ?? 0, 0, self::OFFSET_MAX, 0);
@@ -447,10 +459,11 @@ TEXT;
             throw new McpError('min_level must not be greater than max_level.');
         }
         if ($query === '' && $area === '' && $reward === '' && $class === ''
-            && $category === '' && $itemType === '' && $slot === '' && $minLevel === null
+            && $category === '' && $itemType === '' && $slot === ''
+            && $profession === '' && $tier === '' && $minLevel === null
             && $maxLevel === null && $type === '') {
             throw new McpError('Give a query, a type, an area, a reward, a class, an item '
-                . 'category or a level range.');
+                . 'category, a profession, a crafting tier or a level range.');
         }
         if ($reward !== '' && mb_strlen($reward, 'UTF-8') < 2) {
             throw new McpError('The reward needs at least two characters.');
@@ -465,6 +478,11 @@ TEXT;
             throw new McpError('Unknown type: ' . $type);
         }
 
+        if (($profession !== '' || $tier !== '') && $type === '') {
+            // A crafting question is a recipe question; do not fall back to
+            // quests, deeds and items.
+            $type = 'recipe';
+        }
         $types = $type === '' ? self::DEFAULT_TYPES : [$type];
         $classes = null;
         if ($class !== '') {
@@ -474,6 +492,13 @@ TEXT;
                 }
             }
             $classes = $this->classFilter($lang, $class);
+        }
+        $recipes = null;
+        if ($profession !== '' || $tier !== '') {
+            if ($types !== ['recipe']) {
+                throw new McpError('The profession filter applies to recipes; pass type=recipe.');
+            }
+            $recipes = $this->recipeFilter($lang, $profession, $tier);
         }
         $categories = null;
         if ($category !== '' || $itemType !== '' || $slot !== '') {
@@ -492,6 +517,14 @@ TEXT;
                 [$id, $name, $context, $level, $min, $extra] = $row;
                 if ($classes !== null && ($classes['byId'][$id] ?? '') !== $classes['key']) {
                     continue;
+                }
+                if ($recipes !== null) {
+                    $recipe = $recipes['byId'][$id] ?? null;
+                    if ($recipe === null
+                        || ($recipes['profession'] !== '' && $recipe[0] !== $recipes['profession'])
+                        || ($recipes['tier'] !== null && (int) $recipe[1] !== $recipes['tier'])) {
+                        continue;
+                    }
                 }
                 if ($categories !== null) {
                     $entryTypes = $categories['byId'][$id] ?? null;
@@ -848,6 +881,66 @@ TEXT;
                 . '. Known slots: ' . implode(', ', array_keys($slotNames)));
         }
         return ['category' => $cat, 'type' => $kind, 'slot' => $platz, 'byId' => $byId];
+    }
+
+    /**
+     * Resolve a crafting profession and tier to their keys.
+     *
+     * Accepts the client key or a label of the language ("WOODWORKER",
+     * "Drechsler") and a tier as a number or its label ("4", "Virtuose").
+     *
+     * @return array{profession:string, tier:?int, byId:array<string,array<int,mixed>>}
+     */
+    private function recipeFilter(string $lang, string $profession, string $tier): array
+    {
+        $file = $this->data->mcpRecipes($lang);
+        $byId = is_array($file['recipes'] ?? null) ? $file['recipes'] : [];
+        $professions = is_array($file['professions'] ?? null) ? $file['professions'] : [];
+        $tiers = is_array($file['tiers'] ?? null) ? $file['tiers'] : [];
+        $key = '';
+        if ($profession !== '') {
+            $needle = self::fold($profession);
+            foreach ($professions as $candidate => $label) {
+                if (self::fold((string) $candidate) === $needle
+                    || self::fold((string) $label) === $needle) {
+                    $key = (string) $candidate;
+                    break;
+                }
+            }
+            if ($key === '') {
+                $known = [];
+                foreach ($professions as $candidate => $label) {
+                    $known[] = $candidate . ' (' . $label . ')';
+                }
+                throw new McpError('Unknown profession: ' . $profession
+                    . '. Known professions: ' . implode(', ', $known));
+            }
+        }
+        $stufe = null;
+        if ($tier !== '') {
+            if (ctype_digit($tier)) {
+                $stufe = (int) $tier;
+            } else {
+                $needle = self::fold($tier);
+                foreach ($tiers as $number => $label) {
+                    if (self::fold((string) $label) === $needle) {
+                        $stufe = (int) $number;
+                        break;
+                    }
+                }
+            }
+            if ($stufe === null || !isset($tiers[(string) $stufe])) {
+                $known = [];
+                foreach ($tiers as $number => $label) {
+                    if ((string) $label !== '') {
+                        $known[] = $number . ' ' . $label;
+                    }
+                }
+                throw new McpError('Unknown crafting tier: ' . $tier
+                    . '. Known tiers: ' . implode(', ', $known));
+            }
+        }
+        return ['profession' => $key, 'tier' => $stufe, 'byId' => $byId];
     }
 
     // ----------------------------------------------------------------- entry
@@ -1690,7 +1783,7 @@ TEXT;
     {
         $names = [];
         foreach (['query', 'type', 'area', 'reward', 'class', 'category', 'item_type',
-                  'slot', 'min_level', 'max_level'] as $name) {
+                  'slot', 'profession', 'tier', 'min_level', 'max_level'] as $name) {
             $value = $arguments[$name] ?? null;
             if ($value !== null && $value !== '' && $value !== []) {
                 $names[] = $name;

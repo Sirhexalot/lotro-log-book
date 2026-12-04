@@ -50,6 +50,11 @@ not required for a visitor and has no effect on the website.
   A vendor carries its type word ("Tauschhändler", "barter vendor", "marchand
   d'échange"), so `type=vendor, query=Tauschhändler` finds the barter vendors
   and the place filter narrows them to one landscape.
+  Recipes are filtered by `profession` (`WOODWORKER`, `FORESTER` or their names
+  `Drechsler`, `Förster`) and `tier` (a number or its label, `4` or
+  `Virtuose`); a crafting question without `type` searches recipes only. The
+  keys come from `mcp-recipes.json`.
+
   Items are filtered by `category` (`LEGENDARY_WEAPON`, `WEAPON`, `ARMOUR`,
   `JEWELLERY`, `ESSENCE`, `ITEM` or their names), `item_type` (`BOW`, `SWORD`,
   `LIGHT` …) and `slot` (`HEAD`, `CHEST`, `FEET` …); all three need
@@ -115,6 +120,7 @@ from the finished page models: the chains of the gathering spots of every item.
 | `quest` | `q` shards | `page-q` |
 | `deed` | `d` shards | `page-d` |
 | `quest`, `deed`, `item` | shards plus `mcp-item-areas.json` / `mcp-class.json` / `mcp-item-categories.json` | `page-q`, `page-d`, `page-i` |
+| `recipe` | shards plus `mcp-recipes.json` | `page-recipe` |
 | `recipe` | `recipe` shards | `page-recipe` |
 | `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
 | `set` | `set` shards | `page-set` |

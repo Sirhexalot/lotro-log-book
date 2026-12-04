@@ -168,6 +168,15 @@ class McpTest(unittest.TestCase):
             ['700534FB', 'Stamm Mordor-Totholz', 'Mordor › Gorgoroth', 116, 116, ''],
         ])
         write_index(de, 'quest-giver', [['700000A2', 'Dwalin', '', None, None, '']])
+        write_index(de, 'recipe', [
+            ['70001E76', 'Lebethron-Armbrust', 'Drechsler · Fernkampfwaffen (Stufe 32)',
+             34, None, '', ''],
+        ])
+        (de / 'mcp-recipes.json').write_text(json.dumps({
+            'recipes': {'70001E76': ['WOODWORKER', 4, 'Virtuose']},
+            'professions': {'WOODWORKER': 'Drechsler', 'FORESTER': 'Förster'},
+            'tiers': {'1': 'Lehrling', '4': 'Virtuose'},
+        }), encoding='utf-8')
         write_pages(de, 'q', {QUEST['i']: QUEST_PAGE, '70000096': dict(QUEST_PAGE, id='70000096')})
         write_pages(de, 'd', {'70005C1D': DEED_PAGE})
         write_pages(de, 'i', {ITEM['i']: ITEM_PAGE, '700534FB': RESOURCE_PAGE})
@@ -419,6 +428,34 @@ class McpTest(unittest.TestCase):
         self.assertIn('applies to items', out[4]['body']['result']['content'][0]['text'])
         slots = out[5]['body']['result']['structuredContent']
         self.assertEqual([row['id'] for row in slots['results']], ['7000FFFE'])
+
+    def test_recipe_profession_and_tier(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'profession': 'Drechsler', 'tier': 'Virtuose'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'profession': 'WOODWORKER', 'tier': '4'}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'profession': 'Förster'}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'profession': 'Bäcker'}}},
+            {'jsonrpc': '2.0', 'id': 5, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'quest', 'profession': 'Drechsler'}}},
+        ])
+        for index in (0, 1):
+            data = out[index]['body']['result']['structuredContent']
+            self.assertEqual(data['type'], ['recipe'])
+            self.assertEqual([row['id'] for row in data['results']], ['70001E76'])
+        self.assertEqual(out[2]['body']['result']['structuredContent']['total'], 0)
+        self.assertTrue(out[3]['body']['result']['isError'])
+        self.assertIn('Known professions', out[3]['body']['result']['content'][0]['text'])
+        self.assertTrue(out[4]['body']['result']['isError'])
+        self.assertIn('applies to recipes', out[4]['body']['result']['content'][0]['text'])
 
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([

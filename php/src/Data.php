@@ -226,6 +226,12 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/mcp-item-categories.json');
     }
 
+    /** Profession and crafting tier per recipe, with their labels. */
+    public function mcpRecipes(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-recipes.json');
+    }
+
     private function read(string $file): array
     {
         if (!is_file($file)) {
