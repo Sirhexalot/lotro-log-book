@@ -155,7 +155,8 @@ class McpTest(unittest.TestCase):
         write_index(de, 'quest', [
             [QUEST['i'], QUEST['n'], 'Eriador › Ered Luin › Thorins Tor', 8, None, 'Dwalin Eriador',
              'Bogen der Jagd'],
-            ['70000096', 'Prolog: Dwalins schlechter Tag', 'Eriador › Ered Luin', 5, None, 'Dwalin', ''],
+            ['70000096', 'Prolog: Dwalins schlechter Tag', 'Eriador › Ered Luin', 5, None, 'Dwalin',
+             'Hals alter Jagdbogen'],
         ])
         write_index(de, 'deed', [
             ['70005C1D', 'Wurm-Bezwinger / Wurm-Bewingerin', 'Eriador · Angmar', 43, None, ''],
@@ -270,9 +271,11 @@ class McpTest(unittest.TestCase):
         first = out[0]['body']['result']
         self.assertFalse(first['isError'])
         data = first['structuredContent']
-        self.assertEqual(data['total'], 1)
-        self.assertEqual(data['results'][0]['id'], QUEST['i'])
+        # "Bogen" matches "Bogen der Jagd" and the German compound "Jagdbogen".
+        self.assertEqual(data['total'], 2)
+        self.assertEqual([row['id'] for row in data['results']], [QUEST['i'], '70000096'])
         self.assertEqual(data['results'][0]['reward_matches'], ['Bogen der Jagd'])
+        self.assertEqual(data['results'][1]['reward_matches'], ['Hals alter Jagdbogen'])
         self.assertIn('Bogen der Jagd', first['content'][0]['text'])
         self.assertEqual(out[1]['body']['result']['structuredContent']['total'], 0)
 

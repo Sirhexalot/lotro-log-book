@@ -32,7 +32,11 @@ not required for a visitor and has no effect on the website.
   quests and deeds to those whose reward list names a matching award; the
   result then carries `reward_matches` with the matching names. Reward words
   match at a word start with a common inflection suffix: `Bogen` finds
-  `Bogens`, `bow` does not find `Bowl`.
+  `Bogens`, `bow` does not find `Bowl`. In German a term also matches the end
+  of a compound, because the noun stands last: `Bogen` finds `Jagdbogen`.
+  The reward text is in the search language, so `Bogen` needs `language=de`;
+  without a language the endpoint derives it from `Accept-Language`, and an
+  English default then finds no German reward.
   A `vendor` is also found by its stock (the item names of its page), and a
   `quest-giver` by its area or by one of its quests. Both are searched through
   the same `query` and `area` parameters. An item carries the landscapes of its

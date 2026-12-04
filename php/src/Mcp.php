@@ -242,7 +242,10 @@ Rules for the answer you give a player:
 - Use search_catalog to find entries, then get_entry for the entry the player
   asks about. Never invent a place, level, source or reward.
 - Choose the language the player writes in: de, en or fr. Names are returned
-  in that language.
+  in that language, and so is the reward text: a German question with "Bogen"
+  needs language=de. Always pass it explicitly; without it the server falls
+  back to the client's Accept-Language, which may be English and then finds no
+  German reward.
 - For items, filter by the minimum level a character must have (min_level),
   not by the item level. The item level is the strength of the item.
 - Objectives and steps are spoilers and stay hidden unless the player asks for
@@ -310,7 +313,8 @@ TEXT;
                                    'description' => 'Region or landscape name, e.g. Breeland.'],
                         'reward' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 80,
                                      'description' => 'Only quests and deeds that give a reward '
-                                         . 'whose name contains this text, e.g. Bogen.'],
+                                         . 'whose name contains this text in the search '
+                                         . 'language, e.g. Bogen with language=de.'],
                         'class' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 60,
                                     'description' => 'Only entries of one character class, e.g. '
                                         . 'Hunter, Jäger or Chasseur. Applies to quests, deeds '
@@ -464,7 +468,7 @@ TEXT;
                 }
                 if ($rewardTerms !== []) {
                     $foldedRewards = self::fold($rewardText);
-                    if (!$this->rewardMatches($foldedRewards, $rewardTerms)) {
+                    if (!$this->rewardMatches($foldedRewards, $rewardTerms, $lang)) {
                         continue;
                     }
                 }
@@ -489,7 +493,7 @@ TEXT;
                     (string) $context,
                     $level,
                     $min,
-                    $rewardTerms === [] ? [] : $this->matchingRewards($rewardText, $rewardTerms),
+                    $rewardTerms === [] ? [] : $this->matchingRewards($rewardText, $rewardTerms, $lang),
                 ];
             }
         }
@@ -563,7 +567,7 @@ TEXT;
     }
 
     /** The reward names that made a hit match, at most five and unique. */
-    private function matchingRewards(string $rewards, array $terms): array
+    private function matchingRewards(string $rewards, array $terms, string $lang): array
     {
         $out = [];
         foreach (explode('|', $rewards) as $name) {
@@ -571,7 +575,7 @@ TEXT;
             if ($name === '' || isset($out[$name])) {
                 continue;
             }
-            if (!$this->rewardMatches(self::fold($name), $terms)) {
+            if (!$this->rewardMatches(self::fold($name), $terms, $lang)) {
                 continue;
             }
             $out[$name] = $name;
@@ -583,7 +587,7 @@ TEXT;
      * A reward word matches at a word start, with a common inflection suffix:
      * "bogen" finds "Bogens", "bow" does not find "Bowl".
      */
-    private function rewardMatches(string $foldedName, array $terms): bool
+    private function rewardMatches(string $foldedName, array $terms, string $lang): bool
     {
         $words = preg_split('/\s+/u', $foldedName, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         foreach ($terms as $term) {
@@ -602,6 +606,17 @@ TEXT;
                 if (in_array($suffix, ['', 's', 'es', 'en', 'er', 'e', 'n'], true)) {
                     $found = true;
                     break;
+                }
+            }
+            // German builds the noun last: "Bogen" must find "Jagdbogen".
+            // English keeps the word start only, so "bow" never finds "Bowl".
+            if (!$found && $lang === 'de' && mb_strlen($term, 'UTF-8') >= 4) {
+                foreach ($words as $word) {
+                    if (mb_strlen($word, 'UTF-8') > mb_strlen($term, 'UTF-8')
+                        && str_ends_with($word, $term)) {
+                        $found = true;
+                        break;
+                    }
                 }
             }
             if (!$found) {
