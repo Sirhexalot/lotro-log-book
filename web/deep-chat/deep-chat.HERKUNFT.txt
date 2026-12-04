@@ -1,0 +1,5 @@
+Deep Chat 2.5.1 (MIT)
+https://github.com/OvidijusParsiunas/deep-chat
+
+Unverändert übernommen aus dem npm-Paket deep-chat@2.5.1,
+dist/deepChat.bundle.js. Lizenz siehe deep-chat.LICENSE.txt.

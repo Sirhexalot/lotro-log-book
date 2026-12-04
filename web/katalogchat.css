@@ -1,0 +1,165 @@
+/* Catalogue chat: the site's tokens, Deep Chat inside, small account pages. */
+html, body { margin: 0; padding: 0; }
+body.kchat {
+	background: var(--grund);
+	color: var(--text);
+	font-family: var(--schrift);
+	font-size: var(--text-normal);
+	line-height: var(--zeile-normal);
+	min-height: 100vh;
+}
+.kchat-huelle {
+	width: min(820px, calc(100% - 2rem));
+	margin: 0 auto;
+	padding: 2rem 0 3rem;
+}
+.kchat-kopf {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem;
+	border-bottom: 1px solid var(--rand);
+	padding-bottom: 1rem;
+	flex-wrap: wrap;
+}
+.kchat-marke {
+	margin: 0;
+	font-size: var(--text-klein);
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--schwach);
+}
+.kchat-kopf h1 {
+	margin: .2rem 0 0;
+	font-size: var(--text-abschnitt-gross);
+	line-height: var(--zeile-titel);
+}
+.kchat-nav {
+	display: flex;
+	gap: .9rem;
+	align-items: center;
+	flex-wrap: wrap;
+	font-size: var(--text-bedienung);
+}
+.kchat-nav a { color: var(--gold); text-decoration: none; }
+.kchat-nav a:hover, .kchat-nav a:focus-visible { text-decoration: underline; }
+.kchat-navform { margin: 0; }
+.kchat-navknopf {
+	background: none;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	color: var(--schwach);
+	cursor: pointer;
+}
+.kchat-navknopf:hover { color: var(--gold); text-decoration: underline; }
+.kchat-flaeche { margin-top: 1.25rem; }
+.kchat-flaeche deep-chat { display: block; height: min(62vh, 620px); width: 100%; }
+.kchat-meta { margin: .5rem 0 0; font-size: var(--text-mikro); color: var(--schwach); }
+.kchat-quote { margin: .6rem 0 0; font-size: var(--text-klein); color: var(--schwach); }
+.kchat-opt {
+	display: flex;
+	gap: .6rem;
+	align-items: flex-start;
+	margin-top: .8rem;
+	padding: .6rem .8rem;
+	border: 1px solid var(--rand);
+	border-radius: var(--llb-flaechen-radius);
+	font-size: var(--text-bedienung);
+	cursor: pointer;
+}
+.kchat-opt input { margin-top: .25rem; }
+.kchat-opt-hinweis { display: block; margin-top: .2rem; font-size: var(--text-klein); color: var(--schwach); }
+.kchat-beispiele {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .4rem;
+	align-items: center;
+	margin-top: .9rem;
+	font-size: var(--text-klein);
+	color: var(--schwach);
+}
+.kchat-chip {
+	font: inherit;
+	font-size: var(--text-klein);
+	color: var(--text);
+	background: none;
+	border: 1px solid var(--rand);
+	border-radius: 999px;
+	padding: .3rem .7rem;
+	cursor: pointer;
+	text-align: left;
+}
+.kchat-chip:hover { border-color: var(--gold); color: var(--gold); }
+.kchat-karte {
+	margin: 1.5rem auto 0;
+	max-width: 460px;
+	padding: 1.25rem 1.25rem 1.4rem;
+	border: 1px solid var(--rand);
+	border-radius: var(--llb-flaechen-radius);
+	background: color-mix(in srgb, var(--text) 3%, var(--grund));
+}
+.kchat-karte h1 { margin: 0 0 .4rem; font-size: var(--text-abschnitt); }
+.kchat-karte p { margin: .3rem 0 .9rem; font-size: var(--text-bedienung); color: var(--schwach); }
+.kchat-form { display: flex; flex-direction: column; gap: .65rem; }
+.kchat-form label { display: flex; flex-direction: column; gap: .3rem; font-size: var(--text-bedienung); }
+.kchat-form input {
+	padding: .6rem .7rem;
+	font: inherit;
+	color: var(--text);
+	background: color-mix(in srgb, var(--text) 4%, var(--grund));
+	border: 1px solid var(--rand);
+	border-radius: var(--llb-flaechen-radius);
+}
+.kchat-form input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.kchat-klein { font-size: var(--text-klein); color: var(--schwach); }
+.kchat-fehler { color: var(--offen); font-size: var(--text-bedienung); margin: .6rem 0; }
+.kchat-test {
+	padding: .5rem .7rem;
+	border: 1px dashed var(--gold);
+	border-radius: var(--llb-flaechen-radius);
+	font-size: var(--text-bedienung);
+	color: var(--gold);
+}
+.kchat-verlauf {
+	margin-top: 1rem;
+	padding: .8rem;
+	border: 1px solid var(--rand);
+	border-radius: var(--llb-flaechen-radius);
+}
+.kchat-verlauf-kopf { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--text-bedienung); }
+.kchat-verlauf-kopf span { color: var(--schwach); white-space: nowrap; }
+.kchat-verlauf-text { margin-top: .5rem; font-size: var(--text-fliesstext-kompakt); }
+.kchat-verlauf-text a { color: var(--gold); overflow-wrap: anywhere; }
+.kchat-aktion { margin-top: .6rem; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.kchat-gefahr { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rand); }
+/* The shared sheet styles a page footer as a surface; this one is part of the
+ * page, not the site frame. */
+footer.kchat-fuss {
+	margin-top: 2rem;
+	padding: .9rem 0 0;
+	background: none;
+	border: 0;
+	border-top: 1px solid var(--rand);
+	max-width: none;
+}
+.kchat-fuss {
+	font-size: var(--text-klein);
+	color: var(--schwach);
+}
+/* Facts: label and value side by side, no default list indent. */
+.kchat .llb-fakten {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: .35rem 1.2rem;
+	margin: 1.25rem 0 0;
+	max-width: 520px;
+}
+.kchat .llb-fakten dt { color: var(--schwach); font-size: var(--text-bedienung); }
+.kchat .llb-fakten dd { margin: 0; }
+.kchat-fuss p { margin: .3rem 0; }
+.kchat-fuss a { color: var(--gold); }
+@media (max-width: 520px) {
+	.kchat-kopf { flex-direction: column; align-items: flex-start; }
+	.kchat-flaeche deep-chat { height: 58vh; }
+}

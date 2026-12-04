@@ -84,4 +84,4 @@ if (!is_string($paar) || !hash_equals($benutzer, $paar) || !password_verify($pas
 }
 
 header('X-Robots-Tag: noindex, nofollow, noarchive');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: same-origin');

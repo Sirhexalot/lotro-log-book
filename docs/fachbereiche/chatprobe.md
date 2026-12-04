@@ -44,6 +44,9 @@ noindex, nofollow, noarchive`.
 ## Chat and tools
 
 - `index.php` renders the page; `chat.js` configures the Deep Chat element.
+- The page sends `Referrer-Policy: same-origin`. With `no-referrer` the browser
+  turns `Origin` into `null` for its own POSTs and the origin check would refuse
+  every question.
 - `api.php` takes `{verlauf: [{role: "user"|"assistant", content}], sprache}`,
   at most 30 messages, and answers `{antwort, werkzeuge[], kosten{…}}`.
 - `php/src/ChatProbe.php` asks OpenRouter (`deepseek/deepseek-v4.1-flash-1017`,

@@ -4,6 +4,7 @@
 - [Quest giver](auftraggeber.md)
 - [Epic story](epische-geschichte.md)
 - [Terrain view](gelaende.md)
+- [Chat accounts (local build)](chatkonto.md)
 - [Chat probe (hidden test page)](chatprobe.md)
 - [Crafting resources (Vorkommen)](vorkommen.md)
 - [Instance finder: data source and reproduction](instanzenfinder-dat.md)

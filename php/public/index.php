@@ -67,6 +67,26 @@ $view = new View($root . '/php/templates', is_writable($cacheDir) ? $cacheDir : 
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
+// The catalogue chat with accounts. Not part of the navigation and not in the
+// sitemap; it owns a session and must never be cached.
+if (preg_match('~^/(de|en|fr)/chat(/.*)?$~', $path, $chatTreffer)) {
+    if (!str_ends_with($path, '/')) {
+        header('Location: ' . $path . '/', true, 301);
+        header('X-Robots-Tag: noindex');
+        return;
+    }
+    $chatSub = trim($chatTreffer[2] ?? '', '/');
+    if (!in_array($chatSub, ['', 'anmelden', 'code', 'api', 'verlauf', 'konto', 'abmelden'], true)) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Nicht gefunden.';
+        return;
+    }
+    $chatSeite = new \Llb\ChatSeite($catalogue, $data, $root, $webRoot, $chatTreffer[1], $base);
+    $chatSeite->handle($chatSub, $_SERVER, $_POST);
+    return;
+}
+
 // One access file for everything that talks to the database (feedback, page
 // views). A checkout without it keeps those features quiet.
 $documentRoot = (string) ($_SERVER['DOCUMENT_ROOT'] ?? '');
