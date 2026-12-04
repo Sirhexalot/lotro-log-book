@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Llb;
 
+use PDO;
 use RuntimeException;
+use Throwable;
 
 /**
- * Accounts for the catalogue chat, kept in files under phptmp/chat.
+ * Accounts for the catalogue chat: e-mail codes, sessions, quota, history.
  *
- * Login is a six-digit code sent by mail; there are no passwords and no
- * external provider. A session is a random token in a cookie, stored as its
- * SHA-256 hash. The store writes whole JSON documents behind an exclusive
- * lock, which is enough for one host and a handful of testers; the SQL schema
- * for a busy site is a separate step.
+ * The domain rules live here, the persistence in a ChatSpeicher: JSON files
+ * for the local build (ChatSpeicherDatei), MySQL through PDO for the host
+ * (ChatSpeicherSql) as soon as CHAT_DB_DSN is set. Codes and sessions are only
+ * ever stored as HMAC/SHA-256, never in clear text.
  */
 final class ChatKonto
 {
@@ -25,23 +26,42 @@ final class ChatKonto
     private const VERLAUF_TAGE = 90;
     private const MAX_FRAGE = 2000;
 
+    private ChatSpeicher $speicher;
+    private string $pfeffer;
+    private ?string $letzteAnfrage = null;
+
     public function __construct(
         private string $verzeichnis,
         private array $einstellungen = [],
         private string $basis = 'https://llb.sirhexalot.de',
+        ?ChatSpeicher $speicher = null,
     ) {
         if (!is_dir($this->verzeichnis)) {
             @mkdir($this->verzeichnis, 0775, true);
         }
         @chmod($this->verzeichnis, 0775);
-        foreach (['log'] as $unter) {
-            if (!is_dir($this->verzeichnis . '/' . $unter)) {
-                @mkdir($this->verzeichnis . '/' . $unter, 0775, true);
-            }
-        }
+        $this->speicher = $speicher ?? $this->waehleSpeicher();
+        $this->pfeffer = $this->liesPfeffer();
     }
 
-    private function pfeffer(): string
+    private function waehleSpeicher(): ChatSpeicher
+    {
+        $dsn = trim((string) ($this->einstellungen['CHAT_DB_DSN'] ?? ''));
+        if ($dsn === '') {
+            return new ChatSpeicherDatei($this->verzeichnis);
+        }
+        try {
+            $pdo = new PDO($dsn, (string) ($this->einstellungen['CHAT_DB_USER'] ?? ''),
+                (string) ($this->einstellungen['CHAT_DB_PASSWORD'] ?? ''),
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        } catch (Throwable $fehler) {
+            error_log('llb-chat: Datenbank nicht erreichbar: ' . $fehler->getMessage());
+            throw new RuntimeException('Datenbank nicht erreichbar');
+        }
+        return new ChatSpeicherSql($pdo);
+    }
+
+    private function liesPfeffer(): string
     {
         $datei = $this->verzeichnis . '/pfeffer';
         if (!is_file($datei)) {
@@ -50,42 +70,6 @@ final class ChatKonto
         }
         $wert = trim((string) @file_get_contents($datei));
         return $wert !== '' ? $wert : 'llb-chat';
-    }
-
-    private function lies(string $name, array $vorgabe = []): array
-    {
-        $datei = $this->verzeichnis . '/' . $name . '.json';
-        if (!is_file($datei)) {
-            return $vorgabe;
-        }
-        $roh = @file_get_contents($datei);
-        $daten = is_string($roh) && $roh !== '' ? json_decode($roh, true) : null;
-        return is_array($daten) ? $daten : $vorgabe;
-    }
-
-    /** Read-modify-write under one lock per document. */
-    private function aendere(string $name, callable $aenderung): mixed
-    {
-        $sperre = @fopen($this->verzeichnis . '/' . $name . '.lock', 'c');
-        if ($sperre === false || !flock($sperre, LOCK_EX)) {
-            if (is_resource($sperre)) {
-                fclose($sperre);
-            }
-            throw new RuntimeException('Speicher nicht erreichbar');
-        }
-        try {
-            $daten = $this->lies($name);
-            $ergebnis = $aenderung($daten);
-            $datei = $this->verzeichnis . '/' . $name . '.json';
-            $temp = $datei . '.' . bin2hex(random_bytes(4));
-            file_put_contents($temp, (string) json_encode($daten, JSON_UNESCAPED_UNICODE));
-            @chmod($temp, 0600);
-            rename($temp, $datei);
-            return $ergebnis;
-        } finally {
-            flock($sperre, LOCK_UN);
-            fclose($sperre);
-        }
     }
 
     private function normalisiere(string $email): string
@@ -107,41 +91,26 @@ final class ChatKonto
             return ['ok' => false, 'grund' => 'email', 'code' => null];
         }
         $jetzt = time();
-        $ipHash = hash('sha256', $ip . '|' . $this->pfeffer());
-        $antwort = $this->aendere('otp', function (array &$daten) use ($email, $ipHash, $jetzt): array {
-            $alt = $daten[$email] ?? null;
-            if (is_array($alt)) {
-                if ($jetzt - (int) ($alt['gesendet'] ?? 0) < self::CODE_ABSTAND) {
-                    return ['ok' => false, 'grund' => 'abstand', 'code' => null];
-                }
-                $stunde = array_values(array_filter($alt['stempel'] ?? [],
-                    static fn ($t): bool => is_int($t) && $jetzt - $t < 3600));
-                if (count($stunde) >= self::CODE_STUNDE) {
-                    return ['ok' => false, 'grund' => 'stunde', 'code' => null];
-                }
-            } else {
-                $stunde = [];
-            }
-            $stunde[] = $jetzt;
-            $code = (string) random_int(100000, 999999);
-            $daten[$email] = [
-                'hash' => hash_hmac('sha256', $code, $this->pfeffer()),
-                'ablauf' => $jetzt + self::CODE_MINUTEN * 60,
-                'versuche' => 0,
-                'gesendet' => $jetzt,
-                'stempel' => $stunde,
-                'ip' => $ipHash,
-            ];
-            return ['ok' => true, 'grund' => '', 'code' => $code];
-        });
-        if (!$antwort['ok']) {
-            return $antwort;
+        $alt = $this->speicher->otpHolen($email);
+        if (is_array($alt) && $jetzt - (int) ($alt['gesendet'] ?? 0) < self::CODE_ABSTAND) {
+            return ['ok' => false, 'grund' => 'abstand', 'code' => null];
         }
-        // Only the test mode hands the code back; the live page mails it.
+        if (count($this->speicher->otpStempel($email, $jetzt - 3600)) >= self::CODE_STUNDE) {
+            return ['ok' => false, 'grund' => 'stunde', 'code' => null];
+        }
+        $code = (string) random_int(100000, 999999);
+        $this->speicher->otpSetzen($email, [
+            'hash' => hash_hmac('sha256', $code, $this->pfeffer),
+            'ablauf' => $jetzt + self::CODE_MINUTEN * 60,
+            'versuche' => 0,
+            'gesendet' => $jetzt,
+            'ip' => hash('sha256', $ip . '|' . $this->pfeffer),
+        ]);
+        $this->speicher->otpStempelSetzen($email, $jetzt);
         if (($this->einstellungen['CHAT_OTP_TESTMODUS'] ?? '0') === '1') {
-            return $antwort;
+            return ['ok' => true, 'grund' => '', 'code' => $code];
         }
-        $this->sendeCode($email, (string) $antwort['code'], $sprache);
+        $this->sendeCode($email, $code, $sprache);
         return ['ok' => true, 'grund' => '', 'code' => null];
     }
 
@@ -154,62 +123,52 @@ final class ChatKonto
             return ['ok' => false, 'grund' => 'eingabe', 'token' => null, 'benutzer' => null];
         }
         $jetzt = time();
-        $geprueft = $this->aendere('otp', function (array &$daten) use ($email, $code, $jetzt): string {
-            $eintrag = $daten[$email] ?? null;
-            if (!is_array($eintrag) || $jetzt > (int) ($eintrag['ablauf'] ?? 0)) {
-                return 'abgelaufen';
-            }
-            if ((int) ($eintrag['versuche'] ?? 0) >= self::CODE_VERSUCHE) {
-                return 'versuche';
-            }
-            $erwartet = (string) ($eintrag['hash'] ?? '');
-            $passt = hash_equals($erwartet, hash_hmac('sha256', $code, $this->pfeffer()));
-            if (!$passt) {
-                $daten[$email]['versuche'] = (int) ($eintrag['versuche'] ?? 0) + 1;
-                return 'falsch';
-            }
-            unset($daten[$email]);
-            return 'ok';
-        });
-        if ($geprueft !== 'ok') {
-            return ['ok' => false, 'grund' => $geprueft, 'token' => null, 'benutzer' => null];
+        $eintrag = $this->speicher->otpHolen($email);
+        if (!is_array($eintrag) || $jetzt > (int) ($eintrag['ablauf'] ?? 0)) {
+            return ['ok' => false, 'grund' => 'abgelaufen', 'token' => null, 'benutzer' => null];
         }
+        if ((int) ($eintrag['versuche'] ?? 0) >= self::CODE_VERSUCHE) {
+            return ['ok' => false, 'grund' => 'versuche', 'token' => null, 'benutzer' => null];
+        }
+        $erwartet = (string) ($eintrag['hash'] ?? '');
+        if (!hash_equals($erwartet, hash_hmac('sha256', $code, $this->pfeffer))) {
+            $eintrag['versuche'] = (int) ($eintrag['versuche'] ?? 0) + 1;
+            $this->speicher->otpSetzen($email, $eintrag);
+            return ['ok' => false, 'grund' => 'falsch', 'token' => null, 'benutzer' => null];
+        }
+        $this->speicher->otpWeg($email);
 
-        $benutzer = $this->aendere('users', function (array &$daten) use ($email, $jetzt): array {
-            foreach ($daten as $id => $eintrag) {
-                if (($eintrag['email'] ?? '') === $email) {
-                    $daten[$id]['last'] = $jetzt;
-                    return $daten[$id];
-                }
-            }
-            $id = bin2hex(random_bytes(8));
-            $daten[$id] = ['id' => $id, 'email' => $email, 'created' => $jetzt,
-                           'last' => $jetzt, 'status' => 'aktiv'];
-            return $daten[$id];
-        });
+        $benutzer = $this->speicher->nutzerPerEmail($email);
+        if ($benutzer === null) {
+            $benutzer = ['id' => bin2hex(random_bytes(8)), 'email' => $email, 'created' => $jetzt,
+                         'last' => $jetzt, 'status' => 'aktiv'];
+            $this->speicher->nutzerAnlegen($benutzer);
+        } else {
+            $this->speicher->nutzerAktualisieren((string) $benutzer['id'], ['last' => $jetzt]);
+            $benutzer['last'] = $jetzt;
+        }
         if (($benutzer['status'] ?? 'aktiv') !== 'aktiv') {
             return ['ok' => false, 'grund' => 'gesperrt', 'token' => null, 'benutzer' => null];
         }
 
         $token = bin2hex(random_bytes(32));
         $hash = hash('sha256', $token);
-        $dieser = $this->aendere('sessions', function (array &$daten) use ($hash, $benutzer, $jetzt, $geraet, $ip): string {
-            foreach ($daten as $key => $sitzung) {
-                if (($sitzung['uid'] ?? '') === $benutzer['id'] && ($sitzung['geraet'] ?? '') === $geraet) {
-                    unset($daten[$key]);
-                }
+        foreach ($this->speicher->sitzungenFuer((string) $benutzer['id']) as $sitzung) {
+            if (($sitzung['geraet'] ?? '') === $geraet) {
+                $this->speicher->sitzungWeg((string) ($sitzung['hash'] ?? ''));
             }
-            $daten[$hash] = ['uid' => $benutzer['id'], 'created' => $jetzt, 'seen' => $jetzt,
-                             'exp' => $jetzt + self::SESSION_TAGE * 86400,
-                             'geraet' => $geraet, 'ip' => hash('sha256', $ip . '|' . $this->pfeffer())];
-            return $hash;
-        });
+        }
+        $this->speicher->sitzungSetzen($hash, [
+            'uid' => (string) $benutzer['id'], 'created' => $jetzt, 'seen' => $jetzt,
+            'exp' => $jetzt + self::SESSION_TAGE * 86400,
+            'geraet' => $geraet, 'ip' => hash('sha256', $ip . '|' . $this->pfeffer),
+        ]);
         return ['ok' => true, 'grund' => '', 'token' => $token, 'benutzer' => $benutzer];
     }
 
     public function signiere(string $wert): string
     {
-        $makro = hash_hmac('sha256', $wert, $this->pfeffer());
+        $makro = hash_hmac('sha256', $wert, $this->pfeffer);
         return rtrim(strtr(base64_encode($wert . '|' . $makro), '+/', '-_'), '=');
     }
 
@@ -220,7 +179,7 @@ final class ChatKonto
             return null;
         }
         [$wert, $makro] = explode('|', $roh, 2);
-        if (!hash_equals(hash_hmac('sha256', $wert, $this->pfeffer()), $makro)) {
+        if (!hash_equals(hash_hmac('sha256', $wert, $this->pfeffer), $makro)) {
             return null;
         }
         $daten = json_decode($wert, true);
@@ -235,12 +194,11 @@ final class ChatKonto
         if (!is_string($token) || $token === '') {
             return null;
         }
-        $hash = hash('sha256', $token);
-        $sitzung = $this->lies('sessions')[$hash] ?? null;
+        $sitzung = $this->speicher->sitzungHolen(hash('sha256', $token));
         if (!is_array($sitzung) || (int) ($sitzung['exp'] ?? 0) < time()) {
             return null;
         }
-        $benutzer = $this->lies('users')[$sitzung['uid']] ?? null;
+        $benutzer = $this->speicher->nutzerPerId((string) $sitzung['uid']);
         if (!is_array($benutzer) || ($benutzer['status'] ?? '') !== 'aktiv') {
             return null;
         }
@@ -253,13 +211,14 @@ final class ChatKonto
             return;
         }
         $hash = hash('sha256', $token);
+        $sitzung = $this->speicher->sitzungHolen($hash);
         $jetzt = time();
-        $this->aendere('sessions', function (array &$daten) use ($hash, $jetzt): void {
-            if (isset($daten[$hash]) && $jetzt - (int) ($daten[$hash]['seen'] ?? 0) > 300) {
-                $daten[$hash]['seen'] = $jetzt;
-                $daten[$hash]['exp'] = $jetzt + self::SESSION_TAGE * 86400;
-            }
-        });
+        if (!is_array($sitzung) || $jetzt - (int) ($sitzung['seen'] ?? 0) <= 300) {
+            return;
+        }
+        $sitzung['seen'] = $jetzt;
+        $sitzung['exp'] = $jetzt + self::SESSION_TAGE * 86400;
+        $this->speicher->sitzungSetzen($hash, $sitzung);
     }
 
     public function abmelden(?string $token): void
@@ -267,31 +226,19 @@ final class ChatKonto
         if (!is_string($token) || $token === '') {
             return;
         }
-        $hash = hash('sha256', $token);
-        $this->aendere('sessions', function (array &$daten) use ($hash): void {
-            unset($daten[$hash]);
-        });
+        $this->speicher->sitzungWeg(hash('sha256', $token));
     }
 
     public function alleAbmelden(string $uid): void
     {
-        $this->aendere('sessions', function (array &$daten) use ($uid): void {
-            foreach ($daten as $key => $sitzung) {
-                if (($sitzung['uid'] ?? '') === $uid) {
-                    unset($daten[$key]);
-                }
-            }
-        });
+        $this->speicher->sitzungenWegFuer($uid);
     }
 
     /** @return list<array<string,mixed>> */
     public function sitzungen(string $uid): array
     {
         $liste = [];
-        foreach ($this->lies('sessions') as $hash => $sitzung) {
-            if (($sitzung['uid'] ?? '') !== $uid) {
-                continue;
-            }
+        foreach ($this->speicher->sitzungenFuer($uid) as $sitzung) {
             $liste[] = ['geraet' => (string) ($sitzung['geraet'] ?? ''),
                         'seit' => (int) ($sitzung['created'] ?? 0),
                         'gesehen' => (int) ($sitzung['seen'] ?? 0)];
@@ -303,70 +250,38 @@ final class ChatKonto
     /** @return array{ok:bool, grund:string, rest:int} */
     public function kontingent(string $uid): array
     {
-        $tag = gmdate('Y-m-d');
         $maxTag = (int) ($this->einstellungen['CHAT_MAX_FRAGEN_TAG'] ?? 30);
         $maxMinute = (int) ($this->einstellungen['CHAT_MAX_FRAGEN_MINUTE'] ?? 3);
         $global = (int) ($this->einstellungen['CHAT_MAX_GLOBAL_TAG'] ?? 500);
-        $jetzt = time();
-        return $this->aendere('quota', function (array &$daten) use ($uid, $tag, $jetzt, $maxTag, $maxMinute, $global): array {
-            if (($daten['tag'] ?? '') !== $tag) {
-                $daten = ['tag' => $tag, 'global' => 0, 'nutzer' => []];
-            }
-            $eintrag = $daten['nutzer'][$uid] ?? ['n' => 0, 'in' => 0, 'aus' => 0, 'kosten' => 0.0, 'stempel' => []];
-            $stempel = array_values(array_filter($eintrag['stempel'] ?? [],
-                static fn ($t): bool => is_int($t) && $jetzt - $t < 60));
-            if (count($stempel) >= $maxMinute) {
-                return ['ok' => false, 'grund' => 'minute', 'rest' => max(0, $maxTag - (int) $eintrag['n'])];
-            }
-            if ((int) $eintrag['n'] >= $maxTag) {
-                return ['ok' => false, 'grund' => 'tag', 'rest' => 0];
-            }
-            if ((int) $daten['global'] >= $global) {
-                return ['ok' => false, 'grund' => 'global', 'rest' => max(0, $maxTag - (int) $eintrag['n'])];
-            }
-            $stempel[] = $jetzt;
-            $eintrag['n'] = (int) $eintrag['n'] + 1;
-            $eintrag['stempel'] = $stempel;
-            $daten['nutzer'][$uid] = $eintrag;
-            $daten['global'] = (int) $daten['global'] + 1;
-            return ['ok' => true, 'grund' => '', 'rest' => max(0, $maxTag - (int) $eintrag['n'])];
-        });
+        $ergebnis = $this->speicher->reservieren($uid, gmdate('Y-m-d'), time(),
+            $maxTag, $maxMinute, $global);
+        $this->letzteAnfrage = $ergebnis['id'];
+        return ['ok' => $ergebnis['ok'], 'grund' => $ergebnis['grund'], 'rest' => $ergebnis['rest']];
     }
 
-    public function abbuchen(string $uid, int $ein, int $aus, float $kosten): void
+    public function abbuchen(string $uid, array $werte): void
     {
-        $tag = gmdate('Y-m-d');
-        $this->aendere('quota', function (array &$daten) use ($uid, $tag, $ein, $aus, $kosten): void {
-            if (($daten['tag'] ?? '') !== $tag) {
-                $daten = ['tag' => $tag, 'global' => 0, 'nutzer' => []];
-            }
-            $eintrag = $daten['nutzer'][$uid] ?? ['n' => 0, 'in' => 0, 'aus' => 0, 'kosten' => 0.0, 'stempel' => []];
-            $eintrag['in'] = (int) $eintrag['in'] + $ein;
-            $eintrag['aus'] = (int) $eintrag['aus'] + $aus;
-            $eintrag['kosten'] = (float) $eintrag['kosten'] + $kosten;
-            $daten['nutzer'][$uid] = $eintrag;
-        });
+        if ($this->letzteAnfrage === null) {
+            return;
+        }
+        $this->speicher->abbuchen($this->letzteAnfrage, $werte);
+        $this->letzteAnfrage = null;
     }
 
     /** @return array{n:int, in:int, aus:int, kosten:float, rest:int, max:int, global:bool} */
     public function stand(string $uid): array
     {
-        $daten = $this->lies('quota');
-        $tag = gmdate('Y-m-d');
-        $eintrag = ($daten['tag'] ?? '') === $tag ? ($daten['nutzer'][$uid] ?? []) : [];
-        $max = (int) ($this->einstellungen['CHAT_MAX_FRAGEN_TAG'] ?? 30);
-        $n = (int) ($eintrag['n'] ?? 0);
-        return ['n' => $n, 'in' => (int) ($eintrag['in'] ?? 0), 'aus' => (int) ($eintrag['aus'] ?? 0),
-                'kosten' => (float) ($eintrag['kosten'] ?? 0.0), 'rest' => max(0, $max - $n), 'max' => $max,
-                'global' => ($daten['tag'] ?? '') === $tag && (int) ($daten['global'] ?? 0)
-                    >= (int) ($this->einstellungen['CHAT_MAX_GLOBAL_TAG'] ?? 500)];
+        return $this->speicher->stand($uid, gmdate('Y-m-d'),
+            (int) ($this->einstellungen['CHAT_MAX_FRAGEN_TAG'] ?? 30),
+            (int) ($this->einstellungen['CHAT_MAX_GLOBAL_TAG'] ?? 500));
     }
 
     public function protokolliere(string $uid, string $frage, string $antwort, array $werkzeuge,
                                  array $kosten, float $dauer): void
     {
-        $eintrag = [
+        $this->speicher->verlaufSchreiben([
             'id' => bin2hex(random_bytes(6)),
+            'uid' => $uid,
             'zeit' => time(),
             'frage' => mb_substr($frage, 0, self::MAX_FRAGE),
             'antwort' => mb_substr($antwort, 0, 6000),
@@ -374,98 +289,36 @@ final class ChatKonto
             'ein' => (int) ($kosten['ein'] ?? 0), 'aus' => (int) ($kosten['aus'] ?? 0),
             'cache' => (int) ($kosten['cache'] ?? 0), 'cent' => (float) ($kosten['cent'] ?? 0.0),
             'dauer' => round($dauer, 1),
-        ];
-        $pfad = $this->verzeichnis . '/log/' . preg_replace('/[^a-f0-9]/', '', $uid) . '.jsonl';
-        @file_put_contents($pfad, json_encode($eintrag, JSON_UNESCAPED_UNICODE) . "\n",
-                           FILE_APPEND | LOCK_EX);
-        @chmod($pfad, 0600);
+        ]);
     }
 
-    /** @return list<array<string,mixed>> newest first */
+    /** @return list<array<string,mixed>> */
     public function verlauf(string $uid, int $max = 100): array
     {
-        $pfad = $this->verzeichnis . '/log/' . preg_replace('/[^a-f0-9]/', '', $uid) . '.jsonl';
-        if (!is_file($pfad)) {
-            return [];
-        }
-        $zeilen = file($pfad, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
-        $liste = [];
-        foreach (array_reverse($zeilen) as $zeile) {
-            $eintrag = json_decode($zeile, true);
-            if (is_array($eintrag)) {
-                $liste[] = $eintrag;
-            }
-            if (count($liste) >= $max) {
-                break;
-            }
-        }
-        return $liste;
+        return $this->speicher->verlaufLesen($uid, $max);
     }
 
     public function loescheEintrag(string $uid, string $id): void
     {
-        $pfad = $this->verzeichnis . '/log/' . preg_replace('/[^a-f0-9]/', '', $uid) . '.jsonl';
-        if (!is_file($pfad)) {
-            return;
-        }
-        $behalten = [];
-        foreach (file($pfad, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $zeile) {
-            $eintrag = json_decode($zeile, true);
-            if (!is_array($eintrag) || ($eintrag['id'] ?? '') !== $id) {
-                $behalten[] = $zeile;
-            }
-        }
-        file_put_contents($pfad, $behalten === [] ? '' : implode("\n", $behalten) . "\n", LOCK_EX);
+        $this->speicher->verlaufWeg($uid, $id);
     }
 
     public function loescheVerlauf(string $uid): void
     {
-        $pfad = $this->verzeichnis . '/log/' . preg_replace('/[^a-f0-9]/', '', $uid) . '.jsonl';
-        @unlink($pfad);
+        $this->speicher->verlaufLeeren($uid);
     }
 
-    /** Remove the account with everything it owns. */
     public function loescheKonto(string $uid): void
     {
-        $this->alleAbmelden($uid);
-        $this->loescheVerlauf($uid);
-        $this->aendere('users', function (array &$daten) use ($uid): void {
-            unset($daten[$uid]);
-        });
-        $this->aendere('quota', function (array &$daten) use ($uid): void {
-            unset($daten['nutzer'][$uid]);
-        });
+        $this->speicher->kontoWeg($uid);
     }
 
-    /** Expired codes and sessions, and log entries older than the retention. */
     public function aufraeumen(): void
     {
         $jetzt = time();
-        $this->aendere('otp', function (array &$daten) use ($jetzt): void {
-            foreach ($daten as $email => $eintrag) {
-                if ((int) ($eintrag['ablauf'] ?? 0) + 3600 < $jetzt) {
-                    unset($daten[$email]);
-                }
-            }
-        });
-        $this->aendere('sessions', function (array &$daten) use ($jetzt): void {
-            foreach ($daten as $hash => $sitzung) {
-                if ((int) ($sitzung['exp'] ?? 0) < $jetzt) {
-                    unset($daten[$hash]);
-                }
-            }
-        });
-        $grenze = $jetzt - self::VERLAUF_TAGE * 86400;
-        foreach (glob($this->verzeichnis . '/log/*.jsonl') ?: [] as $pfad) {
-            $behalten = [];
-            foreach (file($pfad, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $zeile) {
-                $eintrag = json_decode($zeile, true);
-                if (is_array($eintrag) && (int) ($eintrag['zeit'] ?? 0) >= $grenze) {
-                    $behalten[] = $zeile;
-                }
-            }
-            file_put_contents($pfad, $behalten === [] ? '' : implode("\n", $behalten) . "\n", LOCK_EX);
-        }
+        $this->speicher->otpAufraeumen($jetzt);
+        $this->speicher->sitzungenAufraeumen($jetzt);
+        $this->speicher->verlaufAufraeumen($jetzt - self::VERLAUF_TAGE * 86400);
     }
 
     private function sendeCode(string $email, string $code, string $sprache): void

@@ -203,8 +203,12 @@ final class ChatSeite
                 break;
             }
         }
-        $this->konto->abbuchen($this->benutzer['id'], (int) $ergebnis['kosten']['ein'],
-            (int) $ergebnis['kosten']['aus'], (float) $ergebnis['kosten']['usd']);
+        $this->konto->abbuchen($this->benutzer['id'], [
+            'ein' => (int) ($ergebnis['kosten']['ein'] ?? 0),
+            'aus' => (int) ($ergebnis['kosten']['aus'] ?? 0),
+            'cache' => (int) ($ergebnis['kosten']['cache'] ?? 0),
+            'cent' => (float) ($ergebnis['kosten']['cent'] ?? 0.0),
+        ]);
         $this->konto->protokolliere($this->benutzer['id'], $frage, (string) $ergebnis['antwort'],
             $ergebnis['werkzeuge'], $ergebnis['kosten'], microtime(true) - $beginn);
         $stand = $this->konto->stand($this->benutzer['id']);

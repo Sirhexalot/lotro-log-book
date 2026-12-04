@@ -46,6 +46,38 @@ samt Verlauf löschen. Die Charakter-Zusammenfassung wird nie protokolliert.
 Aufbewahrung 90 Tage, `ChatKonto::aufraeumen()` räumt Codes, Sessions und alte
 Einträge ab; der Cron ruft es mit auf.
 
+## Speicher: Dateien jetzt, SQL vorbereitet
+
+Der Domänenteil (`ChatKonto`) kennt nur das Interface `ChatSpeicher`; die Ablage
+steckt dahinter. Ohne `CHAT_DB_DSN` schreibt `ChatSpeicherDatei` JSON unter
+`phptmp/chat/` (eine Sperre je Dokument, atomarer Austausch). Sobald
+`CHAT_DB_DSN` gesetzt ist, nimmt `ChatKonto` `ChatSpeicherSql` über PDO — MySQL
+auf dem Host, SQLite in den Tests.
+
+```
+# phptmp/llb-chat-konto.env (chmod 600, nicht im Repository)
+CHAT_DB_DSN=mysql:host=…;dbname=…;charset=utf8mb4
+CHAT_DB_USER=…
+CHAT_DB_PASSWORD=…
+```
+
+Schema: `deploy/chat-schema.sql`, sieben Tabellen — `llb_chat_nutzer`,
+`llb_chat_otp`, `llb_chat_otp_stempel`, `llb_chat_sitzung`,
+`llb_chat_anfrage` (eine Zeile je Frage, trägt die Tages- und Minutenzahl),
+`llb_chat_global` (Tagesbudget) und `llb_chat_verlauf`. Einmal von Hand
+einspielen; der Code führt kein DDL aus. Kein Klartext: `code_hash` ist ein
+HMAC mit dem Pfeffer aus `phptmp/chat/pfeffer`, `token_hash` die SHA-256 des
+Cookies, die Adresse liegt nur als Salz-Hash in der Sitzung.
+
+Die Aussagen sind portabel gehalten (kein MySQL-only-Upsert außer der
+Globalzeile, kein REPLACE): Nur der Beginn einer Reservierung unterscheidet
+sich — MySQL sperrt die Tageszeile mit `FOR UPDATE`, SQLite die Datei mit
+`BEGIN IMMEDIATE`. Reserviert wird vor der Frage, abgebucht die echte `usage`
+danach; `stand()` zählt die Zeilen des Tages, damit die Minutengrenze aus
+denselben Zeilen kommt. Ein Wechsel der Ablage ist ein `CHAT_DB_DSN` in der
+Env; vorhandene JSON-Konten werden nicht automatisch übernommen — für die Beta
+ist die Dateiablage die Wahrheit, SQL kommt mit dem öffentlichen Start.
+
 ## Die Mail
 
 `ChatKonto::mailHtml()` baut eine schlichte HTML-Mail im Seitenlook: warme
