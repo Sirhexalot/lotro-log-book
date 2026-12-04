@@ -652,6 +652,34 @@ class McpTest(unittest.TestCase):
         self.assertEqual(giver['sections'][0]['label'], 'Orte')
         self.assertEqual(giver['sections'][0]['items'][0]['text'], 'Thorins Tor')
 
+    def test_type_aliases_resolve(self):
+        """Models shorten "quest-giver" to "giver"; the French segment is "zone"."""
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'giver', 'query': 'Dwalin'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'id': '700000A2', 'type': 'Giver'}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'zone', 'min_level': 45,
+                                      'max_level': 45}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'givers', 'query': 'Dwalin'}}},
+        ])
+        hits = out[0]['body']['result']['structuredContent']
+        self.assertEqual(hits['results'][0]['type'], 'quest-giver')
+        entry = out[1]['body']['result']['structuredContent']
+        self.assertEqual(entry['type'], 'quest-giver')
+        self.assertEqual(entry['name'], 'Dwalin')
+        zones = out[2]['body']['result']['structuredContent']
+        self.assertEqual([row['name'] for row in zones['results']], ['Helms Klamm'])
+        unknown = out[3]['body']['result']
+        self.assertTrue(unknown['isError'])
+        self.assertIn('Unknown type', unknown['content'][0]['text'])
+
     def test_item_sources_carry_places_and_vendors(self):
         out = self.run_requests([
             {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',

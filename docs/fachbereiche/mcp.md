@@ -137,6 +137,11 @@ websites. For class questions it names what the catalogue holds (class quests,
 class deeds, class gear, the class profile page) and what it does not (skill
 lists, trait trees, rotations, builds).
 
+Type names are case-insensitive and accept a few aliases, because clients
+shorten them: `giver`, `questgiver` and `quest_giver` mean `quest-giver`,
+`zone` (the French page segment) means `area`. An unknown name still fails with
+the list of types.
+
 ## Data
 
 The endpoint reads one small index per language and type

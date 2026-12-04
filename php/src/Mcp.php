@@ -51,6 +51,19 @@ final class Mcp
         'profession' => 'p',
     ];
 
+    /**
+     * Common near-misses for a type name. Clients and models shorten
+     * `quest-giver` to `giver`, and the French page segment for an area is
+     * `zone`; both mean the entry type above, so they resolve instead of
+     * failing with a list of types.
+     */
+    private const TYPE_ALIASES = [
+        'giver' => 'quest-giver',
+        'questgiver' => 'quest-giver',
+        'quest_giver' => 'quest-giver',
+        'zone' => 'area',
+    ];
+
     /** Kinds searched when the caller names no type. */
     private const DEFAULT_TYPES = ['quest', 'deed', 'item'];
 
@@ -367,7 +380,8 @@ TEXT;
 
     private function tools(): array
     {
-        $type = ['type' => 'string', 'enum' => array_keys(self::TYPES)];
+        $type = ['type' => 'string', 'enum' => array_merge(array_keys(self::TYPES),
+                                                             array_keys(self::TYPE_ALIASES))];
         return [
             [
                 'name' => 'search_catalog',
@@ -554,7 +568,7 @@ TEXT;
         $cluster = trim($this->stringArg($arguments, 'cluster'));
         $players = $this->optionalInt($arguments['players'] ?? null, 'players');
         $maxDuration = $this->optionalInt($arguments['max_duration'] ?? null, 'max_duration');
-        $type = $this->stringArg($arguments, 'type');
+        $type = $this->canonicalType($this->stringArg($arguments, 'type'));
         $limit = $this->clampInt($arguments['limit'] ?? 10, 1, self::LIMIT_MAX, 10);
         $offset = $this->clampInt($arguments['offset'] ?? 0, 0, self::OFFSET_MAX, 0);
         $minLevel = $this->optionalInt($arguments['min_level'] ?? null, 'min_level');
@@ -1425,7 +1439,7 @@ TEXT;
     private function getEntry(array $arguments): array
     {
         $lang = $this->activeLang = $this->language($arguments);
-        $type = $this->stringArg($arguments, 'type');
+        $type = $this->canonicalType($this->stringArg($arguments, 'type'));
         $id = trim($this->stringArg($arguments, 'id'));
         $objectives = (bool) ($arguments['include_objectives'] ?? false);
         if (!isset(self::TYPES[$type])) {
@@ -2307,8 +2321,15 @@ TEXT;
 
     private function argumentType(array $arguments): string
     {
-        $type = $this->stringArg($arguments, 'type');
+        $type = $this->canonicalType($this->stringArg($arguments, 'type'));
         return isset(self::TYPES[$type]) ? $type : '';
+    }
+
+    /** Lower-case a type argument and resolve its aliases. */
+    private function canonicalType(string $type): string
+    {
+        $type = mb_strtolower(trim($type), 'UTF-8');
+        return self::TYPE_ALIASES[$type] ?? $type;
     }
 
     /** Case and accent folding for name and context matching. */
