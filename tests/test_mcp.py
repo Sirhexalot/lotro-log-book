@@ -605,6 +605,7 @@ class McpIndexTest(unittest.TestCase):
             'id': '70003694', 'name': 'Schmiedin',
             'places': [{'chain': [{'name': 'Eriador'}, {'name': 'Das Auenland'}]}],
             'items': [{'name': 'Besteckform aus Bronze'}], 'offers': [],
+            'type': 'barter',
         }})
         shards('l', {'70003C2E': {'id': '70003C2E', 'name': 'Feste Baranor',
                                   'ort': 'Chetwald', 'kette': [{'name': 'Breeland'}]}})
@@ -644,6 +645,7 @@ class McpIndexTest(unittest.TestCase):
         vendors = json.loads((de / 'mcp-vendor.json').read_text(encoding='utf-8'))['rows']
         self.assertEqual(vendors[0][2], 'Eriador › Das Auenland')
         self.assertIn('Besteckform aus Bronze', vendors[0][5])
+        self.assertIn('Tauschhändler', vendors[0][5])
         areas = json.loads((de / 'mcp-area.json').read_text(encoding='utf-8'))['rows']
         self.assertEqual(areas[0][2], 'Rohan')
 

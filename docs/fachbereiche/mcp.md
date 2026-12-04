@@ -47,6 +47,12 @@ not required for a visitor and has no effect on the website.
   class quests, the class deeds that grant traits and class-restricted gear; an
   unknown class fails with the list of known ones.
 
+  A vendor carries its type word ("Tauschhändler", "barter vendor", "marchand
+  d'échange"), so `type=vendor, query=Tauschhändler` finds the barter vendors
+  and the place filter narrows them to one landscape.
+  The `initialize` instructions say that the catalogue documents no game
+  mechanics and that "Tausch" in an item's sections is its barter list.
+
   `class` is also an entry type: `search_catalog` with `type=class` lists the
   twelve classes, `get_entry` with `type=class` and `id=Hunter` returns races,
   armour and weapon types with their unlock level and how many quests, deeds
@@ -106,7 +112,7 @@ from the finished page models: the chains of the gathering spots of every item.
 | `recipe` | `recipe` shards | `page-recipe` |
 | `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
 | `set` | `set` shards | `page-set` |
-| `quest-giver`, `vendor` | `page-giver`, `page-vendor` (name, place, quests/stock) | same |
+| `quest-giver`, `vendor` | `page-giver`, `page-vendor` (name, place, quests/stock, vendor type) | same |
 | `faction`, `landmark` | `f`, `l` shards | `page-f`, `page-l` |
 | `area`, `region` | map shards | `page-area`, `page-region` |
 | `class` | `mcp-classes.json` | `mcp-class-profile.json` |

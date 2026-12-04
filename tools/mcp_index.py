@@ -173,6 +173,15 @@ def _vendor(folder: Path) -> list:
             continue
         places = []
         stock = []
+        label = {'de': {'vendor': 'Händler', 'barter': 'Tauschhändler',
+                        'both': 'Händler und Tauschhändler'},
+                 'en': {'vendor': 'Vendor', 'barter': 'Barter vendor',
+                        'both': 'Vendor and barter vendor'},
+                 'fr': {'vendor': 'Marchand', 'barter': 'Marchand d’échange',
+                        'both': 'Marchand et marchand d’échange'}}.get(folder.name, {}).get(
+                            str(row.get('type') or 'vendor'), '')
+        if label:
+            stock.append(label)
         for place in row.get('places') or []:
             chain = [part.get('name') for part in place.get('chain') or [] if part.get('name')]
             if chain:

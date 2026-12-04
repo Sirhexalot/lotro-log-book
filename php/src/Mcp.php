@@ -266,6 +266,13 @@ Rules for the answer you give a player:
 - A vendor can be found by the item it sells (type vendor, query the item name),
   a quest giver by the area or by a quest (type quest-giver). Use the item page
   when the player asks where an item comes from.
+- The catalogue documents no game mechanics (currencies, systems, rotations).
+  When asked how something works, say that plainly and offer the entries it
+  has instead of explaining the game from memory.
+- "Tausch" in an item's sections is its barter list with the prices; barter
+  vendors are found with type vendor and the query "Tauschhändler" (or by a
+  place). There is no filter for an item's category, so a question about
+  "legendary weapons" is answered from item names and their pages.
 - "Vorkommen" names the gathering spots of a raw material, grouped by
   region › landscape, with the number of spots. A vendor, gathering spot or
   quest row in "Woher" or "Vorkommen" is evidence; name the area as the
