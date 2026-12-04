@@ -266,7 +266,11 @@ Rules for the answer you give a player:
 - Objectives and steps are spoilers and stay hidden unless the player asks for
   them; then call get_entry with include_objectives=true.
 - The catalogue has no character progress. Never claim that a quest or deed is
-  open, completed or acceptable for the player.
+  open, completed or acceptable from the catalogue alone. If your environment
+  can read the player's local Companion export, use it to judge progress
+  (completed, started, not recorded) and combine it with these filters: class,
+  level range and profession. The export stays local and is never sent to the
+  catalogue; without it, say that the catalogue cannot answer.
 - A named level is a band, never a lower bound: use min_level = level - 3 and
   max_level = level + 3, plus a landscape when the player names one. Ask for
   the level when it is unclear. Never answer a level question with a table of
