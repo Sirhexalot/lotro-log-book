@@ -171,14 +171,18 @@ templates `app/chat-<lang>.twig` hold the wording:
   manual three-step path stays for Claude Desktop and older accounts;
 - the copyable setup prompt for Claude Code and Codex, plus both terminal
   commands in a folded section;
-- two example questions to copy: what a quest rewards, and which quests fit
-  the player's level. Every copyable prompt starts with **Nutze das LOTRO Log
-  Book MCP** (EN "Use the LOTRO Log Book MCP", FR "Utilisez le MCP LOTRO Log
-  Book"), so an assistant with several connected servers picks this one;
+- four example questions to copy: what a quest rewards, which quests fit the
+  player's level, what a class can do, and how to travel from A to B. Every
+  copyable prompt starts with **Nutze das LOTRO Log Book MCP** (EN "Use the
+  LOTRO Log Book MCP", FR "Utilisez le MCP LOTRO Log Book"), so an assistant
+  with several connected servers picks this one. A bullet list names recipes,
+  sets, instances, legendary weapons and areas;
 - an optional section for checking a local Companion export with its own
-  copyable prompt. It asks what the player has already done, matches by game
-  ID and tells completed, started and not recorded apart. Not recorded never
-  means the quest is open;
+  two copyable prompts. The first asks what the player has already done, the
+  second which set pieces are missing and wearable; both match by game ID and
+  tell completed, started and not recorded apart. Not recorded never means the
+  quest is open, and one sentence above the examples says what the catalogue
+  answers alone and what the export adds;
 - a feedback block below the examples: **Was soll die KI noch können?** It
   leads to the feedback form and names its own context (`data-art="chat"` on
   the body, `data-feedback-bezug` on the link), so a report arrives as

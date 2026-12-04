@@ -52,6 +52,7 @@
 
 	<h3>So fragst du</h3>
 	<p>Kopiere eine Frage in den Chat. Sie nennt das Log Book MCP, damit der Assistent den richtigen Server nimmt.</p>
+	<p>Ohne Spielstand beantwortet der Katalog, was es gibt. Mit deinem Companion-Export kommt dazu, was du schon hast.</p>
 	<pre class="chat-prompt"><code id="chat-frage">Nutze das LOTRO Log Book MCP: Welche Aufgaben in Breeland auf Stufe 20 bis 30 haben einen Bogen als Belohnung? Nenne Aufgabe, Auftraggeber und Seitenlink. Verrate mir keine Questziele.</code></pre>
 	<p class="chat-knoepfe">
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-frage">Beispielfrage kopieren</button>
@@ -62,12 +63,27 @@
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-stufe">Stufenfrage kopieren</button>
 		<span class="chat-status" role="status" aria-live="polite"></span>
 	</p>
+	<pre class="chat-prompt"><code id="chat-klasse">Nutze das LOTRO Log Book MCP: Was kann ein Jäger? Nenne Rassen, Rüstungs- und Waffenarten mit Freischaltstufe und wie viele Klassenaufgaben, Klassentaten und Gegenstände es gibt. Verrate mir keine Questziele.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-klasse">Klassenfrage kopieren</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-reise">Nutze das LOTRO Log Book MCP: Wie komme ich von Bree nach Bruchtal? Nenne die Etappen über Stallmeister mit Preis und nötiger Stufe.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-reise">Reisefrage kopieren</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
 
 	<ul class="chat-beispiele">
 		<li>Wer verkauft Bogen der Jagd?</li>
 		<li>Finde den Gegenstand …</li>
 		<li>Wer vergibt die Aufgabe „Der Rätselfinder“?</li>
 		<li>Welche Auftraggeber gibt es in Breeland?</li>
+		<li>Welche Förster-Rezepte gibt es auf Virtuose?</li>
+		<li>Welche Jäger-Sets gibt es um Stufe 115?</li>
+		<li>Welche 3-Spieler-Instanzen dauern höchstens 30 Minuten?</li>
+		<li>Welche legendären Bögen gibt es?</li>
+		<li>Welche Gebiete passen zu Stufe 45?</li>
 	</ul>
 
 	<section class="chat-feedback">
@@ -83,6 +99,11 @@
 	<pre class="chat-prompt"><code id="chat-spielstand">Nutze das LOTRO Log Book MCP: Welche der gefundenen Aufgaben habe ich schon erledigt? Nutze meinen Companion-Export. Frag mich nach dem Ordner, wenn du ihn noch nicht kennst, und bei mehreren Charakteren, welchen du nehmen sollst. Gleiche die Aufgaben anhand ihrer Spiel-ID ab, nicht anhand des Namens. Verlinke jede Aufgabe im LOTRO Log Book und unterscheide zwischen „erledigt“, „begonnen“ und „kein Eintrag im Export“. Ohne Eintrag heißt nicht, dass ich die Aufgabe annehmen kann. Verrate mir keine Questziele.</code></pre>
 	<p class="chat-knoepfe">
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand">Abgleich-Prompt kopieren</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-spielstand-set">Nutze das LOTRO Log Book MCP und meinen Companion-Export: Welche Teile der Jäger-Sets um meine Stufe fehlen mir noch, und welche kann ich tragen? Gleiche anhand der Spiel-ID ab, nicht anhand des Namens. Ohne Eintrag heißt nicht, dass ich es noch nicht habe. Verrate mir keine Questziele.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand-set">Set-Abgleich kopieren</button>
 		<span class="chat-status" role="status" aria-live="polite"></span>
 	</p>
 	<p class="schwach">Wie du den Export erstellst, steht auf der Seite <a href="/de/companion/">LOTRO Companion</a>.</p>

@@ -52,6 +52,7 @@
 
 	<h3>Ask your question</h3>
 	<p>Copy a question into the chat. It names the Log Book MCP so the assistant picks the right server.</p>
+	<p>Without character progress the catalogue says what exists. With your Companion export it adds what you already have.</p>
 	<pre class="chat-prompt"><code id="chat-frage">Use the LOTRO Log Book MCP: Which quests in Bree-land between level 20 and 30 reward a bow? Name the quest, the quest giver and the page link. Don’t reveal the quest objectives.</code></pre>
 	<p class="chat-knoepfe">
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-frage">Copy example question</button>
@@ -62,12 +63,27 @@
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-stufe">Copy level question</button>
 		<span class="chat-status" role="status" aria-live="polite"></span>
 	</p>
+	<pre class="chat-prompt"><code id="chat-klasse">Use the LOTRO Log Book MCP: What can a Hunter do? Name the races, armour and weapon types with their unlock level and how many class quests, class deeds and items there are. Don’t reveal the quest objectives.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-klasse">Copy class question</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-reise">Use the LOTRO Log Book MCP: How do I get from Bree to Rivendell? Name the stable-master legs with the fare and the level they need.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-reise">Copy travel question</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
 
 	<ul class="chat-beispiele">
 		<li>Who sells Bogen der Jagd?</li>
 		<li>Find the item …</li>
 		<li>Who gives the quest “The Riddle-finder”?</li>
 		<li>Which quest givers are in Bree-land?</li>
+		<li>Which Forester recipes exist at Artisan?</li>
+		<li>Which Hunter sets are there around level 115?</li>
+		<li>Which three-player instances last at most 30 minutes?</li>
+		<li>Which legendary bows exist?</li>
+		<li>Which areas suit level 45?</li>
 	</ul>
 
 	<section class="chat-feedback">
@@ -83,6 +99,11 @@
 	<pre class="chat-prompt"><code id="chat-spielstand">Use the LOTRO Log Book MCP: Which of the quests you found have I already completed? Use my Companion export. Ask me for the folder if you don’t know it, and which character to use if it holds several. Match the quests by their game ID, not by name. Link every quest to LOTRO Log Book and tell completed, started and not recorded apart. Not recorded does not mean I can accept the quest. Don’t reveal the quest objectives.</code></pre>
 	<p class="chat-knoepfe">
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand">Copy progress prompt</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-spielstand-set">Use the LOTRO Log Book MCP and my Companion export: Which pieces of the Hunter sets around my level am I missing, and which can I wear? Match by game ID, not by name. Not recorded does not mean I don’t have it. Don’t reveal the quest objectives.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand-set">Copy set check</button>
 		<span class="chat-status" role="status" aria-live="polite"></span>
 	</p>
 	<p class="schwach">How to create the export is described on the <a href="/en/companion/">LOTRO Companion</a> page.</p>

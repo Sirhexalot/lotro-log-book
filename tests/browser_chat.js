@@ -42,6 +42,12 @@ const seiten = [
 
 				// "Connect" row: Claude gets the prefilled connector dialog, Codex
 				// has no install link and only copies its command.
+				await page.locator('button[data-kopiere="#chat-klasse"]').click();
+				await page.waitForTimeout(120);
+				const klassenFrage = await page.evaluate(() => navigator.clipboard.readText());
+				assert.match(klassenFrage, /MCP/);
+				assert.match(klassenFrage, /Jäger|Hunter|Chasseur/);
+
 				const claude = page.locator('.chat-knoepfe a[href*="claude.ai/customize/connectors"]');
 				const href = await claude.getAttribute('href');
 				assert.match(href, /modal=add-custom-connector/);

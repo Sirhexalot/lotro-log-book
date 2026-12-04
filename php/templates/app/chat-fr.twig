@@ -52,6 +52,7 @@
 
 	<h3>Poser votre question</h3>
 	<p>Copiez une question dans le chat. Elle nomme le MCP LOTRO Log Book pour que l’assistant prenne le bon serveur.</p>
+	<p>Sans progression, le catalogue dit ce qui existe. Avec votre export Companion, il ajoute ce que vous avez déjà.</p>
 	<pre class="chat-prompt"><code id="chat-frage">Utilisez le MCP LOTRO Log Book : Quelles quêtes du Pays de Bree, de niveau 20 à 30, donnent un arc en récompense ? Indiquez la quête, le donneur de quête et le lien vers la page. Ne me révélez pas les objectifs des quêtes.</code></pre>
 	<p class="chat-knoepfe">
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-frage">Copier la question d’exemple</button>
@@ -62,12 +63,27 @@
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-stufe">Copier la question de niveau</button>
 		<span class="chat-status" role="status" aria-live="polite"></span>
 	</p>
+	<pre class="chat-prompt"><code id="chat-klasse">Utilisez le MCP LOTRO Log Book : Que peut faire un Chasseur ? Indiquez les races, les types d’armure et d’arme avec leur niveau de déblocage et le nombre de quêtes de classe, de prouesses de classe et d’objets. Ne me révélez pas les objectifs des quêtes.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-klasse">Copier la question de classe</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-reise">Utilisez le MCP LOTRO Log Book : Comment aller de Bree à Fondcombe ? Indiquez les étapes par maître d’écurie avec le prix et le niveau requis.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-reise">Copier la question de voyage</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
 
 	<ul class="chat-beispiele">
 		<li>Qui vend « Bogen der Jagd » ?</li>
 		<li>Trouve l’objet …</li>
 		<li>Qui donne la quête « The Riddle-finder » ?</li>
 		<li>Quels donneurs de quête se trouvent au Pays de Bree ?</li>
+		<li>Quelles recettes de Forestier existent au niveau Artisan ?</li>
+		<li>Quels ensembles de Chasseur existent vers le niveau 115 ?</li>
+		<li>Quelles instances à trois joueurs durent au plus 30 minutes ?</li>
+		<li>Quels arcs légendaires existent ?</li>
+		<li>Quelles zones correspondent au niveau 45 ?</li>
 	</ul>
 
 	<section class="chat-feedback">
@@ -83,6 +99,11 @@
 	<pre class="chat-prompt"><code id="chat-spielstand">Utilisez le MCP LOTRO Log Book : Parmi les quêtes trouvées, lesquelles ai-je déjà terminées ? Utilisez mon export Companion. Demandez-moi le dossier si vous ne le connaissez pas et, s’il contient plusieurs personnages, lequel utiliser. Comparez les quêtes par leur identifiant de jeu, pas par leur nom. Ajoutez un lien LOTRO Log Book pour chaque quête et distinguez « terminée », « commencée » et « sans entrée dans l’export ». Une absence d’entrée ne signifie pas que je peux accepter la quête. Ne me révélez pas les objectifs des quêtes.</code></pre>
 	<p class="chat-knoepfe">
 		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand">Copier le prompt de comparaison</button>
+		<span class="chat-status" role="status" aria-live="polite"></span>
+	</p>
+	<pre class="chat-prompt"><code id="chat-spielstand-set">Utilisez le MCP LOTRO Log Book et mon export Companion : quelles pièces des ensembles de Chasseur autour de mon niveau me manquent, et lesquelles puis-je porter ? Comparez par identifiant de jeu, pas par nom. Une absence d’entrée ne signifie pas que je ne l’ai pas. Ne me révélez pas les objectifs des quêtes.</code></pre>
+	<p class="chat-knoepfe">
+		<button type="button" class="llb-knopf" data-art="rand" data-kopiere="#chat-spielstand-set">Copier la comparaison d’ensemble</button>
 		<span class="chat-status" role="status" aria-live="polite"></span>
 	</p>
 	<p class="schwach">La création de l’export est décrite sur la page <a href="/fr/companion/">LOTRO Companion</a>.</p>

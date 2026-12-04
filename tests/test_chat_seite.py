@@ -44,6 +44,13 @@ class ChatPageTest(unittest.TestCase):
             self.assertNotIn('/Users/', text)
             self.assertNotIn('Companion-Daten-2026-11-22', text)
 
+    def test_topic_examples_for_class_travel_and_sets(self):
+        for lang in PAGES:
+            text = (TEMPLATES / 'app' / ('chat-%s.twig' % lang)).read_text(encoding='utf-8')
+            for ident in ('chat-klasse', 'chat-reise', 'chat-spielstand-set'):
+                self.assertIn('id="%s"' % ident, text)
+                self.assertIn('data-kopiere="#%s"' % ident, text)
+
     def test_feedback_button_on_each_guide(self):
         feedback = {
             'de': ('/de/feedback/', 'Was soll die KI noch können?'),
