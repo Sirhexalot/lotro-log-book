@@ -43,6 +43,13 @@ not required for a visitor and has no effect on the website.
   class quests, the class deeds that grant traits and class-restricted gear; an
   unknown class fails with the list of known ones.
 
+  `class` is also an entry type: `search_catalog` with `type=class` lists the
+  twelve classes, `get_entry` with `type=class` and `id=Hunter` returns races,
+  armour and weapon types with their unlock level and how many quests, deeds
+  and items the catalogue holds for it. The data comes from the same class file
+  that feeds the class page, so a client without a browser can answer a class
+  question without opening it.
+
 `get_entry`
 : Reads one entry by stable ID with facts, description and the sections that
   belong to its type: quest giver, place, requirements, rewards and chain for a
@@ -97,6 +104,7 @@ from the finished page models: the chains of the gathering spots of every item.
 | `quest-giver`, `vendor` | `page-giver`, `page-vendor` (name, place, quests/stock) | same |
 | `faction`, `landmark` | `f`, `l` shards | `page-f`, `page-l` |
 | `area`, `region` | map shards | `page-area`, `page-region` |
+| `class` | `mcp-classes.json` | `mcp-class-profile.json` |
 | `instance` | `instances-index.json` | `instance-details.json` |
 
 Rules that hold in every answer: names come from the client in the requested

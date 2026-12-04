@@ -1080,6 +1080,56 @@ def write_mcp_classes(folder: Path, lang: str, data: dict) -> int:
     return len(mapping)
 
 
+def write_mcp_class_profile(folder: Path, lang: str, mapping: dict, data: dict) -> int:
+    """Races, proficiencies and counts per class, plus the class search rows.
+
+    A client without a browser cannot read the class page, so the profile data
+    of `klassen-<lang>.js` becomes an MCP entry: races, armour and weapon types
+    with their unlock level, and how many quests, deeds and items the catalogue
+    holds for the class.
+    """
+    klassen = read_assignment(WEB / ('klassen-%s.js' % lang), 'MQL_KLASSEN')
+    enums = klassen.get('enums') or {}
+    armour_names = (enums.get('ArmourType') or {}).get(lang) or {}
+    weapon_names = (enums.get('WeaponType') or {}).get(lang) or {}
+    race_names = {(key or ''): ((entry.get('names') or {}).get(lang)
+                                or (entry.get('names') or {}).get('en') or key)
+                  for key, entry in (klassen.get('races') or {}).items()}
+    counts = {}
+    for ident, key in mapping.items():
+        bucket = counts.setdefault(str(key), [0, 0, 0])
+        if ident in data['q']:
+            bucket[0] += 1
+        elif ident in data['d']:
+            bucket[1] += 1
+        elif ident in data['i']:
+            bucket[2] += 1
+    profiles = {}
+    rows = []
+    for key, entry in (klassen.get('classes') or {}).items():
+        names = entry.get('names') or {}
+        name = names.get(lang) or names.get('en') or key
+        quests, deeds, items = counts.get(key, [0, 0, 0])
+        races = [race_names.get(race, race) for race in entry.get('races') or []]
+        profiles[key] = {
+            'name': name,
+            'races': races,
+            'armour': [[armour_names.get(part.get('type'), part.get('type')), part.get('level')]
+                       for part in entry.get('armour') or []],
+            'weapons': [[weapon_names.get(part.get('type'), part.get('type')), part.get('level')]
+                        for part in entry.get('weapons') or []],
+            'quests': quests, 'deeds': deeds, 'items': items,
+        }
+        rows.append([key, name, ' · '.join(races), None, None, ''])
+    (folder / 'mcp-class-profile.json').write_text(
+        json.dumps({'classes': profiles}, ensure_ascii=False,
+                   separators=(',', ':')), encoding='utf-8')
+    (folder / 'mcp-classes.json').write_text(
+        json.dumps({'rows': rows}, ensure_ascii=False,
+                   separators=(',', ':')), encoding='utf-8')
+    return len(profiles)
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1458,6 +1508,8 @@ def main() -> int:
         # the shards written above, so endpoint and pages cannot drift.
         from mcp_index import baue as baue_mcp_index
         counts['mcp-class'] = write_mcp_classes(folder, lang, data)
+        counts['mcp-class-profile'] = write_mcp_class_profile(
+            folder, lang, json.loads((folder / 'mcp-class.json').read_text(encoding='utf-8'))['classes'], data)
         counts['mcp'] = baue_mcp_index(target, lang)
 
         # Overview pages, addressed by their own path instead of an id.

@@ -177,6 +177,15 @@ class McpTest(unittest.TestCase):
             'quests': [{'id': '700000A4', 'name': QUEST['n'], 'level': '8',
                         'url': '/de/aufgabe/700000A4/'}],
         }})
+        (de / 'mcp-classes.json').write_text(json.dumps({'rows': [
+            ['Hunter', 'Jäger', 'Mensch · Elf', None, None, ''],
+        ]}), encoding='utf-8')
+        (de / 'mcp-class-profile.json').write_text(json.dumps({'classes': {
+            'Hunter': {'name': 'Jäger', 'races': ['Mensch', 'Elf'],
+                       'armour': [['Leichte Rüstung', 1], ['Mittlere Rüstung', 1]],
+                       'weapons': [['Bogen', 1], ['Armbrust', 7]],
+                       'quests': 21, 'deeds': 59, 'items': 2204},
+        }}), encoding='utf-8')
         (de / 'mcp-class.json').write_text(json.dumps({
             'classes': {QUEST['i']: 'Hunter', '70005C1D': 'Hunter'},
             'names': {'Hunter': ['Hunter', 'Jäger', 'Chasseur']},
@@ -334,6 +343,32 @@ class McpTest(unittest.TestCase):
         self.assertTrue(out[3]['body']['result']['isError'])
         self.assertIn('applies to quests, deeds and items',
                       out[3]['body']['result']['content'][0]['text'])
+
+    def test_class_entry_and_search(self):
+        out = self.run_requests([
+            call({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+                  'params': {'name': 'search_catalog',
+                             'arguments': {'type': 'class', 'query': 'Jäger'}}}),
+            call({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+                  'params': {'name': 'get_entry',
+                             'arguments': {'type': 'class', 'id': 'Hunter'}}}),
+            call({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+                  'params': {'name': 'get_entry',
+                             'arguments': {'type': 'class', 'id': 'Zauberer'}}}),
+        ])
+        rows = out[0]['body']['result']['structuredContent']['results']
+        self.assertEqual([row['id'] for row in rows], ['Hunter'])
+        entry = out[1]['body']['result']['structuredContent']
+        self.assertEqual(entry['name'], 'Jäger')
+        self.assertEqual(entry['url'], BASE + '/de/klassen/?klasse=Hunter')
+        labels = [section['label'] for section in entry['sections']]
+        self.assertEqual(labels, ['Rassen', 'Rüstung', 'Waffen', 'Im Katalog'])
+        weapons = entry['sections'][2]['items']
+        self.assertEqual(weapons[0]['text'], 'Bogen')
+        self.assertEqual(weapons[1]['extra'], 'ab Stufe 7')
+        self.assertEqual(entry['sections'][3]['items'][0]['extra'], '21')
+        self.assertTrue(out[2]['body']['result']['isError'])
+        self.assertIn('Known classes: Hunter', out[2]['body']['result']['content'][0]['text'])
 
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([

@@ -46,6 +46,7 @@ final class Mcp
         'instance' => 'instance',
         'area' => 'area',
         'region' => 'region',
+        'class' => 'class',
     ];
 
     /** Kinds searched when the caller names no type. */
@@ -61,6 +62,7 @@ final class Mcp
         'quest' => 0, 'deed' => 1, 'item' => 2, 'recipe' => 3, 'set' => 4,
         'title' => 5, 'virtue' => 6, 'quest-giver' => 7, 'vendor' => 8,
         'faction' => 9, 'landmark' => 10, 'instance' => 11, 'area' => 12, 'region' => 13,
+        'class' => 14,
     ];
 
     private const LIMIT_MAX = 25;
@@ -73,17 +75,17 @@ final class Mcp
                  'recipe' => 'Rezept', 'title' => 'Titel', 'virtue' => 'Tugend',
                  'set' => 'Set', 'quest-giver' => 'Auftraggeber', 'vendor' => 'Händler',
                  'faction' => 'Fraktion', 'landmark' => 'Landmarke', 'instance' => 'Instanz',
-                 'area' => 'Gebiet', 'region' => 'Region'],
+                 'area' => 'Gebiet', 'region' => 'Region', 'class' => 'Klasse'],
         'en' => ['quest' => 'quest', 'deed' => 'deed', 'item' => 'item',
                  'recipe' => 'recipe', 'title' => 'title', 'virtue' => 'virtue',
                  'set' => 'set', 'quest-giver' => 'quest giver', 'vendor' => 'vendor',
                  'faction' => 'faction', 'landmark' => 'landmark', 'instance' => 'instance',
-                 'area' => 'area', 'region' => 'region'],
+                 'area' => 'area', 'region' => 'region', 'class' => 'class'],
         'fr' => ['quest' => 'quête', 'deed' => 'prouesse', 'item' => 'objet',
                  'recipe' => 'recette', 'title' => 'titre', 'virtue' => 'vertu',
                  'set' => 'ensemble', 'quest-giver' => 'donneur de quête', 'vendor' => 'marchand',
                  'faction' => 'faction', 'landmark' => 'site', 'instance' => 'instance',
-                 'area' => 'zone', 'region' => 'région'],
+                 'area' => 'zone', 'region' => 'région', 'class' => 'classe'],
     ];
 
     private const LABEL = [
@@ -92,6 +94,8 @@ final class Mcp
             'givers' => 'Auftraggeber', 'place' => 'Ort', 'requirements' => 'Voraussetzungen',
             'rewards' => 'Belohnungen', 'chain' => 'Aufgabenkette', 'objectives' => 'Ziele und Schritte',
             'values' => 'Werte', 'sources' => 'Woher', 'crafted' => 'Hergestellt durch',
+            'races' => 'Rassen', 'armour' => 'Rüstung', 'weapons' => 'Waffen',
+            'in_catalogue' => 'Im Katalog',
             'used_for' => 'Wofür', 'set' => 'Set', 'ingredients' => 'Zutaten',
             'optional' => 'Optionale Zutaten', 'results_part' => 'Ergebnis',
             'critical' => 'Kritischer Erfolg', 'places' => 'Orte', 'quests' => 'Aufgaben',
@@ -109,6 +113,8 @@ final class Mcp
             'givers' => 'Quest giver', 'place' => 'Place', 'requirements' => 'Requirements',
             'rewards' => 'Rewards', 'chain' => 'Quest chain', 'objectives' => 'Objectives and steps',
             'values' => 'Values', 'sources' => 'Source', 'crafted' => 'Crafted by',
+            'races' => 'Races', 'armour' => 'Armour', 'weapons' => 'Weapons',
+            'in_catalogue' => 'In the catalogue',
             'used_for' => 'Used for', 'set' => 'Set', 'ingredients' => 'Ingredients',
             'optional' => 'Optional ingredients', 'results_part' => 'Result',
             'critical' => 'Critical success', 'places' => 'Places', 'quests' => 'Quests',
@@ -126,6 +132,8 @@ final class Mcp
             'givers' => 'Donneur de quête', 'place' => 'Lieu', 'requirements' => 'Conditions',
             'rewards' => 'Récompenses', 'chain' => 'Chaîne de quêtes', 'objectives' => 'Objectifs et étapes',
             'values' => 'Valeurs', 'sources' => 'Provenance', 'crafted' => 'Fabriqué par',
+            'races' => 'Races', 'armour' => 'Armure', 'weapons' => 'Armes',
+            'in_catalogue' => 'Dans le catalogue',
             'used_for' => 'Pour quoi faire', 'set' => 'Ensemble', 'ingredients' => 'Ingrédients',
             'optional' => 'Ingrédients facultatifs', 'results_part' => 'Résultat',
             'critical' => 'Réussite critique', 'places' => 'Lieux', 'quests' => 'Quêtes',
@@ -259,11 +267,12 @@ Rules for the answer you give a player:
 - For class questions narrow with the class parameter (Hunter, Jäger,
   Chasseur) instead of searching for the class name alone: it returns class
   quests, the class deeds that grant traits and class-restricted gear.
+- The class profile is an entry of its own: get_entry with type class and id
+  Hunter (Jäger, Chasseur). It names the races, the armour and weapon types
+  with their unlock level and how many quests, deeds and items the catalogue
+  holds, so you never send the player to a page to find out.
 - The catalogue has no skill lists, trait trees, rotations or builds. Say that
-  plainly and point to the class profile, e.g.
-  https://llb.sirhexalot.de/de/klassen/?klasse=Hunter (en /en/classes/,
-  fr /fr/classes/), which holds races, armour and weapon proficiencies, class
-  quests, class deeds and the gear for that class.
+  plainly; the class entry covers the rest.
 - A broad name query can match thousands of rows. Narrow it by type, class,
   level or area; never answer with unrelated name matches.
 TEXT;
@@ -277,8 +286,9 @@ TEXT;
                 'name' => 'search_catalog',
                 'title' => 'Search the LOTRO Log Book',
                 'description' => 'Search quests, deeds, items, recipes, titles, virtues, sets, '
-                    . 'quest givers, vendors, factions, landmarks, instances, areas and regions. '
-                    . 'Give a query, a type, an area, a reward or a level range. Returns id, type, '
+                    . 'quest givers, vendors, factions, landmarks, instances, areas, regions and '
+                    . 'character classes. Give a query, a type, an area, a reward, a class or a '
+                    . 'level range. Returns id, type, '
                     . 'name, context, level, minimum level and the page URL. Link every hit '
                     . 'in the answer. Evidence only: nothing is guessed.',
                 'inputSchema' => [
@@ -624,7 +634,10 @@ TEXT;
     /** Index rows of one type, read once per call. */
     private function indexRows(string $lang, string $type): array
     {
-        $rows = $this->data->mcpIndex($lang, $type);
+        // The class rows live in mcp-classes.json; mcp-class.json holds the
+        // entry → class map the filter reads.
+        $file = $type === 'class' ? 'classes' : $type;
+        $rows = $this->data->mcpIndex($lang, $file);
         return is_array($rows) ? $rows : [];
     }
 
@@ -663,6 +676,71 @@ TEXT;
         return ['key' => $key, 'byId' => $byId];
     }
 
+    /**
+     * One character class: races, armour and weapon proficiencies with their
+     * unlock level, and what the catalogue holds for it. The class page is an
+     * application that a client without a browser cannot read, so the data
+     * comes from the same build that feeds the MCP class filter.
+     */
+    private function classEntry(string $lang, string $given): array
+    {
+        $resolved = $this->classFilter($lang, $given);
+        $key = $resolved['key'];
+        $profiles = $this->data->mcpClassProfiles($lang);
+        $profile = $profiles['classes'][$key] ?? null;
+        if (!is_array($profile)) {
+            throw new McpError('No class profile for ' . $given . ' in ' . $lang . '.');
+        }
+        $labels = self::LABEL[$lang];
+        $plural = self::TYPE_PLURAL[$lang];
+        $url = rtrim($this->catalogue->base, '/')
+            . $this->catalogue->appRoute($lang, 'klassen') . '?klasse=' . rawurlencode($key);
+        $sections = [];
+        $races = [];
+        foreach ($profile['races'] ?? [] as $race) {
+            $races[] = ['text' => (string) $race, 'extra' => '', 'url' => null];
+        }
+        if ($races !== []) {
+            $sections[] = $this->section($labels['races'], $races);
+        }
+        foreach ([['armour', $labels['armour']], ['weapons', $labels['weapons']]] as [$field, $label]) {
+            $rows = [];
+            foreach ($profile[$field] ?? [] as $entry) {
+                [$name, $level] = [(string) ($entry[0] ?? ''), (int) ($entry[1] ?? 0)];
+                if ($name === '') {
+                    continue;
+                }
+                $rows[] = ['text' => $name,
+                           'extra' => $level > 1 ? sprintf('%s %d', $labels['min_level'], $level) : '',
+                           'url' => null];
+            }
+            if ($rows !== []) {
+                $sections[] = $this->section($label, $rows);
+            }
+        }
+        $rows = [];
+        foreach ([['quests', $plural['quest']], ['deeds', $plural['deed']], ['items', $plural['item']]] as [$field, $label]) {
+            $count = (int) ($profile[$field] ?? 0);
+            if ($count > 0) {
+                $rows[] = ['text' => ucfirst($label), 'extra' => (string) $count, 'url' => $url];
+            }
+        }
+        if ($rows !== []) {
+            $sections[] = $this->section($labels['in_catalogue'], $rows);
+        }
+        return [
+            'type' => 'class',
+            'id' => $key,
+            'name' => (string) ($profile['name'] ?? $key),
+            'language' => $lang,
+            'facts' => [],
+            'description' => '',
+            'sections' => $sections,
+            'objectives_hidden' => false,
+            'url' => $url,
+        ];
+    }
+
     // ----------------------------------------------------------------- entry
 
     private function getEntry(array $arguments): array
@@ -677,29 +755,33 @@ TEXT;
         if ($id === '') {
             throw new McpError('An id is required.');
         }
-        $kind = self::TYPES[$type];
-        if (!Catalogue::validId($kind, $id)) {
-            throw new McpError('Invalid id for ' . $type . ': ' . $id);
-        }
-        $id = Catalogue::canonicalId($id);
-
-        if ($type === 'instance') {
-            $entry = $this->instanceEntry($lang, $id, $objectives);
+        if ($type === 'class') {
+            $entry = $this->classEntry($lang, $id);
         } else {
-            $page = $this->data->page($lang, $kind, $id);
-            if ($page === null) {
-                if ($kind === 'd') {
-                    $moved = $this->data->deedRedirect($lang, $id);
-                    if ($moved !== null) {
-                        throw new McpError('This deed was merged into ' . $moved . '.');
-                    }
-                }
-                throw new McpError('No ' . $type . ' with id ' . $id . ' in ' . $lang . '.');
+            $kind = self::TYPES[$type];
+            if (!Catalogue::validId($kind, $id)) {
+                throw new McpError('Invalid id for ' . $type . ': ' . $id);
             }
-            $entry = $this->entry($lang, $type, $id, $page, $objectives);
+            $id = Catalogue::canonicalId($id);
+
+            if ($type === 'instance') {
+                $entry = $this->instanceEntry($lang, $id, $objectives);
+            } else {
+                $page = $this->data->page($lang, $kind, $id);
+                if ($page === null) {
+                    if ($kind === 'd') {
+                        $moved = $this->data->deedRedirect($lang, $id);
+                        if ($moved !== null) {
+                            throw new McpError('This deed was merged into ' . $moved . '.');
+                        }
+                    }
+                    throw new McpError('No ' . $type . ' with id ' . $id . ' in ' . $lang . '.');
+                }
+                $entry = $this->entry($lang, $type, $id, $page, $objectives);
+            }
+            $entry['url'] = $this->url($lang, $kind, $id);
+            $entry = $this->absolute($entry);
         }
-        $entry['url'] = $this->url($lang, $kind, $id);
-        $entry = $this->absolute($entry);
 
         $labels = self::LABEL[$lang];
         $lines = [$entry['name'] . ' — ' . self::TYPE_LABEL[$lang][$type]];
@@ -1285,6 +1367,10 @@ TEXT;
 
     private function url(string $lang, string $kind, string $id): string
     {
+        if ($kind === 'class') {
+            return rtrim($this->catalogue->base, '/')
+                . $this->catalogue->appRoute($lang, 'klassen') . '?klasse=' . rawurlencode((string) $id);
+        }
         return rtrim($this->catalogue->base, '/') . $this->catalogue->route($lang, $kind, $id);
     }
 

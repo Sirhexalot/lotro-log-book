@@ -214,6 +214,12 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/mcp-class.json');
     }
 
+    /** Races, proficiencies and catalogue counts per character class. */
+    public function mcpClassProfiles(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-class-profile.json');
+    }
+
     private function read(string $file): array
     {
         if (!is_file($file)) {
