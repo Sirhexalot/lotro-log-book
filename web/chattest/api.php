@@ -50,6 +50,8 @@ if (count($verlauf) > 30) {
 $sprache = is_string($daten['sprache'] ?? null) && in_array($daten['sprache'], Catalogue::LANGS, true)
     ? $daten['sprache'] : 'de';
 
+$spielstand = ChatProbe::spielstandSaeubern($daten['spielstand'] ?? null, $sprache);
+
 $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
 $grenze = $chat->kontingent($ip, $root . '/phptmp');
 if (!$grenze['erlaubt']) {
@@ -59,7 +61,7 @@ if (!$grenze['erlaubt']) {
 }
 
 try {
-    $ergebnis = $chat->frage($verlauf, $sprache);
+    $ergebnis = $chat->frage($verlauf, $sprache, $spielstand);
 } catch (Throwable $fehler) {
     error_log('llb-chat: ' . $fehler->getMessage());
     chat_abbrechen(502, 'Der Assistent antwortet gerade nicht. Bitte noch einmal versuchen.');

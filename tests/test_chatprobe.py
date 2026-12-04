@@ -54,6 +54,33 @@ class ChatProbeTest(unittest.TestCase):
             self.assertFalse(werte[1]['erlaubt'])
             self.assertEqual(werte[1]['grund'], 'minute')
 
+    def test_spielstand_drops_junk_and_clamps_values(self):
+        probe = (
+            "require 'vendor/autoload.php'; echo json_encode("
+            "Llb\\ChatProbe::spielstandSaeubern(["
+            "'stufe' => '999', 'klasse' => '<b>Hunter</b>', 'volk' => 'Elf',"
+            "'berufe' => [['key' => 'FORESTER', 'stufe' => '9', 'meister' => 1],"
+            "['key' => 'böse', 'stufe' => 3], ['key' => 'COOK', 'stufe' => 99]],"
+            "'fortschritt' => ['aufgaben' => '12', 'taten' => -4, 'ruf' => 0, 'importiert' => true],"
+            "'schmuggel' => 'x', 'roh' => ['alles']], 'de'));")
+        stand = json.loads(php(probe))
+        self.assertEqual(stand['stufe'], 200)
+        self.assertEqual(stand['klasse'], 'Hunter')
+        self.assertEqual(stand['berufe'], [
+            {'key': 'FORESTER', 'name': 'Förster', 'stufe': 9, 'meister': 1},
+            {'key': 'COOK', 'name': 'Koch', 'stufe': 16, 'meister': 0},
+        ])
+        self.assertEqual(stand['fortschritt'],
+                         {'aufgaben': 12, 'taten': 0, 'ruf': 0, 'importiert': True})
+        self.assertNotIn('schmuggel', stand)
+        self.assertNotIn('roh', stand)
+
+    def test_spielstand_is_none_without_a_character(self):
+        for ausdruck in ('[]', "'x'", 'null', "['stufe' => 0, 'klasse' => '', 'volk' => '']"):
+            self.assertIsNone(json.loads(php(
+                "require 'vendor/autoload.php'; echo json_encode("
+                "Llb\\ChatProbe::spielstandSaeubern(%s));" % ausdruck)))
+
     def test_page_is_not_published_and_asks_for_basic_auth(self):
         seite = (SEITE / 'index.php').read_text(encoding='utf-8')
         basis = (SEITE / 'basis.php').read_text(encoding='utf-8')

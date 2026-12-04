@@ -15,6 +15,70 @@
 	var chat = document.getElementById('chat');
 	var meta = document.getElementById('meta');
 	var neu = document.getElementById('neu');
+	var standOpt = document.getElementById('spielstand-opt');
+	var standBox = document.getElementById('spielstand');
+	var standName = document.getElementById('spielstand-name');
+
+	/* The imported character stays in the browser until a question is sent.
+	 * What travels is a small summary, never the save: class, race, level,
+	 * professions with their tiers and counters. */
+	function spielstand() {
+		var speicher = window.MQL_SPEICHER;
+		if (!speicher || typeof speicher.aktiv !== 'function') { return null; }
+		var c = speicher.aktiv();
+		if (!c) { return null; }
+		var berufe = Object.keys(c.handwerk || {}).map(function (key) {
+			var rows = Array.isArray(c.handwerk[key]) ? c.handwerk[key] : [];
+			var max = 0, meister = 0;
+			rows.forEach(function (zeile) {
+				if (!Array.isArray(zeile)) { return; }
+				var stufe = Number(zeile[0]);
+				if (stufe > max) { max = stufe; }
+				if (zeile[4]) { meister += 1; }
+			});
+			return {key: key, stufe: max, meister: meister};
+		}).filter(function (beruf) { return beruf.stufe > 0; }).slice(0, 12);
+		var stand = {
+			stufe: Number(c.level) || 0,
+			klasse: String(c.klasse || ''),
+			volk: String(c.race || ''),
+			berufe: berufe,
+			fortschritt: {
+				aufgaben: Array.isArray(c.quests) ? c.quests.length : 0,
+				taten: Array.isArray(c.deeds) ? c.deeds.length : 0,
+				ruf: Array.isArray(c.ruf) ? c.ruf.length : 0,
+				importiert: !!(c.importMeta && (c.importMeta.quests || c.importMeta.deeds
+					|| c.importMeta.crafting))
+			}
+		};
+		return stand.stufe || stand.klasse || stand.volk ? stand : null;
+	}
+
+	function standAktiv() {
+		return !!(standBox && standBox.checked && !standOpt.hidden);
+	}
+
+	function zeigeStand() {
+		var stand = spielstand();
+		if (!stand || !standOpt) { return; }
+		standOpt.hidden = false;
+		var teile = [];
+		if (stand.stufe) { teile.push('Stufe ' + stand.stufe); }
+		if (stand.klasse) { teile.push(stand.klasse); }
+		if (stand.berufe.length) { teile.push(stand.berufe.length + ' Berufe'); }
+		if (standName) { standName.textContent = (texte.stand || '') + ' – ' + teile.join(' · '); }
+		try {
+			if (localStorage.getItem('mql.chattest.spielstand') === '0') { standBox.checked = false; }
+		} catch (fehler) { /* egal */ }
+	}
+
+	if (standBox) {
+		standBox.addEventListener('change', function () {
+			try {
+				localStorage.setItem('mql.chattest.spielstand', standBox.checked ? '1' : '0');
+			} catch (fehler) { /* egal */ }
+		});
+	}
 
 	function zeigeMeta(daten) {
 		var teile = [];
@@ -45,10 +109,15 @@
 
 	async function frage(body, signals) {
 		try {
+			var anfrage = {verlauf: verlaufAus(body), sprache: sprache};
+			if (standAktiv()) {
+				var stand = spielstand();
+				if (stand) { anfrage.spielstand = stand; }
+			}
 			var antwort = await fetch('api.php', {
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},
-				body: JSON.stringify({verlauf: verlaufAus(body), sprache: sprache}),
+				body: JSON.stringify(anfrage),
 				credentials: 'same-origin'
 			});
 			var daten = await antwort.json().catch(function () { return null; });
@@ -117,6 +186,7 @@
 				chat.submitUserMessage({text: knopf.dataset.frage});
 			});
 		});
+		zeigeStand();
 		neu.addEventListener('click', function () {
 			chat.clearMessages();
 			meta.hidden = true;

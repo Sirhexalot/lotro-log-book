@@ -16,6 +16,20 @@ use RuntimeException;
  */
 final class ChatProbe
 {
+    /** Stable client keys; the model must not guess a translation from them. */
+    private const BERUF_NAME = [
+        'SCHOLAR' => ['de' => 'Gelehrter', 'en' => 'Scholar', 'fr' => 'Erudit'],
+        'METALSMITH' => ['de' => 'Schmied', 'en' => 'Metalsmith', 'fr' => 'Ferronnier'],
+        'JEWELLER' => ['de' => 'Goldschmied', 'en' => 'Jeweller', 'fr' => 'Bijoutier'],
+        'TAILOR' => ['de' => 'Schneider', 'en' => 'Tailor', 'fr' => 'Tailleur'],
+        'WEAPONSMITH' => ['de' => 'Waffenschmied', 'en' => 'Weaponsmith', 'fr' => "Fabricant d'armes"],
+        'WOODWORKER' => ['de' => 'Drechsler', 'en' => 'Woodworker', 'fr' => 'Menuisier'],
+        'COOK' => ['de' => 'Koch', 'en' => 'Cook', 'fr' => 'Cuisinier'],
+        'FARMER' => ['de' => 'Bauer', 'en' => 'Farmer', 'fr' => 'Fermier'],
+        'FORESTER' => ['de' => 'Förster', 'en' => 'Forester', 'fr' => 'Forestier'],
+        'PROSPECTOR' => ['de' => 'Schürfer', 'en' => 'Prospector', 'fr' => 'Prospecteur'],
+    ];
+
     private array $protokoll = [];
 
     public function __construct(
@@ -127,7 +141,7 @@ final class ChatProbe
      * @param list<array{role:string, content:string}> $verlauf
      * @return array{antwort:string, werkzeuge:list<string>, kosten:array<string,float|int>}
      */
-    public function frage(array $verlauf, string $sprache): array
+    public function frage(array $verlauf, string $sprache, ?array $spielstand = null): array
     {
         $schluessel = (string) ($this->einstellungen['OPENROUTER_API_KEY'] ?? '');
         if ($schluessel === '') {
@@ -138,7 +152,14 @@ final class ChatProbe
         $runden = max(1, min(6, (int) ($this->einstellungen['CHAT_MAX_RUNDEN'] ?? 4)));
         $maxToken = max(200, min(2000, (int) ($this->einstellungen['CHAT_MAX_TOKEN'] ?? 900)));
         $tools = $this->werkzeuge();
-        $nachrichten = [['role' => 'system', 'content' => $this->anweisung()]];
+        $anweisung = $this->anweisung();
+        $stand = self::spielstandSaeubern($spielstand, $this->sprache);
+        if ($stand !== null) {
+            $anweisung .= "\n\n<spielstand>\n"
+                . json_encode($stand, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                . "\n</spielstand>";
+        }
+        $nachrichten = [['role' => 'system', 'content' => $anweisung]];
         foreach ($verlauf as $beitrag) {
             $rolle = $beitrag['role'] ?? '';
             $text = is_string($beitrag['content'] ?? null) ? $beitrag['content'] : '';
@@ -210,6 +231,67 @@ final class ChatProbe
         ];
     }
 
+    /**
+     * The browser sends a small summary of the imported character, never the
+     * raw save: class, race, level, professions with their tiers and counts.
+     * Everything unknown is dropped; the server stores nothing of it.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function spielstandSaeubern(mixed $roh, string $sprache = 'de'): ?array
+    {
+        if (!is_array($roh)) {
+            return null;
+        }
+        $text = static function (mixed $wert, int $laenge): string {
+            return is_string($wert) ? mb_substr(trim(strip_tags($wert)), 0, $laenge) : '';
+        };
+        $zahl = static function (mixed $wert, int $min, int $max): int {
+            return is_numeric($wert) ? max($min, min($max, (int) $wert)) : $min;
+        };
+        $stufe = $zahl($roh['stufe'] ?? 0, 0, 200);
+        $klasse = $text($roh['klasse'] ?? '', 40);
+        $volk = $text($roh['volk'] ?? '', 40);
+        if ($stufe < 1 && $klasse === '' && $volk === '') {
+            return null;
+        }
+        $berufe = [];
+        foreach (array_slice(is_array($roh['berufe'] ?? null) ? $roh['berufe'] : [], 0, 12) as $beruf) {
+            if (!is_array($beruf)) {
+                continue;
+            }
+            $key = strtoupper($text($beruf['key'] ?? '', 20));
+            if (!preg_match('/^[A-Z]{2,20}$/', $key)) {
+                continue;
+            }
+            $name = $text($beruf['name'] ?? '', 40);
+            if ($name === '') {
+                $name = self::BERUF_NAME[$key][$sprache] ?? self::BERUF_NAME[$key]['de'] ?? '';
+            }
+            $berufe[] = ['key' => $key, 'name' => $name,
+                         'stufe' => $zahl($beruf['stufe'] ?? 0, 0, 16),
+                         'meister' => $zahl($beruf['meister'] ?? 0, 0, 16)];
+        }
+        $fortschritt = is_array($roh['fortschritt'] ?? null) ? $roh['fortschritt'] : [];
+        $stand = [
+            'stufe' => $stufe,
+            'klasse' => $klasse,
+            'volk' => $volk,
+            'berufe' => $berufe,
+            'fortschritt' => [
+                'aufgaben' => $zahl($fortschritt['aufgaben'] ?? 0, 0, 100000),
+                'taten' => $zahl($fortschritt['taten'] ?? 0, 0, 100000),
+                'ruf' => $zahl($fortschritt['ruf'] ?? 0, 0, 1000),
+                'importiert' => ($fortschritt['importiert'] ?? false) === true,
+            ],
+        ];
+        // A hostile or broken client cannot blow up the prompt.
+        if (mb_strlen((string) json_encode($stand, JSON_UNESCAPED_UNICODE)) > 1500) {
+            return null;
+        }
+        return $stand;
+    }
+
     /** @return list<array<string,mixed>> OpenAI tool definitions from the MCP. */
     private function werkzeuge(): array
     {
@@ -278,8 +360,15 @@ Regeln:
   danach gefragt wird (include_objectives=true).
 - Was die Daten nicht hergeben (Respawn-Zeiten, Mengen, Spielmechanik, Preise),
   sagst du offen; erfinde keine Werte.
-- Der Katalog kennt keinen Spielerfortschritt. Ohne lokalen Import keine Aussage
-  darüber, was erledigt oder annehmbar ist.
+- Steht ein <spielstand> im Auftrag, ist das der importierte Charakter des
+  Besuchers: Stufe, Klasse, Volk, Berufe mit Handwerksstufe und Zähler. `berufe[].stufe`
+  ist die höchste Handwerksstufe, `berufe[].meister` die Anzahl gemeisterter
+  Stufen, nicht der Rangname. Nutze den Block für Fragen nach der eigenen Stufe,
+  Klasse oder den Berufen. Einzelne erledigte Aufgaben und Taten stehen dort
+  nicht; für diese Listen verweist du auf den Fortschrittsfilter der Seite,
+  statt etwas zu raten.
+- Ohne <spielstand> kennst du keinen Spielerfortschritt. Dann sag offen, dass
+  dafür ein lokaler Import nötig ist, und rate nichts.
 - Sprich nie über Werkzeuge, MCP oder Datenquellen. Sag nicht "laut Katalog",
   sondern nenne die Sache selbst.
 - Wenn nichts passt: sag es kurz und schlage eine sinnvolle Nachbarsuche vor.

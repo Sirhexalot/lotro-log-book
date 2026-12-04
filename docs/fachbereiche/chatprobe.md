@@ -57,6 +57,32 @@ noindex, nofollow, noarchive`.
 - Counts only: a JSON state file under `phptmp/` (per-address minute and daily
   budget, global daily budget). No conversation, no address, no query text.
 
+## The imported character
+
+The site already holds the Companion import in `localStorage`
+(`mql.charaktere`, written by `web/speicher.js`). The chat page loads that
+script and offers **„Meinen Spielstand mitsenden“** above the chat, on by
+default when a character exists and remembered in
+`mql.chattest.spielstand`.
+
+What travels is a **summary, never the save**: level, class, race, the highest
+crafting tier per profession plus the number of mastered tiers, and the counts
+of completed quests, deeds and reputation entries (`ChatProbe::spielstandSaeubern`).
+Strings are trimmed and capped, numbers clamped, unknown keys dropped, the
+whole block capped at 1.500 characters; profession keys get the client's label
+for the question's language, so `FORESTER` becomes Förster/Forester/Forestier
+and the model does not invent „Waldhüter“.
+
+The block is appended to the system prompt as `<spielstand>`. It answers
+questions about level, class and professions; **individual completed quests and
+deeds are not part of it** (the import holds thousands of ids and they would
+travel on every question). For those lists the model points to the progress
+filter of the site. Without the switch no character data is sent at all.
+
+Privacy: the summary goes with the question to OpenRouter for that one request;
+the PHP side stores none of it and logs none of it. The note beside the switch
+says so.
+
 Measured on 04.12.2026: instructions 1.407 tokens, tool schemas 1.618, a typical
 answer with two tool calls around 10.700 input and 300 output tokens — about
 0,027 Cent per question without cache, 0,008 with the prompt cache.

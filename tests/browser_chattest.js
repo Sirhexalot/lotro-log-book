@@ -33,9 +33,10 @@ async function schatten(page) {
 	assert.ok(benutzer && passwort, 'LLB_CHAT_USER und LLB_CHAT_PASS setzen');
 	const browser = await chromium.launch({ channel: 'chrome' });
 	try {
+		/* A navigation would open the HTTP auth dialog and stall headless; the
+		 * API request context reads status and challenge without a page. */
 		const ohne = await browser.newContext({ viewport: { width: 1200, height: 900 } });
-		const seite = await ohne.newPage();
-		const antwort = await seite.goto(`${base}/chattest/`, { waitUntil: 'domcontentloaded' });
+		const antwort = await ohne.request.get(`${base}/chattest/`);
 		assert.equal(antwort.status(), 401, 'ohne Login 401');
 		assert.match(antwort.headers()['www-authenticate'] || '', /Basic realm=/);
 		await ohne.close();
@@ -46,9 +47,21 @@ async function schatten(page) {
 				httpCredentials: { username: benutzer, password: passwort } });
 			const page = await context.newPage();
 			const fehler = [];
+			let anfrage = null;
 			page.on('pageerror', (e) => fehler.push(e.message));
+			await page.addInitScript(() => {
+				localStorage.setItem('mql.charaktere', JSON.stringify({
+					aktiv: 's|n',
+					liste: {'s|n': {key: 's|n', name: 'Testchar', server: 's', account: 'a',
+						klasse: 'Hunter', race: 'Elf', level: '123', date: '2026-12-04',
+						quests: ['70000001', '70000002'], deeds: [], rezepte: [],
+						handwerk: {FORESTER: [[9, 0, 1, 0, 1]], PROSPECTOR: [[6, 0, 1, 0, 0]]},
+						ruf: [], importMeta: {quests: true, deeds: true, crafting: true}}}}));
+			});
 
-			await page.route('**/chattest/api.php', (route) => route.fulfill({
+			await page.route('**/chattest/api.php', (route) => {
+				anfrage = JSON.parse(route.request().postData() || '{}');
+				return route.fulfill({
 				status: 200, contentType: 'application/json',
 				body: JSON.stringify({
 					antwort: 'In Bree geben **drei Aufgaben** auf Stufe 20 bis 30 einen Bogen:\n\n'
@@ -59,11 +72,22 @@ async function schatten(page) {
 					werkzeuge: ['search_catalog', 'get_entry'],
 					kosten: { ein: 20351, aus: 1813, cache: 7936, cent: 0.2266 },
 				}),
-			}));
+				});
+			});
 
 			await page.goto(`${base}/chattest/`, { waitUntil: 'networkidle' });
 			await page.waitForSelector('deep-chat', { timeout: 20000 });
 			await page.waitForTimeout(1000);
+
+			const stand = await page.evaluate(() => {
+				const opt = document.getElementById('spielstand-opt');
+				return {sichtbar: opt && !opt.hidden,
+					text: document.getElementById('spielstand-name')?.textContent || '',
+					geprueft: document.getElementById('spielstand')?.checked};
+			});
+			assert.ok(stand.sichtbar, 'Spielstand-Umschalter fehlt');
+			assert.match(stand.text, /Stufe 123/, 'Spielstand im Umschalter: ' + stand.text);
+			assert.equal(stand.geprueft, true);
 
 			const start = await schatten(page);
 			assert.ok(start, 'Deep-Chat-Schatten fehlt');
@@ -81,6 +105,12 @@ async function schatten(page) {
 			}, null, { timeout: 15000 });
 			await page.waitForTimeout(400);
 
+			assert.ok(anfrage && anfrage.spielstand, 'Spielstand nicht mitgesendet');
+			assert.equal(anfrage.spielstand.stufe, 123);
+			assert.equal(anfrage.spielstand.klasse, 'Hunter');
+			assert.equal(anfrage.spielstand.berufe.length, 2);
+			assert.equal(anfrage.spielstand.berufe[0].stufe, 9);
+
 			const nachher = await schatten(page);
 			assert.equal(nachher.user.length, 1, 'Frage nicht angezeigt');
 			assert.match(nachher.ai[nachher.ai.length - 1], /drei Aufgaben/, 'Antwort fehlt');
@@ -90,6 +120,13 @@ async function schatten(page) {
 			assert.match(meta, /0\.227 Cent/, 'Kostenzeile fehlt: ' + meta);
 			assert.match(meta, /Suche/, 'Werkzeugzeile fehlt: ' + meta);
 			assert.deepEqual(fehler, [], 'JavaScript-Fehler: ' + fehler.join('; '));
+
+			// Without the switch the character stays at home.
+			await page.uncheck('#spielstand');
+			await page.fill('deep-chat #text-input', 'Und ohne Spielstand?');
+			await page.keyboard.press('Enter');
+			await page.waitForTimeout(900);
+			assert.ok(anfrage && !anfrage.spielstand, 'Spielstand trotz ausgesendet');
 
 			// The example chips fill the input and send.
 			await page.locator('[data-frage]').first().click();

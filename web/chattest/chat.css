@@ -42,6 +42,25 @@ body.chatprobe {
 	font-size: var(--text-bedienung);
 	color: var(--schwach);
 }
+.chatprobe-opt {
+	display: flex;
+	gap: .6rem;
+	align-items: flex-start;
+	margin-top: 1rem;
+	padding: .6rem .8rem;
+	border: 1px solid var(--rand);
+	border-radius: var(--llb-flaechen-radius);
+	font-size: var(--text-bedienung);
+	cursor: pointer;
+}
+.chatprobe-opt input { margin-top: .25rem; }
+.chatprobe-opt strong { font-weight: var(--gewicht-medium); }
+.chatprobe-opt-hinweis {
+	display: block;
+	margin-top: .2rem;
+	font-size: var(--text-klein);
+	color: var(--schwach);
+}
 .chatprobe-flaeche { margin-top: 1.25rem; }
 .chatprobe-flaeche deep-chat {
 	display: block;
