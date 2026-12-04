@@ -38,15 +38,18 @@
 		de: { start: '', karte: 'karte', questfinder: 'aufgabenfinder', taten: 'karte/taten', gegenstandssuche: 'gegenstandssuche', klassen: 'klassen',
 			handwerk: 'handwerk/rezepte', reise: 'reise', ruf: 'ruf', belohnungen: 'belohnungen',
 			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback', chat: 'im-chat',
-			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber' },
+			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber',
+			vorkommen: 'vorkommen' },
 		en: { start: '', karte: 'map', questfinder: 'quest-finder', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
 			handwerk: 'crafting/recipes', reise: 'travel', ruf: 'reputation', belohnungen: 'rewards',
 			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback', chat: 'in-chat',
-			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor' },
+			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor',
+			vorkommen: 'resources' },
 		fr: { start: '', karte: 'carte', questfinder: 'recherche-quetes', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
 			handwerk: 'artisanat/recettes', reise: 'voyage', ruf: 'reputation', belohnungen: 'recompenses',
 			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour', chat: 'dans-le-chat',
-			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller' }
+			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller',
+			vorkommen: 'ressources' }
 	};
 	function app(seite) {
 		var teil = (APP[sprache] || {})[seite];
@@ -91,6 +94,7 @@
 		{ key: 'gegenstaende', text: t('nav_gegenstaende'), tab: [
 			{ seite: 'gegenstand', href: app('gegenstandssuche'), text: t('menue_gegenstandssuche'), desc: 'd_gegenstand' },
 			{ seite: 'vendor', href: pfad('vendor'), text: t('menue_haendler'), desc: 'd_haendler' },
+			{ seite: 'vorkommen', href: app('vorkommen'), text: t('menue_vorkommen'), desc: 'd_vorkommen' },
 			{ seite: 'set', href: pfad('set'), text: t('menue_sets'), desc: 'd_sets' },
 			{ seite: 'handwerk', href: app('handwerk'), text: t('menue_handwerk'), desc: 'd_handwerk' }] },
 		{ key: 'erfolge', text: t('nav_erfolge'), tab: [
@@ -108,7 +112,7 @@
 	var ZUORDNUNG = { karte: 'welt', questfinder: 'welt', taten: 'welt', reise: 'welt', auftraggeber: 'welt',
 		instanzen: 'welt', abenteuer: 'welt',
 		landmarke: 'welt', fraktion: 'erfolge',
-		gegenstand: 'gegenstaende', vendor: 'gegenstaende',
+		gegenstand: 'gegenstaende', vendor: 'gegenstaende', vorkommen: 'gegenstaende',
 		handwerk: 'gegenstaende', beruf: 'gegenstaende', titel: 'erfolge', tugend: 'erfolge',
 		ruf: 'erfolge', belohnungen: 'erfolge', klassen: 'charakter', spielstand: 'charakter', plugin: 'charakter',
 		ratgeber: 'charakter' };

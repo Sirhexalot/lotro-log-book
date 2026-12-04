@@ -130,7 +130,7 @@ chain='Suite de quêtes', previous='Précédente', next='Suivante', back='Retour
 }
 
 EXTRA = {
-    'de': dict(menue_karte='Aufgaben', menue_taten='Taten', menue_reise='Reise', menue_gegenstaende='Gegenstände', menue_handwerk='Handwerk', menue_berufe='Berufe', menue_titel='Titel', menue_tugenden='Tugenden', menue_vorkommen='Vorkommen', menue_ruf='Ruf', menue_fortschritt='Fortschritt', menue_plugin='Plugin fürs Spiel',
+    'de': dict(menue_karte='Aufgaben', menue_taten='Taten', menue_reise='Reise', menue_auftraggeber='Auftraggeber', menue_gegenstaende='Gegenstände', menue_handwerk='Handwerk', menue_berufe='Berufe', menue_titel='Titel', menue_tugenden='Tugenden', menue_vorkommen='Vorkommen', menue_ruf='Ruf', menue_fortschritt='Fortschritt', menue_plugin='Plugin fürs Spiel',
          menue_landmarken='Landmarken', menue_haendler='Händler', menue_fraktionen='Fraktionen', menue_instanzen='Instanzen', menue_bosse='Bosse',
          menue_ratgeber='Ratgeber', d_ratgeber='Ausrüstung, Taschen und wo du weitermachst',
          d_landmarken='Sehenswürdigkeiten mit ihren Aufgaben', d_haendler='Händler mit Standort und Waren', d_fraktionen='Ruf, Stufen und Quellen', d_instanzen='Schlachtzüge, Scharmützel und epische Schlachten', d_bosse='Belegte Bosse und ihre Instanzen',
@@ -186,7 +186,7 @@ EXTRA = {
         steps_count='%s Schritte', steps_one='1 Schritt', rewards_count='%s Belohnungen',
         rewards_one='1 Belohnung', maps_count='%s Karten',
         deed_no_position='Für diese Tat ist kein Zielort bekannt.'),
-    'en': dict(menue_karte='Quests', menue_taten='Deeds', menue_reise='Travel', menue_gegenstaende='Items', menue_handwerk='Crafting', menue_berufe='Professions', menue_titel='Titles', menue_tugenden='Virtues', menue_vorkommen='Resources', menue_ruf='Reputation', menue_fortschritt='Progress', menue_plugin='In-game plugin',
+    'en': dict(menue_karte='Quests', menue_taten='Deeds', menue_reise='Travel', menue_auftraggeber='Quest givers', menue_gegenstaende='Items', menue_handwerk='Crafting', menue_berufe='Professions', menue_titel='Titles', menue_tugenden='Virtues', menue_vorkommen='Resources', menue_ruf='Reputation', menue_fortschritt='Progress', menue_plugin='In-game plugin',
          menue_landmarken='Landmarks', menue_haendler='Vendors', menue_fraktionen='Factions', menue_instanzen='Instances', menue_bosse='Bosses',
          menue_ratgeber='Advisor', d_ratgeber='Gear, bags and where to continue',
          d_landmarken='Sights and the quests there', d_haendler='Vendors with locations and stock', d_fraktionen='Reputation, tiers and sources', d_instanzen='Raids, skirmishes and epic battles', d_bosse='Proven bosses and their instances',
@@ -242,7 +242,7 @@ EXTRA = {
         steps_count='%s steps', steps_one='1 step', rewards_count='%s rewards',
         rewards_one='1 reward', maps_count='%s maps',
         deed_no_position='No objective location is known for this deed.'),
-    'fr': dict(menue_karte='Quêtes', menue_taten='Prouesses', menue_reise='Voyage', menue_gegenstaende='Objets', menue_handwerk='Artisanat', menue_berufe='Métiers', menue_titel='Titres', menue_tugenden='Vertus', menue_vorkommen='Ressources', menue_ruf='Réputation', menue_fortschritt='Progression', menue_plugin='Plugin en jeu',
+    'fr': dict(menue_karte='Quêtes', menue_taten='Prouesses', menue_reise='Voyage', menue_auftraggeber='Donneurs de quête', menue_gegenstaende='Objets', menue_handwerk='Artisanat', menue_berufe='Métiers', menue_titel='Titres', menue_tugenden='Vertus', menue_vorkommen='Ressources', menue_ruf='Réputation', menue_fortschritt='Progression', menue_plugin='Plugin en jeu',
          menue_landmarken='Sites', menue_haendler='Marchands', menue_fraktionen='Factions', menue_instanzen='Instances', menue_bosse='Boss',
          menue_ratgeber='Conseiller', d_ratgeber='Équipement, sacs et où continuer',
          d_landmarken='Sites et leurs quêtes', d_haendler='Marchands avec lieu et marchandises', d_fraktionen='Réputation, paliers et sources', d_instanzen='Raids, escarmouches et batailles épiques', d_bosse='Boss attestés et leurs instances',
