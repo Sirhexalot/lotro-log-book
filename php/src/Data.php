@@ -244,6 +244,12 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/mcp-instances.json');
     }
 
+    /** Class text and specializations from the client strings. */
+    public function mcpClassGuide(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-class-guide.json');
+    }
+
     /** Level band per area. */
     public function mcpAreas(string $lang): array
     {

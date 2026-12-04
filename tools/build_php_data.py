@@ -1287,6 +1287,32 @@ def write_mcp_areas(folder: Path, lang: str) -> int:
     return len(rows)
 
 
+def write_mcp_class_guide(folder: Path, lang: str) -> int:
+    """Class text and specializations from the client's own strings.
+
+    `tools/build_klassen_guides.py` writes `daten/klassen-guide-<lang>.json`
+    from the Companion lore; the MCP gets the description, the three
+    specializations and their trait names.
+    """
+    path = DATEN / ('klassen-guide-%s.json' % lang)
+    if not path.is_file():
+        return 0
+    classes = json.loads(path.read_text(encoding='utf-8')).get('classes') or {}
+    rows = {}
+    for key, entry in classes.items():
+        rows[key] = {
+            'description': entry.get('description') or [],
+            'specs': [{'name': spec.get('name') or '',
+                       'description': spec.get('description') or '',
+                       'traits': [trait.get('name') or '' for trait in spec.get('traits') or []]}
+                      for spec in entry.get('specs') or []],
+        }
+    (folder / 'mcp-class-guide.json').write_text(
+        json.dumps({'classes': rows}, ensure_ascii=False, separators=(',', ':')),
+        encoding='utf-8')
+    return len(rows)
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1670,6 +1696,7 @@ def main() -> int:
         counts['mcp-travel'] = write_mcp_travel(folder, lang)
         counts['mcp-sets'] = write_mcp_sets(folder, lang, sets)
         counts['mcp-instances'] = write_mcp_instances(folder, lang)
+        counts['mcp-class-guide'] = write_mcp_class_guide(folder, lang)
         counts['mcp-areas'] = write_mcp_areas(folder, lang)
         counts['mcp-class-profile'] = write_mcp_class_profile(
             folder, lang, json.loads((folder / 'mcp-class.json').read_text(encoding='utf-8'))['classes'], data)

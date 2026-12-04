@@ -101,6 +101,7 @@ final class Mcp
             'travel_none' => 'Kein Weg über Stallmeister.',
             'travel_same' => 'Start und Ziel sind dieselbe Station.',
             'travel_ambiguous' => 'Mehrdeutig', 'decimal' => ',', 'thousand' => '.',
+            'specs' => 'Spezialisierungen', 'traits' => 'Talente',
             'used_for' => 'Wofür', 'set' => 'Set', 'ingredients' => 'Zutaten',
             'optional' => 'Optionale Zutaten', 'results_part' => 'Ergebnis',
             'critical' => 'Kritischer Erfolg', 'places' => 'Orte', 'quests' => 'Aufgaben',
@@ -125,6 +126,7 @@ final class Mcp
             'travel_none' => 'No route via stable masters.',
             'travel_same' => 'Start and destination are the same station.',
             'travel_ambiguous' => 'Ambiguous', 'decimal' => '.', 'thousand' => ',',
+            'specs' => 'Specializations', 'traits' => 'Traits',
             'used_for' => 'Used for', 'set' => 'Set', 'ingredients' => 'Ingredients',
             'optional' => 'Optional ingredients', 'results_part' => 'Result',
             'critical' => 'Critical success', 'places' => 'Places', 'quests' => 'Quests',
@@ -149,6 +151,7 @@ final class Mcp
             'travel_none' => 'Aucun trajet par les maîtres d’écurie.',
             'travel_same' => 'Départ et destination sont la même étape.',
             'travel_ambiguous' => 'Ambigu', 'decimal' => ',', 'thousand' => ' ',
+            'specs' => 'Spécialisations', 'traits' => 'Traits',
             'used_for' => 'Pour quoi faire', 'set' => 'Ensemble', 'ingredients' => 'Ingrédients',
             'optional' => 'Ingrédients facultatifs', 'results_part' => 'Résultat',
             'critical' => 'Réussite critique', 'places' => 'Lieux', 'quests' => 'Quêtes',
@@ -320,10 +323,12 @@ Rules for the answer you give a player:
   Chasseur) instead of searching for the class name alone: it returns class
   quests, the class deeds that grant traits and class-restricted gear.
 - The class profile is an entry of its own: get_entry with type class and id
-  Hunter (Jäger, Chasseur). It names the races, the armour and weapon types
-  with their unlock level and how many quests, deeds and items the catalogue
-  holds, so you never send the player to a page to find out.
-- The catalogue has no skill lists, trait trees, rotations or builds. Say that
+  Hunter (Jäger, Chasseur). It brings the client's own class text, the three
+  specializations with their descriptions and trait names, the races, armour
+  and weapon types with their unlock level, and how many quests, deeds and
+  items the catalogue holds. Quote it; never add mechanics from memory.
+- Trait trees are documented as specializations with their traits, but the
+  catalogue has no rotations, gear builds or playstyle advice. Say that
   plainly; the class entry covers the rest.
 - A broad name query can match thousands of rows. Narrow it by type, class,
   level or area; never answer with unrelated name matches.
@@ -905,7 +910,24 @@ TEXT;
         $plural = self::TYPE_PLURAL[$lang];
         $url = rtrim($this->catalogue->base, '/')
             . $this->catalogue->appRoute($lang, 'klassen') . '?klasse=' . rawurlencode($key);
+        $guide = $this->data->mcpClassGuide($lang)['classes'][$key] ?? [];
         $sections = [];
+        $specRows = [];
+        foreach ($guide['specs'] ?? [] as $spec) {
+            $traits = array_values(array_filter((array) ($spec['traits'] ?? [])));
+            $extra = trim((string) ($spec['description'] ?? ''));
+            if ($traits !== []) {
+                $extra = trim($extra . ($extra !== '' ? ' · ' : '')
+                    . count($traits) . ' ' . $labels['traits'] . ': '
+                    . implode(', ', array_slice($traits, 0, 6))
+                    . (count($traits) > 6 ? ' …' : ''));
+            }
+            $specRows[] = ['text' => (string) ($spec['name'] ?? ''), 'extra' => $extra,
+                           'url' => $url];
+        }
+        if ($specRows !== []) {
+            $sections[] = $this->section($labels['specs'], $specRows);
+        }
         $races = [];
         foreach ($profile['races'] ?? [] as $race) {
             $races[] = ['text' => (string) $race, 'extra' => '', 'url' => null];
@@ -944,7 +966,7 @@ TEXT;
             'name' => (string) ($profile['name'] ?? $key),
             'language' => $lang,
             'facts' => [],
-            'description' => '',
+            'description' => implode("\n", array_filter((array) ($guide['description'] ?? []))),
             'sections' => $sections,
             'objectives_hidden' => false,
             'url' => $url,

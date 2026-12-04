@@ -71,9 +71,14 @@ not required for a visitor and has no effect on the website.
   mechanics and that "Tausch" in an item's sections is its barter list.
 
   `class` is also an entry type: `search_catalog` with `type=class` lists the
-  twelve classes, `get_entry` with `type=class` and `id=Hunter` returns races,
-  armour and weapon types with their unlock level and how many quests, deeds
-  and items the catalogue holds for it. The data comes from the same class file
+  twelve classes, `get_entry` with `type=class` and `id=Hunter` returns the
+  client's own class text, the three specializations with their descriptions
+  and trait names, races, armour and weapon types with their unlock level and
+  how many quests, deeds and items the catalogue holds for it. The texts come
+  from `daten/klassen-guide-<lang>.json`, built by
+  `tools/build_klassen_guides.py` from the Companion lore (`classes.xml`,
+  `traitTrees.xml`, `traits.xml` and their language labels), and reach the
+  endpoint as `mcp-class-guide.json`. The data comes from the same class file
   that feeds the class page, so a client without a browser can answer a class
   question without opening it.
 
@@ -148,7 +153,7 @@ from the finished page models: the chains of the gathering spots of every item.
 | `quest-giver`, `vendor` | `page-giver`, `page-vendor` (name, place, quests/stock, vendor type) | same |
 | `faction`, `landmark` | `f`, `l` shards | `page-f`, `page-l` |
 | `area`, `region` | map shards | `page-area`, `page-region` |
-| `class` | `mcp-classes.json` | `mcp-class-profile.json` |
+| `class` | `mcp-classes.json` | `mcp-class-profile.json`, `mcp-class-guide.json` |
 | `instance` | `instances-index.json` | `instance-details.json` |
 
 Rules that hold in every answer: names come from the client in the requested

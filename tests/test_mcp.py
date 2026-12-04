@@ -222,6 +222,12 @@ class McpTest(unittest.TestCase):
             'instances': {'7001A78B': [3, 23, 20]}}), encoding='utf-8')
         (de / 'mcp-areas.json').write_text(json.dumps({
             'areas': {'268450273': [40, 50]}}), encoding='utf-8')
+        (de / 'mcp-class-guide.json').write_text(json.dumps({'classes': {
+            'Hunter': {'description': ['Rolle: Schaden', 'Spielart: Fernkampf.'],
+                       'specs': [{'name': 'Bogenmeister',
+                                  'description': 'Ein stationärer Jäger.',
+                                  'traits': ['Genauer Schuss', 'Schnelles Ziehen']}]},
+        }}), encoding='utf-8')
         (de / 'mcp-classes.json').write_text(json.dumps({'rows': [
             ['Hunter', 'Jäger', 'Mensch · Elf', None, None, ''],
         ]}), encoding='utf-8')
@@ -409,12 +415,18 @@ class McpTest(unittest.TestCase):
         entry = out[1]['body']['result']['structuredContent']
         self.assertEqual(entry['name'], 'Jäger')
         self.assertEqual(entry['url'], BASE + '/de/klassen/?klasse=Hunter')
+        self.assertIn('Spielart: Fernkampf.', entry['description'])
         labels = [section['label'] for section in entry['sections']]
-        self.assertEqual(labels, ['Rassen', 'Rüstung', 'Waffen', 'Im Katalog'])
-        weapons = entry['sections'][2]['items']
+        self.assertEqual(labels, ['Spezialisierungen', 'Rassen', 'Rüstung', 'Waffen',
+                                  'Im Katalog'])
+        spec = entry['sections'][0]['items'][0]
+        self.assertEqual(spec['text'], 'Bogenmeister')
+        self.assertEqual(spec['extra'], 'Ein stationärer Jäger. · 2 Talente: '
+                                        'Genauer Schuss, Schnelles Ziehen')
+        weapons = entry['sections'][3]['items']
         self.assertEqual(weapons[0]['text'], 'Bogen')
         self.assertEqual(weapons[1]['extra'], 'ab Stufe 7')
-        self.assertEqual(entry['sections'][3]['items'][0]['extra'], '21')
+        self.assertEqual(entry['sections'][4]['items'][0]['extra'], '21')
         self.assertTrue(out[2]['body']['result']['isError'])
         self.assertIn('Known classes: Hunter', out[2]['body']['result']['content'][0]['text'])
 

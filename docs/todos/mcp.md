@@ -62,6 +62,11 @@ is read-only and serves the public catalogue only.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.
+- [x] Class guide text (04.12.2026): `tools/build_klassen_guides.py` reads
+      `classes.xml`, `traitTrees.xml`, `traits.xml`, the branch enum and the
+      de/en/fr labels from the Companion lore into
+      `daten/klassen-guide-<lang>.json`; the class entry now carries the
+      official class text and the three specializations with their traits.
 - [x] Sets, instances, areas, vendors (04.12.2026): sets filter by class and
       piece level, instances by cluster/players/max_duration, areas by level
       band, vendors by the level their stock starts at.
