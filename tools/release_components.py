@@ -30,7 +30,7 @@ _PROGRAM_EXTENSIONS = {
     ".css", ".html", ".htaccess", ".js", ".json", ".php", ".txt", ".xml",
 }
 _KNOWN_DIRS = {
-    "bild", "erkennung", "fonts", "gelaende", "karten", "karten-daten",
+    "bild", "chattest", "erkennung", "fonts", "gelaende", "karten", "karten-daten",
     "kartenebenen", "listen", "notizen", "php", "phpdata", "vendor", "vorkommen",
 }
 _EXCLUDED_DIRS = {"phptmp", ".git", "__pycache__", "tests"}
@@ -86,6 +86,14 @@ def classify(relative: str | Path) -> str | None:
         return "daten"
     if top in {"php", "vendor"}:
         return "programm"
+
+    # Dot files have no suffix. A folder keeps its own .htaccess (the hidden
+    # chat trial does); the root .htaccess belongs to the switch, never a release.
+    name = parts[-1]
+    if name.startswith('.'):
+        if len(parts) == 1:
+            raise ReleaseError('Release darf die Wurzel-.htaccess nicht enthalten: ' + path)
+        return 'programm'
 
     suffix = Path(path).suffix.lower()
     if suffix in _ASSET_EXTENSIONS:

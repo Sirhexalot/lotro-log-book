@@ -309,6 +309,8 @@ def pruefen(ziel: Path) -> list[str]:
                  'php/templates/givers/list.twig', 'php/templates/givers/detail.twig',
                  'abenteuer.css', 'abenteuer.js', 'abenteuer-logik.js', 'texte-abenteuer.js',
                  'epik.js', 'epik.css',
+                 'chattest/index.php', 'chattest/api.php', 'chattest/basis.php',
+                 'chattest/chat.js', 'chattest/chat.css', 'chattest/deep-chat.js',
                  'vorkommen.css', 'vorkommen-detail.js',
                  'php/src/Vorkommen.php', 'php/templates/vorkommen/list.twig',
                  'php/templates/vorkommen/detail.twig',

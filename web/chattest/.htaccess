@@ -1,0 +1,8 @@
+# Hidden chat trial. Not linked, not in any sitemap; PHP sends the Basic
+# challenge and this file keeps it out of caches and search engines even if a
+# crawler ignores robots.txt.
+Options -Indexes
+<IfModule mod_headers.c>
+	Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+	Header always set Cache-Control "no-store"
+</IfModule>

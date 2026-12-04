@@ -1,0 +1,89 @@
+/* The hidden chat trial: one column, the site's tokens, Deep Chat inside. */
+html, body { margin: 0; padding: 0; }
+body.chatprobe {
+	background: var(--grund);
+	color: var(--text);
+	font-family: var(--schrift);
+	font-size: var(--text-normal);
+	line-height: var(--zeile-normal);
+	min-height: 100vh;
+}
+.chatprobe-huelle {
+	width: min(820px, calc(100% - 2rem));
+	margin: 0 auto;
+	padding: 2rem 0 3rem;
+}
+.chatprobe-kopf {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem;
+	border-bottom: 1px solid var(--rand);
+	padding-bottom: 1rem;
+}
+.chatprobe-marke {
+	margin: 0;
+	font-size: var(--text-klein);
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--schwach);
+}
+.chatprobe-kopf h1 {
+	margin: .2rem 0 0;
+	font-size: var(--text-abschnitt-gross);
+	line-height: var(--zeile-titel);
+}
+.chatprobe-unter { margin: .2rem 0 0; color: var(--schwach); }
+.chatprobe-hinweis {
+	margin: 1rem 0 0;
+	padding: .6rem .8rem;
+	border: 1px solid var(--rand);
+	border-radius: var(--llb-flaechen-radius);
+	font-size: var(--text-bedienung);
+	color: var(--schwach);
+}
+.chatprobe-flaeche { margin-top: 1.25rem; }
+.chatprobe-flaeche deep-chat {
+	display: block;
+	height: min(62vh, 620px);
+	width: 100%;
+}
+.chatprobe-meta {
+	margin: .5rem 0 0;
+	font-size: var(--text-mikro);
+	color: var(--schwach);
+}
+.chatprobe-beispiele {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .4rem;
+	align-items: center;
+	margin-top: .9rem;
+	font-size: var(--text-klein);
+	color: var(--schwach);
+}
+.chatprobe-chip {
+	font: inherit;
+	font-size: var(--text-klein);
+	color: var(--text);
+	background: transparent;
+	border: 1px solid var(--rand);
+	border-radius: 999px;
+	padding: .3rem .7rem;
+	cursor: pointer;
+	text-align: left;
+}
+.chatprobe-chip:hover { border-color: var(--gold); color: var(--gold); }
+.chatprobe-fuss {
+	margin-top: 1.6rem;
+	padding-top: .8rem;
+	border-top: 1px solid var(--rand);
+	font-size: var(--text-klein);
+	color: var(--schwach);
+}
+.chatprobe-fuss p { margin: .3rem 0; padding: 0; }
+.chatprobe-fuss a { color: var(--gold); }
+@media (max-width: 520px) {
+	.chatprobe-kopf { flex-direction: column; align-items: flex-start; }
+	.chatprobe-flaeche deep-chat { height: 58vh; }
+}

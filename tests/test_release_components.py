@@ -28,6 +28,8 @@ class ReleaseComponentTests(unittest.TestCase):
             "listen/aufgaben.js": "list configuration",
             "phptmp/twig/cache.php": "runtime",
             "release-2026-11-16/old.js": "old",
+            "chattest/.htaccess": "Options -Indexes",
+            "chattest/index.php": "code",
         }
         for relative, content in files.items():
             path = root / relative
@@ -47,6 +49,9 @@ class ReleaseComponentTests(unittest.TestCase):
         self.assertEqual(manifest["files"]["erkennung/de/000.js"]["component"], "daten")
         # Client list configurations are code, like the other page scripts.
         self.assertEqual(manifest["files"]["listen/aufgaben.js"]["component"], "programm")
+        # A folder keeps its own .htaccess; the hidden chat trial needs it.
+        self.assertEqual(manifest["files"]["chattest/.htaccess"]["component"], "programm")
+        self.assertEqual(manifest["files"]["chattest/index.php"]["component"], "programm")
         self.assertEqual(manifest["files"]["fonts/OFL.txt"]["component"], "assets")
         self.assertEqual(manifest["files"]["fonts/roboto-latin.woff2"]["component"], "assets")
         self.assertNotIn("release-manifest.json", manifest["files"])

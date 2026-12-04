@@ -47,6 +47,12 @@ if (preg_match('~^/bild/items/([0-9]+\.webp)$~', $path, $icon) && !is_file($webR
     }
 }
 
+// The hidden chat trial is a real folder with its own index.php; Apache serves
+// it directly, the built-in server does the same when the router steps aside.
+if (str_starts_with($path, '/chattest/')) {
+    return false;
+}
+
 // Apache serves the map application at "/" through its directory index.
 if ($path === '/') {
     $index = $webRoot . '/index.html';
