@@ -95,7 +95,12 @@ final class Mcp
             'rewards' => 'Belohnungen', 'chain' => 'Aufgabenkette', 'objectives' => 'Ziele und Schritte',
             'values' => 'Werte', 'sources' => 'Woher', 'crafted' => 'Hergestellt durch',
             'races' => 'Rassen', 'armour' => 'Rüstung', 'weapons' => 'Waffen',
-            'in_catalogue' => 'Im Katalog',
+            'in_catalogue' => 'Im Katalog', 'travel_steps' => 'Etappen',
+            'travel_fare' => 'Preis', 'travel_silver' => 'Silber',
+            'travel_swift' => 'Schnellreise', 'travel_guide' => 'Führer-Skill',
+            'travel_none' => 'Kein Weg über Stallmeister.',
+            'travel_same' => 'Start und Ziel sind dieselbe Station.',
+            'travel_ambiguous' => 'Mehrdeutig', 'decimal' => ',', 'thousand' => '.',
             'used_for' => 'Wofür', 'set' => 'Set', 'ingredients' => 'Zutaten',
             'optional' => 'Optionale Zutaten', 'results_part' => 'Ergebnis',
             'critical' => 'Kritischer Erfolg', 'places' => 'Orte', 'quests' => 'Aufgaben',
@@ -114,7 +119,12 @@ final class Mcp
             'rewards' => 'Rewards', 'chain' => 'Quest chain', 'objectives' => 'Objectives and steps',
             'values' => 'Values', 'sources' => 'Source', 'crafted' => 'Crafted by',
             'races' => 'Races', 'armour' => 'Armour', 'weapons' => 'Weapons',
-            'in_catalogue' => 'In the catalogue',
+            'in_catalogue' => 'In the catalogue', 'travel_steps' => 'Legs',
+            'travel_fare' => 'Fare', 'travel_silver' => 'silver',
+            'travel_swift' => 'Swift travel', 'travel_guide' => 'Guide skill',
+            'travel_none' => 'No route via stable masters.',
+            'travel_same' => 'Start and destination are the same station.',
+            'travel_ambiguous' => 'Ambiguous', 'decimal' => '.', 'thousand' => ',',
             'used_for' => 'Used for', 'set' => 'Set', 'ingredients' => 'Ingredients',
             'optional' => 'Optional ingredients', 'results_part' => 'Result',
             'critical' => 'Critical success', 'places' => 'Places', 'quests' => 'Quests',
@@ -133,7 +143,12 @@ final class Mcp
             'rewards' => 'Récompenses', 'chain' => 'Chaîne de quêtes', 'objectives' => 'Objectifs et étapes',
             'values' => 'Valeurs', 'sources' => 'Provenance', 'crafted' => 'Fabriqué par',
             'races' => 'Races', 'armour' => 'Armure', 'weapons' => 'Armes',
-            'in_catalogue' => 'Dans le catalogue',
+            'in_catalogue' => 'Dans le catalogue', 'travel_steps' => 'Étapes',
+            'travel_fare' => 'Prix', 'travel_silver' => 'argent',
+            'travel_swift' => 'Voyage rapide', 'travel_guide' => 'Compétence de guide',
+            'travel_none' => 'Aucun trajet par les maîtres d’écurie.',
+            'travel_same' => 'Départ et destination sont la même étape.',
+            'travel_ambiguous' => 'Ambigu', 'decimal' => ',', 'thousand' => ' ',
             'used_for' => 'Pour quoi faire', 'set' => 'Ensemble', 'ingredients' => 'Ingrédients',
             'optional' => 'Ingrédients facultatifs', 'results_part' => 'Résultat',
             'critical' => 'Réussite critique', 'places' => 'Lieux', 'quests' => 'Quêtes',
@@ -269,6 +284,10 @@ Rules for the answer you give a player:
 - The catalogue documents no game mechanics (currencies, systems, rotations).
   When asked how something works, say that plainly and offer the entries it
   has instead of explaining the game from memory.
+- "How do I get from A to B?" is plan_travel: it returns the chain of
+  stable-master legs, fare, swift travel and the level, quest or reputation a
+  leg needs. It knows no walking routes, durations or unlocked skills, so say
+  that when asked for them.
 - "Tausch" in an item's sections is its barter list with the prices; barter
   vendors are found with type vendor and the query "Tauschhändler" (or by a
   place).
@@ -391,6 +410,32 @@ TEXT;
                 ],
                 'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],
             ],
+            [
+                'name' => 'plan_travel',
+                'title' => 'Plan a route via stable masters',
+                'description' => 'Plan how to get from one place to another with the stable '
+                    . 'masters: the chain of legs, the fare, swift travel and the level, quest '
+                    . 'or reputation a leg needs. Names or game coordinates, e.g. "Bree" or '
+                    . '"28.2S 92.8W". Walking routes, durations and kilometres are not part of '
+                    . 'the catalogue.',
+                'inputSchema' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'from' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 120,
+                                   'description' => 'Start: a stable-master station, a place '
+                                       . 'name or game coordinates.'],
+                        'to' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 120,
+                                 'description' => 'Destination, same forms as from.'],
+                        'language' => ['type' => 'string', 'enum' => Catalogue::LANGS,
+                                       'description' => 'Language of names, default de.'],
+                        'avoid_swift' => ['type' => 'boolean',
+                                          'description' => 'Only normal rides, no swift travel.'],
+                    ],
+                    'required' => ['from', 'to'],
+                    'additionalProperties' => false,
+                ],
+                'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],
+            ],
         ];
     }
 
@@ -406,6 +451,7 @@ TEXT;
             $answer = match ($name) {
                 'search_catalog' => $this->searchCatalog($arguments),
                 'get_entry' => $this->getEntry($arguments),
+                'plan_travel' => $this->planTravel($arguments),
                 default => throw new McpError('Unknown tool: ' . $name),
             };
         } catch (McpError $error) {
@@ -941,6 +987,265 @@ TEXT;
             }
         }
         return ['profession' => $key, 'tier' => $stufe, 'byId' => $byId];
+    }
+
+    // ---------------------------------------------------------------- travel
+
+    /**
+     * A route between two places over the stable-master network.
+     *
+     * Same rules as the website: fewest legs win, the fare only breaks ties,
+     * and the network is only what the client records. Walking routes,
+     * durations and unlocked skills are not invented.
+     *
+     * @return array{data:array, text:string}
+     */
+    private function planTravel(array $arguments): array
+    {
+        $lang = $this->activeLang = $this->language($arguments);
+        $labels = self::LABEL[$lang];
+        $fromArg = trim($this->stringArg($arguments, 'from'));
+        $toArg = trim($this->stringArg($arguments, 'to'));
+        $avoidSwift = (bool) ($arguments['avoid_swift'] ?? false);
+        if ($fromArg === '' || $toArg === '') {
+            throw new McpError('from and to are required.');
+        }
+        $file = $this->data->mcpTravel($lang);
+        $nodes = is_array($file['nodes'] ?? null) ? $file['nodes'] : [];
+        if ($nodes === []) {
+            throw new McpError('Travel data is not available for ' . $lang . '.');
+        }
+        $names = [];
+        foreach ($nodes as $node) {
+            $names[(string) $node[0]] = (string) $node[1];
+        }
+        $start = $this->travelNode($nodes, $fromArg, $labels);
+        $goal = $this->travelNode($nodes, $toArg, $labels);
+        if ((string) $start[0] === (string) $goal[0]) {
+            throw new McpError($labels['travel_same']);
+        }
+        $adjacent = [];
+        foreach ($file['edges'] ?? [] as $edge) {
+            if ($avoidSwift && !empty($edge[4])) {
+                continue;
+            }
+            $adjacent[(string) $edge[0]][] = $edge;
+        }
+        // Fewest legs, the fare breaks ties — the weight the website uses.
+        $distance = [(string) $start[0] => 0.0];
+        $previous = [];
+        $open = [(string) $start[0]];
+        $done = [];
+        while ($open !== []) {
+            usort($open, static fn ($a, $b) => $distance[$a] <=> $distance[$b]);
+            $current = array_shift($open);
+            if ($current === (string) $goal[0]) {
+                break;
+            }
+            if (isset($done[$current])) {
+                continue;
+            }
+            $done[$current] = true;
+            foreach ($adjacent[$current] ?? [] as $edge) {
+                $next = (string) $edge[1];
+                $weight = $distance[$current] + 1 + ((int) $edge[3]) / 5000;
+                if (!isset($distance[$next]) || $weight < $distance[$next]) {
+                    $distance[$next] = $weight;
+                    $previous[$next] = $edge;
+                    $open[] = $next;
+                }
+            }
+        }
+        $planner = rtrim($this->catalogue->base, '/')
+            . $this->catalogue->appRoute($lang, 'reise')
+            . '?nach=' . rawurlencode($this->travelCoordsText($goal));
+        if (!isset($distance[(string) $goal[0]])) {
+            return [
+                'data' => ['type' => 'travel', 'language' => $lang, 'total' => 0,
+                           'no_path' => true, 'from' => $start[1], 'to' => $goal[1],
+                           'url' => $planner],
+                'text' => $labels['travel_none'] . "\n" . $start[1] . ' → ' . $goal[1]
+                    . "\n" . $labels['page'] . ': ' . $planner,
+            ];
+        }
+        $chain = [];
+        $step = $previous[(string) $goal[0]] ?? null;
+        while ($step !== null) {
+            $chain[] = $step;
+            $step = $previous[(string) $step[0]] ?? null;
+        }
+        $chain = array_reverse($chain);
+        $legs = [];
+        $fare = 0;
+        $level = 0;
+        foreach ($chain as $edge) {
+            $fare += (int) $edge[3];
+            $level = max($level, (int) ($edge[5] ?? 0));
+            $legs[] = [
+                'from' => $names[(string) $edge[0]] ?? (string) $edge[0],
+                'to' => (string) ($edge[2] !== '' ? $edge[2] : ($names[(string) $edge[1]] ?? '')),
+                'cost' => (int) $edge[3],
+                'swift' => (bool) $edge[4],
+                'level' => $edge[5] !== null && $edge[5] !== '' ? (int) $edge[5] : null,
+                'quest' => !empty($edge[6]),
+                'reputation' => !empty($edge[7]),
+            ];
+        }
+        $guides = [];
+        $goalName = self::fold((string) $goal[1]);
+        foreach ($file['skills'] ?? [] as $skill) {
+            $target = self::fold((string) ($skill[3] ?? ''));
+            if ($target !== '' && (str_contains($goalName, $target) || str_contains($target, $goalName))) {
+                $guides[] = (string) $skill[1];
+            }
+        }
+        $summary = sprintf('%s: %d · %s: %s', $labels['travel_steps'], count($legs),
+            $labels['travel_fare'], $this->silver($fare, $labels));
+        if ($level > 0) {
+            $summary .= ' · ' . $labels['level'] . ' ' . $level;
+        }
+        $lines = [$start[1] . ' → ' . $goal[1], $summary];
+        foreach ($legs as $index => $leg) {
+            $extra = [$this->silver($leg['cost'], $labels)];
+            if ($leg['swift']) {
+                $extra[] = $labels['travel_swift'];
+            }
+            if ($leg['level'] !== null) {
+                $extra[] = $labels['level'] . ' ' . $leg['level'];
+            }
+            if ($leg['quest']) {
+                $extra[] = $labels['quests'];
+            }
+            if ($leg['reputation']) {
+                $extra[] = $labels['tiers'];
+            }
+            $lines[] = sprintf('%d. %s → %s (%s)', $index + 1, $leg['from'], $leg['to'],
+                implode(', ', $extra));
+        }
+        if ($guides !== []) {
+            $lines[] = $labels['travel_guide'] . ': ' . implode(', ', array_unique($guides));
+        }
+        $lines[] = $labels['page'] . ': ' . $planner;
+        return [
+            'data' => ['type' => 'travel', 'language' => $lang, 'total' => count($legs),
+                       'from' => $start[1], 'to' => $goal[1], 'legs' => $legs,
+                       'fare' => $fare, 'level' => $level, 'guide_skills' => $guides,
+                       'no_path' => false, 'url' => $planner],
+            'text' => implode("\n", $lines),
+        ];
+    }
+
+    /**
+     * Resolve a station by name, area or game coordinates.
+     *
+     * Mirrors the website: exact name before prefix before substring before
+     * area, counters without a place of their own are skipped, and a
+     * coordinate further than ten units from a stable master is no answer.
+     *
+     * @return array<int,mixed> the node row
+     */
+    private function travelNode(array $nodes, string $given, array $labels): array
+    {
+        $coords = $this->travelCoords($given);
+        if ($coords !== null) {
+            $best = null;
+            $bestLand = null;
+            $bestDistance = INF;
+            $bestLandDistance = INF;
+            foreach ($nodes as $node) {
+                if (!empty($node[5])) {
+                    continue;
+                }
+                $d = ((float) $node[3] - $coords[0]) ** 2 + ((float) $node[4] - $coords[1]) ** 2;
+                if ($d < $bestDistance) {
+                    $bestDistance = $d;
+                    $best = $node;
+                }
+                if (empty($node[6]) && $d < $bestLandDistance) {
+                    $bestLandDistance = $d;
+                    $bestLand = $node;
+                }
+            }
+            $pick = $bestLandDistance <= 100 ? $bestLand : ($bestDistance <= 100 ? $best : null);
+            if ($pick === null) {
+                throw new McpError('No stable master near ' . $given . '.');
+            }
+            return $pick;
+        }
+        // "Westbree, Bree" or "Westbree (Bree)" narrows a name that exists in
+        // more than one region.
+        $areaNeedle = '';
+        if (preg_match('/^(.+?)\s*[,(]\s*(.+?)\)?\s*$/u', $given, $parts)) {
+            $given = trim($parts[1]);
+            $areaNeedle = self::fold($parts[2]);
+        }
+        // Spaces are not reliable across the languages: "Westbree" in German
+        // is "West Bree" in English, and players type both.
+        $compact = static fn (string $text): string => str_replace(' ', '', self::fold($text));
+        $needle = $compact($given);
+        $areaNeedle = $areaNeedle === '' ? '' : $compact($areaNeedle);
+        $ranked = [];
+        foreach ($nodes as $node) {
+            if (!empty($node[5])) {
+                continue;
+            }
+            $name = $compact((string) $node[1]);
+            $area = $compact((string) $node[2]);
+            if ($areaNeedle !== '' && !str_contains($area, $areaNeedle)) {
+                continue;
+            }
+            $rank = $name === $needle ? 0
+                : (str_starts_with($name, $needle) ? 1
+                : (str_contains($name, $needle) ? 2
+                : (str_contains($area, $needle) ? 3 : -1)));
+            if ($rank >= 0) {
+                $ranked[$rank][] = $node;
+            }
+        }
+        if ($ranked === []) {
+            throw new McpError('No stable master found for ' . $given . '.');
+        }
+        ksort($ranked);
+        $best = reset($ranked);
+        if (count($best) > 1) {
+            $candidates = [];
+            foreach (array_slice($best, 0, 5) as $node) {
+                $candidates[] = $node[1] . ($node[2] !== '' ? ' (' . $node[2] . ', '
+                    . $this->travelCoordsText($node) . ')' : '');
+            }
+            throw new McpError($labels['travel_ambiguous'] . ': ' . implode(' · ', $candidates));
+        }
+        return $best[0];
+    }
+
+    /** @return array{0:float,1:float}|null */
+    private function travelCoords(string $text): ?array
+    {
+        if (!preg_match_all('/(\d{1,3}(?:[.,]\d+)?)\s*[°º˚]?\s*([NSEWnsew])/u', $text, $matches, PREG_SET_ORDER)) {
+            return null;
+        }
+        if (count($matches) < 2) {
+            return null;
+        }
+        $lat = (float) str_replace(',', '.', $matches[0][1]) * (strtoupper($matches[0][2]) === 'S' ? -1 : 1);
+        $lon = (float) str_replace(',', '.', $matches[1][1]) * (strtoupper($matches[1][2]) === 'W' ? -1 : 1);
+        return [$lat, $lon];
+    }
+
+    private function travelCoordsText(array $node): string
+    {
+        $lat = (float) $node[3];
+        $lon = (float) $node[4];
+        return sprintf('%.1f°%s, %.1f°%s', abs($lat), $lat < 0 ? 'S' : 'N',
+            abs($lon), $lon < 0 ? 'W' : 'E');
+    }
+
+    private function silver(int $copper, array $labels): string
+    {
+        $value = $copper / 100;
+        $formatted = number_format($value, $value < 100 ? 2 : 0,
+            (string) ($labels['decimal'] ?? ','), (string) ($labels['thousand'] ?? '.'));
+        return $formatted . ' ' . $labels['travel_silver'];
     }
 
     // ----------------------------------------------------------------- entry

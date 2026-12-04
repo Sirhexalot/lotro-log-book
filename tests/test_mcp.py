@@ -172,6 +172,20 @@ class McpTest(unittest.TestCase):
             ['70001E76', 'Lebethron-Armbrust', 'Drechsler · Fernkampfwaffen (Stufe 32)',
              34, None, '', ''],
         ])
+        (de / 'mcp-travel.json').write_text(json.dumps({
+            'nodes': [
+                ['1', 'Bree', 'Breeland', -30.5, -51.2, False, False],
+                ['2', 'Tinnudir', 'Evendim', 10.0, -60.0, False, False],
+                ['3', 'Rivendell', 'Trollshaws', 20.0, -40.0, False, False],
+                ['4', 'Bree-Tor', 'Breeland', 31.0, -51.0, False, False],
+                ['5', 'Bree-Tal', 'Breeland', 32.0, -52.0, False, False],
+            ],
+            'edges': [
+                ['1', '2', 'Tinnudir', 250, False, None, None, None, 'HORSE'],
+                ['2', '3', 'Rivendell', 300, True, 35, None, None, 'HORSE'],
+            ],
+            'skills': [['9', 'Führer nach Rivendell', 'guide', 'Rivendell']],
+        }), encoding='utf-8')
         (de / 'mcp-recipes.json').write_text(json.dumps({
             'recipes': {'70001E76': ['WOODWORKER', 4, 'Virtuose']},
             'professions': {'WOODWORKER': 'Drechsler', 'FORESTER': 'Förster'},
@@ -241,7 +255,7 @@ class McpTest(unittest.TestCase):
         self.assertIn('A named level is a band', init['instructions'])
         self.assertEqual(init['capabilities']['tools']['listChanged'], False)
         names = [tool['name'] for tool in out[1]['body']['result']['tools']]
-        self.assertEqual(names, ['search_catalog', 'get_entry'])
+        self.assertEqual(names, ['search_catalog', 'get_entry', 'plan_travel'])
         self.assertEqual(out[2]['status'], 202)
         self.assertIsNone(out[2]['body'])
 
@@ -456,6 +470,41 @@ class McpTest(unittest.TestCase):
         self.assertIn('Known professions', out[3]['body']['result']['content'][0]['text'])
         self.assertTrue(out[4]['body']['result']['isError'])
         self.assertIn('applies to recipes', out[4]['body']['result']['content'][0]['text'])
+
+    def test_travel_route(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'plan_travel', 'arguments': {'from': 'Bree', 'to': 'Rivendell'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'plan_travel',
+                        'arguments': {'from': '30.5S 51.2W', 'to': 'Rivendell'}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'plan_travel',
+                        'arguments': {'from': 'Bree', 'to': 'Rivendell',
+                                      'avoid_swift': True}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'plan_travel',
+                        'arguments': {'from': 'Bree-T', 'to': 'Rivendell'}}},
+            {'jsonrpc': '2.0', 'id': 5, 'method': 'tools/call',
+             'params': {'name': 'plan_travel',
+                        'arguments': {'from': 'Bree', 'to': 'Nirgendwo'}}},
+        ])
+        route = out[0]['body']['result']['structuredContent']
+        self.assertEqual(route['total'], 2)
+        self.assertEqual(route['fare'], 550)
+        self.assertEqual(route['level'], 35)
+        self.assertTrue(route['legs'][1]['swift'])
+        self.assertEqual(route['guide_skills'], ['Führer nach Rivendell'])
+        self.assertIn('Tinnudir', out[0]['body']['result']['content'][0]['text'])
+        coords = out[1]['body']['result']['structuredContent']
+        self.assertEqual(coords['from'], 'Bree')
+        no_swift = out[2]['body']['result']['structuredContent']
+        self.assertTrue(no_swift['no_path'])
+        self.assertEqual(out[3]['body']['result']['content'][0]['text'].count('Bree-'), 2)
+        self.assertTrue(out[3]['body']['result']['isError'])
+        self.assertIn('Mehrdeutig', out[3]['body']['result']['content'][0]['text'])
+        self.assertTrue(out[4]['body']['result']['isError'])
+        self.assertIn('No stable master', out[4]['body']['result']['content'][0]['text'])
 
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([

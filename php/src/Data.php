@@ -232,6 +232,12 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/mcp-recipes.json');
     }
 
+    /** Stable-master network for the travel planner. */
+    public function mcpTravel(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-travel.json');
+    }
+
     private function read(string $file): array
     {
         if (!is_file($file)) {

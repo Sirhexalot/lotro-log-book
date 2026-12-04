@@ -1187,6 +1187,38 @@ def write_mcp_recipes(folder: Path, lang: str, recipes: dict) -> int:
     return len(rows)
 
 
+def write_mcp_travel(folder: Path, lang: str) -> int:
+    """Stable-master network for the MCP travel planner.
+
+    The website plans in the browser from `daten/reise-<lang>.json`; the MCP
+    gets the same nodes, legs and guide skills in a compact shape so a client
+    can answer "how do I get from A to B?" without a browser.
+    """
+    path = DATEN / ('reise-%s.json' % lang)
+    if not path.is_file():
+        return 0
+    data = json.loads(path.read_text(encoding='utf-8'))
+    nodes = []
+    for node in data.get('knoten') or []:
+        nodes.append([str(node.get('id')), node.get('n') or '',
+                      node.get('gebiet') or '', node.get('lat'), node.get('lon'),
+                      bool(node.get('netz')), bool(node.get('wasser'))])
+    edges = []
+    for edge in data.get('strecken') or []:
+        edges.append([str(edge.get('von')), str(edge.get('nach')), edge.get('n') or '',
+                      int(edge.get('kosten') or 0), bool(edge.get('schnell')),
+                      edge.get('stufe'), edge.get('quest'), edge.get('ruf'),
+                      edge.get('art') or ''])
+    skills = []
+    for skill in data.get('skills') or []:
+        skills.append([str(skill.get('id')), skill.get('n') or '',
+                       skill.get('art') or '', skill.get('ziel') or ''])
+    (folder / 'mcp-travel.json').write_text(
+        json.dumps({'nodes': nodes, 'edges': edges, 'skills': skills},
+                   ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    return len(nodes)
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1567,6 +1599,7 @@ def main() -> int:
         counts['mcp-class'] = write_mcp_classes(folder, lang, data)
         counts['mcp-item-categories'] = write_mcp_item_categories(folder, lang)
         counts['mcp-recipes'] = write_mcp_recipes(folder, lang, data['recipe'])
+        counts['mcp-travel'] = write_mcp_travel(folder, lang)
         counts['mcp-class-profile'] = write_mcp_class_profile(
             folder, lang, json.loads((folder / 'mcp-class.json').read_text(encoding='utf-8'))['classes'], data)
         counts['mcp'] = baue_mcp_index(target, lang)

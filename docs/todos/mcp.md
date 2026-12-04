@@ -62,6 +62,10 @@ is read-only and serves the public catalogue only.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.
+- [x] Travel planner (04.12.2026): `plan_travel` with station and coordinate
+      lookup, Dijkstra over 390 stations / 5.220 legs (fewest legs, fare breaks
+      ties), fare, swift travel, requirements and guide skills, from
+      `mcp-travel.json`.
 - [x] Recipe filter (04.12.2026): `search_catalog` takes `profession` and
       `tier` (number or label) for recipes, from `mcp-recipes.json` (7.926
       recipes, 10 professions, tiers 0–16). Without `type` a crafting question

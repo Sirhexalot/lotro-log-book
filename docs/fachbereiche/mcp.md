@@ -71,6 +71,17 @@ not required for a visitor and has no effect on the website.
   that feeds the class page, so a client without a browser can answer a class
   question without opening it.
 
+`plan_travel`
+: Plans a route between two places over the stable-master network: the chain
+  of legs, the fare, swift travel and the level, quest or reputation a leg
+  needs. `from` and `to` take a station or place name or game coordinates
+  (`28.2S 92.8W`). `avoid_swift` keeps normal rides only. Fewest legs win, the
+  fare only breaks ties — the rule the website uses. Walking routes, durations
+  and unlocked skills are not part of the catalogue; a coordinate further than
+  ten units from a stable master is refused instead of routing from a station
+  landscapes away. An ambiguous name lists its candidates with area and
+  coordinates.
+
 `get_entry`
 : Reads one entry by stable ID with facts, description and the sections that
   belong to its type: quest giver, place, requirements, rewards and chain for a
@@ -121,6 +132,7 @@ from the finished page models: the chains of the gathering spots of every item.
 | `deed` | `d` shards | `page-d` |
 | `quest`, `deed`, `item` | shards plus `mcp-item-areas.json` / `mcp-class.json` / `mcp-item-categories.json` | `page-q`, `page-d`, `page-i` |
 | `recipe` | shards plus `mcp-recipes.json` | `page-recipe` |
+| `plan_travel` | `mcp-travel.json` (nodes, legs, guide skills) | same |
 | `recipe` | `recipe` shards | `page-recipe` |
 | `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
 | `set` | `set` shards | `page-set` |
