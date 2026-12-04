@@ -173,10 +173,17 @@ class McpTest(unittest.TestCase):
         write_index(de, 'instance', [['7001A78B', 'Die Belagerung von Gondamon', 'Defensiv',
                                       20, None, 'gondamon defensiv', '']])
         write_index(de, 'area', [['268450273', 'Helms Klamm', 'Rohan', None, None, '', '']])
+        write_index(de, 'profession-index', [['WOODWORKER', 'Drechsler', '', None, None, '', '']])
         write_index(de, 'recipe', [
             ['70001E76', 'Lebethron-Armbrust', 'Drechsler · Fernkampfwaffen (Stufe 32)',
              34, None, '', ''],
         ])
+        (de / 'mcp-professions.json').write_text(json.dumps({'professions': {
+            'WOODWORKER': {'name': 'Drechsler', 'description': 'Drechsler schnitzen Waffen.',
+                           'recipes': 2, 'tiers': [
+                               {'nr': 1, 'name': 'Lehrling', 'count': 2,
+                                'samples': ['Lebethron-Armbrust', 'Eschenbogen']}]},
+        }}), encoding='utf-8')
         (de / 'mcp-travel.json').write_text(json.dumps({
             'nodes': [
                 ['1', 'Bree', 'Breeland', -30.5, -51.2, False, False],
@@ -561,6 +568,34 @@ class McpTest(unittest.TestCase):
         self.assertEqual([r['id'] for r in out[4]['body']['result']['structuredContent']['results']],
                          ['268450273'])
         self.assertEqual(out[5]['body']['result']['structuredContent']['total'], 0)
+
+    def test_profession_entry_and_search(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'profession', 'query': 'Drechsler',
+                                      'language': 'de'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'type': 'profession', 'id': 'woodworker',
+                                      'language': 'de'}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'get_entry',
+                        'arguments': {'type': 'profession', 'id': 'Bäcker',
+                                      'language': 'de'}}},
+        ])
+        rows = out[0]['body']['result']['structuredContent']['results']
+        self.assertEqual([row['id'] for row in rows], ['WOODWORKER'])
+        entry = out[1]['body']['result']['structuredContent']
+        self.assertEqual(entry['name'], 'Drechsler')
+        self.assertEqual(entry['facts'], ['2 Rezepte'])
+        self.assertEqual(entry['url'], BASE + '/de/handwerk/rezepte/?beruf=WOODWORKER')
+        self.assertEqual(entry['sections'][0]['label'], 'Stufen')
+        tier = entry['sections'][0]['items'][0]
+        self.assertEqual(tier['text'], 'Lehrling')
+        self.assertEqual(tier['extra'], '2 Rezepte · Beispiele: Lebethron-Armbrust, Eschenbogen')
+        self.assertTrue(out[2]['body']['result']['isError'])
+        self.assertIn('Known professions', out[2]['body']['result']['content'][0]['text'])
 
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([

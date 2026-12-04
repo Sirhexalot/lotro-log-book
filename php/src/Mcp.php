@@ -41,28 +41,34 @@ final class Mcp
         'set' => 'set',
         'quest-giver' => 'giver',
         'vendor' => 'vendor',
+        'resource' => 'vorkommen',
         'faction' => 'f',
         'landmark' => 'l',
         'instance' => 'instance',
         'area' => 'area',
         'region' => 'region',
         'class' => 'class',
+        'profession' => 'p',
     ];
 
     /** Kinds searched when the caller names no type. */
     private const DEFAULT_TYPES = ['quest', 'deed', 'item'];
 
     private const TYPE_PLURAL = [
-        'de' => ['quest' => 'Aufgaben', 'deed' => 'Taten', 'item' => 'Gegenstände'],
-        'en' => ['quest' => 'quests', 'deed' => 'deeds', 'item' => 'items'],
-        'fr' => ['quest' => 'quêtes', 'deed' => 'prouesses', 'item' => 'objets'],
+        'de' => ['quest' => 'Aufgaben', 'deed' => 'Taten', 'item' => 'Gegenstände',
+                 'resource' => 'Vorkommen'],
+        'en' => ['quest' => 'quests', 'deed' => 'deeds', 'item' => 'items',
+                 'resource' => 'resources'],
+        'fr' => ['quest' => 'quêtes', 'deed' => 'prouesses', 'item' => 'objets',
+                 'resource' => 'ressources'],
     ];
 
     private const TYPE_ORDER = [
         'quest' => 0, 'deed' => 1, 'item' => 2, 'recipe' => 3, 'set' => 4,
         'title' => 5, 'virtue' => 6, 'quest-giver' => 7, 'vendor' => 8,
         'faction' => 9, 'landmark' => 10, 'instance' => 11, 'area' => 12, 'region' => 13,
-        'class' => 14,
+        'resource' => 16,
+        'class' => 14, 'profession' => 15,
     ];
 
     private const LIMIT_MAX = 25;
@@ -75,17 +81,23 @@ final class Mcp
                  'recipe' => 'Rezept', 'title' => 'Titel', 'virtue' => 'Tugend',
                  'set' => 'Set', 'quest-giver' => 'Auftraggeber', 'vendor' => 'Händler',
                  'faction' => 'Fraktion', 'landmark' => 'Landmarke', 'instance' => 'Instanz',
-                 'area' => 'Gebiet', 'region' => 'Region', 'class' => 'Klasse'],
+                 'resource' => 'Vorkommen',
+                 'area' => 'Gebiet', 'region' => 'Region', 'class' => 'Klasse',
+                 'profession' => 'Beruf'],
         'en' => ['quest' => 'quest', 'deed' => 'deed', 'item' => 'item',
                  'recipe' => 'recipe', 'title' => 'title', 'virtue' => 'virtue',
                  'set' => 'set', 'quest-giver' => 'quest giver', 'vendor' => 'vendor',
                  'faction' => 'faction', 'landmark' => 'landmark', 'instance' => 'instance',
-                 'area' => 'area', 'region' => 'region', 'class' => 'class'],
+                 'resource' => 'resource',
+                 'area' => 'area', 'region' => 'region', 'class' => 'class',
+                 'profession' => 'Profession'],
         'fr' => ['quest' => 'quête', 'deed' => 'prouesse', 'item' => 'objet',
                  'recipe' => 'recette', 'title' => 'titre', 'virtue' => 'vertu',
                  'set' => 'ensemble', 'quest-giver' => 'donneur de quête', 'vendor' => 'marchand',
                  'faction' => 'faction', 'landmark' => 'site', 'instance' => 'instance',
-                 'area' => 'zone', 'region' => 'région', 'class' => 'classe'],
+                 'resource' => 'ressource',
+                 'area' => 'zone', 'region' => 'région', 'class' => 'classe',
+                 'profession' => 'Métier'],
     ];
 
     private const LABEL = [
@@ -102,6 +114,8 @@ final class Mcp
             'travel_same' => 'Start und Ziel sind dieselbe Station.',
             'travel_ambiguous' => 'Mehrdeutig', 'decimal' => ',', 'thousand' => '.',
             'specs' => 'Spezialisierungen', 'traits' => 'Talente',
+            'craft_tiers' => 'Stufen', 'craft_recipes' => 'Rezepte',
+            'craft_samples' => 'Beispiele',
             'used_for' => 'Wofür', 'set' => 'Set', 'ingredients' => 'Zutaten',
             'optional' => 'Optionale Zutaten', 'results_part' => 'Ergebnis',
             'critical' => 'Kritischer Erfolg', 'places' => 'Orte', 'quests' => 'Aufgaben',
@@ -112,7 +126,8 @@ final class Mcp
             'more' => 'weitere', 'of' => 'von', 'level' => 'Stufe', 'step' => 'Schritt',
             'one_of' => 'eine davon', 'min_level' => 'ab Stufe',
             'next' => 'Weitere Treffer mit offset=%d.', 'pieces' => 'Teile', 'profession' => 'Beruf', 'tier' => 'Handwerksstufe',
-            'category' => 'Kategorie',
+            'category' => 'Kategorie', 'areas' => 'Gebiete', 'maps' => 'Karten',
+            'tier' => 'Handwerksstufe', 'spots' => 'Vorkommen',
         ],
         'en' => [
             'results' => '%d results', 'none' => 'No results', 'showing' => 'Showing %1$d of %2$d results.',
@@ -127,6 +142,8 @@ final class Mcp
             'travel_same' => 'Start and destination are the same station.',
             'travel_ambiguous' => 'Ambiguous', 'decimal' => '.', 'thousand' => ',',
             'specs' => 'Specializations', 'traits' => 'Traits',
+            'craft_tiers' => 'Tiers', 'craft_recipes' => 'recipes',
+            'craft_samples' => 'Samples',
             'used_for' => 'Used for', 'set' => 'Set', 'ingredients' => 'Ingredients',
             'optional' => 'Optional ingredients', 'results_part' => 'Result',
             'critical' => 'Critical success', 'places' => 'Places', 'quests' => 'Quests',
@@ -137,7 +154,8 @@ final class Mcp
             'more' => 'more', 'of' => 'of', 'level' => 'Level', 'step' => 'Step',
             'one_of' => 'one of', 'min_level' => 'from level',
             'next' => 'More results with offset=%d.', 'pieces' => 'pieces', 'profession' => 'Profession', 'tier' => 'Crafting tier',
-            'category' => 'Category',
+            'category' => 'Category', 'areas' => 'Areas', 'maps' => 'Maps',
+            'tier' => 'Crafting tier', 'spots' => 'Occurrences',
         ],
         'fr' => [
             'results' => '%d résultats', 'none' => 'Aucun résultat', 'showing' => '%1$d résultats sur %2$d affichés.',
@@ -152,6 +170,8 @@ final class Mcp
             'travel_same' => 'Départ et destination sont la même étape.',
             'travel_ambiguous' => 'Ambigu', 'decimal' => ',', 'thousand' => ' ',
             'specs' => 'Spécialisations', 'traits' => 'Traits',
+            'craft_tiers' => 'Paliers', 'craft_recipes' => 'recettes',
+            'craft_samples' => 'Exemples',
             'used_for' => 'Pour quoi faire', 'set' => 'Ensemble', 'ingredients' => 'Ingrédients',
             'optional' => 'Ingrédients facultatifs', 'results_part' => 'Résultat',
             'critical' => 'Réussite critique', 'places' => 'Lieux', 'quests' => 'Quêtes',
@@ -162,7 +182,8 @@ final class Mcp
             'more' => 'autres', 'of' => 'sur', 'level' => 'Niveau', 'step' => 'Étape',
             'one_of' => 'un choix', 'min_level' => 'dès le niveau',
             'next' => 'Autres résultats avec offset=%d.', 'pieces' => 'pièces', 'profession' => 'Métier', 'tier' => 'Palier d’artisanat',
-            'category' => 'Catégorie',
+            'category' => 'Catégorie', 'areas' => 'Zones', 'maps' => 'Cartes',
+            'tier' => 'Palier d’artisanat', 'spots' => 'Gisements',
         ],
     ];
 
@@ -288,6 +309,11 @@ Rules for the answer you give a player:
 - A vendor can be found by the item it sells (type vendor, query the item name),
   a quest giver by the area or by a quest (type quest-giver). Use the item page
   when the player asks where an item comes from.
+- "Wo farme ich Eichenholz?" is a resource question: the node is "Eichenzweige",
+  not the crafted wood. Use type=resource and the node name; the answer names
+  profession, crafting tier, the number of spots, the areas and links the
+  detail page with all maps. The catalogue has no respawn times, node counts
+  per visit or gathering mechanics; say that when asked.
 - The catalogue documents no game mechanics (currencies, systems, rotations).
   When asked how something works, say that plainly and offer the entries it
   has instead of explaining the game from memory.
@@ -307,6 +333,10 @@ Rules for the answer you give a player:
   type=recipe; do not fall back to items or quests.
 - Sets take the class filter and a level range; their level is the lowest
   required level of a piece.
+- A profession is an entry of its own: get_entry type=profession id=FORESTER
+  (WOODWORKER, SCHOLAR …) returns the client's text, the tiers with their
+  recipe counts and samples, and the page link. search_catalog
+  type=profession lists the ten professions.
 - Instances take cluster (Defensiv, Schlachtzug …), players (group size) and
   max_duration (minutes).
 - Areas take a level range: an area matches when quests of that band exist
@@ -342,7 +372,7 @@ TEXT;
             [
                 'name' => 'search_catalog',
                 'title' => 'Search the LOTRO Log Book',
-                'description' => 'Search quests, deeds, items, recipes, titles, virtues, sets, '
+                'description' => 'Search quests, deeds, items, crafting resources, recipes, titles, virtues, sets, '
                     . 'quest givers, vendors, factions, landmarks, instances, areas, regions and '
                     . 'character classes. Give a query, a type, an area, a reward, a class or a '
                     . 'level range. Returns id, type, '
@@ -850,8 +880,13 @@ TEXT;
     private function indexRows(string $lang, string $type): array
     {
         // The class rows live in mcp-classes.json; mcp-class.json holds the
-        // entry → class map the filter reads.
-        $file = $type === 'class' ? 'classes' : $type;
+        // entry → class map the filter reads. Professions have their own index
+        // because the detail file is mcp-professions.json.
+        $file = match ($type) {
+            'class' => 'classes',
+            'profession' => 'profession-index',
+            default => $type,
+        };
         $rows = $this->data->mcpIndex($lang, $file);
         return is_array($rows) ? $rows : [];
     }
@@ -1337,6 +1372,54 @@ TEXT;
         return $formatted . ' ' . $labels['travel_silver'];
     }
 
+    /**
+     * One crafting profession: the client's own text, the tiers we know and
+     * how many recipes the catalogue holds.
+     *
+     * @return array{data:array, text:string}
+     */
+    private function professionEntry(string $lang, string $id): array
+    {
+        $labels = self::LABEL[$lang];
+        $professions = $this->data->mcpProfessions($lang)['professions'] ?? [];
+        $key = strtoupper($id);
+        $guide = $professions[$key] ?? null;
+        if ($guide === null) {
+            $known = array_keys($professions);
+            sort($known);
+            throw new McpError('Unknown profession: ' . $id
+                . ($known === [] ? '' : '. Known professions: ' . implode(', ', $known)));
+        }
+        // Profession addresses are 301s to the crafting page, so link that.
+        $url = rtrim($this->catalogue->base, '/')
+            . $this->catalogue->appRoute($lang, 'handwerk') . '?beruf=' . rawurlencode($key);
+        $rows = [];
+        foreach ($guide['tiers'] ?? [] as $tier) {
+            $samples = array_values(array_filter((array) ($tier['samples'] ?? [])));
+            $extra = (int) ($tier['count'] ?? 0) . ' ' . $labels['craft_recipes'];
+            if ($samples !== []) {
+                $extra .= ' · ' . $labels['craft_samples'] . ': ' . implode(', ', $samples);
+            }
+            $rows[] = ['text' => (string) ($tier['name'] ?? $tier['nr']), 'extra' => $extra,
+                       'url' => null];
+        }
+        $sections = [];
+        if ($rows !== []) {
+            $sections[] = $this->section($labels['craft_tiers'], $rows);
+        }
+        return [
+            'type' => 'profession',
+            'id' => $key,
+            'name' => (string) ($guide['name'] ?? $key),
+            'language' => $lang,
+            'facts' => [(int) ($guide['recipes'] ?? 0) . ' ' . $labels['craft_recipes']],
+            'description' => (string) ($guide['description'] ?? ''),
+            'sections' => $sections,
+            'objectives_hidden' => false,
+            'url' => $url,
+        ];
+    }
+
     // ----------------------------------------------------------------- entry
 
     private function getEntry(array $arguments): array
@@ -1354,30 +1437,32 @@ TEXT;
         }
         if ($type === 'class') {
             $entry = $this->classEntry($lang, $id);
+        } elseif ($type === 'profession') {
+            $entry = $this->professionEntry($lang, $id);
         } else {
-            $kind = self::TYPES[$type];
-            if (!Catalogue::validId($kind, $id)) {
-                throw new McpError('Invalid id for ' . $type . ': ' . $id);
-            }
-            $id = Catalogue::canonicalId($id);
+        $kind = self::TYPES[$type];
+        if (!Catalogue::validId($kind, $id)) {
+            throw new McpError('Invalid id for ' . $type . ': ' . $id);
+        }
+        $id = Catalogue::canonicalId($id);
 
-            if ($type === 'instance') {
-                $entry = $this->instanceEntry($lang, $id, $objectives);
-            } else {
-                $page = $this->data->page($lang, $kind, $id);
-                if ($page === null) {
-                    if ($kind === 'd') {
-                        $moved = $this->data->deedRedirect($lang, $id);
-                        if ($moved !== null) {
-                            throw new McpError('This deed was merged into ' . $moved . '.');
-                        }
+        if ($type === 'instance') {
+            $entry = $this->instanceEntry($lang, $id, $objectives);
+        } else {
+            $page = $this->data->page($lang, $kind, $id);
+            if ($page === null) {
+                if ($kind === 'd') {
+                    $moved = $this->data->deedRedirect($lang, $id);
+                    if ($moved !== null) {
+                        throw new McpError('This deed was merged into ' . $moved . '.');
                     }
-                    throw new McpError('No ' . $type . ' with id ' . $id . ' in ' . $lang . '.');
                 }
-                $entry = $this->entry($lang, $type, $id, $page, $objectives);
+                throw new McpError('No ' . $type . ' with id ' . $id . ' in ' . $lang . '.');
             }
-            $entry['url'] = $this->url($lang, $kind, $id);
-            $entry = $this->absolute($entry);
+            $entry = $this->entry($lang, $type, $id, $page, $objectives);
+        }
+        $entry['url'] = $this->url($lang, $kind, $id);
+        $entry = $this->absolute($entry);
         }
 
         $labels = self::LABEL[$lang];
@@ -1444,6 +1529,12 @@ TEXT;
             $fact($labels['category'], $page['category'] ?? null);
         } elseif ($type === 'set') {
             $fact($labels['pieces'], $page['parts'] ?? null);
+        } elseif ($type === 'resource') {
+            $fact($labels['profession'], $page['profession_label'] ?? null);
+            $fact($labels['tier'], $page['tier'] ?? null);
+            $fact($labels['spots'], $page['spots'] ?? null);
+            $fact($labels['maps'], count($page['maps'] ?? []));
+            $fact($labels['areas'], count($page['areas'] ?? []));
         }
         $entry['sections'] = match ($type) {
             'quest' => $this->questSections($labels, $page, $objectives, $entry),
@@ -1453,6 +1544,7 @@ TEXT;
             'set' => $this->setSections($labels, $page),
             'quest-giver' => $this->giverSections($labels, $page),
             'vendor' => $this->vendorSections($labels, $page),
+            'resource' => $this->resourceSections($labels, $page),
             'faction' => $this->factionSections($labels, $page),
             'landmark' => $this->landmarkSections($labels, $page),
             'area', 'region' => $this->areaSections($labels, $page),
@@ -1763,6 +1855,31 @@ TEXT;
         }
         if (!empty($page['quests'])) {
             $sections[] = $this->section($labels['quests'], $this->rows($page['quests'], 30));
+        }
+        return $sections;
+    }
+
+    private function resourceSections(array $labels, array $page): array
+    {
+        $sections = [];
+        $areas = [];
+        foreach ($page['areas'] ?? [] as $area) {
+            $areas[] = ['text' => (string) ($area['name'] ?? ''),
+                        'extra' => (string) ($area['count'] ?? '') . ' ×'];
+        }
+        if ($areas !== []) {
+            $sections[] = $this->section($labels['areas'], array_slice($areas, 0, 40),
+                count($areas) > 40 ? '+' . (count($areas) - 40) . ' ' . $labels['more'] : '');
+        }
+        $maps = [];
+        foreach ($page['maps'] ?? [] as $map) {
+            $maps[] = ['text' => (string) ($map['name'] ?? ''),
+                       'extra' => (string) ($map['count'] ?? '') . ' ×',
+                       'url' => $map['map_url'] ?? null];
+        }
+        if ($maps !== []) {
+            $sections[] = $this->section($labels['maps'], array_slice($maps, 0, 30),
+                count($maps) > 30 ? '+' . (count($maps) - 30) . ' ' . $labels['more'] : '');
         }
         return $sections;
     }

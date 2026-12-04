@@ -34,3 +34,21 @@
 .rezept-sortierung select { font: inherit; color: var(--text); background: var(--fläche);
 	border: 1px solid var(--rand); border-radius: 3px; padding: .2rem .4rem; }
 .rezept-sortierung select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* The ten professions with the client's own text. */
+.handwerk-berufe { margin: 0 0 20px; }
+.beruf-karten {
+	display: grid;
+	gap: 14px;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.beruf-karte {
+	border: 1px solid var(--rand);
+	border-radius: 4px;
+	background: var(--fläche-hell);
+	padding: 14px 16px;
+}
+.beruf-karte h4 { margin: 0 0 6px; color: var(--gold); font-size: var(--text-normal); font-weight: var(--gewicht-normal); }
+.beruf-karte p { margin: 0 0 8px; color: var(--text); font-size: var(--text-bedienung); }
+.beruf-karte .beruf-karte-meta { color: var(--schwach); }
+.beruf-karte a { font-size: var(--text-bedienung); }

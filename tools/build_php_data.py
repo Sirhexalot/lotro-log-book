@@ -56,7 +56,7 @@ ARTEN = ('q', 'd', 'i', 'recipe', 'title', 'virtue', 'area', 'region', 'p', 'f',
 # every profession address answers 301 to the crafting page, and a sitemap must
 # only list pages that answer 200. The router keeps the redirects for old links.
 SITEMAP_KINDS = ('q', 'd', 'i', 'area', 'region', 'recipe', 'title', 'virtue', 'set', 'giver',
-                   'vendor', 'barter', 'barterware', 'f', 'l')
+                   'vendor', 'barter', 'barterware', 'vorkommen', 'f', 'l')
 
 # Quest-giver source, read once in main() and used by every language.
 GIVER_SOURCE: dict | None = None
@@ -789,6 +789,8 @@ def write_pages(target: Path, lang: str, kind: str, pages: dict,
         elif kind == 'barterware':
             from barter_viewmodel import ware_url
             make_url = lambda ident: ware_url(lang, ident)
+        elif kind == 'vorkommen':
+            make_url = lambda ident: '/%s/vorkommen/%s/' % (lang, ident)
         else:
             make_url = lambda ident: route(lang, kind, ident)
         from sitemap_lastmod import fingerprint
@@ -1313,6 +1315,24 @@ def write_mcp_class_guide(folder: Path, lang: str) -> int:
     return len(rows)
 
 
+def write_mcp_professions(folder: Path, lang: str) -> int:
+    """Profession text, tiers and counts for the MCP entry and its search."""
+    path = DATEN / ('berufe-guide-%s.json' % lang)
+    if not path.is_file():
+        return 0
+    professions = (json.loads(path.read_text(encoding='utf-8')).get('professions') or {})
+    (folder / 'mcp-professions.json').write_text(
+        json.dumps({'professions': professions}, ensure_ascii=False,
+                   separators=(',', ':')), encoding='utf-8')
+    rows = [[key, entry.get('name') or key, '', None, None, '', '']
+            for key, entry in sorted(professions.items(),
+                                     key=lambda pair: schluessel(pair[1].get('name') or pair[0]))]
+    (folder / 'mcp-profession-index.json').write_text(
+        json.dumps({'rows': rows}, ensure_ascii=False, separators=(',', ':')),
+        encoding='utf-8')
+    return len(rows)
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1418,6 +1438,7 @@ def main() -> int:
     }
     from vendor_viewmodel import vendor_index, vendor_pages
     from barter_viewmodel import barter_index, barter_pages, ware_pages
+    from vorkommen_viewmodel import baue as vorkommen_baue
 
     manifest_path = target / 'manifest.json'
     manifest = {'schema': SCHEMA, 'languages': {}, 'kinds': list(ARTEN)}
@@ -1670,6 +1691,26 @@ def main() -> int:
                               for ident, row in ware_detail.items()}
         write_shards(target, lang, 'barterware', data['barterware'])
         counts['barterware'] = counts['page-barterware'] = len(ware_detail)
+        vorkommen_datei = WEB / ('vorkommen-%s.js' % lang)
+        if vorkommen_datei.is_file():
+            vorkommen_source = read_assignment(vorkommen_datei, 'MQL_VORKOMMEN')
+            version = ''
+            gelaende_manifest = Path.home() / '.cache' / 'llb-terrain' / 'public' / 'manifest.json'
+            if gelaende_manifest.is_file():
+                try:
+                    version = str(json.loads(gelaende_manifest.read_text(encoding='utf-8')).get('version') or '')
+                except json.JSONDecodeError:
+                    version = ''
+            vorkommen_idx, vorkommen_detail = vorkommen_baue(
+                vorkommen_source, lang, maps, WEB, version, app_url)
+            (folder / 'vorkommen-index.json').write_text(
+                json.dumps(vorkommen_idx, ensure_ascii=False, separators=(',', ':')),
+                encoding='utf-8')
+            write_pages(target, lang, 'vorkommen', vorkommen_detail, sitemap_hashes)
+            data['vorkommen'] = {ident: {'id': ident, 'name': row['name']}
+                                 for ident, row in vorkommen_detail.items()}
+            write_shards(target, lang, 'vorkommen', data['vorkommen'])
+            counts['vorkommen'] = counts['page-vorkommen'] = len(vorkommen_detail)
 
         members = members_index(builder, model)
         for kind in ('area', 'region'):
@@ -1681,8 +1722,13 @@ def main() -> int:
         by_profession = {}
         for ident, row in data['recipe'].items():
             by_profession.setdefault(row[9], []).append((ident, row))
+        berufe_guide = {}
+        guide_path = DATEN / ('berufe-guide-%s.json' % lang)
+        if guide_path.is_file():
+            berufe_guide = json.loads(guide_path.read_text(encoding='utf-8')).get('professions') or {}
         profession_pages = {key: profession_view(builder, key, entry,
-                                                 by_profession.get(key, []))
+                                                 by_profession.get(key, []),
+                                                 berufe_guide.get(key))
                             for key, entry in data['p'].items()}
         counts['page-p'] = len(profession_pages)
         write_pages(target, lang, 'p', profession_pages, sitemap_hashes)
@@ -1697,6 +1743,7 @@ def main() -> int:
         counts['mcp-sets'] = write_mcp_sets(folder, lang, sets)
         counts['mcp-instances'] = write_mcp_instances(folder, lang)
         counts['mcp-class-guide'] = write_mcp_class_guide(folder, lang)
+        counts['mcp-professions'] = write_mcp_professions(folder, lang)
         counts['mcp-areas'] = write_mcp_areas(folder, lang)
         counts['mcp-class-profile'] = write_mcp_class_profile(
             folder, lang, json.loads((folder / 'mcp-class.json').read_text(encoding='utf-8'))['classes'], data)
@@ -1736,6 +1783,9 @@ def main() -> int:
             elif kind == 'barterware':
                 from barter_viewmodel import ware_url
                 detail_routes[lang]['tauschware'] = [ware_url(lang, ident) for ident in sorted(ids)]
+            elif kind == 'vorkommen':
+                detail_routes[lang]['vorkommen'] = ['/%s/vorkommen/%s/' % (lang, ident)
+                                                     for ident in sorted(ids)]
             elif kind == 'giver':
                 from giver_viewmodel import SEGMENT
                 segment = SEGMENT[lang]

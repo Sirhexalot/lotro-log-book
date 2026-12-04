@@ -50,6 +50,14 @@ class ClassGuideTest(unittest.TestCase):
         self.assertIn('.klassen-spez', css)
         build = (ROOT / 'tools' / 'build_release.py').read_text(encoding='utf-8')
         self.assertIn('build_klassen_guides.py', build)
+        self.assertIn('build_berufe_guides.py', build)
+
+    def test_profession_page_shows_the_guide_text(self):
+        template = (ROOT / 'php' / 'templates' / 'entity' / 'profession.twig').read_text(encoding='utf-8')
+        self.assertIn('page.description', template)
+        self.assertIn('page.tier_line', template)
+        view = (ROOT / 'tools' / 'php_viewmodel.py').read_text(encoding='utf-8')
+        self.assertIn("'description': guide.get('description')", view)
 
 
 if __name__ == '__main__':

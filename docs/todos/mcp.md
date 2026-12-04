@@ -1,10 +1,12 @@
 # TODO: MCP endpoint
 
 **Project:** LOTRO Log Book, website only
-**Status as of:** 3 December 2026
+**Status as of:** 4 December 2026
 **Status:** release 4 published on 03.12.2026 (guide, start block, footer link,
 `llms.txt`, feedback block, connect row and the item source answers with
-places and landscapes live); Claude Code and Codex test still open
+places and landscapes live); ChatGPT setup guidance in DE/EN/FR and the
+complete MCP tool list in `llms.txt` published on 04.12.2026; Claude Code and
+Codex test still open
 **Reference:** [`docs/fachbereiche/mcp.md`](../fachbereiche/mcp.md)
 
 Plugin, game installation and character progress stay untouched. The endpoint
@@ -26,11 +28,19 @@ is read-only and serves the public catalogue only.
 - [x] `^mcp/?$` in the PHP rewrite block (`tools/umschalten.py`).
 - [x] `llms.txt` names the endpoint; release guard checks `Mcp.php` and the
       index files.
+- [x] `llms.txt` describes all three tools, including `plan_travel`, and states
+      that walking routes, travel times and character unlock state are not
+      available.
 - [x] `tests/test_mcp.py` covers protocol, search, level rule, spoiler rule,
       reward filter, entry types and the index builder.
 - [x] Public page `/de/im-chat/`, `/en/in-chat/`, `/fr/dans-le-chat/` with
       copyable address, setup prompt, both terminal commands, example question
       and the optional Companion export prompt.
+- [x] Added localized ChatGPT web setup steps (endpoint, no authentication,
+      safety notice and tool review), with availability caveat and link to
+      OpenAI's current help article.
+- [x] Published the localized ChatGPT steps and refreshed `llms.txt`; targeted
+      live checks passed for all three guides, `llms.txt`, and the MCP tool list.
 - [x] Start-page block **Dein KI-Gefährte für Mittelerde** in DE/EN/FR before
       the news list, plus the page link in both footers.
 - [x] `tests/test_chat_seite.py` pins addresses, texts, copy material, start

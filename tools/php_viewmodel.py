@@ -989,7 +989,8 @@ def area_view(builder: ViewBuilder, entry: dict, kind: str, members: dict) -> di
     }
 
 
-def profession_view(builder: ViewBuilder, key: str, entry: dict, recipes: list) -> dict:
+def profession_view(builder: ViewBuilder, key: str, entry: dict, recipes: list,
+                    guide: dict | None = None) -> dict:
     w, lang = builder.w, builder.lang
     tiers = sorted({row[11] for _ident, row in recipes})
     groups = []
@@ -1004,12 +1005,18 @@ def profession_view(builder: ViewBuilder, key: str, entry: dict, recipes: list) 
     seo_block = seo.profession(lang, name=entry.get('name') or key, recipes=len(recipes),
                                low=min(levels) if levels else '',
                                high=max(levels) if levels else '')
+    guide = guide or {}
+    tier_line = ', '.join('%s (%d)' % (tier.get('name') or tier.get('nr'), tier.get('count') or 0)
+                          for tier in guide.get('tiers') or [])
     return {
         'kind': 'p',
         'id': key,
         'name': entry.get('name') or key,
         'icon': 'beruf',
         'craft_url': beruf_url(lang, key),
+        'description': guide.get('description') or '',
+        'recipes': guide.get('recipes') or 0,
+        'tier_line': tier_line,
         'groups': groups,
         'seo': seo_block,
     }
@@ -1082,6 +1089,13 @@ class ItemContext:
         # zur Liste, deshalb ein Index Ware → Zeilen.
         self.tausch = tausch_index(tausch)
         self.barter = barter or {}
+        # Resource kinds with a recorded spot get a detail page.
+        gesehen = set()
+        for _zone, zaehlungen in (vorkommen or {}).get('m') or []:
+            for nummer, _anzahl in zaehlungen:
+                if 0 <= int(nummer) < len(vorkommen.get('k') or []):
+                    gesehen.add(str(vorkommen['k'][int(nummer)][0]))
+        self.vorkommen_ids = {'%08X' % (int(art) & 0xffffffff) for art in gesehen}
         self.tausch_profiles = (tausch or {}).get('profiles') or {}
         self.tausch_names = (tausch or {}).get('names') or {}
         # Für den Vergleich auf der Gegenstandsseite: die Skalierungskurve des
@@ -1396,9 +1410,11 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
             # recorded spot the row answers nothing, so the section stays away
             # instead of listing a resource with an empty place line.
             continue
+        res_key = '%08X' % (int(art_id) & 0xffffffff)
         resources.append({
             'key': list(key),
             'name': res_name,
+            'url': route(lang, 'vorkommen', res_key) if res_key in ctx.vorkommen_ids else '',
             'meta': ' · '.join(part for part in parts if part),
             'places': [{'url': app_url(lang, 'karte', vorkommen=art_id, vorkarte=place[1]),
                         'name': place[0], 'count': place[2],

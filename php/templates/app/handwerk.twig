@@ -23,6 +23,11 @@
 		{key: 'rohstoffe', label: 'Rohstoffe', panel: 'hw-rohstoffe'}
 	], 'rezepte') }}
 
+	<section id="beruf-guide" class="handwerk-berufe" hidden>
+		<h3 id="beruf-guide-titel"></h3>
+		<div id="beruf-guide-karten" class="beruf-karten"></div>
+	</section>
+
 	<section id="hw-rezepte" role="tabpanel" aria-labelledby="handwerk-rezepte">
 		<span id="rezepte" class="handwerk-anker" aria-hidden="true"></span>
 		<div id="rezepte-liste"></div>
@@ -62,6 +67,8 @@
 <script src="/treffer-zeile.js?v={{ asset_stand }}" defer></script>
 <script src="/treffer-tabelle.js?v={{ asset_stand }}" defer></script>
 <script src="/listen/handwerk.js?v={{ asset_stand }}" defer></script>
+<script src="/berufe-guide-{{ lang }}.js?v={{ asset_stand }}" defer></script>
+<script src="/berufe-guide.js?v={{ asset_stand }}" defer></script>
 <script src="/handwerk-filter.js?v={{ asset_stand }}" defer></script>
 <script src="/handwerk.js?v={{ asset_stand }}" defer></script>
 <script>window.MQL_ZUTATEN_OHNE = {{ zutaten_ohne_json|raw }};</script>

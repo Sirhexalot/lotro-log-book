@@ -125,6 +125,11 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/barter-index.json');
     }
 
+    public function vorkommenIndex(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/vorkommen-index.json');
+    }
+
     public function landmarkIndex(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/landmarks-index.json');
@@ -248,6 +253,12 @@ final class Data
     public function mcpClassGuide(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/mcp-class-guide.json');
+    }
+
+    /** Profession text, tiers and recipe counts. */
+    public function mcpProfessions(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-professions.json');
     }
 
     /** Level band per area. */
