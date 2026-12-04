@@ -200,9 +200,9 @@ def _resource(folder: Path) -> list:
         if not name:
             continue
         areas = ' · '.join(row.get('areas') or [])
-        context = '%s · Stufe %s · %s Karten' % (
+        context = '%s · %s · %s Karten' % (
             row.get('profession_label') or row.get('profession') or '',
-            row.get('tier') or '', row.get('maps') or 0)
+            row.get('tier_label') or row.get('tier') or '', row.get('maps') or 0)
         out.append([row.get('id'), name, context, _level(row.get('tier')), None,
                     ' · '.join(part for part in (areas, '%s Vorkommen' % (row.get('spots') or 0))
                                if part), ''])

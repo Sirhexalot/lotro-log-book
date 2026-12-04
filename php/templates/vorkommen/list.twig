@@ -25,7 +25,7 @@
                 <thead><tr>
                     <th scope="col" role="columnheader" aria-sort="{{ name_aria }}"><a href="{{ sort_name_url }}" data-sort-key="name">{{ gw.name }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'name' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
                     <th scope="col">{{ gw.profession }}</th>
-                    <th scope="col" role="columnheader" class="llb-zahl" aria-sort="{{ tier_aria }}"><a href="{{ sort_tier_url }}" data-sort-key="tier">{{ gw.tier }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'tier' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
+                    <th scope="col" role="columnheader" aria-sort="{{ tier_aria }}"><a href="{{ sort_tier_url }}" data-sort-key="tier">{{ gw.tier }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'tier' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
                     <th scope="col" role="columnheader" class="llb-zahl" aria-sort="{{ spots_aria }}"><a href="{{ sort_spots_url }}" data-sort-key="spots">{{ gw.spots }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'spots' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
                     <th scope="col" class="llb-zahl">{{ gw.maps }}</th>
                 </tr></thead>
@@ -35,7 +35,7 @@
                         <span class="mql-row-icon mql-row-icon-entity">{{ entity_symbol|raw }}</span>
                         <span class="gs-name">{{ row.name }}</span>
                         <span class="gs-meta">{{ row.areas|slice(0, 3)|join(' · ') }}</span>
-                    </a></td><td role="cell">{{ row.profession_label }}</td><td role="cell" class="llb-zahl">{{ row.tier }}</td><td role="cell" class="llb-zahl">{{ row.spots }}</td><td role="cell" class="llb-zahl">{{ row.maps }}</td></tr>
+                    </a></td><td role="cell">{{ row.profession_label }}</td><td role="cell">{{ row.tier_label }}</td><td role="cell" class="llb-zahl">{{ row.spots }}</td><td role="cell" class="llb-zahl">{{ row.maps }}</td></tr>
                 {% else %}
                     <tr role="row"><td role="cell" colspan="5">{{ gw.empty }}</td></tr>
                 {% endfor %}

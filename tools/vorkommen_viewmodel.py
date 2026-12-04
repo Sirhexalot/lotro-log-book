@@ -31,6 +31,28 @@ BERUF_LABEL = {
 TIER_LABEL = {'de': 'Stufe', 'en': 'Tier', 'fr': 'Palier'}
 
 
+def stufen_namen(web: Path, lang: str) -> dict[str, str]:
+    """Tier number -> the game's own tier name, from the recipe rows.
+
+    The crafting page shows Lehrling, Geselle … for the same numbers; the
+    resource pages must use exactly that wording instead of inventing one.
+    """
+    pfad = web / ('rezepte-%s.js' % lang)
+    if not pfad.is_file():
+        return {}
+    try:
+        rows = lies(pfad, 'window.MQL_REZEPTE').get('r') or []
+    except (ValueError, json.JSONDecodeError):
+        return {}
+    namen = {}
+    for row in rows:
+        if len(row) > 11:
+            nummer, name = str(row[11]), str(row[4] or '')
+            if name and nummer not in namen:
+                namen[nummer] = name
+    return namen
+
+
 def lies(pfad: Path, variable: str):
     text = pfad.read_text(encoding='utf-8')
     return json.loads(text[text.index(variable) + len(variable):]
@@ -50,6 +72,7 @@ def _label(value: dict | None, lang: str) -> str:
 def baue(daten: dict, lang: str, maps: dict, web: Path,
          gelaende_version: str, app_url) -> tuple[dict, dict]:
     """Return (index rows, detail pages) for one language."""
+    stufen = stufen_namen(web, lang)
     k = daten.get('k') or []
     g = daten.get('g') or []
     m = daten.get('m') or []
@@ -95,7 +118,8 @@ def baue(daten: dict, lang: str, maps: dict, web: Path,
         spots = max(sum(anzahl for _zone, anzahl in pro_gebiet.get(nummer) or []),
                     sum(len(stellen) for stellen in typen.values()))
         beruf_label = (BERUF_LABEL.get(beruf) or {}).get(lang) or beruf
-        tier_label = '%s %s' % (TIER_LABEL[lang], tier)
+        tier_nummer = int(tier or 0)
+        tier_label = stufen.get(str(tier_nummer)) or '%s %s' % (TIER_LABEL[lang], tier_nummer)
         map_rows = []
         for map_id in typen:
             eintrag = karten.get(map_id) or {}
@@ -146,7 +170,8 @@ def baue(daten: dict, lang: str, maps: dict, web: Path,
             'name': name,
             'profession': beruf,
             'profession_label': beruf_label,
-            'tier': int(tier or 0),
+            'tier': tier_nummer,
+            'tier_label': tier_label,
             'spots': spots,
             'maps': len(map_rows),
             'areas': area_names,
@@ -161,6 +186,7 @@ def baue(daten: dict, lang: str, maps: dict, web: Path,
             'profession': beruf,
             'profession_label': beruf_label,
             'tier': row_index['tier'],
+            'tier_label': tier_label,
             'spots': spots,
             'maps': map_rows,
             'areas': area_rows,
@@ -173,4 +199,5 @@ def baue(daten: dict, lang: str, maps: dict, web: Path,
     return {'schema': 1, 'lang': lang, 'vorkommen': index,
             'labels': {'profession': {key: _label(value, lang)
                                       for key, value in BERUF_LABEL.items()},
-                       'tier': {str(number): str(number) for number in range(1, 17)}}}, seiten
+                       'tier': {str(number): stufen.get(str(number)) or str(number)
+                                for number in range(1, 17)}}}, seiten

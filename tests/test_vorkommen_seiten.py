@@ -44,6 +44,18 @@ class VorkommenSeitenTest(unittest.TestCase):
             self.assertTrue(karte['spiel'])
             self.assertTrue(karte['gelaende'])
 
+    def test_tier_names_come_from_the_crafting_data(self):
+        """The list must say Lehrling, Geselle … exactly like the crafting page."""
+        rows = js(WEB / 'rezepte-de.js', 'MQL_REZEPTE')['r']
+        namen = {str(row[11]): row[4] for row in rows if row[4]}
+        for row in self.index['vorkommen']:
+            if row['tier']:
+                self.assertEqual(row['tier_label'], namen[str(row['tier'])])
+                self.assertEqual(self.seiten[row['id']]['tier_label'], row['tier_label'])
+        labels = self.index['labels']['tier']
+        self.assertEqual(labels['8'], 'Ost-Emnet')
+        self.assertEqual(labels['16'], 'Sul Madásh')
+
     def test_area_counts_match_the_spots(self):
         for row in self.index['vorkommen']:
             page = self.seiten[row['id']]
@@ -92,7 +104,7 @@ class VorkommenMcpTest(unittest.TestCase):
         row = next(row for row in rows if row[1] == 'Eichenzweige')
         self.assertEqual(row[0], '7002E9FD')
         self.assertIn('Förster', row[2])
-        self.assertIn('Stufe 8', row[2])
+        self.assertIn('Ost-Emnet', row[2])
         self.assertIn('13 Karten', row[2])
         self.assertIn('Bundwald', row[5])
 

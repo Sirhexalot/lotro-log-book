@@ -20,7 +20,9 @@ there is nothing to show.
 The menu entry **Vorkommen** stands under *Gegenstände*. The list uses the
 shared filter model and table: search, profession, crafting tier, sorting by
 name, tier or number of spots, 30 rows per page. A row names name, profession,
-tier, spots and map count.
+tier, spots and map count. The tier is the game's own name (Lehrling, Geselle …
+Westfold, Sul Madásh), taken from the recipe rows so the crafting page and the
+resource pages never word the same number differently; sorting stays numeric.
 
 The detail page stacks **one large map per map sheet** where the resource
 occurs, all under each other:

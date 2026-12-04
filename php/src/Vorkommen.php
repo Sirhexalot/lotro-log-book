@@ -215,7 +215,7 @@ final class Vorkommen
                 $options[] = [
                     'value' => $value,
                     'label' => $key === 'tier'
-                        ? ['de' => 'Stufe ', 'en' => 'Tier ', 'fr' => 'Palier '][$this->lang] . $value
+                        ? (string) ($index['labels']['tier'][$value] ?? $value)
                         : $index['labels'][$key][$value],
                     'count' => count(array_filter($rows, fn ($row) => self::matches($row, $candidate))),
                     'checked' => in_array((string) $value, $filters[$key], true),

@@ -1545,7 +1545,7 @@ TEXT;
             $fact($labels['pieces'], $page['parts'] ?? null);
         } elseif ($type === 'resource') {
             $fact($labels['profession'], $page['profession_label'] ?? null);
-            $fact($labels['tier'], $page['tier'] ?? null);
+            $fact($labels['tier'], $page['tier_label'] ?? $page['tier'] ?? null);
             $fact($labels['spots'], $page['spots'] ?? null);
             $fact($labels['maps'], count($page['maps'] ?? []));
             $fact($labels['areas'], count($page['areas'] ?? []));
