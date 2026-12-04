@@ -168,6 +168,11 @@ class McpTest(unittest.TestCase):
             ['700534FB', 'Stamm Mordor-Totholz', 'Mordor › Gorgoroth', 116, 116, ''],
         ])
         write_index(de, 'quest-giver', [['700000A2', 'Dwalin', '', None, None, '']])
+        write_index(de, 'set', [['7000FAE9', 'Rüstung des Reihenwächters', '', 56,
+                                 None, '', '']])
+        write_index(de, 'instance', [['7001A78B', 'Die Belagerung von Gondamon', 'Defensiv',
+                                      20, None, 'gondamon defensiv', '']])
+        write_index(de, 'area', [['268450273', 'Helms Klamm', 'Rohan', None, None, '', '']])
         write_index(de, 'recipe', [
             ['70001E76', 'Lebethron-Armbrust', 'Drechsler · Fernkampfwaffen (Stufe 32)',
              34, None, '', ''],
@@ -211,6 +216,12 @@ class McpTest(unittest.TestCase):
             'type_names': {'BOW': 'Bogen', 'LIGHT': 'Leichte Rüstung'},
             'slot_names': {'HEAD': 'Kopf', 'RANGED_ITEM': 'Fernkampf'},
         }), encoding='utf-8')
+        (de / 'mcp-sets.json').write_text(json.dumps({
+            'sets': {'7000FAE9': ['Hunter', 56]}}), encoding='utf-8')
+        (de / 'mcp-instances.json').write_text(json.dumps({
+            'instances': {'7001A78B': [3, 23, 20]}}), encoding='utf-8')
+        (de / 'mcp-areas.json').write_text(json.dumps({
+            'areas': {'268450273': [40, 50]}}), encoding='utf-8')
         (de / 'mcp-classes.json').write_text(json.dumps({'rows': [
             ['Hunter', 'Jäger', 'Mensch · Elf', None, None, ''],
         ]}), encoding='utf-8')
@@ -221,7 +232,7 @@ class McpTest(unittest.TestCase):
                        'quests': 21, 'deeds': 59, 'items': 2204},
         }}), encoding='utf-8')
         (de / 'mcp-class.json').write_text(json.dumps({
-            'classes': {QUEST['i']: 'Hunter', '70005C1D': 'Hunter'},
+            'classes': {QUEST['i']: 'Hunter', '70005C1D': 'Hunter', '7000FAE9': 'Hunter'},
             'names': {'Hunter': ['Hunter', 'Jäger', 'Chasseur']},
         }), encoding='utf-8')
         (de / 'instances-index.json').write_text(json.dumps({'instances': []}), encoding='utf-8')
@@ -378,7 +389,7 @@ class McpTest(unittest.TestCase):
         self.assertTrue(out[2]['body']['result']['isError'])
         self.assertIn('Known classes: Hunter', out[2]['body']['result']['content'][0]['text'])
         self.assertTrue(out[3]['body']['result']['isError'])
-        self.assertIn('applies to quests, deeds and items',
+        self.assertIn('applies to quests, deeds, items and sets',
                       out[3]['body']['result']['content'][0]['text'])
 
     def test_class_entry_and_search(self):
@@ -505,6 +516,39 @@ class McpTest(unittest.TestCase):
         self.assertIn('Mehrdeutig', out[3]['body']['result']['content'][0]['text'])
         self.assertTrue(out[4]['body']['result']['isError'])
         self.assertIn('No stable master', out[4]['body']['result']['content'][0]['text'])
+
+    def test_set_instance_and_area_filters(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'set', 'class': 'Hunter'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'set', 'min_level': 50, 'max_level': 60}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'cluster': 'Defensiv'}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'players': 3, 'max_duration': 30}}},
+            {'jsonrpc': '2.0', 'id': 5, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'area', 'min_level': 45, 'max_level': 45}}},
+            {'jsonrpc': '2.0', 'id': 6, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'area', 'min_level': 60}}},
+        ])
+        self.assertEqual([r['id'] for r in out[0]['body']['result']['structuredContent']['results']],
+                         ['7000FAE9'])
+        self.assertEqual([r['id'] for r in out[1]['body']['result']['structuredContent']['results']],
+                         ['7000FAE9'])
+        self.assertEqual([r['id'] for r in out[2]['body']['result']['structuredContent']['results']],
+                         ['7001A78B'])
+        self.assertEqual([r['id'] for r in out[3]['body']['result']['structuredContent']['results']],
+                         ['7001A78B'])
+        self.assertEqual([r['id'] for r in out[4]['body']['result']['structuredContent']['results']],
+                         ['268450273'])
+        self.assertEqual(out[5]['body']['result']['structuredContent']['total'], 0)
 
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([

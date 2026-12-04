@@ -144,6 +144,46 @@ def _simple(entries: dict, context_keys: tuple = ()) -> list:
     return rows
 
 
+def _area(folder: Path) -> list:
+    """Areas carry the level band their quests cover."""
+    bands = {}
+    path = folder / 'mcp-areas.json'
+    if path.is_file():
+        try:
+            bands = (json.loads(path.read_text(encoding='utf-8')).get('areas') or {})
+        except json.JSONDecodeError:
+            bands = {}
+    rows = []
+    for ident, row in _entities(folder, 'area').items():
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        band = bands.get(str(ident)) or []
+        level = _level(band[0]) if band else None
+        rows.append([ident, name, row.get('region') or '', level, None, '', ''])
+    return rows
+
+
+def _set(folder: Path) -> list:
+    """Sets carry the lowest required level of their pieces."""
+    path = folder / 'mcp-sets.json'
+    levels = {}
+    if path.is_file():
+        try:
+            levels = (json.loads(path.read_text(encoding='utf-8')).get('sets') or {})
+        except json.JSONDecodeError:
+            levels = {}
+    rows = []
+    for ident, row in _entities(folder, 'set').items():
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        level = levels.get(str(ident)) or []
+        rows.append([ident, name, '', _level(level[1]) if len(level) > 1 else None,
+                     None, '', ''])
+    return rows
+
+
 def _landmark(entries: dict) -> list:
     rows = []
     for ident, row in entries.items():
@@ -167,6 +207,15 @@ def _vendor(folder: Path) -> list:
     rows = []
     pages = _entities(folder, 'page-vendor')
     simple = {row[0]: row for row in _simple(_entities(folder, 'vendor'))}
+    stock_level = {}
+    vendors_path = folder / 'vendors-index.json'
+    if vendors_path.is_file():
+        try:
+            for row in json.loads(vendors_path.read_text(encoding='utf-8')).get('vendors') or []:
+                if row.get('id') and row.get('ml_min') is not None:
+                    stock_level[str(row['id'])] = _level(row.get('ml_min'))
+        except json.JSONDecodeError:
+            stock_level = {}
     for ident, row in pages.items():
         name = (row.get('name') or '').strip()
         if not name:
@@ -200,7 +249,7 @@ def _vendor(folder: Path) -> list:
                 stock.extend(str(part.get('text') or '') for part in line.get('give') or [] if part)
         context = ' · '.join(dict.fromkeys(places))
         extra = ' '.join(dict.fromkeys(part for part in stock if part))
-        rows.append([ident, name, context, None, None, extra, ''])
+        rows.append([ident, name, context, stock_level.get(str(ident)), None, extra, ''])
     for ident, row in simple.items():
         if ident not in pages:
             rows.append(row)
@@ -275,12 +324,12 @@ def baue(ziel: Path, sprache: str) -> int:
         'recipe': _recipe(_entities(folder, 'recipe')),
         'title': _simple(_entities(folder, 'title')),
         'virtue': _simple(_entities(folder, 'virtue')),
-        'set': _simple(_entities(folder, 'set')),
+        'set': _set(folder),
         'quest-giver': _giver(folder),
         'vendor': _vendor(folder),
         'faction': _simple(_entities(folder, 'f')),
         'landmark': _landmark(_entities(folder, 'l')),
-        'area': _simple(_entities(folder, 'area'), ('region',)),
+        'area': _area(folder),
         'region': _simple(_entities(folder, 'region')),
         'instance': _instance(folder),
     }

@@ -238,6 +238,18 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/mcp-travel.json');
     }
 
+    /** Players, duration and top level per instance. */
+    public function mcpInstances(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-instances.json');
+    }
+
+    /** Level band per area. */
+    public function mcpAreas(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-areas.json');
+    }
+
     private function read(string $file): array
     {
         if (!is_file($file)) {

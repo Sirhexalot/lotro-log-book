@@ -298,6 +298,13 @@ Rules for the answer you give a player:
 - Recipes are filtered by profession (profession=WOODWORKER or Drechsler) and
   crafting tier (tier=4 or Virtuose). A crafting question is answered with
   type=recipe; do not fall back to items or quests.
+- Sets take the class filter and a level range; their level is the lowest
+  required level of a piece.
+- Instances take cluster (Defensiv, Schlachtzug …), players (group size) and
+  max_duration (minutes).
+- Areas take a level range: an area matches when quests of that band exist
+  there, not when the area starts at that level.
+- Vendors take a level range on the level their stock starts at.
 - "Vorkommen" names the gathering spots of a raw material, grouped by
   region › landscape, with the number of spots. A vendor, gathering spot or
   quest row in "Woher" or "Vorkommen" is evidence; name the area as the
@@ -377,6 +384,15 @@ TEXT;
                         'tier' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 30,
                                    'description' => 'Recipes only: crafting tier as a number (1) '
                                        . 'or its name (Lehrling, Virtuose).'],
+                        'cluster' => ['type' => 'string', 'minLength' => 3, 'maxLength' => 40,
+                                      'description' => 'Instances only: cluster such as '
+                                          . 'Defensiv, Schlachtzug or Angriff.'],
+                        'players' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 24,
+                                      'description' => 'Instances only: group size, e.g. 3 for a '
+                                          . 'three-player instance.'],
+                        'max_duration' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 600,
+                                           'description' => 'Instances only: longest duration in '
+                                               . 'minutes the catalogue records.'],
                         'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::LIMIT_MAX,
                                     'description' => 'Hits per call, default 10.'],
                         'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => self::OFFSET_MAX,
@@ -496,6 +512,9 @@ TEXT;
         $slot = trim($this->stringArg($arguments, 'slot'));
         $profession = trim($this->stringArg($arguments, 'profession'));
         $tier = trim($this->stringArg($arguments, 'tier'));
+        $cluster = trim($this->stringArg($arguments, 'cluster'));
+        $players = $this->optionalInt($arguments['players'] ?? null, 'players');
+        $maxDuration = $this->optionalInt($arguments['max_duration'] ?? null, 'max_duration');
         $type = $this->stringArg($arguments, 'type');
         $limit = $this->clampInt($arguments['limit'] ?? 10, 1, self::LIMIT_MAX, 10);
         $offset = $this->clampInt($arguments['offset'] ?? 0, 0, self::OFFSET_MAX, 0);
@@ -506,7 +525,8 @@ TEXT;
         }
         if ($query === '' && $area === '' && $reward === '' && $class === ''
             && $category === '' && $itemType === '' && $slot === ''
-            && $profession === '' && $tier === '' && $minLevel === null
+            && $profession === '' && $tier === '' && $cluster === ''
+            && $players === null && $maxDuration === null && $minLevel === null
             && $maxLevel === null && $type === '') {
             throw new McpError('Give a query, a type, an area, a reward, a class, an item '
                 . 'category, a profession, a crafting tier or a level range.');
@@ -529,12 +549,15 @@ TEXT;
             // quests, deeds and items.
             $type = 'recipe';
         }
+        if (($players !== null || $maxDuration !== null || $cluster !== '') && $type === '') {
+            $type = 'instance';
+        }
         $types = $type === '' ? self::DEFAULT_TYPES : [$type];
         $classes = null;
         if ($class !== '') {
             foreach ($types as $oneType) {
-                if (!in_array($oneType, ['quest', 'deed', 'item'], true)) {
-                    throw new McpError('The class filter applies to quests, deeds and items.');
+                if (!in_array($oneType, ['quest', 'deed', 'item', 'set'], true)) {
+                    throw new McpError('The class filter applies to quests, deeds, items and sets.');
                 }
             }
             $classes = $this->classFilter($lang, $class);
@@ -545,6 +568,17 @@ TEXT;
                 throw new McpError('The profession filter applies to recipes; pass type=recipe.');
             }
             $recipes = $this->recipeFilter($lang, $profession, $tier);
+        }
+        $instances = null;
+        if ($players !== null || $maxDuration !== null || $cluster !== '') {
+            if ($types !== ['instance']) {
+                throw new McpError('The group filters apply to instances; pass type=instance.');
+            }
+            $instances = $this->data->mcpInstances($lang)['instances'] ?? [];
+        }
+        $areaBands = null;
+        if ($types === ['area'] && ($minLevel !== null || $maxLevel !== null)) {
+            $areaBands = $this->data->mcpAreas($lang)['areas'] ?? [];
         }
         $categories = null;
         if ($category !== '' || $itemType !== '' || $slot !== '') {
@@ -563,6 +597,18 @@ TEXT;
                 [$id, $name, $context, $level, $min, $extra] = $row;
                 if ($classes !== null && ($classes['byId'][$id] ?? '') !== $classes['key']) {
                     continue;
+                }
+                if ($cluster !== '' && !str_contains(self::fold((string) $context),
+                        self::fold($cluster))) {
+                    continue;
+                }
+                if ($instances !== null) {
+                    $meta = $instances[$id] ?? null;
+                    if ($meta === null
+                        || ($players !== null && (int) $meta[0] !== $players)
+                        || ($maxDuration !== null && ((int) $meta[1] === 0 || (int) $meta[1] > $maxDuration))) {
+                        continue;
+                    }
                 }
                 if ($recipes !== null) {
                     $recipe = $recipes['byId'][$id] ?? null;
@@ -600,14 +646,29 @@ TEXT;
                         continue;
                     }
                 }
-                // Items are filtered by the wear requirement, everything else
-                // by the level the page shows.
-                $useLevel = $oneType === 'item' ? ($min ?? $level) : $level;
-                if ($minLevel !== null && ($useLevel === null || $useLevel < $minLevel)) {
-                    continue;
-                }
-                if ($maxLevel !== null && ($useLevel === null || $useLevel > $maxLevel)) {
-                    continue;
+                if ($areaBands !== null) {
+                    // An area has a band, not a level: it matches when quests
+                    // in the requested range exist there.
+                    $band = $areaBands[$id] ?? null;
+                    if ($band === null) {
+                        continue;
+                    }
+                    if ($minLevel !== null && (int) $band[1] < $minLevel) {
+                        continue;
+                    }
+                    if ($maxLevel !== null && (int) $band[0] > $maxLevel) {
+                        continue;
+                    }
+                } else {
+                    // Items are filtered by the wear requirement, everything
+                    // else by the level the page shows.
+                    $useLevel = $oneType === 'item' ? ($min ?? $level) : $level;
+                    if ($minLevel !== null && ($useLevel === null || $useLevel < $minLevel)) {
+                        continue;
+                    }
+                    if ($maxLevel !== null && ($useLevel === null || $useLevel > $maxLevel)) {
+                        continue;
+                    }
                 }
                 // A flat tuple keeps a broad search inside the memory limit;
                 // the result rows are built only for the requested page.
@@ -2088,7 +2149,8 @@ TEXT;
     {
         $names = [];
         foreach (['query', 'type', 'area', 'reward', 'class', 'category', 'item_type',
-                  'slot', 'profession', 'tier', 'min_level', 'max_level'] as $name) {
+                  'slot', 'profession', 'tier', 'cluster', 'players', 'max_duration',
+                  'min_level', 'max_level'] as $name) {
             $value = $arguments[$name] ?? null;
             if ($value !== null && $value !== '' && $value !== []) {
                 $names[] = $name;

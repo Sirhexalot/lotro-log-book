@@ -1039,7 +1039,7 @@ def write_item_browse(folder: Path, index: dict) -> None:
         json.dumps({'offsets': offsets}, separators=(',', ':')), encoding='utf-8')
 
 
-def write_mcp_classes(folder: Path, lang: str, data: dict) -> int:
+def write_mcp_classes(folder: Path, lang: str, data: dict, set_pages: dict | None = None) -> int:
     """Which character class each quest, deed and item belongs to.
 
     The catalogue stores it in three places: a quest carries only the translated
@@ -1074,6 +1074,14 @@ def write_mcp_classes(folder: Path, lang: str, data: dict) -> int:
     for ident, row in data['i'].items():
         if row.get('rk'):
             mapping[str(ident)] = str(row['rk'])
+    for ident, page in (set_pages or {}).items():
+        classes = set()
+        for member in page.get('members') or []:
+            klass = (member.get('eignung') or {}).get('klasse')
+            if klass:
+                classes.add(str(klass))
+        if len(classes) == 1:
+            mapping[str(ident)] = next(iter(classes))
     (folder / 'mcp-class.json').write_text(
         json.dumps({'classes': mapping, 'names': names}, ensure_ascii=False,
                    separators=(',', ':')), encoding='utf-8')
@@ -1217,6 +1225,66 @@ def write_mcp_travel(folder: Path, lang: str) -> int:
         json.dumps({'nodes': nodes, 'edges': edges, 'skills': skills},
                    ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     return len(nodes)
+
+
+def write_mcp_sets(folder: Path, lang: str, set_pages: dict) -> int:
+    """Class and lowest required level per set, for the MCP filters."""
+    rows = {}
+    for ident, page in set_pages.items():
+        levels = []
+        classes = set()
+        for member in page.get('members') or []:
+            suitability = member.get('eignung') or {}
+            if isinstance(suitability.get('min'), int):
+                levels.append(int(suitability['min']))
+            if suitability.get('klasse'):
+                classes.add(str(suitability['klasse']))
+        if not levels:
+            continue
+        rows[str(ident)] = [next(iter(classes)) if len(classes) == 1 else '', min(levels)]
+    (folder / 'mcp-sets.json').write_text(
+        json.dumps({'sets': rows}, ensure_ascii=False, separators=(',', ':')),
+        encoding='utf-8')
+    return len(rows)
+
+
+def write_mcp_instances(folder: Path, lang: str) -> int:
+    """Players, duration and top level per instance, from the finder index."""
+    path = folder / 'instances-index.json'
+    if not path.is_file():
+        return 0
+    data = json.loads(path.read_text(encoding='utf-8'))
+    rows = {}
+    for row in data.get('instances') or []:
+        ident = str(row.get('id') or '')
+        if not ident:
+            continue
+        rows[ident] = [int(row.get('players') or 0),
+                       int(row.get('duration') or 0),
+                       int(row.get('level_max') or row.get('level') or 0)]
+    (folder / 'mcp-instances.json').write_text(
+        json.dumps({'instances': rows}, ensure_ascii=False, separators=(',', ':')),
+        encoding='utf-8')
+    return len(rows)
+
+
+def write_mcp_areas(folder: Path, lang: str) -> int:
+    """Level band per area, from the adventure catalogue."""
+    path = WEB / ('abenteuer-%s.js' % lang)
+    if not path.is_file():
+        return 0
+    data = read_assignment(path, 'MQL_ABENTEUER_KATALOG')
+    rows = {}
+    for area in data.get('areas') or []:
+        ident = str(area.get('id') or '')
+        low = area.get('level_min')
+        high = area.get('level_max')
+        if ident and isinstance(low, int) and isinstance(high, int):
+            rows[ident] = [low, high]
+    (folder / 'mcp-areas.json').write_text(
+        json.dumps({'areas': rows}, ensure_ascii=False, separators=(',', ':')),
+        encoding='utf-8')
+    return len(rows)
 
 
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
@@ -1596,10 +1664,13 @@ def main() -> int:
         # Small per-kind search index for the read-only MCP endpoint. It reads
         # the shards written above, so endpoint and pages cannot drift.
         from mcp_index import baue as baue_mcp_index
-        counts['mcp-class'] = write_mcp_classes(folder, lang, data)
+        counts['mcp-class'] = write_mcp_classes(folder, lang, data, sets)
         counts['mcp-item-categories'] = write_mcp_item_categories(folder, lang)
         counts['mcp-recipes'] = write_mcp_recipes(folder, lang, data['recipe'])
         counts['mcp-travel'] = write_mcp_travel(folder, lang)
+        counts['mcp-sets'] = write_mcp_sets(folder, lang, sets)
+        counts['mcp-instances'] = write_mcp_instances(folder, lang)
+        counts['mcp-areas'] = write_mcp_areas(folder, lang)
         counts['mcp-class-profile'] = write_mcp_class_profile(
             folder, lang, json.loads((folder / 'mcp-class.json').read_text(encoding='utf-8'))['classes'], data)
         counts['mcp'] = baue_mcp_index(target, lang)

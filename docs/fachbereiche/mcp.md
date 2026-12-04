@@ -54,6 +54,12 @@ not required for a visitor and has no effect on the website.
   `Drechsler`, `Förster`) and `tier` (a number or its label, `4` or
   `Virtuose`); a crafting question without `type` searches recipes only. The
   keys come from `mcp-recipes.json`.
+  Sets take the `class` filter and a level range (the lowest required level of
+  a piece, from `mcp-sets.json`). Instances take `cluster`, `players` (group
+  size) and `max_duration` (minutes, from `mcp-instances.json`). Areas take a
+  level range that matches when quests of that band exist there, from
+  `mcp-areas.json` (the adventure catalogue's band). A vendor's level is the
+  level its stock starts at (`ml_min`).
 
   Items are filtered by `category` (`LEGENDARY_WEAPON`, `WEAPON`, `ARMOUR`,
   `JEWELLERY`, `ESSENCE`, `ITEM` or their names), `item_type` (`BOW`, `SWORD`,
@@ -133,6 +139,9 @@ from the finished page models: the chains of the gathering spots of every item.
 | `quest`, `deed`, `item` | shards plus `mcp-item-areas.json` / `mcp-class.json` / `mcp-item-categories.json` | `page-q`, `page-d`, `page-i` |
 | `recipe` | shards plus `mcp-recipes.json` | `page-recipe` |
 | `plan_travel` | `mcp-travel.json` (nodes, legs, guide skills) | same |
+| `set` | `set` shards plus `mcp-sets.json` | `page-set` |
+| `instance` | `instances-index.json` plus `mcp-instances.json` | `instance-details.json` |
+| `area` | map shards plus `mcp-areas.json` | `page-area` |
 | `recipe` | `recipe` shards | `page-recipe` |
 | `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
 | `set` | `set` shards | `page-set` |
