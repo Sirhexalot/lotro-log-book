@@ -21,6 +21,10 @@ require __DIR__ . '/basis.php';
 $chat = new ChatProbe($einstellungen, new Catalogue($dataDir . '/labels.json', $base),
                       new Data($dataDir));
 
+// Two tool rounds and a final answer can take half a minute; a shared host's
+// default of 30 seconds ended such a question as a bare error bubble.
+@set_time_limit(120);
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     chat_abbrechen(405, 'Nur POST.', ['Allow: POST']);
 }
@@ -60,10 +64,28 @@ if (!$grenze['erlaubt']) {
         : 'Für heute ist die Chatprobe aufgebraucht.');
 }
 
+$beginn = microtime(true);
+// A host that kills the request leaves no catch block behind; note the fatal.
+register_shutdown_function(static function () use ($root, $beginn): void {
+    $fehler = error_get_last();
+    if ($fehler === null || !in_array($fehler['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        return;
+    }
+    @file_put_contents($root . '/phptmp/llb-chat.log',
+        json_encode(['zeit' => gmdate('c'), 'dauer' => round(microtime(true) - $beginn, 1),
+                     'fehler' => mb_substr((string) $fehler['message'], 0, 300)],
+                    JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+});
 try {
     $ergebnis = $chat->frage($verlauf, $sprache, $spielstand);
 } catch (Throwable $fehler) {
-    error_log('llb-chat: ' . $fehler->getMessage());
+    // Reason only, never the question or the character: for the operator's log.
+    $meldung = mb_substr($fehler->getMessage(), 0, 300);
+    error_log('llb-chat: ' . $meldung);
+    @file_put_contents($root . '/phptmp/llb-chat.log',
+        json_encode(['zeit' => gmdate('c'), 'dauer' => round(microtime(true) - $beginn, 1),
+                     'fehler' => $meldung], JSON_UNESCAPED_UNICODE) . "\n",
+        FILE_APPEND | LOCK_EX);
     chat_abbrechen(502, 'Der Assistent antwortet gerade nicht. Bitte noch einmal versuchen.');
 }
 

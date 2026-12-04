@@ -87,6 +87,17 @@ Measured on 04.12.2026: instructions 1.407 tokens, tool schemas 1.618, a typical
 answer with two tool calls around 10.700 input and 300 output tokens — about
 0,027 Cent per question without cache, 0,008 with the prompt cache.
 
+## Long answers and failures
+
+Two tool rounds take 15–40 seconds. The first live failure was a bare
+„Error, please try again.“ because the host ended the request at its default
+30-second limit and Deep Chat hides service messages by default. Since then:
+`api.php` raises the limit to 120 s, `ChatProbe` opens no new tool round after
+55 s and always leaves room for the final answer, `chat.js` aborts after 115 s
+and `errorMessages.displayServiceErrorMessages` makes the real reason visible.
+A failure writes one line to `phptmp/llb-chat.log` — time, duration, reason;
+never the question, the character or the answer.
+
 ## The UI component
 
 The message list is **Deep Chat 2.5.1** (MIT), vendored unchanged as

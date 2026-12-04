@@ -175,7 +175,12 @@ final class ChatProbe
         $kosten = 0.0;
         $this->protokoll = [];
         $gesehen = [];
+        $beginn = microtime(true);
         for ($runde = 0; $runde < $runden; $runde++) {
+            // Leave room for the final answer before a host kills the request.
+            if (microtime(true) - $beginn > 55) {
+                break;
+            }
             $antwort = $this->anfrage($schluessel, $modell, $nachrichten, $tools, $maxToken);
             $ein += (int) ($antwort['usage']['prompt_tokens'] ?? 0);
             $aus += (int) ($antwort['usage']['completion_tokens'] ?? 0);

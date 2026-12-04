@@ -114,12 +114,22 @@
 				var stand = spielstand();
 				if (stand) { anfrage.spielstand = stand; }
 			}
-			var antwort = await fetch('api.php', {
-				method: 'POST',
-				headers: {'Content-Type': 'application/json'},
-				body: JSON.stringify(anfrage),
-				credentials: 'same-origin'
-			});
+			/* A long tool round can take half a minute; the browser gives up
+			 * before the host does, so the visitor sees a reason, not silence. */
+			var abbruch = new AbortController();
+			var uhr = setTimeout(function () { abbruch.abort(); }, 115000);
+			var antwort;
+			try {
+				antwort = await fetch('api.php', {
+					method: 'POST',
+					headers: {'Content-Type': 'application/json'},
+					body: JSON.stringify(anfrage),
+					credentials: 'same-origin',
+					signal: abbruch.signal
+				});
+			} finally {
+				clearTimeout(uhr);
+			}
 			var daten = await antwort.json().catch(function () { return null; });
 			if (!antwort.ok || !daten || !daten.antwort) {
 				throw new Error((daten && daten.fehler) || ('HTTP ' + antwort.status));
@@ -127,7 +137,9 @@
 			zeigeMeta(daten);
 			signals.onResponse({text: daten.antwort});
 		} catch (fehler) {
-			signals.onResponse({error: (texte.fehler || 'Fehler') + ' ' + fehler.message});
+			var meldung = fehler && fehler.name === 'AbortError'
+				? (texte.zu_langsam || 'Das dauert zu lange.') : fehler.message;
+			signals.onResponse({error: (texte.fehler || 'Fehler') + ' ' + meldung});
 		}
 	}
 
@@ -172,6 +184,8 @@
 		chat.introMessage = {text: texte.intro || ''};
 		chat.requestBodyLimits = {maxMessages: 0};
 		chat.connect = {handler: frage};
+		/* Show our own reason instead of the component's generic sentence. */
+		chat.errorMessages = {displayServiceErrorMessages: true};
 		chat.onComponentRender = function () { gestalten(); };
 		/* The component may already have rendered before this module ran; its
 		 * style properties are read at render time, so re-apply afterwards. */

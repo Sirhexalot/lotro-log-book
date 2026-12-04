@@ -22,6 +22,7 @@ $t = [
         'fuss' => 'Der Spielstand bleibt lokal. Die Probe speichert nur Zähler, keinen Gesprächsinhalt.',
         'stand' => 'Meinen Spielstand mitsenden',
         'stand_hinweis' => 'Stufe, Klasse, Berufe und Zähler aus deinem lokalen Import gehen mit der Frage an OpenRouter. Der Server speichert sie nicht.',
+        'zu_langsam' => 'Die Antwort hat zu lange gebraucht. Bitte noch einmal fragen.',
     ],
     'en' => [
         'titel' => 'Chat trial', 'unter' => 'Ask the catalogue',
@@ -35,6 +36,7 @@ $t = [
         'fuss' => 'Character progress stays local. The trial stores counters only, never the conversation.',
         'stand' => 'Send my character along',
         'stand_hinweis' => 'Level, class, professions and counters from your local import go with the question to OpenRouter. The server does not store them.',
+        'zu_langsam' => 'The answer took too long. Please ask again.',
     ],
     'fr' => [
         'titel' => 'Essai de chat', 'unter' => 'Interrogez le catalogue',
@@ -48,6 +50,7 @@ $t = [
         'fuss' => 'La progression reste locale. L’essai ne stocke que des compteurs, jamais la conversation.',
         'stand' => 'Envoyer mon personnage avec la question',
         'stand_hinweis' => 'Niveau, classe, métiers et compteurs de votre import local partent avec la question vers OpenRouter. Le serveur ne les stocke pas.',
+        'zu_langsam' => 'La réponse a mis trop de temps. Veuillez redemander.',
     ],
 ][$sprache];
 
@@ -119,7 +122,7 @@ document.documentElement.setAttribute('data-theme',t);})();
 <script type="application/json" id="texte"><?= json_encode([
 	'intro' => $t['intro'], 'du' => $t['du'], 'fehler' => $t['fehler'],
 	'genutzt' => $t['genutzt'], 'kosten' => $t['kosten'], 'platzhalter' => $t['platzhalter'],
-	'stand' => $t['stand'],
+	'stand' => $t['stand'], 'zu_langsam' => $t['zu_langsam'],
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script src="/speicher.js?v=<?= htmlspecialchars((string) (@filemtime(__DIR__ . '/../speicher.js') ?: 0)) ?>" defer></script>
 <script type="module" src="/chattest/deep-chat.js"></script>
