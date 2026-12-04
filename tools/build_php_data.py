@@ -1130,6 +1130,38 @@ def write_mcp_class_profile(folder: Path, lang: str, mapping: dict, data: dict) 
     return len(profiles)
 
 
+def write_mcp_item_categories(folder: Path, lang: str) -> int:
+    """Item category and type per item, for the MCP filter.
+
+    The item search already resolves the client's category (armour, weapon,
+    legendary weapon …) and its type (bow, sword, helmet …). The MCP needs the
+    same keys per item plus the labels of this language, so "legendäre Waffen"
+    or "legendäre Bögen" can be a filter instead of a name guess.
+    """
+    path = WEB / ('gegenstaende-%s.js' % lang)
+    if not path.is_file():
+        return 0
+    data = read_assignment(path, 'MQL_GEGENSTAENDE')
+    categories = data.get('katKey') or []
+    types = data.get('artKey') or []
+    slots = data.get('platzKey') or []
+    items = {}
+    for row in data.get('e') or []:
+        if not isinstance(row, list) or len(row) < 7 or not row[0]:
+            continue
+        category = categories[row[3]] if 0 <= row[3] < len(categories) else ''
+        kind = types[row[6]] if 0 <= row[6] < len(types) else ''
+        slot = slots[row[5]] if 0 <= row[5] < len(slots) else ''
+        items[str(row[0])] = [category, kind, slot]
+    (folder / 'mcp-item-categories.json').write_text(
+        json.dumps({'items': items,
+                    'names': dict(zip(categories, data.get('kat') or [])),
+                    'type_names': dict(zip(types, data.get('art') or [])),
+                    'slot_names': dict(zip(slots, data.get('platz') or []))},
+                   ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    return len(items)
+
+
 def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
     """Ingredient ids whose item page answers neither "Vorkommen" nor "Woher".
 
@@ -1508,6 +1540,7 @@ def main() -> int:
         # the shards written above, so endpoint and pages cannot drift.
         from mcp_index import baue as baue_mcp_index
         counts['mcp-class'] = write_mcp_classes(folder, lang, data)
+        counts['mcp-item-categories'] = write_mcp_item_categories(folder, lang)
         counts['mcp-class-profile'] = write_mcp_class_profile(
             folder, lang, json.loads((folder / 'mcp-class.json').read_text(encoding='utf-8'))['classes'], data)
         counts['mcp'] = baue_mcp_index(target, lang)

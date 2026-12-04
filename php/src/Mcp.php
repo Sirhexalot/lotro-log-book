@@ -271,8 +271,11 @@ Rules for the answer you give a player:
   has instead of explaining the game from memory.
 - "Tausch" in an item's sections is its barter list with the prices; barter
   vendors are found with type vendor and the query "Tauschhändler" (or by a
-  place). There is no filter for an item's category, so a question about
-  "legendary weapons" is answered from item names and their pages.
+  place).
+- Items are filtered by category (category=LEGENDARY_WEAPON, WEAPON, ARMOUR and
+  their names), by type (item_type=BOW, SWORD) and by slot (slot=HEAD, CHEST,
+  FEET or Kopf, Brust, Füße). "Legendary bows" is category=LEGENDARY_WEAPON with
+  item_type=BOW; pass type=item with them.
 - "Vorkommen" names the gathering spots of a raw material, grouped by
   region › landscape, with the number of spots. A vendor, gathering spot or
   quest row in "Woher" or "Vorkommen" is evidence; name the area as the
@@ -334,6 +337,17 @@ TEXT;
                                         . 'Hunter, Jäger or Chasseur. Applies to quests, deeds '
                                         . 'and items; class quests, class deeds (the ones that '
                                         . 'grant traits) and class-restricted gear.'],
+                        'category' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 40,
+                                       'description' => 'Items only: category such as '
+                                           . 'LEGENDARY_WEAPON, WEAPON, ARMOUR or their names '
+                                           . '(Legendäre Waffe, Legendary weapon).'],
+                        'item_type' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 40,
+                                        'description' => 'Items only: type such as BOW, SWORD, '
+                                            . 'LIGHT or their names (Bogen, Schwert). Combine '
+                                            . 'with category for legendary bows.'],
+                        'slot' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 40,
+                                   'description' => 'Items only: worn slot such as HEAD, CHEST, '
+                                       . 'FEET or their names (Kopf, Brust, Füße).'],
                         'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::LIMIT_MAX,
                                     'description' => 'Hits per call, default 10.'],
                         'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => self::OFFSET_MAX,
@@ -421,6 +435,9 @@ TEXT;
         $area = trim($this->stringArg($arguments, 'area'));
         $reward = trim($this->stringArg($arguments, 'reward'));
         $class = trim($this->stringArg($arguments, 'class'));
+        $category = trim($this->stringArg($arguments, 'category'));
+        $itemType = trim($this->stringArg($arguments, 'item_type'));
+        $slot = trim($this->stringArg($arguments, 'slot'));
         $type = $this->stringArg($arguments, 'type');
         $limit = $this->clampInt($arguments['limit'] ?? 10, 1, self::LIMIT_MAX, 10);
         $offset = $this->clampInt($arguments['offset'] ?? 0, 0, self::OFFSET_MAX, 0);
@@ -430,8 +447,10 @@ TEXT;
             throw new McpError('min_level must not be greater than max_level.');
         }
         if ($query === '' && $area === '' && $reward === '' && $class === ''
-            && $minLevel === null && $maxLevel === null && $type === '') {
-            throw new McpError('Give a query, a type, an area, a reward, a class or a level range.');
+            && $category === '' && $itemType === '' && $slot === '' && $minLevel === null
+            && $maxLevel === null && $type === '') {
+            throw new McpError('Give a query, a type, an area, a reward, a class, an item '
+                . 'category or a level range.');
         }
         if ($reward !== '' && mb_strlen($reward, 'UTF-8') < 2) {
             throw new McpError('The reward needs at least two characters.');
@@ -456,6 +475,13 @@ TEXT;
             }
             $classes = $this->classFilter($lang, $class);
         }
+        $categories = null;
+        if ($category !== '' || $itemType !== '' || $slot !== '') {
+            if ($types !== ['item']) {
+                throw new McpError('The category filter applies to items; pass type=item.');
+            }
+            $categories = $this->itemCategoryFilter($lang, $category, $itemType, $slot);
+        }
         $foldedArea = $area === '' ? '' : self::fold($area);
         $rewardTerms = $reward === '' ? [] : explode(' ', self::fold($reward));
         $terms = $query === '' ? [] : explode(' ', self::fold($query));
@@ -466,6 +492,15 @@ TEXT;
                 [$id, $name, $context, $level, $min, $extra] = $row;
                 if ($classes !== null && ($classes['byId'][$id] ?? '') !== $classes['key']) {
                     continue;
+                }
+                if ($categories !== null) {
+                    $entryTypes = $categories['byId'][$id] ?? null;
+                    if ($entryTypes === null
+                        || ($categories['category'] !== '' && ($entryTypes[0] ?? '') !== $categories['category'])
+                        || ($categories['type'] !== '' && ($entryTypes[1] ?? '') !== $categories['type'])
+                        || ($categories['slot'] !== '' && ($entryTypes[2] ?? '') !== $categories['slot'])) {
+                        continue;
+                    }
                 }
                 $rewardText = (string) ($row[6] ?? '');
                 $foldedName = self::fold((string) $name);
@@ -768,6 +803,51 @@ TEXT;
             'objectives_hidden' => false,
             'url' => $url,
         ];
+    }
+
+    /**
+     * Resolve an item category and type to their client keys.
+     *
+     * Accepts the stable key or the label of the language ("LEGENDARY_WEAPON",
+     * "Legendäre Waffe", "Arme légendaire"), so a model need not know which
+     * spelling the catalogue uses.
+     *
+     * @return array{category:string, type:string, byId:array<string,array<int,string>>}
+     */
+    private function itemCategoryFilter(string $lang, string $category, string $type,
+                                       string $slot = ''): array
+    {
+        $file = $this->data->mcpItemCategories($lang);
+        $byId = is_array($file['items'] ?? null) ? $file['items'] : [];
+        $names = is_array($file['names'] ?? null) ? $file['names'] : [];
+        $typeNames = is_array($file['type_names'] ?? null) ? $file['type_names'] : [];
+        $slotNames = is_array($file['slot_names'] ?? null) ? $file['slot_names'] : [];
+        $resolve = static function (string $given, array $map): string {
+            $needle = self::fold($given);
+            foreach ($map as $key => $label) {
+                if (self::fold((string) $key) === $needle
+                    || (string) $label !== '' && self::fold((string) $label) === $needle) {
+                    return (string) $key;
+                }
+            }
+            return '';
+        };
+        $cat = $category === '' ? '' : $resolve($category, $names);
+        if ($category !== '' && $cat === '') {
+            throw new McpError('Unknown item category: ' . $category
+                . '. Known categories: ' . implode(', ', array_keys($names)));
+        }
+        $kind = $type === '' ? '' : $resolve($type, $typeNames);
+        if ($type !== '' && $kind === '') {
+            throw new McpError('Unknown item type: ' . $type
+                . '. Known types: ' . implode(', ', array_keys($typeNames)));
+        }
+        $platz = $slot === '' ? '' : $resolve($slot, $slotNames);
+        if ($slot !== '' && $platz === '') {
+            throw new McpError('Unknown item slot: ' . $slot
+                . '. Known slots: ' . implode(', ', array_keys($slotNames)));
+        }
+        return ['category' => $cat, 'type' => $kind, 'slot' => $platz, 'byId' => $byId];
     }
 
     // ----------------------------------------------------------------- entry
@@ -1609,7 +1689,8 @@ TEXT;
     private function filterNames(array $arguments): array
     {
         $names = [];
-        foreach (['query', 'type', 'area', 'reward', 'class', 'min_level', 'max_level'] as $name) {
+        foreach (['query', 'type', 'area', 'reward', 'class', 'category', 'item_type',
+                  'slot', 'min_level', 'max_level'] as $name) {
             $value = $arguments[$name] ?? null;
             if ($value !== null && $value !== '' && $value !== []) {
                 $names[] = $name;

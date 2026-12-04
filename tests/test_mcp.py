@@ -164,6 +164,7 @@ class McpTest(unittest.TestCase):
         write_index(de, 'item', [
             [ITEM['i'], ITEM['name'], '', 48, 45, ''],
             ['7000FFFF', 'Bogen aus Eisenholz', '', 60, 58, ''],
+            ['7000FFFE', 'Helm aus Eisen', '', 20, 20, ''],
             ['700534FB', 'Stamm Mordor-Totholz', 'Mordor › Gorgoroth', 116, 116, ''],
         ])
         write_index(de, 'quest-giver', [['700000A2', 'Dwalin', '', None, None, '']])
@@ -178,6 +179,15 @@ class McpTest(unittest.TestCase):
             'quests': [{'id': '700000A4', 'name': QUEST['n'], 'level': '8',
                         'url': '/de/aufgabe/700000A4/'}],
         }})
+        (de / 'mcp-item-categories.json').write_text(json.dumps({
+            'items': {ITEM['i']: ['LEGENDARY_WEAPON', 'BOW', 'RANGED_ITEM'],
+                      '7000FFFF': ['WEAPON', 'BOW', 'RANGED_ITEM'],
+                      '7000FFFE': ['ARMOUR', 'LIGHT', 'HEAD']},
+            'names': {'LEGENDARY_WEAPON': 'Legendäre Waffe', 'WEAPON': 'Waffe',
+                      'ARMOUR': 'Rüstung', 'LIGHT': 'Leichte Rüstung'},
+            'type_names': {'BOW': 'Bogen', 'LIGHT': 'Leichte Rüstung'},
+            'slot_names': {'HEAD': 'Kopf', 'RANGED_ITEM': 'Fernkampf'},
+        }), encoding='utf-8')
         (de / 'mcp-classes.json').write_text(json.dumps({'rows': [
             ['Hunter', 'Jäger', 'Mensch · Elf', None, None, ''],
         ]}), encoding='utf-8')
@@ -373,6 +383,42 @@ class McpTest(unittest.TestCase):
         self.assertEqual(entry['sections'][3]['items'][0]['extra'], '21')
         self.assertTrue(out[2]['body']['result']['isError'])
         self.assertIn('Known classes: Hunter', out[2]['body']['result']['content'][0]['text'])
+
+    def test_item_category_filter(self):
+        out = self.run_requests([
+            {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'item', 'category': 'Legendäre Waffe'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'item', 'item_type': 'Bogen'}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'item', 'category': 'LEGENDARY_WEAPON',
+                                      'item_type': 'BOW'}}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'item', 'category': 'Reittier'}}},
+            {'jsonrpc': '2.0', 'id': 5, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'quest', 'category': 'WEAPON'}}},
+            {'jsonrpc': '2.0', 'id': 6, 'method': 'tools/call',
+             'params': {'name': 'search_catalog',
+                        'arguments': {'type': 'item', 'category': 'Rüstung',
+                                      'slot': 'Kopf'}}},
+        ])
+        first = out[0]['body']['result']['structuredContent']
+        self.assertEqual([row['id'] for row in first['results']], [ITEM['i']])
+        second = out[1]['body']['result']['structuredContent']
+        self.assertEqual(set(row['id'] for row in second['results']), {'7000FFFF', ITEM['i']})
+        third = out[2]['body']['result']['structuredContent']
+        self.assertEqual([row['id'] for row in third['results']], [ITEM['i']])
+        self.assertTrue(out[3]['body']['result']['isError'])
+        self.assertIn('Known categories', out[3]['body']['result']['content'][0]['text'])
+        self.assertTrue(out[4]['body']['result']['isError'])
+        self.assertIn('applies to items', out[4]['body']['result']['content'][0]['text'])
+        slots = out[5]['body']['result']['structuredContent']
+        self.assertEqual([row['id'] for row in slots['results']], ['7000FFFE'])
 
     def test_entry_hides_objectives_by_default(self):
         out = self.run_requests([

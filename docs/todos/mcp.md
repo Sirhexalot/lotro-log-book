@@ -62,6 +62,10 @@ is read-only and serves the public catalogue only.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.
+- [x] Item category filter (04.12.2026): `search_catalog` takes `category`,
+      `item_type` and `slot` for items, from `mcp-item-categories.json` (77.061 items
+      per language, written from the item search data). "Legendary bows" is
+      `type=item, category=LEGENDARY_WEAPON, item_type=BOW`.
 - [x] Class entry (04.12.2026): `type=class` in `search_catalog` and `get_entry`
       (races, armour and weapon proficiencies with unlock levels, catalogue
       counts), built by `write_mcp_class_profile` into

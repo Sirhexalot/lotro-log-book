@@ -50,6 +50,12 @@ not required for a visitor and has no effect on the website.
   A vendor carries its type word ("Tauschhändler", "barter vendor", "marchand
   d'échange"), so `type=vendor, query=Tauschhändler` finds the barter vendors
   and the place filter narrows them to one landscape.
+  Items are filtered by `category` (`LEGENDARY_WEAPON`, `WEAPON`, `ARMOUR`,
+  `JEWELLERY`, `ESSENCE`, `ITEM` or their names), `item_type` (`BOW`, `SWORD`,
+  `LIGHT` …) and `slot` (`HEAD`, `CHEST`, `FEET` …); all three need
+  `type=item`. "Legendary bows" is `category=LEGENDARY_WEAPON` with
+  `item_type=BOW`, "helmets" is `category=ARMOUR` with `slot=HEAD`. The keys
+  come from `mcp-item-categories.json`, written from the item search data.
   The `initialize` instructions say that the catalogue documents no game
   mechanics and that "Tausch" in an item's sections is its barter list.
 
@@ -108,7 +114,7 @@ from the finished page models: the chains of the gathering spots of every item.
 |---|---|---|
 | `quest` | `q` shards | `page-q` |
 | `deed` | `d` shards | `page-d` |
-| `quest`, `deed`, `item` | shards plus `mcp-item-areas.json` / `mcp-class.json` | `page-q`, `page-d`, `page-i` |
+| `quest`, `deed`, `item` | shards plus `mcp-item-areas.json` / `mcp-class.json` / `mcp-item-categories.json` | `page-q`, `page-d`, `page-i` |
 | `recipe` | `recipe` shards | `page-recipe` |
 | `title`, `virtue` | `title`, `virtue` shards | `page-title`, `page-virtue` |
 | `set` | `set` shards | `page-set` |

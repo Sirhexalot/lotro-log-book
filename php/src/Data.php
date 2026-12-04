@@ -220,6 +220,12 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/mcp-class-profile.json');
     }
 
+    /** Item category and type per item, with the labels of the language. */
+    public function mcpItemCategories(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mcp-item-categories.json');
+    }
+
     private function read(string $file): array
     {
         if (!is_file($file)) {
