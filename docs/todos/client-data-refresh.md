@@ -2,7 +2,9 @@
 
 The 22 November patch was exported separately under
 `~/.cache/llb-data-update-20261122-verified/` using `tools/update_data.py`.
-The active catalogue and game plugin were not updated.
+The active catalogue and game plugin were not updated. Of that run only
+`~/.cache/llb-data-update-20261122-raw/diff.json` survives today; the exported
+records and `catalogue/` were deleted after the recipes and items were adopted.
 
 ## Adopted on 25.11.2026: recipes and items
 
@@ -115,3 +117,32 @@ records now lives in `diff.json` (`locations`) and in this file.
   epic browser regression and 15 update/item model tests passed.
 - [ ] Review the isolated candidate before replacing the active data.
   Publication is separate and requires an explicit request.
+
+## 02.12.2026 patch: sampled check, no new content
+
+The Wednesday patch (client exe 02.12. 18:43, DATs 02.12. 19:05) is a graphics
+patch. Against the archived sizes of the 22.11. snapshot only two archives
+grew: `client_highres_aux_3.datx` (+17.8 MB) and `client_mesh_aux_1.datx`
+(+3.1 MB). `client_gamelogic.dat`, `client_general.dat` and all three language
+archives kept their exact size, so no new quest, deed, item or label text was
+added. The shipped `delta-lotro-dat-utils-11.13.jar` (build of 01.11., the
+version the Companion repos pin) still opens the new archives, DAT pack
+version 112; `delta-lotro-dat-utils` is not published on Maven Central.
+
+Sampled export on 04.12.2026, scripts in
+`~/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter`:
+
+    export_sources.py --ids ~/.cache/llb-probe-20261204-ids.txt \
+      --languages de en fr --output ~/.cache/llb-probe-20261204
+    export_items.py --limit 40 --languages de en fr \
+      --output ~/.cache/llb-probe-items-20261204
+
+- 933 records (633 quests, 300 deeds), sampled from the published catalogue
+  plus every record the 22.11. diff flagged in a description, compared field by
+  field with `full-dat-en-de-fr-2026-11-03`: **9 differ, and all 9 carry
+  exactly the fields the 22.11. run reported** (German `Quest_Description`,
+  two quest-logic records). Nothing beyond the 22.11. diff.
+- 40 items compared with `items-2026-11-08/items.json`: **0 differences**.
+- The remaining visible gap is therefore the unadopted 22.11. catalogue, not a
+  new patch. No data update was run; the withheld recipes, the withheld title
+  and the catalogue decision stay open.
