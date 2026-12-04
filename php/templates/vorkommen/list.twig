@@ -1,0 +1,54 @@
+{% extends 'layout.twig' %}
+{% block inhalt %}
+<div class="sets-browser" data-filter-schema="1" data-filter-area="vorkommen" data-filter-total="{{ count }}" data-filter-count-label="{{ gw.count }}">
+<script type="application/json" data-filter-model>{{ filter_model_json|raw }}</script>
+<h1>{{ gw.title }}</h1><p>{{ gw.intro }}</p>
+<form method="get" action="{{ list_url }}" class="sets-form" data-filter-fallback>
+    <div class="sets-search"><label for="vorkommen-query">{{ gw.search }}</label><div><input type="search" id="vorkommen-query" name="q" value="{{ filters.q }}"><button type="submit">{{ gw.search }}</button></div></div>
+    <div class="sets-grid">
+        <details class="sets-filters" open>
+            <summary>{{ gw.filter }}</summary>
+            {% for key, options in facets %}{% if options %}
+            <fieldset><legend>{{ key == 'tier' ? gw.tier : gw.profession }}</legend>
+                {% for option in options %}<label class="sets-option"><input type="checkbox" name="{{ key }}[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+            </fieldset>
+            {% endif %}{% endfor %}
+            <div class="sets-filter-actions"><button type="submit">{{ gw.apply }}</button><a href="{{ list_url }}">{{ gw.reset }}</a></div>
+        </details>
+        <section class="sets-results" data-filter-results aria-label="{{ gw.title }}">
+            <p class="sets-count" role="status">{{ (count == 1 ? gw.count_one : gw.count)|replace({'%s': count}) }}</p>
+            {% set name_aria = sort_key == 'name' ? (sort_dir == 'asc' ? 'ascending' : 'descending') : 'none' %}
+            {% set tier_aria = sort_key == 'tier' ? (sort_dir == 'asc' ? 'ascending' : 'descending') : 'none' %}
+            {% set spots_aria = sort_key == 'spots' ? (sort_dir == 'asc' ? 'ascending' : 'descending') : 'none' %}
+            <div class="tabellen-rahmen">
+            <table class="llb-tabelle">
+                <thead><tr>
+                    <th scope="col" role="columnheader" aria-sort="{{ name_aria }}"><a href="{{ sort_name_url }}" data-sort-key="name">{{ gw.name }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'name' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
+                    <th scope="col">{{ gw.profession }}</th>
+                    <th scope="col" role="columnheader" class="llb-zahl" aria-sort="{{ tier_aria }}"><a href="{{ sort_tier_url }}" data-sort-key="tier">{{ gw.tier }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'tier' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
+                    <th scope="col" role="columnheader" class="llb-zahl" aria-sort="{{ spots_aria }}"><a href="{{ sort_spots_url }}" data-sort-key="spots">{{ gw.spots }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'spots' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
+                    <th scope="col" class="llb-zahl">{{ gw.maps }}</th>
+                </tr></thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr role="row"><td role="cell"><a class="gs-zeile" href="{{ row.url }}">
+                        <span class="mql-row-icon mql-row-icon-entity">{{ entity_symbol|raw }}</span>
+                        <span class="gs-name">{{ row.name }}</span>
+                        <span class="gs-meta">{{ row.areas|slice(0, 3)|join(' · ') }}</span>
+                    </a></td><td role="cell">{{ row.profession_label }}</td><td role="cell" class="llb-zahl">{{ row.tier }}</td><td role="cell" class="llb-zahl">{{ row.spots }}</td><td role="cell" class="llb-zahl">{{ row.maps }}</td></tr>
+                {% else %}
+                    <tr role="row"><td role="cell" colspan="5">{{ gw.empty }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if previous_url or next_url %}<nav class="sets-pagination" aria-label="{{ gw.title }}">
+                {% if previous_url %}<a href="{{ previous_url }}">‹ {{ gw.previous }}</a>{% endif %}
+                <span>{{ page_label }}</span>
+                {% if next_url %}<a href="{{ next_url }}">{{ gw.next }} ›</a>{% endif %}
+            </nav>{% endif %}
+        </section>
+    </div>
+</form>
+</div>
+{% endblock %}

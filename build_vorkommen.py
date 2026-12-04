@@ -195,6 +195,7 @@ def main():
             encoding='utf-8')
         (rohdaten / ('%s.json' % karte)).write_text(text, encoding='utf-8')
 
+    mit_stellen = {nummer for zaehlungen in pro_zone.values() for nummer in zaehlungen}
     zonen_englisch = zonen(args.lore)
     for sprache in SPRACHEN:
         texte = namen(args.lore, sprache)
@@ -228,9 +229,11 @@ def main():
         # Ready-to-merge rows for the central search index (build_suche.py):
         # kind, id, name, context, level.
         fach = berufsnamen(sprache)
-        suche = [['v', kennung, kopf[nummer][1],
-                  '%s · %s' % (fach.get(kopf[nummer][2], kopf[nummer][2]), kopf[nummer][3]),
-                  kopf[nummer][3]] for nummer, kennung in enumerate(ids)]
+        suche = [['o', kennung, kopf[nummer][1],
+                  '%s · Stufe %s' % (fach.get(kopf[nummer][2], kopf[nummer][2]),
+                                     kopf[nummer][3]),
+                  kopf[nummer][3]] for nummer, kennung in enumerate(ids)
+                 if nummer in mit_stellen and kopf[nummer][1].strip()]
         (rohdaten / ('suche-vorkommen-%s.json' % sprache)).write_text(
             json.dumps(suche, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
         (ziel / ('vorkommen-%s.js' % sprache)).write_text(

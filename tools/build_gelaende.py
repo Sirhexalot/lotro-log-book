@@ -166,6 +166,33 @@ def thumbnails(public,version,coverage,levels):
         result.save(target,'WEBP',quality=80,method=4)
         entry['thumbnail']=relative
 
+def grossbilder(public,version,coverage,levels):
+    """Large terrain previews for the resource pages (1280x960)."""
+    for ident,entry in coverage.items():
+        west,north,east,south=entry['frame']
+        level=max(0,min(8,math.ceil(math.log2(max((east-west)*250/400,(north-south)*250/300,1)))))
+        factor=2**level;size=.8*factor
+        x0,x1=math.floor((west+146.8)/size),math.ceil((east+146.8)/size)
+        y0,y1=math.floor((south+124.4)/size),math.ceil((north+124.4)/size)
+        image=Image.new('RGBA',((x1-x0)*200,(y1-y0)*200))
+        present=levels[entry['region']][level]
+        for x in range(x0,x1):
+            for y in range(y0,y1):
+                if (x,y) in present:
+                    with Image.open(public/f'{version}/r{entry["region"]}/{level}/{y}_{x}.webp') as tile:
+                        image.paste(tile.convert('RGBA'),((x-x0)*200,(y1-1-y)*200))
+        px=250/factor
+        extent=((west-(-146.8+x0*size))*px,((-124.4+y1*size)-north)*px,
+                (east-(-146.8+x0*size))*px,((-124.4+y1*size)-south)*px)
+        scale=min(1280/(east-west),960/(north-south))
+        width=max(1,round((east-west)*scale));height=max(1,round((north-south)*scale))
+        crop=image.transform((width,height),Image.Transform.EXTENT,extent,Image.Resampling.BICUBIC)
+        result=Image.new('RGB',(1280,960),'#111610');result.paste(crop,((1280-width)//2,(960-height)//2),crop.getchannel('A'))
+        relative=f'{version}/gross/{ident}.webp';target=public/relative;target.parent.mkdir(parents=True,exist_ok=True)
+        result.save(target,'WEBP',quality=82,method=4)
+        entry['gross']=relative
+
+
 def runs(points):
     """Tile positions as horizontal runs: [y, x0, x1] instead of one name each.
 
@@ -249,6 +276,7 @@ def main():
         if count:coverage[str(area['idx'])]=info
         summary.append(dict(id=area['idx'],name=area['name'],available=bool(count),**info))
     thumbnails(public,version,coverage,levels)
+    grossbilder(public,version,coverage,levels)
     # Only what the browser needs: region, frame, overview and thumbnail flag.
     # Counts and derivation stay in coverage.json.
     kurz={}

@@ -1572,6 +1572,92 @@
         ]
       }
     },
+      "vorkommen": {
+        "name": "Vorkommen",
+        "segmente": {
+          "de": "vorkommen",
+          "en": "resources",
+          "fr": "ressources"
+        },
+        "zeilenfelder": [
+          "symbol",
+          "name",
+          "beruf",
+          "stufe",
+          "fundstellen",
+          "karten"
+        ],
+        "filter": [
+          "beruf",
+          "stufe"
+        ],
+        "relationen": [
+          "i"
+        ],
+        "fortschritt": false,
+        "listen": [],
+        "detailseiten": {
+          "abschnitte": [
+            {
+              "id": "kopf",
+              "titel": "Typ, Symbol, Name, Weg zur Liste",
+              "komponente": "entity/_header.twig",
+              "quelle": [
+                "kind",
+                "name"
+              ],
+              "status": "umgesetzt",
+              "bedingung": "immer"
+            },
+            {
+              "id": "lage",
+              "titel": "Beruf, Handwerksstufe, Fundstellen, Karten",
+              "komponente": "components/flaeche.twig + components/fakten.twig",
+              "quelle": [
+                "profession_label",
+                "tier",
+                "spots",
+                "maps"
+              ],
+              "status": "umgesetzt",
+              "bedingung": "immer"
+            },
+            {
+              "id": "inhalt",
+              "titel": "Alle Karten untereinander mit Fundstellen, Umschalter Spielkarte/Gelände",
+              "komponente": "vorkommen/detail.twig + web/vorkommen-detail.js",
+              "quelle": [
+                "maps",
+                "gelaende",
+                "typ"
+              ],
+              "status": "umgesetzt",
+              "bedingung": "belegte Fundstelle"
+            },
+            {
+              "id": "gebiete",
+              "titel": "Gebiete mit Anzahl und Hauptkarte",
+              "komponente": "vorkommen/detail.twig",
+              "quelle": [
+                "areas"
+              ],
+              "status": "umgesetzt",
+              "bedingung": "belegtes Gebiet"
+            },
+            {
+              "id": "abschluss",
+              "titel": "Charakterfortschritt oder Quellenangabe",
+              "komponente": "—",
+              "quelle": [
+                "—"
+              ],
+              "status": "bewusst-nicht",
+              "grund": "Ein Rohstoffknoten hat keinen Fortschritt; die Fundstellen sind der Inhalt, eine Quellenangabe ersetzt sie nicht.",
+              "bedingung": "nie"
+            }
+          ]
+        }
+      },
     "boss": {
       "name": "Boss",
       "segmente": {

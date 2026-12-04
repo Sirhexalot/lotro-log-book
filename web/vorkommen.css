@@ -1,0 +1,8 @@
+/* Vorkommen detail: large map pictures with the recorded spots on top. */
+.vorkommen-karte{margin-top:var(--llb-flaechen-abstand,2rem)}
+.vorkommen-bild{position:relative;max-width:1280px;margin-top:1rem}
+.vorkommen-bild img{display:block;width:100%;height:auto;border-radius:var(--radius,4px)}
+.vorkommen-bild canvas{position:absolute;inset:0;pointer-events:none}
+.vorkommen-ansicht{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.vorkommen-ansicht button{border:1px solid var(--border);background:var(--card);color:var(--card-foreground);padding:.35rem .7rem;border-radius:var(--radius,4px);font:inherit;cursor:pointer}
+.vorkommen-ansicht button[aria-pressed="true"]{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}

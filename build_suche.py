@@ -137,6 +137,12 @@ def baue(katalog_dir, sprache):
         name = (eintrag.get('name') or {}).get(sprache) or (eintrag.get('name') or {}).get('en') or ''
         if name.strip():
             rows.append(['l', ident, name.strip(), '', ''])
+    # Crafting resources: only kinds with a recorded spot; type letter o, because
+    # v already means virtues.
+    vorkommen_datei = HIER / 'daten' / 'vorkommen' / ('suche-vorkommen-%s.json' % sprache)
+    if vorkommen_datei.is_file():
+        for row in json.loads(vorkommen_datei.read_text(encoding='utf-8')):
+            rows.append(['o', row[1], row[2], row[3], row[4]])
     rows.sort(key=lambda r: (schluessel(r[2]), r[0]))
     return rows
 

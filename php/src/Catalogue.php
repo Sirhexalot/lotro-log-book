@@ -17,19 +17,19 @@ final class Catalogue
                  'region' => 'region', 'catalog' => 'katalog', 'p' => 'beruf', 'recipe' => 'rezept',
                   'craft' => 'handwerk', 'title' => 'titel', 'virtue' => 'tugend', 'set' => 'set',
                    'giver' => 'auftraggeber', 'vendor' => 'haendler', 'barter' => 'tausch',
-                   'barterware' => 'tauschware', 'f' => 'fraktion', 'l' => 'landmarke',
+                   'barterware' => 'tauschware', 'vorkommen' => 'vorkommen', 'f' => 'fraktion', 'l' => 'landmarke',
                    'instance' => 'instanz'],
         'en' => ['q' => 'quest', 'd' => 'deed', 'i' => 'item', 'area' => 'area',
                  'region' => 'region', 'catalog' => 'catalogue', 'p' => 'profession', 'recipe' => 'recipe',
                   'craft' => 'crafting', 'title' => 'title', 'virtue' => 'virtue', 'set' => 'set',
                     'giver' => 'quest-giver', 'vendor' => 'vendor', 'barter' => 'barter',
-                    'barterware' => 'barter-good', 'f' => 'faction', 'l' => 'landmark',
+                    'barterware' => 'barter-good', 'vorkommen' => 'resources', 'f' => 'faction', 'l' => 'landmark',
                     'instance' => 'instance'],
         'fr' => ['q' => 'quete', 'd' => 'prouesse', 'i' => 'objet', 'area' => 'zone',
                  'region' => 'region', 'catalog' => 'catalogue', 'p' => 'metier', 'recipe' => 'recette',
                   'craft' => 'artisanat', 'title' => 'titre', 'virtue' => 'vertu', 'set' => 'ensemble',
                     'giver' => 'donneur-de-quete', 'vendor' => 'marchand', 'barter' => 'troc',
-                    'barterware' => 'marchandise-troc', 'f' => 'faction', 'l' => 'site',
+                    'barterware' => 'marchandise-troc', 'vorkommen' => 'ressources', 'f' => 'faction', 'l' => 'site',
                     'instance' => 'instance'],
     ];
 
@@ -46,7 +46,7 @@ final class Catalogue
                   'spielstand' => 'spielstand', 'companion' => 'companion', 'plugin' => 'plugin',
                     'klassen' => 'klassen',
                    'suche' => 'suche', 'feedback' => 'feedback', 'sets' => 'set', 'givers' => 'auftraggeber',
-                   'landmarks' => 'landmarke', 'vendors' => 'haendler', 'barter' => 'tausch', 'titles' => 'titel', 'factions' => 'fraktion', 'instances' => 'instanz',
+                   'landmarks' => 'landmarke', 'vendors' => 'haendler', 'barter' => 'tausch', 'vorkommen' => 'vorkommen', 'titles' => 'titel', 'factions' => 'fraktion', 'instances' => 'instanz',
                   'bosses' => 'boss',
                   'adventures' => 'abenteuer', 'ratgeber' => 'ratgeber', 'chat' => 'im-chat'],
         'en' => ['start' => '', 'karte' => 'map', 'questfinder' => 'quest-finder', 'taten' => 'map/deeds',
@@ -55,7 +55,7 @@ final class Catalogue
                    'spielstand' => 'progress', 'companion' => 'companion', 'plugin' => 'plugin',
                     'klassen' => 'classes',
                    'suche' => 'search', 'feedback' => 'feedback', 'sets' => 'set', 'givers' => 'quest-giver',
-                   'landmarks' => 'landmark', 'vendors' => 'vendor', 'barter' => 'barter', 'titles' => 'title', 'factions' => 'faction', 'instances' => 'instance',
+                   'landmarks' => 'landmark', 'vendors' => 'vendor', 'barter' => 'barter', 'vorkommen' => 'resources', 'titles' => 'title', 'factions' => 'faction', 'instances' => 'instance',
                   'bosses' => 'bosses',
                   'adventures' => 'adventure', 'ratgeber' => 'advisor', 'chat' => 'in-chat'],
         'fr' => ['start' => '', 'karte' => 'carte', 'questfinder' => 'recherche-quetes', 'taten' => 'carte/prouesses',
@@ -64,7 +64,7 @@ final class Catalogue
                    'spielstand' => 'progression', 'companion' => 'companion', 'plugin' => 'plugin',
                     'klassen' => 'classes',
                    'suche' => 'recherche', 'feedback' => 'retour', 'sets' => 'ensemble', 'givers' => 'donneur-de-quete',
-                   'landmarks' => 'site', 'vendors' => 'marchand', 'barter' => 'troc', 'titles' => 'titre', 'factions' => 'faction', 'instances' => 'instance',
+                   'landmarks' => 'site', 'vendors' => 'marchand', 'barter' => 'troc', 'vorkommen' => 'ressources', 'titles' => 'titre', 'factions' => 'faction', 'instances' => 'instance',
                   'bosses' => 'bosses',
                   'adventures' => 'aventure', 'ratgeber' => 'conseiller', 'chat' => 'dans-le-chat'],
     ];
@@ -199,7 +199,7 @@ final class Catalogue
     public static function validId(string $kind, string $identifier): bool
     {
         if ($kind === 'set' || $kind === 'giver' || $kind === 'vendor' || $kind === 'instance'
-            || $kind === 'barter' || $kind === 'barterware') {
+            || $kind === 'barter' || $kind === 'barterware' || $kind === 'vorkommen') {
             return preg_match('/^[0-9A-Fa-f]{8}$/', $identifier) === 1;
         }
         $pattern = $kind === 'p' ? '/^[A-Z][A-Z_]*$/' : '/^[0-9A-Fa-f]+$/';

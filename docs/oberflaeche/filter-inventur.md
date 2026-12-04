@@ -48,6 +48,7 @@ wording.
 | Titles | origin → title kind → deed kind → region and landscape | place last; "only with a recorded source" missing |
 | Instances | instance group → type → level → duration → players → difficulty | usable; no place, no sorting |
 | Bosses (`/de/boss/`) | search → instance → genus | instance first: "which bosses wait here" is the question players ask |
+| Resources / Vorkommen (`/de/vorkommen/`) | search → profession → crafting tier, sortable by name, tier or number of spots | sound: only the two questions the data answers (deliberate, 04.12.2026) |
 | Factions | region and landscape → with reputation sources | sound |
 | Landmarks | region and landscape → with quests | sound |
 | Vendor detail (stock/barter) | minimum level → rarity → stock group | sound (22.11.2026) |

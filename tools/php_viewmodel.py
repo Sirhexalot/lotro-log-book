@@ -1515,7 +1515,8 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         where_groups.append({
             'label': w['source_resources'], 'filter': None,
             'entries': [{'text': entry['name'], 'extra': entry.get('meta'),
-                         'places': entry['places']} for entry in resources],
+                         'url': entry.get('url') or '', 'places': entry['places']}
+                        for entry in resources],
         })
     if crafted_by:
         where_groups.append({'label': w['source_crafting'], 'entries': crafted_by,

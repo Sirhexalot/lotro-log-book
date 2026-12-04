@@ -1,0 +1,46 @@
+{% extends 'layout.twig' %}
+{% import 'entity/_header.twig' as heading %}
+{% block inhalt %}
+<article class="giver-detail vorkommen-detail entity-detail-layout" data-vorkommen-ansicht="spiel">
+{{ heading.detail('vorkommen', lang, w, page.name, entity_symbol, '', '', entity_filter_url, entity_filter_label) }}
+<section class="katalog-abschnitt llb-flaeche vorkommen-fakten">
+{% set fakten = [
+    {'label': gw.profession, 'text': page.profession_label},
+    {'label': gw.tier, 'text': page.tier},
+    {'label': gw.spots, 'text': page.spots},
+    {'label': gw.maps, 'text': page.maps|length}
+] %}
+<dl class="llb-fakten">{% for f in fakten %}<dt>{{ f.label }}</dt><dd>{{ f.text }}</dd>{% endfor %}</dl>
+<div class="vorkommen-ansicht" role="group" aria-label="{{ gw.view }}">
+    <span>{{ gw.view }}</span>
+    <button type="button" data-vorkommen-art="spiel" aria-pressed="true">{{ gw.game }}</button>
+    <button type="button" data-vorkommen-art="gelaende" aria-pressed="false">{{ gw.terrain }}</button>
+</div>
+</section>
+
+{% if page.areas %}
+<section class="katalog-abschnitt llb-flaeche">
+<h2>{{ gw.areas }} · {{ page.areas|length }}</h2>
+<ul class="gs-ergebnis">{% for area in page.areas %}<li><a class="gs-zeile" href="{{ area.map_url }}"><span class="gs-name">{{ area.name }}</span><span class="gs-meta">{{ area.map_name }} · {{ area.count }} ×</span></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% for karte in page.maps %}
+<section class="katalog-abschnitt vorkommen-karte" data-vorkommen-karte data-map="{{ karte.id }}" data-typ="{{ karte.typ }}"
+         data-north="{{ karte.frame[0] }}" data-west="{{ karte.frame[1] }}" data-south="{{ karte.frame[2] }}" data-east="{{ karte.frame[3] }}">
+<h2>{{ karte.name }}</h2>
+<p class="gs-meta">{{ karte.areas|join(' · ') }}{% if karte.areas %} · {% endif %}{{ karte.count }} {{ gw.spots }}</p>
+<div class="vorkommen-bild">
+    <img src="{{ karte.spiel }}" data-spiel="{{ karte.spiel }}" data-gelaende="{{ karte.gelaende }}" alt="{{ karte.name }}" width="1024" height="768" loading="lazy" decoding="async">
+    <canvas aria-hidden="true"></canvas>
+</div>
+<p><a class="llb-knopf" data-art="rand" href="{{ karte.map_url }}">{{ gw.map }}</a></p>
+</section>
+{% else %}
+<section class="katalog-abschnitt llb-flaeche"><p>{{ gw.no_spots }}</p></section>
+{% endfor %}
+<noscript><p class="llb-hinweis">{{ gw.no_spots }}</p></noscript>
+<p><a href="{{ list_url }}">‹ {{ gw.back }}</a></p>
+</article>
+<script src="/vorkommen-detail.js?v={{ asset_stand }}" defer></script>
+{% endblock %}

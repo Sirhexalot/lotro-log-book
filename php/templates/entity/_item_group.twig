@@ -60,7 +60,7 @@
    links, so they get their own quiet line under the name. #}
 {% set orte = [] %}
 {% for place in entry.places %}{% set orte = orte|merge(['<a href="' ~ place.url ~ '">' ~ place.name|e('html') ~ '</a> (' ~ place.count ~ ')']) %}{% endfor %}
-{{ result.row(lang, '', entry.text, entry.extra|default(''), symbol('vorkommen'), '', '', '', '', '', '', '', {}, '', orte|join(' · ')) }}
+{{ result.row(lang, entry.url|default(''), entry.text, entry.extra|default(''), symbol('vorkommen'), '', '', '', '', '', '', '', {}, '', orte|join(' · ')) }}
 {% else %}
 {% set teile = [] %}
 {% if group.filter|default('') == 'recipes' %}

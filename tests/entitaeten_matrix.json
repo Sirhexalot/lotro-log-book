@@ -94,6 +94,12 @@
       "row": ".gs-zeile",
       "detail": null,
       "grund": "Bosse haben keine eigene Seite: die Zeile führt zur Instanz, in der der Boss steht."
+    },
+    {
+      "kind": "vorkommen",
+      "list": "/de/vorkommen/",
+      "row": ".gs-zeile",
+      "detail": "/de/vorkommen/7002E9FD/"
     }
   ]
 }

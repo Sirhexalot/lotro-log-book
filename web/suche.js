@@ -13,11 +13,11 @@
 
 	var ARTEN = [
 		['q', 'su_aufgaben'], ['d', 'su_taten'], ['g', 'su_gegenstaende'],
-		['r', 'su_rezepte'], ['t', 'su_titel_tab'], ['v', 'menue_tugenden'], ['s', 'menue_sets'],
+		['r', 'su_rezepte'], ['t', 'su_titel_tab'], ['v', 'menue_tugenden'], ['o', 'menue_vorkommen'], ['s', 'menue_sets'],
 		['n', 'menue_auftraggeber'], ['l', 'menue_landmarken'], ['f', 'menue_fraktionen']
 	];
 	var SYMBOL = { q: 'aufgabe', d: 'tat', g: 'gegenstand',
-		r: 'rezept', t: 'titel', v: 'tugend', s: 'gegenstand', n: 'auftraggeber',
+		r: 'rezept', t: 'titel', v: 'tugend', o: 'vorkommen', s: 'gegenstand', n: 'auftraggeber',
 		l: 'landmarke', f: 'fraktion' };
 	var ART_TEXT = {
 		armour: { de: 'Rüstung', en: 'Armour', fr: 'Armure' },
@@ -78,6 +78,7 @@
 		if (art === 'g' && id) { return '/' + sprache + '/' + GEGENSTAND + '/' + id + '/'; }
 		if (art === 't' && id) { return '/' + sprache + '/' + TITEL + '/' + id + '/'; }
 		if (art === 'v' && id) { return '/' + sprache + '/' + TUGEND + '/' + id + '/'; }
+		if (art === 'o' && id) { return '/' + sprache + '/vorkommen/' + id + '/'; }
 		if (art === 't') { return '/' + sprache + '/' + TITEL + '/?q=' + encodeURIComponent(name); }
 		if (art === 'v') { return '/' + sprache + '/' + TUGEND + '/'; }
 		return '/' + sprache + '/' + HANDWERK + '/?q=' + encodeURIComponent(name) + '#rezepte';

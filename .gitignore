@@ -19,6 +19,8 @@ web/abenteuer-en.js
 web/abenteuer-fr.js
 web/vorkommen-*.js
 web/vorkommen/
+# Handgeschriebener Seitenaufbau (keine erzeugten Daten).
+!web/vorkommen-detail.js
 # Kartenebenen (rund 78 MB Teilladungen, tools/build_kartenebenen.py)
 web/kartenebenen-*.js
 web/kartenebenen/

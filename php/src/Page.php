@@ -45,6 +45,9 @@ final class Page
         if ($kind === 'barterware') {
             return (new Barter($this->catalogue, $this->data, $this->shell, $this->view, $this->lang))->ware($identifier);
         }
+        if ($kind === 'vorkommen') {
+            return (new Vorkommen($this->catalogue, $this->data, $this->shell, $this->view, $this->lang))->detail($identifier);
+        }
         $page = $this->data->page($this->lang, $kind, $identifier);
         if ($page === null) {
             return null;
@@ -204,6 +207,9 @@ final class Page
         }
         if ($page === 'barter') {
             return (new Barter($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
+        }
+        if ($page === 'vorkommen') {
+            return (new Vorkommen($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
         if ($page === 'landmarks') {
             return (new Landmarks($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);

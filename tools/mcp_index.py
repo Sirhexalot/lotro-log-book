@@ -35,6 +35,7 @@ KINDS = {
     'set': 'set',
     'giver': 'quest-giver',
     'vendor': 'vendor',
+    'vorkommen': 'resource',
     'f': 'faction',
     'l': 'landmark',
     'area': 'area',
@@ -184,6 +185,30 @@ def _set(folder: Path) -> list:
     return rows
 
 
+def _resource(folder: Path) -> list:
+    """Crafting resources with profession, tier and the number of spots."""
+    path = folder / 'vorkommen-index.json'
+    if not path.is_file():
+        return []
+    try:
+        rows = json.loads(path.read_text(encoding='utf-8')).get('vorkommen') or []
+    except json.JSONDecodeError:
+        return []
+    out = []
+    for row in rows:
+        name = (row.get('name') or '').strip()
+        if not name:
+            continue
+        areas = ' · '.join(row.get('areas') or [])
+        context = '%s · Stufe %s · %s Karten' % (
+            row.get('profession_label') or row.get('profession') or '',
+            row.get('tier') or '', row.get('maps') or 0)
+        out.append([row.get('id'), name, context, _level(row.get('tier')), None,
+                    ' · '.join(part for part in (areas, '%s Vorkommen' % (row.get('spots') or 0))
+                               if part), ''])
+    return out
+
+
 def _landmark(entries: dict) -> list:
     rows = []
     for ident, row in entries.items():
@@ -327,6 +352,7 @@ def baue(ziel: Path, sprache: str) -> int:
         'set': _set(folder),
         'quest-giver': _giver(folder),
         'vendor': _vendor(folder),
+        'resource': _resource(folder),
         'faction': _simple(_entities(folder, 'f')),
         'landmark': _landmark(_entities(folder, 'l')),
         'area': _area(folder),

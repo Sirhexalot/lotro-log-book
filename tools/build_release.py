@@ -92,6 +92,9 @@ def baue_klassen() -> None:
     subprocess.run([sys.executable, str(HIER / 'tools' / 'build_klassen_guides.py'),
                     '--sprache', 'alle'],
                    cwd=str(HIER), check=True)
+    subprocess.run([sys.executable, str(HIER / 'tools' / 'build_berufe_guides.py'),
+                    '--sprache', 'alle'],
+                   cwd=str(HIER), check=True)
 
 
 def baue_gegenstandssuche() -> None:
@@ -306,6 +309,9 @@ def pruefen(ziel: Path) -> list[str]:
                  'php/templates/givers/list.twig', 'php/templates/givers/detail.twig',
                  'abenteuer.css', 'abenteuer.js', 'abenteuer-logik.js', 'texte-abenteuer.js',
                  'epik.js', 'epik.css',
+                 'vorkommen.css', 'vorkommen-detail.js',
+                 'php/src/Vorkommen.php', 'php/templates/vorkommen/list.twig',
+                 'php/templates/vorkommen/detail.twig',
                  'php/src/Adventures.php', 'php/templates/app/abenteuer.twig',
                  'php/src/Aufrufe.php', 'php/cron/report.php', 'php/cron/mcp-bericht.php', 'php/src/Mcp.php',
                  'php/src/McpNutzung.php',
@@ -340,6 +346,27 @@ def pruefen(ziel: Path) -> list[str]:
         # suitability filter needs the piece requirements in the browser.
         if not (ziel / ('sets-%s.js' % sprache)).is_file():
             fehler.append('fehlt: sets-%s.js' % sprache)
+        # Crafting resources (tools/vorkommen_viewmodel.py): the list shard,
+        # the detail pages and the large terrain pictures. A missing one would
+        # only show up as an empty map on the detail page.
+        if not (ziel / 'phpdata' / sprache / 'vorkommen-index.json').is_file():
+            fehler.append('fehlt: phpdata/' + sprache + '/vorkommen-index.json')
+        if not (ziel / 'phpdata' / sprache / 'page-vorkommen').is_dir():
+            fehler.append('fehlt: phpdata/' + sprache + '/page-vorkommen/')
+        gelaende_manifest = ziel / 'gelaende/manifest.json'
+        gelaende_version = ''
+        if gelaende_manifest.is_file():
+            try:
+                gelaende_version = str(json.loads(gelaende_manifest.read_text(encoding='utf-8'))['version'])
+            except (KeyError, json.JSONDecodeError):
+                gelaende_version = ''
+        for datei in (WEB / 'vorkommen').glob('*.js'):
+            ident = datei.stem
+            if not (ziel / 'karten' / sprache / (ident + '.webp')).is_file():
+                fehler.append('fehlt: karten/%s/%s.webp' % (sprache, ident))
+            if not gelaende_version or not (ziel / 'gelaende' / gelaende_version / 'gross'
+                                           / (ident + '.webp')).is_file():
+                fehler.append('fehlt: gelaende/%s/gross/%s.webp' % (gelaende_version, ident))
         # Where the vendors stand (tools/build_haendler_karte.py); the map layer
         # loads it on demand, so a missing file would only show up on a click.
         if not (ziel / ('haendler-karte-%s.js' % sprache)).is_file():

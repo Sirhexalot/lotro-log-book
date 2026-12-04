@@ -89,7 +89,7 @@ final class Shell
              $this->assetTag('aufgabenfinder.css'),
              $this->assetTag('auftraggeber.css'),
              $this->assetTag('haendler.css'),
-             $this->assetTag('instanzen.css'),
+             $this->assetTag('instanzen.css'), $this->assetTag('vorkommen.css'),
             $this->assetTag('theme-light.css'),
         ]);
     }
@@ -170,6 +170,10 @@ final class Shell
                 ['barter', $app('barter'), Barter::words($lang)['title'],
                  ['de' => 'Was Händler wofür verlangen', 'en' => 'What vendors ask for which goods',
                   'fr' => 'Ce que les marchands demandent'][$lang]],
+                ['vorkommen', $app('vorkommen'), Vorkommen::words($lang)['title'],
+                 ['de' => 'Wo Erze, Hölzer und Gelehrtenfunde wachsen',
+                  'en' => 'Where ore, wood and scholar finds grow',
+                  'fr' => 'Où poussent minerais, bois et trouvailles'][$lang]],
                 ['set', $app('sets'), Sets::words($lang)['title'], Sets::words($lang)['intro']],
                 ['craft', $app('handwerk'), $w['menue_handwerk'], $w['d_handwerk']],
             ]],
@@ -197,7 +201,7 @@ final class Shell
             'klassen' => 'charakter',
             'ratgeber', 'spielstand' => 'charakter',
             'giver', 'instances', 'bosses' => 'welt',
-            'vendor' => 'gegenstaende', 'barter' => 'gegenstaende', 'barterware' => 'gegenstaende',
+            'vendor' => 'gegenstaende', 'barter' => 'gegenstaende', 'barterware' => 'gegenstaende', 'vorkommen' => 'gegenstaende',
             default => $this->catalogue->famille()[$kind] ?? null,
         };
     }
@@ -311,6 +315,7 @@ final class Shell
              'givers' => ['welt', Givers::words($lang)['title']],
              'vendors' => ['gegenstaende', Vendors::words($lang)['title']],
              'barter' => ['gegenstaende', Barter::words($lang)['title']],
+             'vorkommen' => ['gegenstaende', Vorkommen::words($lang)['title']],
             'landmarks' => ['welt', $w['menue_landmarken']],
             'factions' => ['erfolge', Factions::words($lang)['title']],
             'titles' => ['erfolge', Titles::words($lang)['title']],

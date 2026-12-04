@@ -1,0 +1,83 @@
+# Vorkommen (crafting resources)
+
+**Status as of:** 04.12.2026. **Status:** built (list, detail, large maps,
+search and MCP).
+
+A raw material is a node kind from the client's resource table ("Eichenzweige",
+"Silbererz", "Wüstenartefakt"). The catalogue carries **158 kinds with recorded
+spots** on **158 map sheets** — **1.221 kind–map pairs**, **665.968 spots** and
+**362 areas** (361 in French). 22 further kinds of the resource table have no
+recorded placement; they stay out of the list, the pages and the MCP, because
+there is nothing to show.
+
+## Pages
+
+| Page | Address |
+|---|---|
+| All resources | `/de/vorkommen/`, `/en/resources/`, `/fr/ressources/` |
+| One resource | `/de/vorkommen/<ID>/`, `/en/resources/<ID>/`, `/fr/ressources/<ID>/` |
+
+The menu entry **Vorkommen** stands under *Gegenstände*. The list uses the
+shared filter model and table: search, profession, crafting tier, sorting by
+name, tier or number of spots, 30 rows per page. A row names name, profession,
+tier, spots and map count.
+
+The detail page stacks **one large map per map sheet** where the resource
+occurs, all under each other:
+- game map at 1024×768, the terrain preview at 1280×960, one switch
+  **Spielkarte / Gelände** above the stack for all maps (remembered in
+  `mql.vorkommenansicht`),
+- the recorded spots as a canvas overlay (one ring per placement),
+- name, areas, spot count and a link **Im Kartenwerkzeug öffnen** with
+  `?vorkarte=<map>&vorkommen=<art id>` per map,
+- a list of the areas with their counts and their main map.
+
+Pictures and point files load lazily. Without JavaScript the map picture and
+the area list stay readable; the map tool link works.
+
+## Data and derivation
+
+| Source | Use |
+|---|---|
+| `resources.xml` | node kind, profession and crafting tier |
+| `labels/<language>/items.xml` | localized names |
+| `daten/vorkommen/<map>.json` | positions per map and type index |
+| `web/vorkommen-<language>.js` | area counts, area → map, names |
+| `~/.cache/llb-terrain/public/<version>` | game/terrain pictures and tiles |
+
+`tools/vorkommen_viewmodel.py` builds the index and page models for
+`tools/build_php_data.py`; `tools/build_gelaende_gross.py` writes the 1280×960
+terrain previews from the existing pyramid, without a new DAT export. The
+detail page carries only map id, type index and frame; the points stay in
+`web/vorkommen/<map>.js` and are fetched per section.
+
+The frame is the same for game and terrain picture, so a pin keeps its place
+when the view switches. Position and frame are the client's own values, never
+an estimate.
+
+## Search and MCP
+
+- The central search carries type **`o`** (Vorkommen), because `v` already
+  means virtues. `build_vorkommen.py` writes `suche-vorkommen-<language>.json`
+  only for kinds with spots.
+- MCP type **`resource`** (`vorkommen`): `search_catalog` returns name,
+  profession, tier, maps and the page URL; `get_entry` adds the area list and
+  the map links. A resource question must use the node name ("Eichenzweige"),
+  not the crafted material ("Eichenholz"). The catalogue has no respawn times,
+  node counts per visit or gathering mechanics.
+- Item pages link their Vorkommen rows to the resource page where one exists;
+  the map action stays the precise jump into the map tool.
+
+## Rules
+
+- Only kinds with at least one recorded placement become a page. No invented
+  spot and no empty „Keine Vorkommen belegt“ row in the list.
+- Counts are unique placements per area, not variants or probabilities.
+- A map without a game or terrain picture would break the detail page;
+  `tools/build_release.py::pruefen()` refuses such a release.
+- A broad name query can still match several kinds ("Eichen" matches
+  Eichenzweige and Schwere Eichenzweige); the list and MCP keep them apart.
+
+Tests: `tests/test_vorkommen.py` (layer), `tests/test_vorkommen_seiten.py`
+(list, detail, languages, MCP rows), `tests/browser_vorkommen.js` (filters,
+stacked maps, toggle, canvas, DE/EN/FR).
