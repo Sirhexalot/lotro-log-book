@@ -72,6 +72,9 @@ is read-only and serves the public catalogue only.
 - [x] Feedback block on the guide (26.11.2026): **Was soll die KI noch können?**
       leads to the feedback form with its own context ("LOTRO Log Book im Chat");
       live in DE/EN/FR, checked by `tests/browser_chat.js`.
+- [x] Item names from labels (04.12.2026): `build_items.py` fills a missing
+      EN/FR name from `lore/labels/<lang>/items.xml`, so four portrait frames
+      that only arrived with a German name have pages in all languages.
 - [x] Class guide text (04.12.2026): `tools/build_klassen_guides.py` reads
       `classes.xml`, `traitTrees.xml`, `traits.xml`, the branch enum and the
       de/en/fr labels from the Companion lore into

@@ -445,6 +445,33 @@ def baue():
         if iid in items and req:
             items[iid].update(req)
 
+    # 5b. Fehlende Übersetzungen aus den Client-Labels. Manche Gegenstände
+    # kommen nur über eine deutsch benannte Quelle herein, obwohl die Labels den
+    # englischen und französischen Namen längst kennen. Nur Lücken füllen, nie
+    # überschreiben: der Export bleibt die erste Quelle.
+    # Prefer the repository checkout: its labels are newer than the copies in
+    # the Companion application folder.
+    label_ordner = ITEM_LORE.parent / 'labels'
+    aktuell = Path('/Users/adrian/Developer/Lotro/companion/lotro-data/lore/labels')
+    if (aktuell / 'de' / 'items.xml').is_file():
+        label_ordner = aktuell
+    for sprache in SPRACHEN:
+        label_datei = label_ordner / sprache / 'items.xml'
+        if not label_datei.is_file():
+            continue
+        namen = {eintrag.get('key'): eintrag.get('value') or ''
+                 for eintrag in ET.parse(label_datei).getroot()}
+        for iid, e in items.items():
+            if e['n'].get(sprache) or not e['n'].get('de'):
+                continue
+            try:
+                key = str(int(iid, 16))
+            except ValueError:
+                continue
+            text = sauberer_name(namen.get(key) or '', sprache)
+            if text:
+                e['n'][sprache] = text
+
     for e in items.values():
         # Eine einzige Schreibweise für die Seltenheit, egal aus welcher Quelle.
         e['q'] = seltenheit(e.get('q'))

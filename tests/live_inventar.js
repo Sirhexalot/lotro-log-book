@@ -24,28 +24,59 @@ const dataDir = process.env.LLB_PHP_DATA
 const statusCheck = process.argv.includes('--status');
 const sitemapNs = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 
-async function text(url) {
-  const response = await fetch(url);
-  assert.equal(response.status, 200, `Sitemap HTTP ${response.status}: ${url}`);
-  return response.text();
+// A hung request used to stall the whole gate until the process was killed.
+// Every fetch now gives up after 30 seconds and is retried once.
+async function text(url, versuche = 2) {
+  for (let i = 1; ; i += 1) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      assert.equal(response.status, 200, `Sitemap HTTP ${response.status}: ${url}`);
+      return await response.text();
+    } catch (error) {
+      if (i >= versuche) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
 }
 
 function locations(xml) {
   return [...xml.matchAll(new RegExp(`<loc>([^<]+)</loc>`, 'g'))].map(match => match[1]);
 }
 
+/**
+ * Read the index first, then its children six at a time. Loading them one after
+ * another took long enough for the release gate to look hung, and a single
+ * stalled response blocked everything behind it.
+ */
 async function readLiveSitemaps() {
-  const queue = [base + '/sitemap.xml'];
-  const sitemapUrls = new Set();
+  const index = locations(await text(base + '/sitemap.xml'));
+  const children = [...new Set(index.filter(url => url.endsWith('.xml')))];
+  const sitemapUrls = new Set([base + '/sitemap.xml']);
   const pageUrls = new Set();
-  while (queue.length) {
-    const sitemap = queue.shift();
-    if (sitemapUrls.has(sitemap)) continue;
-    sitemapUrls.add(sitemap);
-    const found = locations(await text(sitemap));
-    for (const url of found) {
-      if (url.endsWith('.xml')) queue.push(url);
-      else pageUrls.add(url);
+  let next = 0;
+  let fertig = 0;
+  async function worker() {
+    while (true) {
+      const pos = next++;
+      if (pos >= children.length) return;
+      const sitemap = children[pos];
+      sitemapUrls.add(sitemap);
+      const found = locations(await text(sitemap));
+      for (const url of found) {
+        if (url.endsWith('.xml')) sitemapUrls.add(url);
+        else pageUrls.add(url);
+      }
+      fertig += 1;
+      if (fertig % 10 === 0) console.log(`Sitemaps: ${fertig}/${children.length}`);
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  // One level of nesting stays possible; read anything still unread.
+  for (const sitemap of [...sitemapUrls]) {
+    if (sitemap === base + '/sitemap.xml') continue;
+    if (children.includes(sitemap)) continue;
+    for (const url of locations(await text(sitemap))) {
+      if (!url.endsWith('.xml')) pageUrls.add(url);
     }
   }
   return { sitemapUrls, pageUrls };
