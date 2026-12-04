@@ -13,6 +13,20 @@ The level is the **only level control on this page**. Its filter panels carry no
 level range; the global item search and the quest finder keep theirs because no
 character level exists there.
 
+## The guide above the lists
+
+Below the class and race selection the page carries a **Leitfaden** section
+(EN "Guide", FR "Guide"). It quotes the client's own strings: the class text
+(difficulty, role, playstyle, lore) and the three specializations with their
+description and trait names. The data come from
+`tools/build_klassen_guides.py`, which reads `classes.xml`, `traitTrees.xml`,
+`traits.xml`, the `TraitTreeBranchType` enum and the de/en/fr labels from the
+Companion lore, strips HTML and the `${NUM}` rank lines, and writes
+`web/klassen-guide-<lang>.js` plus `daten/klassen-guide-<lang>.json`. The
+section hides itself when the script is missing; `tools/build_release.py` renews
+it with the class data. No prose is invented: what the client does not say
+(rotations, builds) stays out.
+
 ## What the lists show
 
 | Tab | Gate | At level 123 (Hunter/Hobbit, 22.11.2026) |

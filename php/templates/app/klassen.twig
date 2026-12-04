@@ -33,6 +33,12 @@
 		</div>
 		<p id="klassen-legende" class="klassen-legende" data-klassen-legende></p>
 	</section>
+	<section id="klassen-guide" class="llb-flaeche klassen-guide" aria-live="polite" hidden>
+		<h3 id="klassen-guide-titel"></h3>
+		<div id="klassen-guide-beschreibung" class="klassen-guide-text"></div>
+		<h4 id="klassen-guide-spezis-titel"></h4>
+		<div id="klassen-spezialisierungen" class="klassen-spezis"></div>
+	</section>
 	<section class="klassen-katalog" aria-label="Aufgaben, Taten und Gegenstände">
 		{% set kt = {de: {q: 'Aufgaben', d: 'Taten', i: 'Gegenstände', label: 'Aufgaben, Taten und Gegenstände'},
 		             en: {q: 'Quests', d: 'Deeds', i: 'Items', label: 'Quests, deeds and items'},
@@ -82,5 +88,6 @@
 <script src="/listen/gegenstaende.js?v={{ asset_stand }}" defer></script>
 <script src="/gegenstaende-filter.js?v={{ asset_stand }}" defer></script>
 <script src="/klassen-{{ lang }}.js?v={{ asset_stand }}" defer></script>
+<script src="/klassen-guide-{{ lang }}.js?v={{ asset_stand }}" defer></script>
 <script src="/klassen.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

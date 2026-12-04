@@ -87,6 +87,11 @@ def kopiere_web(ziel: Path) -> None:
 def baue_klassen() -> None:
     subprocess.run([sys.executable, str(HIER / 'tools' / 'build_class_data.py')],
                    cwd=str(HIER), check=True)
+    # The class guide quotes the client's own class and trait texts; they come
+    # from the same lore checkout and must be renewed with the class data.
+    subprocess.run([sys.executable, str(HIER / 'tools' / 'build_klassen_guides.py'),
+                    '--sprache', 'alle'],
+                   cwd=str(HIER), check=True)
 
 
 def baue_gegenstandssuche() -> None:

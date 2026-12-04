@@ -113,6 +113,51 @@
 			target.appendChild(li);
 		}
 	}
+	/** The client's own class text and its three specializations. */
+	function paintGuide(classKey) {
+		var root = $('klassen-guide'), guide = window.MQL_KLASSEN_GUIDE || {};
+		var entry = (guide.classes || {})[classKey];
+		if (!root) { return; }
+		if (!entry) { root.hidden = true; return; }
+		var labels = guide.labels || {};
+		$('klassen-guide-titel').textContent = labels.guide || 'Leitfaden';
+		$('klassen-guide-spezis-titel').textContent = labels.specs || 'Spezialisierungen';
+		var text = $('klassen-guide-beschreibung');
+		text.replaceChildren();
+		(entry.description || []).forEach(function (line) {
+			var p = document.createElement('p');
+			p.textContent = line;
+			text.appendChild(p);
+		});
+		var specs = $('klassen-spezialisierungen');
+		specs.replaceChildren();
+		(entry.specs || []).forEach(function (spec) {
+			var card = document.createElement('article');
+			card.className = 'klassen-spez';
+			var heading = document.createElement('h5');
+			heading.textContent = spec.name || '';
+			card.appendChild(heading);
+			if (spec.description) {
+				var about = document.createElement('p');
+				about.textContent = spec.description;
+				card.appendChild(about);
+			}
+			if ((spec.traits || []).length) {
+				var list = document.createElement('ul');
+				list.className = 'klassen-spez-traits';
+				spec.traits.forEach(function (trait) {
+					var item = document.createElement('li');
+					item.textContent = trait.name || '';
+					if (trait.description) { item.title = trait.description; }
+					list.appendChild(item);
+				});
+				card.appendChild(list);
+			}
+			specs.appendChild(card);
+		});
+		root.hidden = false;
+	}
+
 	function render() {
 		var classKey = $('klassen-klasse').value, raceKey = $('klassen-volk').value;
 		var level = Math.max(1, Number($('klassen-stufe').value) || 1);
@@ -124,6 +169,7 @@
 		$('klassen-kombination').className = allowed ? 'klassen-erlaubt' : 'klassen-nicht-erlaubt';
 		paintList($('klassen-ruestung'), cls.armour, 'ArmourType', level);
 		paintList($('klassen-waffen'), cls.weapons, 'WeaponType', level);
+		paintGuide(classKey);
 		renderCatalogue(classKey, raceKey, level);
 		var active = activeCharacter();
 		var matches = active && active.klasse === classKey && active.race === raceKey && active.level === level;
