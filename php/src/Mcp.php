@@ -545,7 +545,9 @@ TEXT;
             throw new McpError('The query needs at least two characters.');
         }
         if ($type !== '' && !isset(self::TYPES[$type])) {
-            throw new McpError('Unknown type: ' . $type);
+            throw new McpError('Unknown type: ' . $type . '. Known types: '
+                . implode(', ', array_keys(self::TYPES))
+                . '. For a route between two places use plan_travel, not search_catalog.');
         }
 
         if (($profession !== '' || $tier !== '') && $type === '') {
@@ -1322,7 +1324,8 @@ TEXT;
         $id = trim($this->stringArg($arguments, 'id'));
         $objectives = (bool) ($arguments['include_objectives'] ?? false);
         if (!isset(self::TYPES[$type])) {
-            throw new McpError('Unknown type: ' . $type);
+            throw new McpError('Unknown type: ' . $type . '. Known types: '
+                . implode(', ', array_keys(self::TYPES)) . '.');
         }
         if ($id === '') {
             throw new McpError('An id is required.');
