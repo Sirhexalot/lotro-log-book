@@ -1595,7 +1595,15 @@
           "i"
         ],
         "fortschritt": false,
-        "listen": [],
+        "listen": [
+          {
+            "id": "areas",
+            "label": "Gebiete",
+            "oberflaeche": "detail",
+            "status": "open",
+            "grund": "Die Gebietsliste ist die Legende zu den Fundstellen (Name, Karte, Anzahl) und steht ohne Filterkomponente; ab sechs Gebieten wäre die gemeinsame Liste die Regel."
+          }
+        ],
         "detailseiten": {
           "abschnitte": [
             {

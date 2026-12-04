@@ -227,9 +227,10 @@ def main():
                   'zu': zuordnung}
         text = json.dumps(inhalt, separators=(',', ':'), ensure_ascii=False)
         # Ready-to-merge rows for the central search index (build_suche.py):
-        # kind, id, name, context, level.
+        # kind, id, name, context, level. The id is the page address, so it
+        # travels as eight-digit uppercase hex, not as the client's decimal.
         fach = berufsnamen(sprache)
-        suche = [['o', kennung, kopf[nummer][1],
+        suche = [['o', '%08X' % (int(kennung) & 0xffffffff), kopf[nummer][1],
                   '%s · Stufe %s' % (fach.get(kopf[nummer][2], kopf[nummer][2]),
                                      kopf[nummer][3]),
                   kopf[nummer][3]] for nummer, kennung in enumerate(ids)

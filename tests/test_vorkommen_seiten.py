@@ -71,6 +71,21 @@ class VorkommenSeitenTest(unittest.TestCase):
 @unittest.skipUnless((Path.home() / '.cache' / 'llb-php' / 'phpdata/de/mcp-resource.json').is_file(),
                      'phpdata fehlt')
 class VorkommenMcpTest(unittest.TestCase):
+    def test_the_sitemap_uses_the_language_segment(self):
+        # The 04.12.2026 build wrote /en/vorkommen/ and /fr/vorkommen/ into the
+        # sitemap while the pages answer under /en/resources/ and
+        # /fr/ressources/ — 316 published addresses returned 404.
+        data = Path.home() / '.cache' / 'llb-php' / 'phpdata' / 'sitemaps.json'
+        sections = json.loads(data.read_text(encoding='utf-8'))['sections']
+        for lang, segment in (('de', 'vorkommen'), ('en', 'resources'),
+                              ('fr', 'ressources')):
+            key = '/%s/%s/sitemap.xml' % (lang, segment)
+            self.assertIn(key, sections, key)
+            for adresse in sections[key]:
+                self.assertTrue(adresse.startswith('/%s/%s/' % (lang, segment)), adresse)
+            if lang != 'de':
+                self.assertNotIn('/%s/vorkommen/sitemap.xml' % lang, sections, lang)
+
     def test_mcp_rows_name_profession_tier_and_maps(self):
         rows = json.loads((Path.home() / '.cache' / 'llb-php' / 'phpdata/de/mcp-resource.json').read_text(encoding='utf-8'))['rows']
         self.assertEqual(len(rows), 158)

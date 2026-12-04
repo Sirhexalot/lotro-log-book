@@ -59,7 +59,11 @@ an estimate.
 
 - The central search carries type **`o`** (Vorkommen), because `v` already
   means virtues. `build_vorkommen.py` writes `suche-vorkommen-<language>.json`
-  only for kinds with spots.
+  only for kinds with spots, each row with the **eight-digit page id**; the
+  row's link uses the language's segment (`/de/vorkommen/`,
+  `/en/resources/`, `/fr/ressources/`), never the German word for all three.
+  Run `build_suche.py` afterwards — the search index is a separate build step
+  and it stayed at its 22.11. state until 04.12., which hid the whole type from the search.
 - MCP type **`resource`** (`vorkommen`): `search_catalog` returns name,
   profession, tier, maps and the page URL; `get_entry` adds the area list and
   the map links. A resource question must use the node name ("Eichenzweige"),
@@ -79,5 +83,6 @@ an estimate.
   Eichenzweige and Schwere Eichenzweige); the list and MCP keep them apart.
 
 Tests: `tests/test_vorkommen.py` (layer), `tests/test_vorkommen_seiten.py`
-(list, detail, languages, MCP rows), `tests/browser_vorkommen.js` (filters,
-stacked maps, toggle, canvas, DE/EN/FR).
+(list, detail, languages, MCP rows, localized sitemap section),
+`tests/browser_vorkommen.js` (filters, stacked maps, toggle, canvas, the
+central search link, DE/EN/FR).

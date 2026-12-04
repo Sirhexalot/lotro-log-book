@@ -12,6 +12,15 @@ Item maps are split at 45,000 URLs (for example,
 limit of 50,000. Language and entity type are already explicit in each path;
 the existing names remain stable.
 
+**The section file name carries the language's own segment** (04.12.2026):
+`/en/resources/sitemap.xml`, not `/en/vorkommen/sitemap.xml`. A hardened branch
+once wrote the German word into the English and French sections, and the 316
+listed addresses answered 404 while the live inventory — which compares URL
+counts, not every response — stayed silent. `build_php_data.py` takes the
+segment from the same route table the router uses; `tests/test_vorkommen_seiten.py`
+checks the three resources sections, and
+`tests/test_tauschwaren.py` the barter ones.
+
 ## Per-page tracking
 
 `tools/sitemap_lastmod.py` fingerprints each sitemap-listed detail page and

@@ -59,9 +59,9 @@
 		fr: 'artisanat/recettes' }[sprache] || 'handwerk/rezepte';
 
 	function pfadFuer(art, id) {
-		var SEGMENT = { de: { landmarke: 'landmarke', fraktion: 'fraktion' },
-			en: { landmarke: 'landmark', fraktion: 'faction' },
-			fr: { landmarke: 'site', fraktion: 'faction' } }[sprache] || {};
+		var SEGMENT = { de: { landmarke: 'landmarke', fraktion: 'fraktion', vorkommen: 'vorkommen' },
+			en: { landmarke: 'landmark', fraktion: 'faction', vorkommen: 'resources' },
+			fr: { landmarke: 'site', fraktion: 'faction', vorkommen: 'ressources' } }[sprache] || {};
 		return '/' + sprache + '/' + (SEGMENT[art] || art) + '/' + id + '/';
 	}
 
@@ -78,7 +78,7 @@
 		if (art === 'g' && id) { return '/' + sprache + '/' + GEGENSTAND + '/' + id + '/'; }
 		if (art === 't' && id) { return '/' + sprache + '/' + TITEL + '/' + id + '/'; }
 		if (art === 'v' && id) { return '/' + sprache + '/' + TUGEND + '/' + id + '/'; }
-		if (art === 'o' && id) { return '/' + sprache + '/vorkommen/' + id + '/'; }
+		if (art === 'o' && id) { return pfadFuer('vorkommen', id); }
 		if (art === 't') { return '/' + sprache + '/' + TITEL + '/?q=' + encodeURIComponent(name); }
 		if (art === 'v') { return '/' + sprache + '/' + TUGEND + '/'; }
 		return '/' + sprache + '/' + HANDWERK + '/?q=' + encodeURIComponent(name) + '#rezepte';

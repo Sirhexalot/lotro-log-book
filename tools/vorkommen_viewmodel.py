@@ -20,6 +20,8 @@ try:
 except ImportError:
     from sortierung import schluessel
 
+from build_katalogseiten import route
+
 BERUF_LABEL = {
     'PROSPECTOR': {'de': 'Schürfer', 'en': 'Prospector', 'fr': 'Prospecteur'},
     'FORESTER': {'de': 'Förster', 'en': 'Forester', 'fr': 'Forestier'},
@@ -150,7 +152,7 @@ def baue(daten: dict, lang: str, maps: dict, web: Path,
             'areas': area_names,
             'search': ' '.join([name, beruf_label, tier_label] + area_names
                                + [item['name'] for item in map_rows]).casefold(),
-            'url': '/%s/vorkommen/%s/' % (lang, '%08X' % (int(ident) & 0xffffffff)),
+            'url': route(lang, 'vorkommen', '%08X' % (int(ident) & 0xffffffff)),
         }
         index.append(row_index)
         seiten[row_index['id']] = {

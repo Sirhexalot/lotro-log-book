@@ -51,6 +51,25 @@ class TauschwarenTest(unittest.TestCase):
         self.assertGreater(zerlegung['rows'], 1000)
         self.assertIn('10', zerlegung['quantities'])
 
+    def test_the_sitemap_sections_use_the_language_segment(self):
+        # 04.12.2026: the English and French sections were filed under the
+        # German word (tausch/tauschware) while the pages answer under
+        # barter/barter-good and troc/marchandise-troc.
+        datei = Path.home() / '.cache' / 'llb-php' / 'phpdata' / 'sitemaps.json'
+        if not datei.is_file():
+            self.skipTest('phpdata fehlt')
+        sections = json.loads(datei.read_text(encoding='utf-8'))['sections']
+        for lang, liste, ware in (('de', 'tausch', 'tauschware'),
+                                  ('en', 'barter', 'barter-good'),
+                                  ('fr', 'troc', 'marchandise-troc')):
+            for segment in (liste, ware):
+                key = '/%s/%s/sitemap.xml' % (lang, segment)
+                self.assertIn(key, sections, key)
+                for adresse in sections[key]:
+                    self.assertTrue(adresse.startswith('/%s/%s/' % (lang, segment)), adresse)
+            if lang != 'de':
+                self.assertNotIn('/%s/tausch/sitemap.xml' % lang, sections, lang)
+
     def test_detail_and_ware_pages_carry_names(self):
         pages = barter_pages(self.daten, 'de', self.haendler, self.maps,
                              set(self.items), {})

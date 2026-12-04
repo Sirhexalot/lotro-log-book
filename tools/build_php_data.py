@@ -789,8 +789,6 @@ def write_pages(target: Path, lang: str, kind: str, pages: dict,
         elif kind == 'barterware':
             from barter_viewmodel import ware_url
             make_url = lambda ident: ware_url(lang, ident)
-        elif kind == 'vorkommen':
-            make_url = lambda ident: '/%s/vorkommen/%s/' % (lang, ident)
         else:
             make_url = lambda ident: route(lang, kind, ident)
         from sitemap_lastmod import fingerprint
@@ -1778,14 +1776,13 @@ def main() -> int:
                 detail_routes[lang][segment] = [vendor_url(lang, ident)
                                                 for ident in sorted(ids)]
             elif kind == 'barter':
-                from barter_viewmodel import barter_url
-                detail_routes[lang]['tausch'] = [barter_url(lang, ident) for ident in sorted(ids)]
+                # The section file is named after the language's own segment;
+                # a German word here once published /en/tausch/sitemap.xml.
+                from barter_viewmodel import SEGMENT, barter_url
+                detail_routes[lang][SEGMENT[lang]] = [barter_url(lang, ident) for ident in sorted(ids)]
             elif kind == 'barterware':
-                from barter_viewmodel import ware_url
-                detail_routes[lang]['tauschware'] = [ware_url(lang, ident) for ident in sorted(ids)]
-            elif kind == 'vorkommen':
-                detail_routes[lang]['vorkommen'] = ['/%s/vorkommen/%s/' % (lang, ident)
-                                                     for ident in sorted(ids)]
+                from barter_viewmodel import WARE_SEGMENT, ware_url
+                detail_routes[lang][WARE_SEGMENT[lang]] = [ware_url(lang, ident) for ident in sorted(ids)]
             elif kind == 'giver':
                 from giver_viewmodel import SEGMENT
                 segment = SEGMENT[lang]

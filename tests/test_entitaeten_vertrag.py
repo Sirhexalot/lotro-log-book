@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import build_katalogseiten as katalog  # noqa: E402
 
 KINDS = {'q', 'd', 'i', 'recipe', 'set', 'giver', 'vendor',
-         'title', 'virtue', 'f', 'l', 'area', 'region', 'instance', 'boss'}
+         'title', 'virtue', 'f', 'l', 'area', 'region', 'instance', 'boss',
+         'vorkommen'}
 STATUS = {'component', 'direct', 'open'}
 
 

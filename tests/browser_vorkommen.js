@@ -9,6 +9,8 @@ const { chromium } = require('playwright');
 const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817').replace(/\/$/, '');
 const SEITE = { de: 'vorkommen', en: 'resources', fr: 'ressources' };
 const SUCHE = { de: 'Eichen', en: 'Oak', fr: 'Chêne' };
+const SUCHSEITE = { de: 'suche', en: 'search', fr: 'recherche' };
+const VOLLNAME = { de: 'Eichenzweige', en: 'Oak Branches', fr: 'Branches de chêne' };
 
 (async () => {
 	const browser = await chromium.launch({ channel: 'chrome' });
@@ -32,6 +34,17 @@ const SUCHE = { de: 'Eichen', en: 'Oak', fr: 'Chêne' };
 			await page.waitForSelector('.llb-tabelle tbody tr', { timeout: 20000 });
 			const text = await page.locator('.llb-tabelle tbody').innerText();
 			assert.match(text, new RegExp(SUCHE[lang], 'i'), 'Suche nach ' + SUCHE[lang] + ': ' + lang);
+
+			// The central search leads to the resource page under the language
+			// segment; /en/vorkommen/ and /fr/vorkommen/ answer 404.
+			await page.goto(`${base}/${lang}/${SUCHSEITE[lang]}/?q=` + encodeURIComponent(VOLLNAME[lang]),
+				{ waitUntil: 'domcontentloaded' });
+			await page.waitForFunction((ziel) => [...document.querySelectorAll('a')]
+				.some((a) => (a.getAttribute('href') || '').startsWith(ziel)), `/${lang}/${pfad}/`,
+				{ timeout: 20000 });
+			const treffer = await page.locator(`a[href^="/${lang}/${pfad}/"]`).first().getAttribute('href');
+			assert.match(treffer, new RegExp('^/' + lang + '/' + pfad + '/[0-9A-F]{8}/$'),
+				'Suchtreffer zeigt auf die Vorkommen-Seite: ' + lang);
 
 			await page.goto(`${base}/${lang}/${pfad}/7002E9FD/`, { waitUntil: 'domcontentloaded' });
 			await page.waitForSelector('[data-vorkommen-karte]', { timeout: 20000 });
