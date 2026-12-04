@@ -219,6 +219,7 @@ class McpTest(unittest.TestCase):
         self.assertEqual(init['serverInfo']['name'], 'lotro-log-book-mcp')
         self.assertIn('minimum level', init['instructions'])
         self.assertIn('Answer with links', init['instructions'])
+        self.assertIn('A named level is a band', init['instructions'])
         self.assertEqual(init['capabilities']['tools']['listChanged'], False)
         names = [tool['name'] for tool in out[1]['body']['result']['tools']]
         self.assertEqual(names, ['search_catalog', 'get_entry'])

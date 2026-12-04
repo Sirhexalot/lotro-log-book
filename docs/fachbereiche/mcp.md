@@ -75,7 +75,8 @@ not required for a visitor and has no effect on the website.
 Both tools accept `language` (`de`, `en`, `fr`); without it the endpoint uses
 the visitor language derived from `Accept-Language`, falling back to German.
 The `initialize` answer carries short instructions for the model: use the
-minimum level for items, never claim character progress, keep objectives
+minimum level for items, never claim character progress, treat a named level
+as a band of three levels around it instead of a lower bound, keep objectives
 hidden, and answer with links — every mentioned entry gets its catalogue page
 link, preferably as a markdown link, never a bare list of names. It also says
 that `Vorkommen` names the gathering spots by region › landscape, and that a

@@ -252,6 +252,12 @@ Rules for the answer you give a player:
   them; then call get_entry with include_objectives=true.
 - The catalogue has no character progress. Never claim that a quest or deed is
   open, completed or acceptable for the player.
+- A named level is a band, never a lower bound: use min_level = level - 3 and
+  max_level = level + 3, plus a landscape when the player names one. Ask for
+  the level when it is unclear. Never answer a level question with a table of
+  level bands or a catalogue-wide total of thousands of quests.
+- Without progress every list is a selection, not a plan: say that once and
+  name the landscape and level of the hits, not the whole catalogue.
 - Answer with links. Every hit carries its page URL; name the entry and add the
   link, preferably as a markdown link like [Name](url). Never answer with a bare
   list of names.
@@ -306,7 +312,8 @@ TEXT;
                                        'description' => 'Language of names, default de.'],
                         'min_level' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 200,
                                         'description' => 'Lowest level; for items the minimum level '
-                                            . 'a character must have.'],
+                                            . 'a character must have. A level question uses '
+                                            . 'level - 3 together with max_level level + 3.'],
                         'max_level' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 200,
                                         'description' => 'Highest level.'],
                         'area' => ['type' => 'string', 'maxLength' => 80,
