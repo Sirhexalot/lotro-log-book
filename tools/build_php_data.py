@@ -25,6 +25,7 @@ import argparse
 from datetime import datetime
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -1061,8 +1062,8 @@ BONI_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
 RECIPE_SOURCE_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
                            '/recipe-sources-2026-11-06/recipe-sources.json')
 # Der vollständige Gegenstands-Export: Symbol, Art und ein sauberer Name.
-VOLL_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
-                  '/items-2026-11-08/items.json')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+VOLL_DATEI = KATALOG / 'items.json'
 ITEM_FULL: dict = {}
 DAMAGE_TYPES: dict = {}
 
@@ -1100,7 +1101,7 @@ def load_item_context(builder, model, lang):
             namen = eintrag.get('name')
             if not isinstance(namen, dict):
                 namen = eintrag['name'] = {}
-            quelle = (ITEM_FULL.get(str(ident).upper()) or {}).get('n') or {}
+            quelle = (ITEM_FULL.get(str(ident).upper()) or {}).get('name') or {}
             for sprache in SPRACHEN:
                 sauber = sauberer_name(quelle.get(sprache), sprache)
                 if sauber:

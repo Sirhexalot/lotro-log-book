@@ -1222,19 +1222,19 @@ class ItemContext:
 
     def item_facts(self, ident, item, details):
         raw = self.full.get(ident) or {}
-        return (details.get('minLevel') or raw.get('ml') or None,
-                details.get('level') or raw.get('l') or item.get('l') or None,
-                self.quality(item, details) or raw.get('q') or '')
+        return (details.get('minLevel') or raw.get('min_level') or None,
+                details.get('level') or raw.get('item_level') or item.get('l') or None,
+                self.quality(item, details) or raw.get('quality') or '')
 
     def item_values(self, ident, item, details):
         raw = self.full.get(ident) or {}
         values = item.get('w') or {}
-        fields = {'armour': 'ar', 'dps': 'dps', 'damage': 'dmg', 'speed': 'spd'}
+        fields = {'armour': 'armour', 'dps': 'dps', 'damage': 'max_damage', 'speed': 'weapon_speed'}
         result = {key: details.get(key) or values.get(key) or raw.get(source)
                   for key, source in fields.items()}
         damage_type = details.get('damageType') or values.get('damageType')
         result['damageType'] = self.damage_types.get(damage_type, damage_type) if damage_type else (
-            self.damage_types.get(raw.get('dt')))
+            self.damage_types.get(raw.get('damage_type')))
         return result
 
     def skalierung_index(self, ident: str) -> int:
@@ -1745,7 +1745,7 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
             description = (beschreibung.get(lang) or beschreibung.get('en')
                            or beschreibung.get('de'))
     if not description and item.get('instanztruhe_neu'):
-        description = ((ctx.full.get(ident) or {}).get('d') or {}).get(lang)
+        description = ((ctx.full.get(ident) or {}).get('description') or {}).get(lang)
     description = (description or '').strip()
 
     category = ((details or {}).get('category') or item.get('kat') or '').upper()
