@@ -27,7 +27,7 @@ import re
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
               '/full-dat-en-de-fr-2026-11-03/quests.json')
 ZIEL = HIER / 'daten' / 'questmerkmale.json'
 INSTANZ_PRAEFIX = re.compile(r'^(?:Instanz|Instance|Instance)\s*:\s*', re.I)

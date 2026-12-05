@@ -10,7 +10,7 @@ XML/JSON values. They are no proof of an identical implementation in the
 game server and no general availability promise.
 
 Source root:
-`~/Documents/07_Hobbys/Lotro/Companion-Test/dat-reader-investigation/src/main/java/delta/games/lotro/tools/extraction/`.
+`~/Documents/Developer/Lotro/lotro-data/dat-reader-investigation/src/main/java/delta/games/lotro/tools/extraction/`.
 File names and line numbers below are relative to it.
 Hashes of the specifically checked sources and quantitative cross-checks:
 `lotro-datenraum-semantik-pruefung.json`. Reproduction:

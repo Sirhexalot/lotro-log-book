@@ -49,7 +49,7 @@ SPRACHEN = ('de', 'en', 'fr')
 
 # The exporter's stat export; like build_gegenstaende.py it lives in the iCloud
 # archive and is only read, never written.
-QUELLE = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+QUELLE = Path('/Users/adrian/Developer/Lotro/lotro-data'
               '/items-stats-2026-11-08/items-stats.json')
 LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 

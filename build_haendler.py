@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter')
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
 VENDORS = EXPORT / 'vendor-items-2026-11-08/vendor-items.json'
 POSITIONS = EXPORT / 'did-positions-2026-11-03/positions.jsonl'
 NPCS = EXPORT / 'npcs-2026-11-03/raw.jsonl'

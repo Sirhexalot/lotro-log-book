@@ -118,7 +118,7 @@ The full table with counts sits in [entity-model.md](entity-model.md).
 
 ## 5. How to get the data today
 
-Three ways. None of them requires a login.
+Four ways. None of them requires a login.
 
 ### 5.1 The pages
 
@@ -171,6 +171,23 @@ Two things it deliberately does not know: how game systems work, and what a
 character has done. A progress question can only be answered against a local
 Companion export, which never leaves the client.
 
+### 5.4 The neutral catalogue (build input)
+
+`catalogue.json` is the source both the plugin and this site are built from. It
+is not served to players yet; it is the documented interface for tooling:
+
+| File | Content |
+|---|---|
+| `catalogue.json` | `schema: 1`, quests and deeds per language, area tree, source hashes, counts |
+| `catalogue-details-<lang>.json` | description, steps, targets, rewards per entry (one file per language) |
+| `edges-<lang>.json` | projection of the finished fields: `prerequisite`, `reward`, `located_in` (closed vocabulary, one direction, each edge names its `source`) |
+
+Field names are readable (`name`, `level`, `requires_quests`); the plugin's short
+keys exist only in its Lua output. Test and developer content stays in the data
+with `hidden: true` and a reason instead of being dropped. The complete schema,
+the edge vocabulary and the build commands are in
+[`../../MagicQuestLog/docs/catalogue-format.md`](../../MagicQuestLog/docs/catalogue-format.md).
+
 ## 6. Limits
 
 - **No version contract.** Field names, file names and file sizes can change
@@ -195,7 +212,7 @@ The generators live in this repository and read data that is not part of it:
 
 | Input | Where it comes from |
 |---|---|
-| quests, deeds, areas, landmarks | DAT export (`Companion-Test/source-exporter`) |
+| quests, deeds, areas, landmarks | DAT export (`lotro-data`) |
 | maps, landblocks, labels, travel | LOTRO Companion lore data |
 | deed catalogue | shared generator in the MagicQuestLog repository |
 

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TAUSCH = ROOT / 'daten/tausch.json'
 HAENDLER = ROOT / 'daten/haendler.json'
 ITEMS = ROOT / 'daten/items.json'
-VOLL = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+VOLL = Path('/Users/adrian/Developer/Lotro/lotro-data'
             '/items-2026-11-08/items.json')
 ZERLEGUNG = ROOT / 'daten/zerlegung.json'
 BEHAELTER = ROOT / 'daten/behaelter.json'

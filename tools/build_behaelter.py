@@ -27,7 +27,7 @@ from zonen import LORE, bloecke, ort, zonen  # noqa: E402
 from build_instanz_beute import gewicht, lade_graph, lade_namen  # noqa: E402
 
 ZIEL = ROOT / 'daten/behaelter.json'
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter')
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
 POSITIONS = EXPORT / 'did-positions-2026-11-03/positions.jsonl'
 SPRACHEN = ('de', 'en', 'fr')
 

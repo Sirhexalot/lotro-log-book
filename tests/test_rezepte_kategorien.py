@@ -114,8 +114,8 @@ class GebauteDatenTest(unittest.TestCase):
     def test_baum_builds_the_same_keys_from_the_export(self):
         # The generated file and the module must agree: a rebuild cannot
         # silently produce another tree than the one that was tested.
-        quelle = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test'
-                      '/source-exporter/rezepte-2026-11-06/recipes.json')
+        quelle = Path('/Users/adrian/Developer/Lotro/lotro-data'
+                      '/rezepte-2026-11-06/recipes.json')
         if not quelle.is_file():
             self.skipTest('Rezeptexport fehlt')
         roh = json.loads(quelle.read_text(encoding='utf-8'))

@@ -42,7 +42,7 @@ HIER = Path(__file__).resolve().parent
 WEB = HIER / 'web'
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
               '/rewards-2026-11-06/rewards.json')
 # The client data of the installed Companion: the same export the item search
 # reads for the enum labels.

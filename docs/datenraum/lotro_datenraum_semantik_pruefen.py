@@ -2,8 +2,13 @@
 import collections
 import hashlib
 import json
+import os
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from lotro_datenraum_audit import OUT, LORE, EXPORT
+
+ARCHIVE = Path(os.environ.get('LOTRO_ARCHIVE',
+                             Path.home() / 'Documents/07_Hobbys/Lotro/Companion-Test'))
 
 proofs = {}
 
@@ -55,7 +60,7 @@ for r in recipes:
         chances.append({'id': r['id'], 'compact_fraction': r['ch'],
                         'companion_percent_integer': target, 'expected_from_compact': transformed,
                         'equal': target == transformed})
-srcroot = (OUT.home() / 'Documents/07_Hobbys/Lotro/Companion-Test/dat-reader-investigation'
+srcroot = (ARCHIVE / 'dat-reader-investigation'
            '/src/main/java/delta/games/lotro/tools/extraction')
 reviewed = [
     'achievables/QuestRequirementsLoader.java', 'utils/OperatorUtils.java',

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build the website's deed catalogue from the game data.
 
-The plugin's `build_deed_catalog.py` is the shared generator: it reads the DAT
-export and writes the Deeds_*.lua files. This script calls it into a cache
-directory and then feeds the same files to the website's own `build_daten.py`.
-No iCloud copy and no second deed mapping.
+The plugin's `build_deed_catalog.py` is the shared builder: it reads the DAT
+export and writes the neutral `catalogue.json` (quests, deeds, areas, edges)
+into a cache directory. The website then reads that catalogue with
+`build_daten.py`. No Lua, no second deed mapping.
 
     python3 tools/build_taten_daten.py
     python3 tools/build_taten_daten.py --export /path/to/export
@@ -20,7 +20,7 @@ HIER = Path(__file__).resolve().parent.parent
 HAUS = Path.home()
 PLUGIN = HAUS / 'Developer/Lotro/MagicQuestLog'
 WRAPPER = PLUGIN / 'tools/build_deed_catalog.py'
-CACHE = HAUS / '.cache/llb-php/deed-catalog'
+CACHE = HAUS / '.cache/llb-catalogue'
 SPRACHEN = ('de', 'en', 'fr')
 
 
@@ -40,13 +40,13 @@ def main() -> int:
         command += ['--export', str(args.export)]
     print('shared generator:', ' '.join(command))
     subprocess.run(command, check=True)
+    katalog = args.cache / 'catalogue.json'
+    if not katalog.is_file():
+        raise SystemExit('missing generated catalogue: %s' % katalog)
     for sprache in SPRACHEN:
-        katalog = args.cache / ('Deeds_%s.lua' % sprache)
-        if not katalog.is_file():
-            raise SystemExit('missing generated catalogue: %s' % katalog)
         subprocess.run([str(python), str(HIER / 'build_daten.py'),
                         '--art', 'taten', '--sprache', sprache,
-                        '--katalog', str(katalog)], check=True)
+                        '--katalog', str(args.cache)], check=True)
     return 0
 
 

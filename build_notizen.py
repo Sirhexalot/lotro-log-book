@@ -19,8 +19,8 @@ from collections import defaultdict
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-BASIS = Path('/Users/adrian/Documents/07_Hobbys/Lotro')
-EXPORT = BASIS / 'Companion-Test/source-exporter'
+BASIS = Path.home() / 'Developer/Lotro'
+EXPORT = Path.home() / 'Developer/Lotro/lotro-data'
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
 from game_maps import GameMaps  # noqa: E402
 from build_daten import STANDARD_KARTEN  # noqa: E402

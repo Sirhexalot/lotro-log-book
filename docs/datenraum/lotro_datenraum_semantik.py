@@ -2,12 +2,16 @@
 import collections
 import hashlib
 import json
+import os
 import re
 import xml.etree.ElementTree as ET
 from lotro_datenraum_audit import OUT, LORE, EXPORT, table
 from pathlib import Path
 
-ROOT = Path.home() / 'Documents/07_Hobbys/Lotro/Companion-Test/dat-reader-investigation/src/main/java/delta/games/lotro/tools/extraction'
+ARCHIVE = Path(os.environ.get('LOTRO_ARCHIVE',
+                             Path.home() / 'Documents/07_Hobbys/Lotro/Companion-Test'))
+ROOT = (ARCHIVE / 'dat-reader-investigation'
+        '/src/main/java/delta/games/lotro/tools/extraction')
 FILES = [
     'achievables/QuestRequirementsLoader.java', 'utils/OperatorUtils.java',
     'achievables/DatRolesLoader.java', 'achievables/DatObjectivesLoader.java',

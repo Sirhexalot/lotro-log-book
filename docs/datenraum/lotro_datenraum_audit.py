@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 OUT = Path(__file__).resolve().parent
 HOME = Path.home()
 LORE = HOME / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
-EXPORT = HOME / 'Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+EXPORT = HOME / 'Developer/Lotro/lotro-data'
 WEB = HOME / 'Developer/Lotro/lotro-log-book'
 sources = []
 

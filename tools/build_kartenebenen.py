@@ -87,7 +87,7 @@ VORKOMMEN_ABSTAND = 0.05
 for kandidat in (
     HIER.parents[1] / 'MagicQuestLog' / 'tools',
     HIER.parent / 'MagicQuestLog' / 'tools',
-    Path('/Users/adrian/Documents/07_Hobbys/Lotro/MagicQuestLog/tools'),
+    Path('/Users/adrian/Developer/Lotro/MagicQuestLog/tools'),
 ):
     if (kandidat / 'game_maps.py').is_file():
         sys.path.insert(0, str(kandidat))

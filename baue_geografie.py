@@ -28,10 +28,10 @@ import unicodedata
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-LOTRO = Path('/Users/adrian/Documents/07_Hobbys/Lotro')
-STANDARD_EXPORT = (LOTRO / 'Companion-Test/source-exporter/'
+LOTRO = Path.home() / 'Developer/Lotro'
+STANDARD_EXPORT = (Path.home() / 'Developer/Lotro/lotro-data/'
                    'full-dat-en-de-fr-2026-11-01')
-STANDARD_ENUMS = LOTRO / 'Companion-Test/source-exporter/enums/enum-names.json'
+STANDARD_ENUMS = Path.home() / 'Developer/Lotro/lotro-data/enums/enum-names.json'
 STANDARD_KATALOG = LOTRO / 'MagicQuestLog/plugin/MagicQuestLog/Data/Quests_de.lua'
 STANDARD_AUS = HIER / 'daten/geografie.json'
 

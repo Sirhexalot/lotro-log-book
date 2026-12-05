@@ -1056,12 +1056,12 @@ ITEM_SKALIERUNG: dict | None = None
 ITEM_WERTE: dict | None = None
 
 
-BONI_DATEI = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+BONI_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
                   '/items-stats-2026-11-08/items-stats.json')
-RECIPE_SOURCE_DATEI = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+RECIPE_SOURCE_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
                            '/recipe-sources-2026-11-06/recipe-sources.json')
 # Der vollständige Gegenstands-Export: Symbol, Art und ein sauberer Name.
-VOLL_DATEI = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+VOLL_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
                   '/items-2026-11-08/items.json')
 ITEM_FULL: dict = {}
 DAMAGE_TYPES: dict = {}
@@ -1509,7 +1509,7 @@ def deed_categories() -> dict:
     global DEED_CATEGORIES
     if DEED_CATEGORIES is None:
         DEED_CATEGORIES = {}
-        export = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+        export = Path('/Users/adrian/Developer/Lotro/lotro-data'
                       '/full-dat-en-de-fr-2026-11-03/deeds.json')
         if export.is_file():
             for row in json.loads(export.read_text(encoding='utf-8')):

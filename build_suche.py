@@ -17,7 +17,7 @@ from pathlib import Path
 from tools.sortierung import schluessel
 
 HIER = Path(__file__).resolve().parent
-BASIS = Path('/Users/adrian/Documents/07_Hobbys/Lotro')
+BASIS = Path.home() / 'Developer/Lotro'
 STANDARD_KATALOG = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data'
 
 

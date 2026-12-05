@@ -30,7 +30,7 @@ from collections import defaultdict
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-BASIS = Path('/Users/adrian/Documents/07_Hobbys/Lotro')
+BASIS = Path.home() / 'Developer/Lotro'
 STANDARD_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
 from game_maps import GameMaps  # noqa: E402

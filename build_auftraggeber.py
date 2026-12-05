@@ -36,7 +36,7 @@ from itemnamen import sauberer_name
 
 ROOT = Path(__file__).resolve().parent
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter')
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
 NPC_RAW = EXPORT / 'npcs-2026-11-03/raw.jsonl'
 POSITIONS = EXPORT / 'did-positions-2026-11-03/positions.jsonl'
 FULL_QUESTS = EXPORT / 'full-dat-en-de-fr-2026-11-03/quests.json'

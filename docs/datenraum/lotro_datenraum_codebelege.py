@@ -2,11 +2,14 @@
 import collections
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from lotro_datenraum_audit import OUT, EXPORT, table
 
-ROOT = (Path.home() / 'Documents/07_Hobbys/Lotro/Companion-Test/dat-reader-investigation'
+ARCHIVE = Path(os.environ.get('LOTRO_ARCHIVE',
+                             Path.home() / 'Documents/07_Hobbys/Lotro/Companion-Test'))
+ROOT = (ARCHIVE / 'dat-reader-investigation'
         '/src/main/java/delta/games/lotro/tools/extraction')
 lookup = collections.defaultdict(list)
 files = {}

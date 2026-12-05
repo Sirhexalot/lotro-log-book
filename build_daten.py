@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Builds the data for the map view from the plugin catalogue.
+"""Builds the data for the map view from the neutral catalogue.
 
-Reads `Quests_<language>.lua` and `daten/karten.json` and writes:
+Reads `catalogue.json` and `daten/karten.json` and writes:
 
 - `web/daten-<language>.js` – loaded by the page via <script> (no
                     fetch, so the page also works via file://)
@@ -10,10 +10,13 @@ Reads `Quests_<language>.lua` and `daten/karten.json` and writes:
 Only quests with a recorded position are included. No position is invented:
 what has no target in the catalogue does not appear on the map.
 
-Usage (needs lupa, like the plugin's check scripts):
+Usage:
 
-    .../.venv/bin/python build_daten.py --sprache de
-    .../.venv/bin/python build_daten.py --sprache en
+    python3 build_daten.py --sprache de
+    python3 build_daten.py --sprache en
+
+The catalogue is a build input: `MagicQuestLog/tools/build_deed_catalog.py`
+writes it (default `~/.cache/llb-catalogue`); `--katalog` points elsewhere.
 """
 import argparse
 import functools
@@ -26,10 +29,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-BASIS = Path('/Users/adrian/Documents/07_Hobbys/Lotro')
+BASIS = Path.home() / 'Developer/Lotro'
 sys.path.insert(0, str(HIER / 'tools'))
-STANDARD_KATALOG = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data/Quests_de.lua'
-LOKALES_PLUGIN = Path.home() / 'Developer/Lotro/MagicQuestLog/plugin/MagicQuestLog/Data'
 STANDARD_FORTSCHRITT = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data/Progress.lua'
 STANDARD_KARTEN = HIER / 'daten/karten.json'
 STANDARD_KARTENNAMEN = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore/maps/labels')
@@ -90,10 +91,20 @@ def name_ueber_englisch(name, sprache):
     return name[:1].upper() + name[1:]
 
 
+GEBIETSNAMEN = None
+
+
 @functools.lru_cache(maxsize=None)
 def gebietsnamen():
-    """English area name -> its names in all languages, from our own DAT export."""
-    datei = BASIS / 'Companion-Test/source-exporter/full-dat-en-de-fr-2026-11-03/areas.json'
+    """English area name -> its names in all languages.
+
+    Preferred source is the neutral catalogue's area tree, so website and plugin
+    use the same names. Without a loaded catalogue the DAT export is read
+    directly (same data, same rule).
+    """
+    if GEBIETSNAMEN is not None:
+        return GEBIETSNAMEN
+    datei = Path.home() / 'Developer/Lotro/lotro-data/full-dat-en-de-fr-2026-11-03/areas.json'
     namen = {}
     if datei.is_file():
         for gebiet in json.loads(datei.read_text(encoding='utf-8')):
@@ -416,6 +427,13 @@ def belohnungs_ids(sprache):
     return index
 
 
+def ortswert(eintrag, index):
+    """Position `index` (1..n) of a Lua reward row or a plain Python list."""
+    if isinstance(eintrag, list):
+        return eintrag[index - 1] if 0 < index <= len(eintrag) else None
+    return eintrag[index]
+
+
 def belohnungen(wert, kennung=None, sprache='de'):
     """Normalise a catalogue reward list for the page.
 
@@ -426,15 +444,16 @@ def belohnungen(wert, kennung=None, sprache='de'):
     ids = belohnungs_ids(sprache) if kennung else {}
     liste = []
     for eintrag in step_list(wert):
-        art = str(eintrag[1] or '')
-        name = str(eintrag[2] or '')
+        art = str(ortswert(eintrag, 1) or '')
+        name = str(ortswert(eintrag, 2) or '')
         if not art or not name:
             continue
         if art == 'i':
-            werte = [int(eintrag[3] or 0), int(eintrag[4] or 0),
-                     int(eintrag[5] or 1), int(eintrag[6] or 0)]
+            werte = [int(ortswert(eintrag, 3) or 0), int(ortswert(eintrag, 4) or 0),
+                     int(ortswert(eintrag, 5) or 1), int(ortswert(eintrag, 6) or 0)]
         elif art == 'c':
-            werte = [int(eintrag[3] or 0), int(eintrag[4] or 0), 1, int(eintrag[5] or 0)]
+            werte = [int(ortswert(eintrag, 3) or 0), int(ortswert(eintrag, 4) or 0),
+                     1, int(ortswert(eintrag, 5) or 0)]
         else:
             werte = [0, 0, 1, 0]
         liste.append([art, name] + werte + [ids.get((str(kennung), name), '')])
@@ -476,9 +495,11 @@ def clean(text, zaehler, sprache, *, keep_numbered_title=False):
 
 
 def step_list(container):
-    """Lua table 1..n as a list, nil-safe."""
+    """Lua table 1..n or a plain list as a list, nil-safe."""
     if container is None:
         return []
+    if isinstance(container, list):
+        return container
     return [container[index] for index in range(1, len(container) + 1)]
 
 
@@ -541,27 +562,14 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
     geber_ids = quest_geber_ids() if art != 'taten' else {}
     bekannt = {karte['idx'] for karte in json.loads(Path(karten_datei).read_text(encoding='utf-8'))}
     umgelegt = verloren = 0
-    try:
-        from lupa.lua51 import LuaRuntime
-    except ImportError:
-        print('lupa missing. Run with the plugin venv:\n'
-              '  %s/.venv/bin/python %s' % (BASIS / 'MagicQuestLog', __file__),
-              file=sys.stderr)
-        return 2
-
-    runtime = LuaRuntime(unpack_returned_tuples=True)
-    runtime.execute(Path(katalog).read_text(encoding='utf-8'))
-    records = runtime.globals().MagicQuestLog.Data[('deeds_' if art == 'taten' else 'quests_') + sprache]
-
-    # Since 0.5.0 a quest's description, steps, targets and rewards live in detail
-    # blocks that the plugin loads when an entry is opened. The page needs them
-    # up front, so they are merged in here (the files stay separate).
-    details = {}
-    if art != 'taten':
-        for pfad in sorted(Path(katalog).parent.glob('QuestDetails_%s_*.lua' % sprache)):
-            runtime.execute(pfad.read_text(encoding='utf-8'))
-            nummer = pfad.stem.rsplit('_', 1)[1]
-            details.update(runtime.globals().MagicQuestLog.Data['questDetails_%s_%s' % (sprache, nummer)])
+    from catalogue_reader import load as katalog_laden, records as katalog_eintraege
+    catalogue, detail_dateien = katalog_laden(katalog)
+    global GEBIETSNAMEN
+    GEBIETSNAMEN = catalogue.get('area_names') or {}
+    gebietsnamen.cache_clear()
+    # Description, steps, targets and rewards live in the catalogue's detail
+    # container. The reader merges them, so the page needs only one source.
+    records = katalog_eintraege(catalogue, detail_dateien, sprache, art)
 
     quests, ohne_ziel, ziele = [], 0, 0
 
@@ -572,14 +580,7 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
         karte = int(ort['gm'])
         lat, lon = round(float(ort['lat']), 5), round(float(ort['lon']), 5)
         return [karte, lat, lon] if karte in bekannt else None
-    for index in range(1, len(records) + 1):
-        record = records[index]
-        if details:
-            eintrag = details.get(record['id'])
-            if eintrag is not None:
-                for key in ('d', 's', 't', 'rw'):
-                    if key in eintrag:
-                        record[key] = eintrag[key]
+    for record in records:
         targets = step_list(record['t'] if 't' in record else None)
         if not targets:
             # Quest without a recorded target: it belongs in the tree and in the
@@ -866,21 +867,20 @@ def main():
     parser.add_argument('--art', choices=('aufgaben', 'taten'), default='aufgaben',
                         help='quests (web/daten-<language>.js) or deeds (web/daten-taten-<language>.js)')
     parser.add_argument('--katalog', type=Path, default=None,
-                        help='default: Quests_/Deeds_<language>.lua next to the plugin')
+                        help='catalogue directory (catalogue.json); default: ~/.cache/llb-catalogue')
     parser.add_argument('--karten', type=Path, default=STANDARD_KARTEN)
     parser.add_argument('--fortschritt', type=Path, default=STANDARD_FORTSCHRITT,
                         help='character Progress.lua; if missing, nothing is coloured')
     options = parser.parse_args()
     if options.katalog is None:
-        # The plugin checkout next to this repository is the current export;
-        # iCloud only keeps the read-only legacy copy (no theme paths, older
-        # positions). Prefer the local one for quests and deeds alike and fall
-        # back to iCloud only when it is missing.
-        name = '%s_%s.lua' % ('Deeds' if options.art == 'taten' else 'Quests', options.sprache)
-        lokal = LOKALES_PLUGIN / name
-        options.katalog = lokal if lokal.is_file() else STANDARD_KATALOG.parent / name
+        options.katalog = Path.home() / '.cache/llb-catalogue'
+    if options.katalog.is_file():
+        print('The catalogue is a directory now (catalogue.json + details), not a Lua file: %s'
+              % options.katalog, file=sys.stderr)
+        print('Build it with MagicQuestLog/tools/build_deed_catalog.py.', file=sys.stderr)
+        return 2
 
-    for name, path in (('catalogue', options.katalog), ('karten.json', options.karten)):
+    for name, path in (('catalogue.json', options.katalog / 'catalogue.json'), ('karten.json', options.karten)):
         if not path.is_file():
             print('MISSING: %s -> %s' % (name, path), file=sys.stderr)
             if name == 'karten.json':

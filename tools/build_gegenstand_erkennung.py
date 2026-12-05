@@ -31,7 +31,7 @@ DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 
 CLIENT_ITEMS = Path('/Users/adrian/Developer/Lotro/companion/lotro-items-db/items.xml')
-VOLL = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+VOLL = Path('/Users/adrian/Developer/Lotro/lotro-data'
             '/items-2026-11-08/items.json')
 FINDER = WEB / 'gegenstaende-de.js'
 SCHARDEN = WEB / 'erkennung'

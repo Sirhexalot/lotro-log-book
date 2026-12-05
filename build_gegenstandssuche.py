@@ -104,7 +104,7 @@ def buendel_von(klasse_englisch: str) -> str:
 
 # Der Client-Export kennt die Art jedes Gegenstands; die Ausrüstungsdatei nur
 # Rüstung, Waffe und den Rest.
-EXPORT_ITEMS = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+EXPORT_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
                     '/items-2026-11-08/items.json')
 # Die Gegenstandsklassen und Ausrüstungskategorien des Clients, samt ihren
 # übersetzten Namen. Dieselbe Quelle wie der Export, nur ungekürzt.

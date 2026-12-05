@@ -2,7 +2,7 @@
 
 Classes separated per export; arrays as `[]`. Types and occurrences are derived across all records, not from one sample. A field name that occurs proves neither its complete decoding nor a default when absent. Texts are not copied.
 
-## Source `/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/full-dat-en-de-fr-2026-11-03/raw.jsonl`
+## Source `/Users/adrian/Developer/Lotro/lotro-data/full-dat-en-de-fr-2026-11-03/raw.jsonl`
 
 ### Class 1210 — 2809 records
 
@@ -1235,7 +1235,7 @@ Classes separated per export; arrays as `[]`. Types and occurrences are derived 
 | `$.properties.Quest_InterestedQuests_Array[]` | int: 22 |
 | `$.properties.WebStoreAccountItem_DataID` | int: 46 |
 
-## Source `/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/npcs-2026-11-03/raw.jsonl`
+## Source `/Users/adrian/Developer/Lotro/lotro-data/npcs-2026-11-03/raw.jsonl`
 
 ### Class 1723 — 177 records
 
@@ -3028,7 +3028,7 @@ Classes separated per export; arrays as `[]`. Types and occurrences are derived 
 | `$.error` | str: 54 |
 | `$.id` | str: 54 |
 
-## Source `/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/placed-2026-11-03/raw.jsonl`
+## Source `/Users/adrian/Developer/Lotro/lotro-data/placed-2026-11-03/raw.jsonl`
 
 ### Class 1113 — 34 records
 
@@ -8328,7 +8328,7 @@ Classes separated per export; arrays as `[]`. Types and occurrences are derived 
 | `$.error` | str: 37 |
 | `$.id` | str: 37 |
 
-## Source `/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/reputation-crafting-2026-11-03/raw.jsonl`
+## Source `/Users/adrian/Developer/Lotro/lotro-data/reputation-crafting-2026-11-03/raw.jsonl`
 
 ### Class 1023 — 10 records
 

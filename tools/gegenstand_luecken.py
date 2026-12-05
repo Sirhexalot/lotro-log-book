@@ -25,11 +25,11 @@ WEB = HIER / 'web'
 SPRACHEN = ('de', 'en', 'fr')
 
 # Dieselben Quellen, die auch build_items.py liest.
-VOLL = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+VOLL = Path('/Users/adrian/Developer/Lotro/lotro-data'
             '/items-2026-11-08/items.json')
-REZEPTE = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+REZEPTE = Path('/Users/adrian/Developer/Lotro/lotro-data'
                '/rezepte-2026-11-06/recipes.json')
-VENDOR_ITEMS = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
                     '/vendor-items-2026-11-08/vendor-items.json')
 CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
                    '/app/data/lore')

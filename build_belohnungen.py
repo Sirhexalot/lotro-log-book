@@ -16,10 +16,10 @@ from pathlib import Path
 from tools.gegenstand_anforderungen import lade
 HIER = Path(__file__).resolve().parent
 from itemnamen import sauberer_name
-BASIS = Path('/Users/adrian/Documents/07_Hobbys/Lotro')
+BASIS = Path.home() / 'Developer/Lotro'
 STANDARD_KATALOG = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data'
-STANDARD_EXPORT = BASIS / 'Companion-Test/source-exporter/full-dat-en-de-fr-2026-11-03'
-STANDARD_REWARDS = BASIS / 'Companion-Test/source-exporter/rewards-stats-2026-11-06'
+STANDARD_EXPORT = Path.home() / 'Developer/Lotro/lotro-data/full-dat-en-de-fr-2026-11-03'
+STANDARD_REWARDS = Path.home() / 'Developer/Lotro/lotro-data/rewards-stats-2026-11-06'
 # Trage-Voraussetzungen (Mindeststufe, Klasse, Rüstungsart …) für die Eignungsfarbe.
 ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/Lotro Companion'
                  '/app/data/lore/items.xml')

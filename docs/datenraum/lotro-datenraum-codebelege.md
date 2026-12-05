@@ -2,7 +2,7 @@
 
 All readable Java files under the named Companion extraction source tree were searched for direct literal `getProperty`/`getPropertyValueByName` accesses. This is a list of occurrences, **not an automatic confirmation of meaning**. Dynamic property names, helper calls and further libraries need separate tracing. A missing occurrence proves no fundamentally unknown meaning. Source tree and installed JARs are separate version records; identical implementation is not generally proven.
 
-Source root: `/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/dat-reader-investigation/src/main/java/delta/games/lotro/tools/extraction`
+Source root: `/Users/adrian/Documents/Developer/Lotro/lotro-data/dat-reader-investigation/src/main/java/delta/games/lotro/tools/extraction`
 
 Unreadable source files: 0; concrete paths and errors in the JSON. Where reads failed, the source inventory is explicitly incomplete.
 

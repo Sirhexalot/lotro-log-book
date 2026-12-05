@@ -26,7 +26,7 @@ from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
 WEB = HIER / 'web'
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
               '/reputation-crafting-2026-11-03/raw.jsonl')
 SPRACHEN = ('de', 'en', 'fr')
 FRAKTION = 1889

@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-STANDARD = HIER.parent / 'Companion-Test/source-exporter/reputation-crafting-2026-11-03'
+STANDARD = Path.home() / 'Developer/Lotro/lotro-data/reputation-crafting-2026-11-03'
 SPRACHEN = ('de', 'en', 'fr')
 AUSWAHL = re.compile(r'\$\{[A-Z_]+:([^}]*)\}')
 VARIABLE = re.compile(r'\$\{[^}]*\}')

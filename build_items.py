@@ -30,14 +30,14 @@ DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 REZEPTE = Path(os.environ.get(
     'LLB_REZEPTE_EXPORT',
-    '/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+    '/Users/adrian/Developer/Lotro/lotro-data'
     '/rezepte-2026-11-06/recipes.json'))
-VENDOR_ITEMS = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
                     '/vendor-items-2026-11-08/vendor-items.json')
 # Full item export: supplies the client icon ID (`ic`) for every item.
 VOLL = Path(os.environ.get(
     'LLB_ITEM_EXPORT',
-    '/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+    '/Users/adrian/Developer/Lotro/lotro-data'
     '/items-2026-11-08/items.json'))
 ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
                  '/app/data/lore/items.xml')

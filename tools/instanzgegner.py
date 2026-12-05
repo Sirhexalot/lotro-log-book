@@ -20,7 +20,7 @@ else:
     from build_instanz_beute import block_referenzen
 
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
-QUESTS = (Path.home() / 'Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+QUESTS = (Path.home() / 'Developer/Lotro/lotro-data'
           / 'full-dat-en-de-fr-2026-11-03/raw.jsonl')
 # A chest and the enemy that drops it share one position in the map data.
 BOSS_DISTANZ = 0.05

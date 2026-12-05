@@ -33,7 +33,7 @@ import urllib.request
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-BASIS = Path('/Users/adrian/Documents/07_Hobbys/Lotro')
+BASIS = Path.home() / 'Developer/Lotro'
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
 from game_maps import GameMaps, DEFAULT_LORE  # noqa: E402
 BASIS_URL = ('https://raw.githubusercontent.com/LotroCompanion/lotro-maps-db/'

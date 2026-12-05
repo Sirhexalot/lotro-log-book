@@ -43,7 +43,7 @@ def daten():
     return _DETAILS, _SETS, _LABELS, _TYPEN
 
 
-BONI_DATEI = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+BONI_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
                    '/items-stats-2026-11-08/items-stats.json')
 
 

@@ -30,7 +30,7 @@ from pathlib import Path
 from tools.rezeptkategorien import REST, anzeigename, baum, basis, unbekannt
 
 HIER = Path(__file__).resolve().parent
-STANDARD = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/rezepte-2026-11-06/recipes.json')
+STANDARD = Path('/Users/adrian/Developer/Lotro/lotro-data/rezepte-2026-11-06/recipes.json')
 CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 
 

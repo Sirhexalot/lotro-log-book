@@ -34,7 +34,7 @@ BUCKET_SIZE = 1.0
 for candidate in (
     ROOT.parents[1] / 'MagicQuestLog' / 'tools',
     ROOT.parent / 'MagicQuestLog' / 'tools',
-    Path('/Users/adrian/Documents/07_Hobbys/Lotro/MagicQuestLog/tools'),
+    Path('/Users/adrian/Developer/Lotro/MagicQuestLog/tools'),
 ):
     if (candidate / 'game_maps.py').is_file():
         sys.path.insert(0, str(candidate))

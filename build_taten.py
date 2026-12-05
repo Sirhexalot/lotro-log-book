@@ -23,7 +23,7 @@ from pathlib import Path
 import build_katalogseiten as katalog
 
 HIER = Path(__file__).resolve().parent
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter'
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
               '/full-dat-en-de-fr-2026-11-03/deeds.json')
 
 # Accomplishment_Category from the client export. Everything else is an

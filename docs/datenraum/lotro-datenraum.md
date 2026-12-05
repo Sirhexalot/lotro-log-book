@@ -75,7 +75,7 @@ That way unknown properties do not silently disappear from "all properties".
 
 ### DAT raw data
 
-Root: `~/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/`.
+Root: `~/Developer/Lotro/lotro-data/`.
 The folder named `full-dat-en-de-fr-2026-11-03` comprises selected
 quest/deed/geography/control classes, not all classes of the game.
 

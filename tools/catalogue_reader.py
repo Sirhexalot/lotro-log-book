@@ -1,0 +1,123 @@
+"""Read the neutral catalogue (`catalogue.json`) for the web build.
+
+The website used to load the plugin's Lua files through `lupa`. Both consumers
+now read the same `catalogue.json`, which the builder writes from the DAT
+export: quests, deeds and the area tree. The plugin's short keys (`n`, `vl`)
+exist only for the client file and stay out of the catalogue; this module maps
+the readable fields onto the compact shape the rest of `build_daten.py`
+already uses, so the output of the web build does not change.
+
+Hidden test and developer entries (`"hidden": true`) are dropped here, exactly
+like the Lua writer drops them: the decision is stored in the data, the
+consumers apply it.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+SCHEMA = 1
+POINT_KEYS = {'map_id': 'gm', 'moormap': 'map', 'latitude': 'lat', 'longitude': 'lon'}
+REWARD_LETTERS = {'item': 'i', 'choice': 'c', 'title': 't', 'virtue': 'v',
+                  'trait': 'tr', 'emote': 'e'}
+
+
+def load(directory):
+    directory = Path(directory)
+    catalogue = json.loads((directory / 'catalogue.json').read_text(encoding='utf-8'))
+    if catalogue.get('schema') != SCHEMA:
+        raise SystemExit('unsupported catalogue schema in %s: %r'
+                         % (directory, catalogue.get('schema')))
+    details = {}
+    for locale, name in (catalogue.get('detail_files') or {}).items():
+        details[locale] = json.loads((directory / name).read_text(encoding='utf-8'))['entries']
+    return catalogue, details
+
+
+def point(point):
+    return {POINT_KEYS.get(key, key): value for key, value in point.items()}
+
+
+def steps(value):
+    return [{'i': step['index'], 'n': list(step['text']),
+             'g': [{key: goal[readable] for readable, key in
+                    (('text', 't'), ('condition', 'k'), ('count', 'c')) if readable in goal}
+                   for goal in step['goals']]}
+            for step in value]
+
+
+def rewards(value):
+    out = []
+    for entry in value:
+        letter = REWARD_LETTERS[entry['kind']]
+        if entry['kind'] in ('item', 'choice'):
+            row = [letter, entry['name'], entry['quality'], entry['level']]
+            if entry['kind'] == 'item':
+                row.append(entry['count'])
+            row.append(entry['bound'])
+            row.append(entry['item_id'])
+            out.append(row)
+        else:
+            out.append([letter, entry['name']])
+    return out
+
+
+def detail(value):
+    out = {'d': value.get('description', ''),
+           's': steps(value.get('steps') or []),
+           't': [point(item) for item in value.get('targets') or []]}
+    if 'rewards' in value:
+        out['rw'] = rewards(value['rewards'])
+    if 'hunting_hints' in value:
+        out['h'] = [point(item) for item in value['hunting_hints']]
+    if 'quest_hints' in value:
+        out['hz'] = [point(item) for item in value['quest_hints']]
+    return out
+
+
+def record(entry):
+    """A catalogue entry -> the compact record shape the web build expects."""
+    out = {'id': entry['id'], 'name': entry['name'],
+           'l': entry['level'] if entry['level'] is not None else '',
+           'p': [{'k': part['key'], 'n': part['label']} for part in entry['path']]}
+    simple = (('replaced_by', 'replaced_by'), ('monster_play', 'mp'),
+              ('step_count', 'sc'), ('scaling', 'ls'),
+              ('next_quest', 'nq'), ('repeatable', 'rp'), ('daily_reset', 'dy'),
+              ('time_limit', 'tl'), ('fellowship', 'gr'), ('instance', 'ix'),
+              ('lotro_points', 'lp'), ('giver', 'g'), ('requires_quests', 'v'),
+              ('requires_any', 'vo'), ('min_level', 'vl'), ('requires_other', 'vb'),
+              ('session_play', 'x'), ('mutually_exclusive', 'ex'))
+    for readable, short in simple:
+        if readable not in entry:
+            continue
+        value = entry[readable]
+        if readable in ('monster_play', 'scaling', 'requires_other', 'session_play'):
+            out[short] = 1
+        else:
+            out[short] = value
+    if 'giver_position' in entry:
+        out['gt'] = point(entry['giver_position'])
+    if 'reputation' in entry:
+        out['rf'] = [entry['reputation']['faction_id'], entry['reputation']['tier']]
+    if 'previous_quests' in entry:
+        out['pq'] = list(entry['previous_quests'])
+    return out
+
+
+def records(catalogue, details, locale, art):
+    """Visible records plus the already merged details (quests and deeds)."""
+    kind = 'deeds' if art == 'taten' else 'quests'
+    detail_entries = details.get(locale, {})
+    out = []
+    for entry in catalogue[kind][locale]:
+        if entry.get('hidden'):
+            continue
+        item = record(entry)
+        item.update(detail(detail_entries.get(entry['id'], {})))
+        out.append(item)
+    return out
+
+
+def area_names(catalogue):
+    """English area name -> localized names, as the map naming expects it."""
+    return catalogue.get('area_names') or {}

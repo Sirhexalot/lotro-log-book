@@ -1145,8 +1145,8 @@ SHA-256 identifies the local state that was read, not a guarantee of recency or 
 | /Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore/labels/ru/travelsMap.xml | 29087 | d1c15aee711ab45646b32db5f17c1ba4efe3254e26a4ba985b151d002c0e8bb0 |
 | /Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore/labels/ru/travelsWeb.xml | 504917 | 29422aedd6d768be89ec9d83f1a963149295ddd543a3c2c00ff45b1d739e3f24 |
 | /Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore/labels/ru/webStoreItems.xml | 104942 | 48c036fe76c51ac20a1a2fe2482b0e7e5f2b9b66ec882bab137e2446064156bd |
-| /Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/full-dat-en-de-fr-2026-11-03/raw.jsonl | 344616544 | 7b9b242f0ad8d1820f16c5ecb401d13343b4cdbcee5363bb6374940ccd24c650 |
-| /Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/npcs-2026-11-03/raw.jsonl | 84580405 | 5a035736980d9adee8b1340eeb728c6a4a822ab383b69830d3c6653491553bc5 |
-| /Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/placed-2026-11-03/raw.jsonl | 706854037 | 413cb665898de8cb2e6195553d62c49ae98b1785f42d21744f5bc837693c81af |
-| /Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter/reputation-crafting-2026-11-03/raw.jsonl | 598029 | 18dea3616e75d4412a099c224b034918b94f6292e53b854664e575aa34704dee |
+| /Users/adrian/Developer/Lotro/lotro-data/full-dat-en-de-fr-2026-11-03/raw.jsonl | 344616544 | 7b9b242f0ad8d1820f16c5ecb401d13343b4cdbcee5363bb6374940ccd24c650 |
+| /Users/adrian/Developer/Lotro/lotro-data/npcs-2026-11-03/raw.jsonl | 84580405 | 5a035736980d9adee8b1340eeb728c6a4a822ab383b69830d3c6653491553bc5 |
+| /Users/adrian/Developer/Lotro/lotro-data/placed-2026-11-03/raw.jsonl | 706854037 | 413cb665898de8cb2e6195553d62c49ae98b1785f42d21744f5bc837693c81af |
+| /Users/adrian/Developer/Lotro/lotro-data/reputation-crafting-2026-11-03/raw.jsonl | 598029 | 18dea3616e75d4412a099c224b034918b94f6292e53b854664e575aa34704dee |
 | /Users/adrian/Developer/Lotro/lotro-log-book/daten/instanzen-roh.jsonl | 4466415 | 75e874b531621b5c90ff11c081f3e9713250b7fa22e563c0affab22cd824419f |

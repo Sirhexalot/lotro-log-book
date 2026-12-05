@@ -26,7 +26,7 @@ from collections import defaultdict
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
-EXPORT = Path('/Users/adrian/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter')
+EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 

@@ -130,7 +130,7 @@ version the Companion repos pin) still opens the new archives, DAT pack
 version 112; `delta-lotro-dat-utils` is not published on Maven Central.
 
 Sampled export on 04.12.2026, scripts in
-`~/Documents/07_Hobbys/Lotro/Companion-Test/source-exporter`:
+`~/Developer/Lotro/lotro-data`:
 
     export_sources.py --ids ~/.cache/llb-probe-20261204-ids.txt \
       --languages de en fr --output ~/.cache/llb-probe-20261204
