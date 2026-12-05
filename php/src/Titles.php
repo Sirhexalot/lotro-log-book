@@ -30,47 +30,8 @@ final class Titles
 
     public static function words(string $lang): array
     {
-        return [
-            'de' => [
-                'title' => 'Titel', 'name' => 'Name', 'intro' => 'Alle Titel aus Mittelerde – mit der Tat oder Aufgabe, die sie verleiht.',
-                'search' => 'Titel suchen', 'filter' => 'Filter', 'apply' => 'Anwenden',
-                'reset' => 'Zurücksetzen', 'region' => 'Region', 'area' => 'Landschaft',
-                'wo' => 'Region und Landschaft', 'kind' => 'Herkunft', 'art' => 'Tatart', 'cat' => 'Titelart',
-                'count' => '%s Titel', 'count_one' => '1 Titel',
-                'empty' => 'Kein passender Titel gefunden.', 'previous' => 'Zurück', 'next' => 'Weiter',
-                'page' => 'Seite %s von %s',
-                'filter_note' => 'Die Orte stammen aus den Taten und Aufgaben, die diesen Titel verleihen.',
-                'from_deed' => 'Aus einer Tat', 'from_quest' => 'Aus einer Aufgabe',
-                'unknown_origin' => 'Herkunft nicht belegt',
-                'source' => 'Quelle', 'sources' => '%s Quellen',
-            ],
-            'en' => [
-                'title' => 'Titles', 'name' => 'Name', 'intro' => 'Every title in Middle-earth – with the deed or quest that grants it.',
-                'search' => 'Search for a title', 'filter' => 'Filters', 'apply' => 'Apply',
-                'reset' => 'Reset', 'region' => 'Region', 'area' => 'Landscape',
-                'wo' => 'Region and landscape', 'kind' => 'Origin', 'art' => 'Deed kind', 'cat' => 'Title kind',
-                'count' => '%s titles', 'count_one' => '1 title',
-                'empty' => 'No matching title found.', 'previous' => 'Previous', 'next' => 'Next',
-                'page' => 'Page %s of %s',
-                'filter_note' => 'Places come from the deeds and quests that grant this title.',
-                'from_deed' => 'From a deed', 'from_quest' => 'From a quest',
-                'unknown_origin' => 'Origin not recorded',
-                'source' => 'Source', 'sources' => '%s sources',
-            ],
-            'fr' => [
-                'title' => 'Titres', 'name' => 'Nom', 'intro' => 'Tous les titres de la Terre du Milieu – avec la prouesse ou la quête qui les accorde.',
-                'search' => 'Chercher un titre', 'filter' => 'Filtres', 'apply' => 'Appliquer',
-                'reset' => 'Réinitialiser', 'region' => 'Région', 'area' => 'Pays',
-                'wo' => 'Région et zone', 'kind' => 'Origine', 'art' => 'Type de prouesse', 'cat' => 'Type de titre',
-                'count' => '%s titres', 'count_one' => '1 titre',
-                'empty' => 'Aucun titre correspondant.', 'previous' => 'Précédent', 'next' => 'Suivant',
-                'page' => 'Page %s sur %s',
-                'filter_note' => 'Les lieux viennent des prouesses et quêtes qui accordent ce titre.',
-                'from_deed' => 'D’une prouesse', 'from_quest' => 'D’une quête',
-                'unknown_origin' => 'Origine non attestée',
-                'source' => 'Source', 'sources' => '%s sources',
-            ],
-        ][$lang];
+        // Eigene Wörter der Liste, aus dem Textkatalog (i18n/<sprache>.json).
+        return Texte::gruppe($lang, 'titles');
     }
 
     /** Search, origin, deed kind and place. Unknown values never match. */

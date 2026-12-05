@@ -1,6 +1,7 @@
 """Loss-sensitive checks for the shared item model and item detail relations."""
 import json
 import os
+import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -225,12 +226,15 @@ class ItemModelTests(unittest.TestCase):
         self.assertEqual(page['name'], ITEMS[item]['n']['de'])
 
     def test_barter_vendor_page_names_its_goods(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import texte_i18n
+
+        erwartet = {'de': 'Tauschgegenstände', 'en': 'Barter goods', 'fr': 'Objets de troc'}
+        for lang, wort in erwartet.items():
+            self.assertEqual(texte_i18n.text(lang, 'vendors.barter_items'), wort)
+        self.assertTrue(texte_i18n.text('de', 'vendors.type_filter_barter'))
         source = (ROOT / 'php/src/Vendors.php').read_text(encoding='utf-8')
-        for needle in ("'barter_items' => 'Tauschgegenstände'",
-                       "'barter_items' => 'Barter goods'",
-                       "'barter_items' => 'Objets de troc'",
-                       "'type_filter_barter'"):
-            self.assertIn(needle, source)
+        self.assertIn("Texte::gruppe($lang, 'vendors')", source)
         template = (ROOT / 'php/templates/vendors/detail.twig').read_text(encoding='utf-8')
         self.assertIn('{{ vendor.items_label }}', template)
 

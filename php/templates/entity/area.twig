@@ -15,7 +15,7 @@
 </ul>
 {% endif %}
 {% if page.image %}{{ karte.karte(lang, page.image, '', null, null, '', true, '', page.name) }}{% endif %}
-<p class="llb-aktionen"><a class="llb-knopf" href="{{ page.map_url }}">{{ w.area_map }}</a></p>
+<p class="llb-aktionen"><a class="llb-knopf" href="{{ page.map_url }}">{{ t('word.area_map') }}</a></p>
 {% if page.parent %}{{ fakten.liste([{'label': {de: 'Region', en: 'Region', fr: 'Région'}[lang], 'text': page.parent.text, 'url': page.parent.url}]) }}{% endif %}
 {% if page.children %}<section><h2>{{ page.children_title }}</h2><ul class="katalog-liste">{% for child in page.children %}<li><a href="{{ child.url }}">{{ child.text }}</a></li>{% endfor %}</ul></section>{% endif %}
 

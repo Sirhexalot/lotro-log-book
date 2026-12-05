@@ -1,21 +1,26 @@
 """Vendor filters distinguish regular vendors from barterers."""
+import sys
 import unittest
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import texte_i18n  # noqa: E402
 
 
 class VendorFilterLabelsTest(unittest.TestCase):
     def test_php_filter_labels_are_separate_from_detail_labels(self):
         code = (ROOT / 'php/src/Vendors.php').read_text(encoding='utf-8')
-        self.assertIn("'type_filter_vendor' => 'Normale Händler'", code)
+        # The words live in the text catalogue; the list reads them there.
+        self.assertIn("Texte::gruppe($lang, 'vendors')", code)
+        self.assertEqual(texte_i18n.text('de', 'vendors.type_filter_vendor'), 'Normale Händler')
         # Two filter groups only: a vendor that also barters belongs to both and
         # is counted in both. It gets no category of its own.
-        self.assertIn("'type_filter_barter' => 'Tauschhändler'", code)
-        self.assertNotIn("'type_filter_both'", code)
+        self.assertEqual(texte_i18n.text('de', 'vendors.type_filter_barter'), 'Tauschhändler')
+        self.assertNotIn('type_filter_both', texte_i18n.texte('de', 'vendors'))
         self.assertIn("$words['type_filter_' . $value]", code)
-        self.assertIn("'type_both' => 'Händler und Tauschhändler'", code)
+        self.assertEqual(texte_i18n.text('de', 'vendors.type_both'), 'Händler und Tauschhändler')
 
     def test_related_vendor_filter_uses_barterer_label(self):
         code = (ROOT / 'web/entitaeten-listen.js').read_text(encoding='utf-8')

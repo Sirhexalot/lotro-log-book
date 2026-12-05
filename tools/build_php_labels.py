@@ -19,6 +19,7 @@ sys.path.insert(0, str(HIER))
 
 import build_katalogseiten as katalog  # noqa: E402
 import build_seo  # noqa: E402
+import texte_i18n  # noqa: E402
 
 
 def main() -> int:
@@ -35,18 +36,8 @@ def main() -> int:
         # Application page titles and descriptions: the same source the static
         # build uses for <title> and the meta description.
         'app': app_seiten(),
-        # Section titles that the static generators keep as local literals.
-        'sections': {
-            'de': {'where_from': 'Woher', 'context': 'Zusammenhang',
-                   'occurrences_item': 'Vorkommen', 'used_in': 'Wofür',
-                   'no_spots': 'Hier sind noch keine Fundstellen bekannt.'},
-            'en': {'where_from': 'Where from', 'context': 'Context',
-                   'occurrences_item': 'Resources', 'used_in': 'Used for',
-                   'no_spots': 'No gathering spots are known here yet.'},
-            'fr': {'where_from': 'Provenance', 'context': 'Contexte',
-                   'occurrences_item': 'Ressources', 'used_in': 'Utilisation',
-                   'no_spots': 'Aucun lieu de récolte n’est encore connu ici.'},
-        },
+        # Section titles, read from the same catalogue as every other word.
+        'sections': {lang: texte_i18n.texte(lang, 'section') for lang in katalog.LANGS},
     }
     options.ziel.parent.mkdir(parents=True, exist_ok=True)
     options.ziel.write_text(json.dumps(payload, ensure_ascii=False, indent=prompt_indent()),

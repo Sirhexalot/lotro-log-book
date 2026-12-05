@@ -25,7 +25,7 @@ KNOWN_SCRIPT_KEYS = {
 
 # Key names that occur in more than one layer. The number may only go down:
 # a cleanup that merges a layer lowers it, a new copy raises it.
-MAX_SHARED_KEY_NAMES = 213
+MAX_SHARED_KEY_NAMES = 168
 
 
 class Sprachinventur(unittest.TestCase):

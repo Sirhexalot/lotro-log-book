@@ -33,50 +33,8 @@ final class Landmarks
 
     public static function words(string $lang): array
     {
-        return [
-            'de' => [
-                'title' => 'Landmarken', 'name' => 'Name', 'intro' => 'Benannte Orte in Mittelerde – Gasthäuser, Höhlen, Ruinen und Lager, mit ihrer Landschaft und den Aufgaben, die dorthin führen.',
-                'search' => 'Landmarke suchen', 'filter' => 'Filter', 'apply' => 'Anwenden',
-                'reset' => 'Zurücksetzen', 'region' => 'Region', 'area' => 'Landschaft',
-                'wo' => 'Region und Landschaft',
-                'count' => '%s Landmarken', 'count_one' => '1 Landmarke',
-                'quests' => '%s Aufgaben', 'quests_one' => '1 Aufgabe',
-                'empty' => 'Keine passende Landmarke gefunden.', 'previous' => 'Zurück', 'next' => 'Weiter',
-                'page' => 'Seite %s von %s',
-                'mit' => 'Mit Aufgaben', 'no_area' => 'Ohne Landschaft',
-                'filter_note' => 'Die Filter beziehen sich auf die belegten Standorte und Aufgaben.',
-                'no_quests' => 'Keine Aufgabe belegt', 'back' => 'Alle Landmarken',
-                'seo_detail' => 'Lage, Karte und Aufgaben zu %s.',
-            ],
-            'en' => [
-                'title' => 'Landmarks', 'name' => 'Name', 'intro' => 'Named places in Middle-earth – inns, caves, ruins and camps, with their landscape and the quests that lead there.',
-                'search' => 'Search for a landmark', 'filter' => 'Filters', 'apply' => 'Apply',
-                'reset' => 'Reset', 'region' => 'Region', 'area' => 'Landscape',
-                'wo' => 'Region and landscape',
-                'count' => '%s landmarks', 'count_one' => '1 landmark',
-                'quests' => '%s quests', 'quests_one' => '1 quest',
-                'empty' => 'No matching landmark found.', 'previous' => 'Previous', 'next' => 'Next',
-                'page' => 'Page %s of %s',
-                'mit' => 'With quests', 'no_area' => 'No landscape',
-                'filter_note' => 'Filters use the recorded locations and quests.',
-                'no_quests' => 'No quest recorded', 'back' => 'All landmarks',
-                'seo_detail' => 'Location, map and quests for %s.',
-            ],
-            'fr' => [
-                'title' => 'Sites', 'name' => 'Nom', 'intro' => 'Retrouvez les auberges, grottes, ruines et campements de la Terre du Milieu, ainsi que les quêtes qui y mènent.',
-                'search' => 'Chercher un site', 'filter' => 'Filtres', 'apply' => 'Appliquer',
-                'reset' => 'Réinitialiser', 'region' => 'Région', 'area' => 'Pays',
-                'wo' => 'Région et zone',
-                'count' => '%s sites', 'count_one' => '1 site',
-                'quests' => '%s quêtes', 'quests_one' => '1 quête',
-                'empty' => 'Aucun site correspondant.', 'previous' => 'Précédent', 'next' => 'Suivant',
-                'page' => 'Page %s sur %s',
-                'mit' => 'Avec des quêtes', 'no_area' => 'Sans zone',
-                'filter_note' => 'Les filtres reposent sur les lieux et quêtes attestés.',
-                'no_quests' => 'Aucune quête attestée', 'back' => 'Tous les sites',
-                'seo_detail' => 'Emplacement, carte et quêtes pour %s.',
-            ],
-        ][$lang];
+        // Eigene Wörter der Liste, aus dem Textkatalog (i18n/<sprache>.json).
+        return Texte::gruppe($lang, 'landmarks');
     }
 
     /** Search, place and "only with quests". Unknown values never match. */

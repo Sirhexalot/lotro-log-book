@@ -11,17 +11,17 @@
 {% block inhalt %}
 <article class="katalog-detailraster entity-detail-layout deed-detail">{{ include('entity/_heading.twig') }}{{ include('entity/_progress.twig') }}
 {% set place_panel %}
-{% if page.place %}{{ ort.block(lang, page.place, {'map': w.map, 'route': w.route, 'occurrences': w.occurrences, 'points_count': w.points_count}, w.place, page.map_link) }}{% endif %}
+{% if page.place %}{{ ort.block(lang, page.place, {'map': t('word.map'), 'route': t('word.route'), 'occurrences': t('word.occurrences'), 'points_count': t('word.points_count')}, t('word.place'), page.map_link) }}{% endif %}
 {% endset %}
 {% set reward_groups = [] %}
-{% if page.rewards_fixed %}{% set reward_groups = reward_groups|merge([{'label': w.sure, 'items': page.rewards_fixed}]) %}{% endif %}
-{% if page.rewards_choice %}{% set reward_groups = reward_groups|merge([{'label': w.choice, 'items': page.rewards_choice}]) %}{% endif %}
+{% if page.rewards_fixed %}{% set reward_groups = reward_groups|merge([{'label': t('word.sure'), 'items': page.rewards_fixed}]) %}{% endif %}
+{% if page.rewards_choice %}{% set reward_groups = reward_groups|merge([{'label': t('word.choice'), 'items': page.rewards_choice}]) %}{% endif %}
 {% set reading_panel %}
-{% if page.description %}<section class="katalog-abschnitt llb-flaeche"><h2>{{ w.description }}</h2><p class="katalog-text">{{ page.description }}</p></section>{% endif %}
-{% if page.facts %}<section class="katalog-abschnitt llb-flaeche"><h2>{{ w.where_from }}</h2>{{ fakten.liste(page.facts) }}</section>{% endif %}
-{% if reward_groups %}<section class="katalog-abschnitt llb-flaeche" data-ton="hell"><h2>{{ w.rewards }}</h2>{{ gaben.gruppen(reward_groups, w.sure) }}</section>{% endif %}
-{% if not page.place %}<p class="llb-aktionen"><a href="{{ page.map_link }}" class="llb-knopf">{{ w.map }}</a></p>{% endif %}
-{{ ziele.ziele(w.objectives, page.steps) }}
+{% if page.description %}<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('word.description') }}</h2><p class="katalog-text">{{ page.description }}</p></section>{% endif %}
+{% if page.facts %}<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('section.where_from') }}</h2>{{ fakten.liste(page.facts) }}</section>{% endif %}
+{% if reward_groups %}<section class="katalog-abschnitt llb-flaeche" data-ton="hell"><h2>{{ t('word.rewards') }}</h2>{{ gaben.gruppen(reward_groups, t('word.sure')) }}</section>{% endif %}
+{% if not page.place %}<p class="llb-aktionen"><a href="{{ page.map_link }}" class="llb-knopf">{{ t('word.map') }}</a></p>{% endif %}
+{{ ziele.ziele(t('word.objectives'), page.steps) }}
 {% endset %}
 {{ include('entity/_detail_grid.twig') }}
 {% if related_lists|default([]) %}<section class="katalog-abschnitt katalog-beziehungen llb-flaeche">

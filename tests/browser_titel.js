@@ -93,7 +93,7 @@ async function sortiere(page) {
 
 			/* A title that a deed awards keeps its source list. */
 			await page.goto(base + sprache.pfad + '70005D97/', { waitUntil: 'networkidle' });
-			assert.ok(await page.locator('.quellen-liste li').count() > 0,
+			assert.ok(await page.locator('#titel-panel-taten li[data-kind], #titel-panel-aufgaben li[data-kind]').count() > 0 || await page.locator('.mql-row-list li').count() > 0,
 				sprache.lang + ': Quellen einer verliehenen Tat fehlen');
 
 			/* Mobile: one column, no horizontal overflow. */

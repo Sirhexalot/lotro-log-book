@@ -29,35 +29,8 @@ final class Bosses
 
     public static function words(string $lang): array
     {
-        return [
-            'de' => [
-                'title' => 'Bosse', 'name' => 'Name', 'instance' => 'Instanz',
-                'intro' => 'Belegte Bosse aus Instanzen – jeweils mit der Instanz, in der sie stehen.',
-                'search' => 'Boss suchen', 'genus' => 'Gattung', 'filter' => 'Filter',
-                'apply' => 'Anwenden', 'reset' => 'Zurücksetzen',
-                'count' => '%s Bosse', 'count_one' => '1 Boss',
-                'empty' => 'Kein passender Boss gefunden.',
-                'previous' => 'Zurück', 'next' => 'Weiter', 'page' => 'Seite %s von %s',
-            ],
-            'en' => [
-                'title' => 'Bosses', 'name' => 'Name', 'instance' => 'Instance',
-                'intro' => 'Proven bosses from instances – each with the instance they stand in.',
-                'search' => 'Search a boss', 'genus' => 'Genus', 'filter' => 'Filters',
-                'apply' => 'Apply', 'reset' => 'Reset',
-                'count' => '%s bosses', 'count_one' => '1 boss',
-                'empty' => 'No matching boss found.',
-                'previous' => 'Previous', 'next' => 'Next', 'page' => 'Page %s of %s',
-            ],
-            'fr' => [
-                'title' => 'Boss', 'name' => 'Nom', 'instance' => 'Instance',
-                'intro' => 'Boss attestés des instances – avec l’instance où ils se trouvent.',
-                'search' => 'Chercher un boss', 'genus' => 'Genre', 'filter' => 'Filtres',
-                'apply' => 'Appliquer', 'reset' => 'Réinitialiser',
-                'count' => '%s boss', 'count_one' => '1 boss',
-                'empty' => 'Aucun boss correspondant.',
-                'previous' => 'Précédent', 'next' => 'Suivant', 'page' => 'Page %s sur %s',
-            ],
-        ][$lang];
+        // Eigene Wörter der Liste, aus dem Textkatalog (i18n/<sprache>.json).
+        return Texte::gruppe($lang, 'bosses');
     }
 
     /** Search, genus and instance; every group narrows the same set. */

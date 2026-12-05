@@ -44,11 +44,12 @@ the filter and four generators already read only the catalogue.
   the PHP `words()` dictionaries and `texte*.js`; a key that two owners fill
   differently is reported, and a namespace a file still provides is rebuilt from
   that file.
-- [ ] `app.*`, `word.*`, `extra.*` and the PHP module namespaces still come from
-  their old files. Move `web/texte*.js` onto the catalogue (browser payload
-  generated per language), then `WORDS`/`EXTRA`, then the `words()` dictionaries
-  — one namespace per change, each entry leaving `QUELLEN` in
-  `tools/build_texte.py`.
+- [x] `word.*`, `extra.*`, the PHP module namespaces and the section titles come
+  from the catalogue: `build_katalogseiten` reads `word.*`/`extra.*`, the eleven
+  PHP vocabularies call `Texte::gruppe()`, the Twig templates ask `t(…)`.
+- [ ] `app.*` is the only source left in `QUELLEN` (`web/texte*.js`, still
+  hand-written JS). Next: generate the browser payload per language from the
+  catalogue, then delete the ten files.
 - [ ] `phpdata/labels.json` still carries `WORDS`/`EXTRA` for Twig's `$w`. Once
   that namespace lives in the catalogue, `Catalogue::words()` reads the same
   file as `Texte`.
@@ -56,9 +57,9 @@ the filter and four generators already read only the catalogue.
   theme names from the data instead of writing them again. Done on 05.12.2026
   for server lists, quest/deed filter, map finder, item search, crafting,
   rewards, sets, the vendor barter list and the related lists.
-- [ ] Twig to `t('…')`: entity templates (already `$w`-based) first, then the
-  components, then the app pages. `$w['key']` stays valid until each page is
-  moved.
+- [x] Twig reads `t('…')`: 137 `w.<key>` in the templates were replaced by
+  `t('word.<key>')` or `t('section.<key>')`. `$w` remains only for PHP that
+  builds strings.
 - [ ] Menu from one source: `Shell::menuData()` builds the client menu's data as
   well; `tests/test_menue_entitaeten.js` then compares wording only.
 - [ ] Start page and chat guides: three files per page become one template with
@@ -75,6 +76,8 @@ the filter and four generators already read only the catalogue.
 
 ## End to end: extractors, update, generation, delivery
 
+- [x] One-language rule for the words: the catalogue and the PHP/JS readers use
+  the same three codes; a licence to add a fourth is not given yet.
 - [ ] One language list for the generators: `build_katalogseiten.LANGS`,
   `Catalogue::LANGS` and the tools' `SPRACHEN` are the same three values; no
   builder defaults to German when the language is absent.

@@ -14,35 +14,35 @@
 {% set aus_taten = page.sources|default([])|filter(quelle => quelle.kind|default('') == 'd') %}
 {% set andere = page.sources|default([])|filter(quelle => quelle.kind|default('') not in ['q', 'd']) %}
 {% set tabs = [] %}
-{% if aus_aufgaben %}{% set tabs = tabs|merge([{'key': 'aufgaben', 'label': w.qlist, 'panel': 'titel-panel-aufgaben', 'zahl': aus_aufgaben|length}]) %}{% endif %}
-{% if aus_taten %}{% set tabs = tabs|merge([{'key': 'taten', 'label': w.dlist, 'panel': 'titel-panel-taten', 'zahl': aus_taten|length}]) %}{% endif %}
+{% if aus_aufgaben %}{% set tabs = tabs|merge([{'key': 'aufgaben', 'label': t('word.qlist'), 'panel': 'titel-panel-aufgaben', 'zahl': aus_aufgaben|length}]) %}{% endif %}
+{% if aus_taten %}{% set tabs = tabs|merge([{'key': 'taten', 'label': t('word.dlist'), 'panel': 'titel-panel-taten', 'zahl': aus_taten|length}]) %}{% endif %}
 {% set mit_reitern = tabs|length > 1 %}
 
 {% if page.sources|default([]) %}
-{% if mit_reitern %}{{ reiter.reiter('titel', w.sources, tabs, (tabs|first).key, true) }}{% endif %}
+{% if mit_reitern %}{{ reiter.reiter('titel', t('word.sources'), tabs, (tabs|first).key, true) }}{% endif %}
 {% for gruppe in [{'key': 'aufgaben', 'zeilen': aus_aufgaben}, {'key': 'taten', 'zeilen': aus_taten}] %}
 {% if gruppe.zeilen %}
 <section id="titel-panel-{{ gruppe.key }}"{% if mit_reitern %} role="tabpanel" aria-labelledby="titel-{{ gruppe.key }}" tabindex="0"{% else %} class="katalog-abschnitt llb-flaeche"{% endif %}>
-{% if not mit_reitern %}<h2>{{ gruppe.key == 'aufgaben' ? w.qlist : w.dlist }}</h2>{% endif %}
+{% if not mit_reitern %}<h2>{{ gruppe.key == 'aufgaben' ? t('word.qlist') : t('word.dlist') }}</h2>{% endif %}
 <ul class="mql-row-list">
-{{ result.heading(lang, w.level) }}
+{{ result.heading(lang, t('word.level')) }}
 {% for quelle in gruppe.zeilen %}
-{{ result.row(lang, quelle.url, quelle.text, quelle.extra|default(''), symbol(gruppe.key == 'aufgaben' ? 'aufgabe' : 'tat'), '', w.level, quelle.level|default('')) }}
+{{ result.row(lang, quelle.url, quelle.text, quelle.extra|default(''), symbol(gruppe.key == 'aufgaben' ? 'aufgabe' : 'tat'), '', t('word.level'), quelle.level|default('')) }}
 {% endfor %}
 </ul>
 </section>
 {% endif %}
 {% endfor %}
 {% if andere %}
-<section class="katalog-abschnitt llb-flaeche"><h2>{{ w.sources }}</h2>
+<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('word.sources') }}</h2>
 <ul class="mql-row-list">{% for quelle in andere %}{{ result.row(lang, quelle.url, quelle.text, quelle.extra|default('')) }}{% endfor %}</ul>
 </section>
 {% endif %}
 {% else %}
-<p class="llb-hinweis">{{ w.no_source }}</p>
+<p class="llb-hinweis">{{ t('word.no_source') }}</p>
 {% endif %}
 
-{% if page.ranked %}<p class="llb-hinweis">{{ w.ranked }}</p>{% endif %}
-{% if entity_filter_url|default('') %}<p class="llb-aktionen"><a href="{{ entity_filter_url }}">‹ {{ w.titlelist }}</a></p>{% endif %}
+{% if page.ranked %}<p class="llb-hinweis">{{ t('word.ranked') }}</p>{% endif %}
+{% if entity_filter_url|default('') %}<p class="llb-aktionen"><a href="{{ entity_filter_url }}">‹ {{ t('word.titlelist') }}</a></p>{% endif %}
 </article>
 {% endblock %}

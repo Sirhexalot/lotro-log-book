@@ -51,7 +51,7 @@
 </div>
 {% else %}
 {% if group.filter|default('') and group.filter != 'recipes' and gefiltert %}
-<p class="katalog-detail-filter"><label>{{ w.search }} <input type="search" data-item-filter-search></label>{% if group.filter|default('') == 'recipes' %}<label><select data-item-filter-role><option value="">{{ w.all }}</option><option value="{{ w.regular_result }}">{{ w.regular_result }}</option><option value="{{ w.critical_result }}">{{ w.critical_result }}</option></select></label>{% endif %}</p>
+<p class="katalog-detail-filter"><label>{{ t('word.search') }} <input type="search" data-item-filter-search></label>{% if group.filter|default('') == 'recipes' %}<label><select data-item-filter-role><option value="">{{ t('word.all') }}</option><option value="{{ t('word.regular_result') }}">{{ t('word.regular_result') }}</option><option value="{{ t('word.critical_result') }}">{{ t('word.critical_result') }}</option></select></label>{% endif %}</p>
 {% endif %}
 <ul class="mql-row-list">
 {% for entry in group.entries %}
@@ -64,13 +64,13 @@
 {% else %}
 {% set teile = [] %}
 {% if group.filter|default('') == 'recipes' %}
-{% if entry.role|default('') and entry.role != w.regular_result %}{% set teile = teile|merge([entry.role]) %}{% endif %}
+{% if entry.role|default('') and entry.role != t('word.regular_result') %}{% set teile = teile|merge([entry.role]) %}{% endif %}
 {% else %}
 {% if entry.role|default('') %}{% set teile = teile|merge([entry.role]) %}{% endif %}
-{% if entry.quantity|default(0) %}{% set teile = teile|merge([w.quantity ~ ': ' ~ entry.quantity]) %}{% endif %}
-{% if entry.recipe_level|default(0) %}{% set teile = teile|merge([w.level ~ ': ' ~ entry.recipe_level]) %}{% endif %}
+{% if entry.quantity|default(0) %}{% set teile = teile|merge([t('word.quantity') ~ ': ' ~ entry.quantity]) %}{% endif %}
+{% if entry.recipe_level|default(0) %}{% set teile = teile|merge([t('word.level') ~ ': ' ~ entry.recipe_level]) %}{% endif %}
 {% endif %}
-{% if entry.result is defined and entry.result %}{% set teile = teile|merge([entry.result.name ~ (entry.result.level ? ' (' ~ w.level ~ ' ' ~ entry.result.level ~ ')' : '')]) %}{% endif %}
+{% if entry.result is defined and entry.result %}{% set teile = teile|merge([entry.result.name ~ (entry.result.level ? ' (' ~ t('word.level') ~ ' ' ~ entry.result.level ~ ')' : '')]) %}{% endif %}
 {% if group.filter|default('') != 'recipes' and entry.other_result is defined and entry.other_result %}{% set teile = teile|merge([entry.other_result.name]) %}{% endif %}
 {% if entry.extra|default('') %}{% set teile = teile|merge([entry.extra]) %}{% endif %}
 {% set art = group.filter|default('') == 'recipes' ? 'rezept' : (group.vendor_filter|default(false) ? 'haendler' : 'gegenstand') %}

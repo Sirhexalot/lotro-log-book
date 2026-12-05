@@ -4,6 +4,7 @@ Gear, bags and the vault exist only in the browser. This test fixes the names
 the import reads and the places the page is wired into, so a later rename in one
 file cannot silently empty the page.
 """
+import sys
 from pathlib import Path
 import unittest
 
@@ -61,10 +62,13 @@ class RatgeberMenuTests(unittest.TestCase):
         self.assertIn("ratgeber: 'advisor'", menue)
 
     def test_menu_words_exist_in_three_languages(self):
-        words = read('build_katalogseiten.py')
-        for name in ("menue_ratgeber='Ratgeber'", "menue_ratgeber='Advisor'", "menue_ratgeber='Conseiller'"):
-            with self.subTest(name=name):
-                self.assertIn(name, words)
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import texte_i18n
+
+        erwartet = {'de': 'Ratgeber', 'en': 'Advisor', 'fr': 'Conseiller'}
+        for lang, wort in erwartet.items():
+            with self.subTest(lang=lang):
+                self.assertEqual(texte_i18n.text(lang, 'extra.menue_ratgeber'), wort)
 
 
 class RatgeberImportTests(unittest.TestCase):

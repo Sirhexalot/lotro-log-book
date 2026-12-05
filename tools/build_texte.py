@@ -34,13 +34,10 @@ for pfad in (ROOT, ROOT / 'tools'):
 
 import texte_i18n as i18n  # noqa: E402
 import sprachinventur  # noqa: E402
-import build_katalogseiten as katalog  # noqa: E402
 
 # Files that still hold their words themselves: namespace -> how to read it.
 QUELLEN = {
     'app': ('web/texte*.js', lambda: sprachinventur.browser_texte()['merged']),
-    'word': ('build_katalogseiten.WORDS', lambda: katalog.WORDS),
-    'extra': ('build_katalogseiten.EXTRA', lambda: katalog.EXTRA),
 }
 
 # One namespace per PHP list vocabulary; the class name names it.

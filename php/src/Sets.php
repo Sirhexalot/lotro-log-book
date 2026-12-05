@@ -25,112 +25,17 @@ final class Sets
 
     public static function words(string $lang): array
     {
-        return [
-            'de' => [
-                'title' => 'Sets', 'intro' => 'Zusammengehörige Ausrüstung und ihre Setboni.',
-                'search' => 'Set oder Gegenstand suchen', 'filter' => 'Filter', 'apply' => 'Anwenden',
-                'reset' => 'Zurücksetzen', 'class' => 'Klasse', 'category' => 'Ausrüstungsart',
-                'armour' => 'Rüstungsart', 'level' => 'Benötigte Charakterstufe', 'from' => 'Von', 'to' => 'Bis',
-                'count' => '%s Sets', 'parts' => '%s Teile', 'incomplete' => 'Gegenstandsdaten unvollständig',
-                'empty' => 'Keine passenden Sets gefunden.', 'previous' => 'Zurück', 'next' => 'Weiter',
-                'page' => 'Seite %s von %s', 'pieces' => 'Setteile', 'bonuses' => 'Setboni',
-                'threshold' => '%s Teile', 'unclear_threshold' => 'Bonuszuordnung unklar',
-                'unresolved' => 'Wert oder Wirkung nicht vollständig auswertbar.',
-                'scaling' => 'abhängig von der Stufe',
-                'no_bonuses' => 'Keine Bonusangaben in den vorhandenen Daten.',
-                'missing' => 'Zu diesem Teil fehlen Gegenstandsdaten.', 'unnamed' => 'Name nicht belegt',
-                'item' => 'Gegenstand ansehen', 'where' => 'Woher',
-                'provenance' => 'Woher die Teile kommen',
-                'back' => 'Alle Sets', 'unknown' => 'Unbekannt',
-                'scale' => 'Die Werte gelten für den vorliegenden Datenstand. Der Gegenstand ist skalierbar.',
-                'details_description' => 'Setteile, Gegenstandswerte und belegte Bonusangaben.',
-                'filter_note' => 'Filter beziehen sich auf die belegten Angaben der Setteile.',
-                /* Texte der Browser-Liste (web/sets-filter.js); ohne JavaScript
-                   bleiben die Wörter oben in Formular und Seitenzahlen sichtbar. */
-                'klient' => [
-                    'search' => 'Set suchen', 'filter' => 'Filter', 'close' => 'Schließen',
-                    'sort' => 'Sortierung', 'reset' => 'Zurücksetzen', 'more' => 'Weitere anzeigen',
-                    'count' => '%s Sets', 'show' => '%s Sets anzeigen', 'loading' => 'Lade …',
-                    'error' => 'Ergebnisse nicht aktualisiert.', 'retry' => 'Erneut versuchen',
-                    'fallback' => 'Als Seite öffnen', 'invalidRange' => 'Ungültiger Stufenbereich',
-                    'min' => 'Von', 'max' => 'Bis', 'placeholder' => 'Name des Sets oder Setteils',
-                    'category' => 'Ausrüstungsart', 'eignung' => 'Eignung', 'class' => 'Klasse',
-                    'armour' => 'Rüstungsart', 'level' => 'Benötigte Charakterstufe',
-                    'werte' => 'Werte', 'weitereWerte' => 'Weitere Werte',
-                    'parts' => '%s Teile', 'empty' => 'Keine passenden Sets gefunden.',
-                    'page' => 'Seite %s von %s', 'previous' => 'Zurück', 'next' => 'Weiter',
-                    'pageAria' => 'Seitenzahlen',
-                ],
-            ],
-            'en' => [
-                'title' => 'Sets', 'intro' => 'Matching equipment and its set bonuses.',
-                'search' => 'Search for a set or item', 'filter' => 'Filters', 'apply' => 'Apply',
-                'reset' => 'Reset', 'class' => 'Class', 'category' => 'Equipment type',
-                'armour' => 'Armour type', 'level' => 'Required character level', 'from' => 'From', 'to' => 'To',
-                'count' => '%s sets', 'parts' => '%s pieces', 'incomplete' => 'Incomplete item data',
-                'empty' => 'No matching sets found.', 'previous' => 'Previous', 'next' => 'Next',
-                'page' => 'Page %s of %s', 'pieces' => 'Set pieces', 'bonuses' => 'Set bonuses',
-                'threshold' => '%s pieces', 'unclear_threshold' => 'Unclear bonus requirement',
-                'unresolved' => 'The value or effect cannot be fully resolved.',
-                'scaling' => 'varies with level',
-                'no_bonuses' => 'No bonus information in the available data.',
-                'missing' => 'Item data is missing for this piece.', 'unnamed' => 'Name not recorded',
-                'item' => 'View item', 'where' => 'Source',
-                'provenance' => 'Where the pieces come from',
-                'back' => 'All sets', 'unknown' => 'Unknown',
-                'scale' => 'Values reflect the available data. This item scales with level.',
-                'details_description' => 'Set pieces, item stats and recorded bonus information.',
-                'filter_note' => 'Filters use the recorded properties of the set pieces.',
-                'klient' => [
-                    'search' => 'Search for a set', 'filter' => 'Filters', 'close' => 'Close',
-                    'sort' => 'Sort', 'reset' => 'Reset', 'more' => 'Show more',
-                    'count' => '%s sets', 'show' => 'Show %s sets', 'loading' => 'Loading …',
-                    'error' => 'Results not updated.', 'retry' => 'Try again',
-                    'fallback' => 'Open page', 'invalidRange' => 'Invalid level range',
-                    'min' => 'From', 'max' => 'To', 'placeholder' => 'Name of the set or a piece',
-                    'category' => 'Equipment type', 'eignung' => 'Suitability', 'class' => 'Class',
-                    'armour' => 'Armour type', 'level' => 'Required character level',
-                    'werte' => 'Stats', 'weitereWerte' => 'More stats',
-                    'parts' => '%s pieces', 'empty' => 'No matching sets found.',
-                    'page' => 'Page %s of %s', 'previous' => 'Previous', 'next' => 'Next',
-                    'pageAria' => 'Page numbers',
-                ],
-            ],
-            'fr' => [
-                'title' => 'Ensembles', 'intro' => 'Les pièces d’équipement assorties et leurs bonus d’ensemble.',
-                'search' => 'Chercher un ensemble ou un objet', 'filter' => 'Filtres', 'apply' => 'Appliquer',
-                'reset' => 'Réinitialiser', 'class' => 'Classe', 'category' => 'Type d’équipement',
-                'armour' => 'Type d’armure', 'level' => 'Niveau de personnage requis', 'from' => 'De', 'to' => 'À',
-                'count' => '%s ensembles', 'parts' => '%s pièces', 'incomplete' => 'Données d’objet incomplètes',
-                'empty' => 'Aucun ensemble correspondant.', 'previous' => 'Précédent', 'next' => 'Suivant',
-                'page' => 'Page %s sur %s', 'pieces' => 'Pièces de l’ensemble', 'bonuses' => 'Bonus d’ensemble',
-                'threshold' => '%s pièces', 'unclear_threshold' => 'Condition du bonus incertaine',
-                'unresolved' => 'La valeur ou l’effet ne peut pas être entièrement déterminé.',
-                'scaling' => 'varie selon le niveau',
-                'no_bonuses' => 'Aucune information sur les bonus dans les données disponibles.',
-                'missing' => 'Les données de cette pièce sont manquantes.', 'unnamed' => 'Nom non attesté',
-                'item' => 'Voir l’objet', 'where' => 'Provenance',
-                'provenance' => 'Provenance des pièces',
-                'back' => 'Tous les ensembles', 'unknown' => 'Inconnu',
-                'scale' => 'Les valeurs reflètent les données disponibles. Cet objet évolue avec le niveau.',
-                'details_description' => 'Pièces, caractéristiques des objets et bonus attestés.',
-                'filter_note' => 'Les filtres utilisent les propriétés attestées des pièces.',
-                'klient' => [
-                    'search' => 'Chercher un ensemble', 'filter' => 'Filtres', 'close' => 'Fermer',
-                    'sort' => 'Tri', 'reset' => 'Réinitialiser', 'more' => 'Afficher davantage',
-                    'count' => '%s ensembles', 'show' => 'Afficher %s ensembles', 'loading' => 'Chargement …',
-                    'error' => 'Résultats non actualisés.', 'retry' => 'Réessayer',
-                    'fallback' => 'Ouvrir la page', 'invalidRange' => 'Plage de niveaux incorrecte',
-                    'min' => 'De', 'max' => 'À', 'placeholder' => 'Nom de l’ensemble ou d’une pièce',
-                    'category' => 'Type d’équipement', 'eignung' => 'Compatibilité', 'class' => 'Classe',
-                    'armour' => 'Type d’armure', 'level' => 'Niveau de personnage requis',
-                    'werte' => 'Caractéristiques', 'weitereWerte' => 'Autres caractéristiques',
-                    'parts' => '%s pièces', 'empty' => 'Aucun ensemble correspondant.',
-                    'page' => 'Page %s sur %s', 'previous' => 'Précédent', 'next' => 'Suivant',
-                    'pageAria' => 'Numéros de page',
-                ],
-            ],
-        ][$lang];
+        // Eigene Wörter der Liste, aus dem Textkatalog (i18n/<sprache>.json).
+        return Texte::gruppe($lang, 'sets');
+    }
+
+    /**
+     * Wörter der Browser-Liste (web/sets-filter.js). Ohne JavaScript bleiben die
+     * Wörter in Formular und Seitenzahlen sichtbar.
+     */
+    public static function klient(string $lang): array
+    {
+        return Texte::gruppe($lang, 'sets.klient');
     }
 
     /** Filters must all be witnessed by the SAME available piece. */
@@ -203,7 +108,8 @@ final class Sets
         $words = self::words($this->lang);
         $base = $this->catalogue->appRoute($this->lang, 'sets');
         return [
-            'lang' => $this->lang, 'kind' => 'set', 'w' => $this->shell->words(), 'sw' => $words,
+            'lang' => $this->lang, 'kind' => 'set', 'w' => $this->shell->words(),
+            'sw' => $words + ['klient' => self::klient($this->lang)],
             'page_seo' => $seo ?? ['title' => $name, 'description' => $words['details_description']],
             'base' => $this->catalogue->base, 'canonical_url' => $canonical,
             'alternates' => $alternates, 'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],

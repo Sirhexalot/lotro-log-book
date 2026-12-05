@@ -22,11 +22,11 @@
 <ul class="katalog-metazeile katalog-chips">
 {% if orte.map_name|default('') %}<li class="katalog-chip">{{ orte.map_name }}</li>{% endif %}
 {% if orte.region|default({}) %}<li class="katalog-chip"><a href="{{ orte.region.url }}">{{ orte.region.text }}</a></li>{% endif %}
-{% if page.quests %}<li class="katalog-chip">{{ page.quests|length }} {{ w.qlist }}</li>{% endif %}
+{% if page.quests %}<li class="katalog-chip">{{ page.quests|length }} {{ t('word.qlist') }}</li>{% endif %}
 </ul>
 
 {% if page.place_name or orte.coords or orte.map_name or orte.image %}
-{{ ort.block(lang, ort_daten, {'map': w.map, 'route': w.route, 'occurrences': w.occurrences, 'points_count': w.points_count}, w.place, page.map_link|default('')) }}
+{{ ort.block(lang, ort_daten, {'map': t('word.map'), 'route': t('word.route'), 'occurrences': t('word.occurrences'), 'points_count': t('word.points_count')}, t('word.place'), page.map_link|default('')) }}
 {% endif %}
 
 {% if page.landmark_map %}
@@ -62,16 +62,16 @@
 {% endif %}
 
 {% if page.quests %}
-<section class="katalog-abschnitt llb-flaeche"><h2>{{ w.landmark_here }}</h2>
+<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('word.landmark_here') }}</h2>
 <ul class="mql-row-list" data-quellen-liste>
-{{ result.heading(lang, w.level) }}
+{{ result.heading(lang, t('word.level')) }}
 {% for ziel in page.quests %}
-{{ result.row(lang, ziel.url, ziel.text, '', symbol(ziel.art == 'q' ? 'aufgabe' : 'tat'), '', w.level, ziel.level|default('')) }}
+{{ result.row(lang, ziel.url, ziel.text, '', symbol(ziel.art == 'q' ? 'aufgabe' : 'tat'), '', t('word.level'), ziel.level|default('')) }}
 {% endfor %}
 </ul>
 </section>
 {% endif %}
 
-{% if entity_filter_url|default('') %}<p class="llb-aktionen"><a href="{{ entity_filter_url }}">‹ {{ w.llist }}</a></p>{% endif %}
+{% if entity_filter_url|default('') %}<p class="llb-aktionen"><a href="{{ entity_filter_url }}">‹ {{ t('word.llist') }}</a></p>{% endif %}
 </article>
 {% endblock %}

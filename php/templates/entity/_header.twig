@@ -1,7 +1,7 @@
 {% macro detail(kind, lang, w, name, icon, game_icon = '', head_class = '', filter_url = '', filter_label = '') %}
 {%- set labels = {
-    q: w.qlabel, d: w.dlabel, i: w.ilabel, recipe: w.recipelabel,
-    title: w.titlelabel, virtue: w.virtuelabel, p: w.plabel, f: w.flabel, l: w.llabel,
+    q: t('word.qlabel'), d: t('word.dlabel'), i: t('word.ilabel'), recipe: t('word.recipelabel'),
+    title: t('word.titlelabel'), virtue: t('word.virtuelabel'), p: t('word.plabel'), f: t('word.flabel'), l: t('word.llabel'),
     area: {de: 'Gebiet', en: 'Area', fr: 'Zone'}[lang],
     region: {de: 'Region', en: 'Region', fr: 'Région'}[lang],
     giver: {de: 'Auftraggeber', en: 'Quest giver', fr: 'Donneur de quête'}[lang],

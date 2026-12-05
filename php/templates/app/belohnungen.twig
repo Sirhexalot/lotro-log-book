@@ -14,7 +14,7 @@
 {% block haupt %}
 <main class="gs belohnungen" id="belohnungen">
 	<div class="gs-kopf">
-		<h1>{{ w.menue_belohnungen }}</h1>
+		<h1>{{ t('word.menue_belohnungen') }}</h1>
 		<p class="gs-unter">{{ browser_guide.intro ?? page_seo.description }}</p>
 		{% include 'components/browser-guide.twig' %}
 		<form class="gs-fallback" id="bl-suche" method="get" data-filter-fallback role="search">

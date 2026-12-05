@@ -41,20 +41,26 @@ component), `word.*` / `extra.*` (catalogue wording), one per PHP list
 `title.kind.*`, `seo.*` and a few single keys (`meta.og_bild`, `menu.*`,
 `landmark.*`).
 
-Moved out of their generators on 05.12.2026: the filter's control words
+Moved out of their files on 05.12.2026: the filter's control words
 (`web/filter-texte.js` is now generated), the title kinds
 (`tools/titelarten.py`), the crafting buckets and their "Allgemein" leaf
-(`tools/rezeptkategorien.py`) and the search-engine nouns, plural forms and
-French colon spacing (`tools/seo.py`). Their tables are gone; the generators ask
-the catalogue.
+(`tools/rezeptkategorien.py`), the search-engine nouns, plural forms and French
+colon spacing (`tools/seo.py`), the catalogue words `WORDS`/`EXTRA`
+(`build_katalogseiten.py` now reads `word.*`/`extra.*`), the eleven PHP list
+vocabularies (`Vendors::words()` and its siblings call `Texte::gruppe()`) and the
+section titles and legal-page wording. Their tables are gone.
+
+Since then the Twig templates read `{{ t('word.qlabel') }}` instead of
+`{{ w.qlabel }}`; `$w` remains only for PHP code that builds strings (menu,
+breadcrumb, links) and is fed from the same catalogue.
 
 ## The six layers
 
 | # | Layer | Files | Keys per language | Read by |
 |---|-------|-------|-------------------|---------|
-| 1 | Browser dictionaries | `web/texte*.js` (10 files) plus `MQL_ABENTEUER_TEXTE` in `texte-abenteuer.js` | 766 (+52) | `data-t` in markup, `MQL_T()` in scripts |
-| 2 | Server catalogue words | `build_katalogseiten.py`: `WORDS` + `EXTRA` | 423 (256 + 167) | `phpdata/labels.json` → `$w` in Twig, `Catalogue::words()` |
-| 3 | PHP vocabularies | `php/src/*.php`: `words()` in 11 classes, plus inline triples and positional arrays | 426 (+ triples) | page intro, filter definition, `data-set-texte` |
+| 1 | Browser dictionaries | `web/texte*.js` (10 files) plus `MQL_ABENTEUER_TEXTE` in `texte-abenteuer.js` | 767 (+52) | `data-t` in markup, `MQL_T()` in scripts |
+| 2 | Catalogue words | `i18n/*.json`: `word.*` + `extra.*`, read by `build_katalogseiten.py` | 423 (256 + 167) | `phpdata/labels.json` → `Catalogue::words()` |
+| 3 | PHP vocabularies | `php/src/*.php`: eleven `words()`/`klient()` methods that read `Texte::gruppe()`; a few inline triples remain | 0 in the source | page intro, filter definition, `data-set-texte` |
 | 4 | Dictionaries inside scripts | 20 hand-written files (`web/eignung.js`, `web/karten-aufgabenfilter.js`, `web/menue.js`, …) | 292 key names | filter labels, suitability chips, dashboard, menu |
 | 5 | Dictionary inside a page | `web/impressum.html` | 12 | its own `data-t` keys |
 | 6 | One template per language | `php/templates/app/start-{de,en,fr}.twig`, `chat-{de,en,fr}.twig` | three full texts | the whole start and chat page |

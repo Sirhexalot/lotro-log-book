@@ -11,20 +11,20 @@
 {{ include('entity/_heading.twig') }}
 <p id="katalog-status" hidden data-id="{{ page.id }}" data-kind="{{ kind }}" data-profession="{{ page.profession_key }}"></p>
 {% set rows = [
-    {'label': w.plabel, 'text': page.profession.text, 'url': page.profession.url},
-    {'label': w.tier, 'text': page.tier},
-    {'label': w.category, 'text': page.category}
+    {'label': t('word.plabel'), 'text': page.profession.text, 'url': page.profession.url},
+    {'label': t('word.tier'), 'text': page.tier},
+    {'label': t('word.category'), 'text': page.category}
 ] %}
-{% if page.level %}{% set rows = rows|merge([{'label': w.level, 'text': page.level}]) %}{% endif %}
-{% if page.time %}{% set rows = rows|merge([{'label': w.time, 'text': page.time ~ ' s'}]) %}{% endif %}
+{% if page.level %}{% set rows = rows|merge([{'label': t('word.level'), 'text': page.level}]) %}{% endif %}
+{% if page.time %}{% set rows = rows|merge([{'label': t('word.time'), 'text': page.time ~ ' s'}]) %}{% endif %}
 <section class="llb-flaeche"><h2>{{ {de: 'Einordnung', en: 'Classification', fr: 'Classement'}[lang] }}</h2>{{ fakten.liste(rows) }}</section>
 <div class="entity-detail-grid llb-raster">
-<section class="llb-flaeche"><h2>{{ w.ingredients }}</h2><ul>{% for item in page.ingredients %}<li>{% if item.icon %}<img class="symbol" src="/bild/items/{{ item.icon }}.webp" alt="" width="22" height="22" decoding="async">{% endif %}{{ item.amount }} × {% if item.url and item.herkunft %}<a data-zutat href="{{ item.url }}">{{ item.text }}</a>{% elseif item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}</li>{% endfor %}</ul></section>
-{% if page.optional %}<section class="llb-flaeche"><h2>{{ w.optional }}</h2><ul>{% for item in page.optional %}<li>{% if item.icon %}<img class="symbol" src="/bild/items/{{ item.icon }}.webp" alt="" width="22" height="22" decoding="async">{% endif %}{{ item.amount }} × {% if item.url and item.herkunft %}<a data-zutat href="{{ item.url }}">{{ item.text }}</a>{% elseif item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}{% if item.chance is defined and item.chance %} ({{ w.chance }} {{ item.chance }} %){% endif %}</li>{% endfor %}</ul></section>{% endif %}
+<section class="llb-flaeche"><h2>{{ t('word.ingredients') }}</h2><ul>{% for item in page.ingredients %}<li>{% if item.icon %}<img class="symbol" src="/bild/items/{{ item.icon }}.webp" alt="" width="22" height="22" decoding="async">{% endif %}{{ item.amount }} × {% if item.url and item.herkunft %}<a data-zutat href="{{ item.url }}">{{ item.text }}</a>{% elseif item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}</li>{% endfor %}</ul></section>
+{% if page.optional %}<section class="llb-flaeche"><h2>{{ t('word.optional') }}</h2><ul>{% for item in page.optional %}<li>{% if item.icon %}<img class="symbol" src="/bild/items/{{ item.icon }}.webp" alt="" width="22" height="22" decoding="async">{% endif %}{{ item.amount }} × {% if item.url and item.herkunft %}<a data-zutat href="{{ item.url }}">{{ item.text }}</a>{% elseif item.url %}<a href="{{ item.url }}">{{ item.text }}</a>{% else %}{{ item.text }}{% endif %}{% if item.chance is defined and item.chance %} ({{ t('word.chance') }} {{ item.chance }} %){% endif %}</li>{% endfor %}</ul></section>{% endif %}
 </div>
-{% if page.results %}<section class="llb-flaeche" data-ton="hell"><h2>{{ w.results }}</h2><ul>{% for item in page.results %}<li>{% if item.symbol %}<img class="symbol" src="/bild/items/{{ item.symbol }}.webp" alt="" width="22" height="22" decoding="async">{% endif %}{% if item.url %}<a href="{{ item.url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% if item.level %} <span class="schwach"{{ eignung.attribute(item.eignung|default({})) }}>{{ w.level }} {{ item.level }}</span>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
-{% if page.chance %}<p class="llb-hinweis">{{ w.chance }}: {{ page.chance }} %</p>{% endif %}
-{% if page.sources %}<section class="llb-flaeche"><h2>{{ w.tab_where_from }}</h2><ul>{% for source in page.sources %}<li>{% if source.url %}<a href="{{ source.url }}">{{ source.name }}</a>{% else %}{{ source.name }}{% endif %} <span class="schwach">{{ source.label }}</span>{{ ort.quellen(lang, source.map_places|default([]), gw) }}</li>{% endfor %}</ul></section>{% endif %}
-<p class="llb-aktionen"><a href="{{ page.craft_url }}">{{ w.craftlist }}</a></p>
+{% if page.results %}<section class="llb-flaeche" data-ton="hell"><h2>{{ t('word.results') }}</h2><ul>{% for item in page.results %}<li>{% if item.symbol %}<img class="symbol" src="/bild/items/{{ item.symbol }}.webp" alt="" width="22" height="22" decoding="async">{% endif %}{% if item.url %}<a href="{{ item.url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% if item.level %} <span class="schwach"{{ eignung.attribute(item.eignung|default({})) }}>{{ t('word.level') }} {{ item.level }}</span>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if page.chance %}<p class="llb-hinweis">{{ t('word.chance') }}: {{ page.chance }} %</p>{% endif %}
+{% if page.sources %}<section class="llb-flaeche"><h2>{{ t('word.tab_where_from') }}</h2><ul>{% for source in page.sources %}<li>{% if source.url %}<a href="{{ source.url }}">{{ source.name }}</a>{% else %}{{ source.name }}{% endif %} <span class="schwach">{{ source.label }}</span>{{ ort.quellen(lang, source.map_places|default([]), gw) }}</li>{% endfor %}</ul></section>{% endif %}
+<p class="llb-aktionen"><a href="{{ page.craft_url }}">{{ t('word.craftlist') }}</a></p>
 </article>
 {% endblock %}

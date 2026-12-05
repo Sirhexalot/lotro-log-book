@@ -30,50 +30,8 @@ final class Factions
 
     public static function words(string $lang): array
     {
-        return [
-            'de' => [
-                'title' => 'Fraktionen', 'name' => 'Name', 'intro' => 'Wessen Gunst du gewinnen kannst – mit Stufen, Beschreibung und allen Aufgaben und Taten, die Ruf bringen.',
-                'search' => 'Fraktion suchen', 'filter' => 'Filter', 'apply' => 'Anwenden',
-                'reset' => 'Zurücksetzen', 'region' => 'Region', 'area' => 'Landschaft',
-                'wo' => 'Region und Landschaft',
-                'count' => '%s Fraktionen', 'count_one' => '1 Fraktion',
-                'empty' => 'Keine passende Fraktion gefunden.', 'previous' => 'Zurück', 'next' => 'Weiter',
-                'page' => 'Seite %s von %s',
-                'mit' => 'Mit Rufquellen',
-                'filter_note' => 'Die Orte stammen aus den Aufgaben und Taten, die Ruf bei dieser Fraktion geben.',
-                'quests' => '%s Aufgaben', 'quests_one' => '1 Aufgabe',
-                'deeds' => '%s Taten', 'deeds_one' => '1 Tat',
-                'none' => 'Keine Rufquelle belegt', 'nowhere' => 'Kein Ort belegt',
-            ],
-            'en' => [
-                'title' => 'Factions', 'name' => 'Name', 'intro' => 'Whose favour you can earn – with tiers, description and every quest and deed that brings reputation.',
-                'search' => 'Search for a faction', 'filter' => 'Filters', 'apply' => 'Apply',
-                'reset' => 'Reset', 'region' => 'Region', 'area' => 'Landscape',
-                'wo' => 'Region and landscape',
-                'count' => '%s factions', 'count_one' => '1 faction',
-                'empty' => 'No matching faction found.', 'previous' => 'Previous', 'next' => 'Next',
-                'page' => 'Page %s of %s',
-                'mit' => 'With reputation sources',
-                'filter_note' => 'Places come from the quests and deeds that give reputation with this faction.',
-                'quests' => '%s quests', 'quests_one' => '1 quest',
-                'deeds' => '%s deeds', 'deeds_one' => '1 deed',
-                'none' => 'No reputation source recorded', 'nowhere' => 'No place recorded',
-            ],
-            'fr' => [
-                'title' => 'Factions', 'name' => 'Nom', 'intro' => 'Trouvez les quêtes et les prouesses qui vous font gagner de la réputation auprès de chaque faction.',
-                'search' => 'Chercher une faction', 'filter' => 'Filtres', 'apply' => 'Appliquer',
-                'reset' => 'Réinitialiser', 'region' => 'Région', 'area' => 'Pays',
-                'wo' => 'Région et zone',
-                'count' => '%s factions', 'count_one' => '1 faction',
-                'empty' => 'Aucune faction correspondante.', 'previous' => 'Précédent', 'next' => 'Suivant',
-                'page' => 'Page %s sur %s',
-                'mit' => 'Avec des sources de réputation',
-                'filter_note' => 'Les lieux viennent des quêtes et prouesses qui donnent de la réputation auprès de cette faction.',
-                'quests' => '%s quêtes', 'quests_one' => '1 quête',
-                'deeds' => '%s prouesses', 'deeds_one' => '1 prouesse',
-                'none' => 'Aucune source de réputation attestée', 'nowhere' => 'Aucun lieu attesté',
-            ],
-        ][$lang];
+        // Eigene Wörter der Liste, aus dem Textkatalog (i18n/<sprache>.json).
+        return Texte::gruppe($lang, 'factions');
     }
 
     /** Search, place and "only with sources". Unknown values never match. */
