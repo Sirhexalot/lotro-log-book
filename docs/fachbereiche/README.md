@@ -8,6 +8,7 @@
 - [Crafting resources (Vorkommen)](vorkommen.md)
 - [Instance finder: data source and reproduction](instanzenfinder-dat.md)
 - [Landmark map view and local discovery evidence](landmarks.md)
+- [Language: where the site's own wording lives](sprache.md)
 - [MCP endpoint for agents](mcp.md)
 - [Optional map layers: plants, animals, enemies, finds](kartenebenen.md)
 - [Character progress dashboard](progress-dashboard.md)

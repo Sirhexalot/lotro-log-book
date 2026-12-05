@@ -26,6 +26,9 @@ Currently open are:
   publication open.
 - [`release-komponenten.md`](release-komponenten.md) – separate releases and uploads by
   component.
+- [`sprachen.md`](sprachen.md) – one source for the site's own wording
+  (DE/EN/FR); inventory and checks are in place, the merge starts with the
+  filter.
 
 A plan under `~/.opencode/plan/` is only a working draft. As soon as a
 work order counts as a project TODO, the authoritative version lies here. Completed

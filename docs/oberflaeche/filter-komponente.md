@@ -89,6 +89,28 @@ without its own value (the landmark area groups) is a `heading` node: it is
 not selectable and appears with its children. The older form/markup scan stays
 in `filter-server.js` for lists without a model.
 
+### Wording of the component (05.12.2026)
+
+`filter-ui.js` holds no text: it asks the mounted list for a label and throws
+`Missing filter label` when one is absent. The 15 control words (`search`,
+`filter`, `close`, `sort`, `reset`, `more`, `count`, `show`, `loading`, `error`,
+`retry`, `fallback`, `invalidRange`, `min`, `max`) reach it through four
+different routes today:
+
+- server lists: `X::words()` → filter definition → `config.labels`
+  (`filter-server.js`);
+- browser lists: `labelKey` in `web/listen/*.js` → `MQL_T()` → `web/texte*.js`;
+- the set list: `Sets::words()['klient']` → `data-set-texte` →
+  `sets-filter.js`;
+- the map finder: a dictionary of its own in `web/karten-aufgabenfilter.js`,
+  which also writes the theme names a second time.
+
+New wording does not go into another script dictionary: it belongs in the one
+catalogue described in [Language](../fachbereiche/sprache.md), and every list
+passes it as `config.labels`. `tools/sprachinventur.py` and
+`tests/test_sprachinventur.py` count the copies; merging them is
+[open work](../todos/sprachen.md).
+
 ## Reproducible tests
 
 ### Entity contract

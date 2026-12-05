@@ -18,9 +18,9 @@
 .landmarken-kartenliste li{break-inside:avoid;padding:.15rem 0}
 .landmarken-status-legende{display:flex;gap:1rem;flex-wrap:wrap;margin:.8rem 0;color:var(--muted-foreground)}
 .landmarken-status-legende span{display:inline-flex;align-items:center;gap:.4rem}
-.landmarken-status-legende i{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;background:#e6b84a;border:1px solid #241f16}
-.landmarken-status-legende i[data-status="belegt"]{background:#438b57}
-.landmarken-kartenliste li[data-entdeckt="true"]::marker{color:#438b57}
+.landmarken-status-legende i{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;background:var(--offen);border:1px solid var(--rand)}
+.landmarken-status-legende i[data-status="belegt"]{background:var(--fertig)}
+.landmarken-kartenliste li[data-entdeckt="true"]::marker{color:var(--fertig)}
 @media(max-width:600px){.landmarken-kartenliste{columns:1}}
 
 /* The list: on a wide screen five columns, on the phone one text block per
