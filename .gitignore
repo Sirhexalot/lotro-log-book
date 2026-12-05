@@ -68,3 +68,20 @@ phptmp/
 
 # Herkunftsliste des Textkatalogs (erzeugt von tools/build_texte.py)
 i18n/_herkunft.json
+
+# Generated catalogue data (game content, built locally, never versioned)
+web/berufe-guide-*.js
+web/fortschritt-empfehlungen-*.js
+web/fortschritt-index-*.js
+web/fortschritt-zahlen-*.js
+web/gebiete-*.js
+web/gegenstaende-*.js
+web/karten-kurz-*.js
+web/klassen-*.js
+web/reise-*.js
+web/ruf-quellen-*.js
+web/suche-*.js
+web/taten-index-*.js
+web/referenz.js
+web/skalierung.js
+web/umschmieden.js

@@ -526,3 +526,16 @@ Fan project, not affiliated with Standing Stone Games, Daybreak Game Company or
 Middle-earth Enterprises. Maps and game texts belong to their respective rights
 holders. No advertising, registration or donation feature. Character records are
 local to the browser; visitor statistics are separate.
+
+## Licence
+
+The code and the documentation are licensed under the **Apache License 2.0**
+(see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE)).
+
+The licence covers the generators, the application, the templates and the
+documentation. It does **not** cover game content: quest and deed texts, item
+names and descriptions and everything else that originates from the game client
+belong to their rights holders. Generated catalogues are therefore not part of
+this repository — they are built locally from an export of your own game
+installation. What the catalogue contains and how to build it is described in
+[`docs/datenraum/data-for-developers.md`](docs/datenraum/data-for-developers.md).

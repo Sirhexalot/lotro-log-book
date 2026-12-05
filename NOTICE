@@ -1,0 +1,36 @@
+LOTRO Log Book
+Copyright 2026 Adrian Schmolzi
+
+The code and the documentation in this repository are licensed under the
+Apache License, Version 2.0 (see LICENSE).
+
+Game content is not covered
+---------------------------
+
+Quest texts, deed texts, item names and descriptions, and every other string
+that originates from the game client belong to their respective rights holders
+(Standing Stone Games and the Tolkien rights holders). The Apache licence covers
+the generators, the application, the templates and the documentation, not the
+data they produce.
+
+Generated catalogues are therefore not part of this repository. They are built
+locally from an export of the user's own game installation; see
+docs/datenraum/data-for-developers.md. The published website serves them under
+the same fan-project understanding as other community catalogues.
+
+Third-party components in this repository
+-----------------------------------------
+
+This product includes software developed by third parties:
+
+- Twig (https://twig.symfony.com), BSD-3-Clause, vendored under vendor/twig
+- Symfony polyfills, MIT, vendored under vendor/symfony
+- Composer autoloader, MIT, vendored under vendor/composer
+- Deep Chat (https://deepchat.dev), MIT, vendored as web/chattest/deep-chat.js
+  with its licence and origin note next to it
+- Roboto (https://fonts.google.com/specimen/Roboto), SIL Open Font License 1.1,
+  web/fonts/ with the licence text beside it
+
+LOTRO Companion (https://github.com/LotroCompanion/lotro-companion) is not
+bundled. Its map, geography and label data are read locally during the build;
+the catalogue is generated from them with attribution, not copied as source.
