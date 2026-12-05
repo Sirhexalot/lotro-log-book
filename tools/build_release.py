@@ -333,6 +333,8 @@ def pruefen(ziel: Path) -> list[str]:
                  'chattest/chat.js', 'chattest/chat.css', 'chattest/deep-chat.js',
                   'vorkommen.css', 'vorkommen-detail.js', 'landmarken-detail.js',
                   'filter-texte.js', 'filter-ui.js', 'filter-server.js',
+                  'php/src/Texte.php', 'phpdata/i18n/de.json', 'phpdata/i18n/en.json',
+                  'phpdata/i18n/fr.json',
                   'php/templates/entity/landmarke.twig',
                  'php/src/Vorkommen.php', 'php/templates/vorkommen/list.twig',
                  'php/templates/vorkommen/detail.twig',

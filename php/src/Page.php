@@ -75,11 +75,7 @@ final class Page
             'canonical_url' => $this->catalogue->route($this->lang, $kind, $identifier),
             'alternates' => $this->shell->alternates($kind, $identifier),
             'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],
-            'og_image_alt' => [
-                'de' => 'Breeland-Karte mit Aufgabenmarkierungen',
-                'en' => 'Bree-land map with quest markers',
-                'fr' => 'Carte du Pays de Bree avec repères de quêtes',
-            ][$this->lang],
+            'og_image_alt' => Texte::get($this->lang, 'meta.og_bild'),
             'tracking' => $this->shell->tracking(),
             'styles' => $this->shell->styles(),
             'scripts' => $this->shell->scripts(),
@@ -160,11 +156,7 @@ final class Page
                 $page['alternates']
             ),
             'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],
-            'og_image_alt' => [
-                'de' => 'Breeland-Karte mit Aufgabenmarkierungen',
-                'en' => 'Bree-land map with quest markers',
-                'fr' => 'Carte du Pays de Bree avec repères de quêtes',
-            ][$this->lang],
+            'og_image_alt' => Texte::get($this->lang, 'meta.og_bild'),
             'tracking' => $this->shell->tracking(),
             'styles' => $this->shell->styles(),
             'scripts' => $this->shell->scripts(),
@@ -357,11 +349,7 @@ final class Page
                 'lang' => $s['lang'], 'url' => $s['url']], $sprachen),
             'sprachen' => $sprachen,
             'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$lang],
-            'og_image_alt' => [
-                'de' => 'Breeland-Karte mit Aufgabenmarkierungen',
-                'en' => 'Bree-land map with quest markers',
-                'fr' => 'Carte du Pays de Bree avec repères de quêtes',
-            ][$lang],
+            'og_image_alt' => Texte::get($lang, 'meta.og_bild'),
             'tracking' => $this->shell->tracking(),
             'asset_stand' => $this->shell->assetStand(),
             'crumbs' => $this->shell->crumbHtml($this->shell->appCrumbs($page)),

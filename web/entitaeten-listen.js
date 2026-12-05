@@ -117,17 +117,12 @@
 			if(parent){parent.children.push({path:{region:String(region),area:String(id)},label:areaLabels[id],groupId:'location'});}
 		});
 		var config={area:'vendors',lang:lang,rootUrl:location.origin+location.pathname,
-			labels:{search:(lang==='de'?entityWord+' suchen':lang==='fr'?'Chercher '+entityWord.toLowerCase():'Search for '+entityWord.toLowerCase()),
+			/* Die Bedienwörter stehen in web/filter-texte.js; nur Suchfeld und
+			   Anzahl nennen hier die Entität („Händler suchen“, „%s Händler“). */
+			labels:{
+				search:(lang==='de'?entityWord+' suchen':lang==='fr'?'Chercher '+entityWord.toLowerCase():'Search for '+entityWord.toLowerCase()),
 				placeholder:(lang==='de'?entityWord+' suchen':lang==='fr'?'Chercher '+entityWord.toLowerCase():'Search for '+entityWord.toLowerCase()),
-				filter:lang==='de'?'Filter':lang==='fr'?'Filtres':'Filters',close:lang==='de'?'Schließen':lang==='fr'?'Fermer':'Close',
-				sort:lang==='fr'?'Tri':'Sortierung',reset:lang==='de'?'Zurücksetzen':lang==='fr'?'Réinitialiser':'Reset',
-				more:lang==='de'?'Weitere anzeigen':lang==='fr'?'Afficher davantage':'Show more',
-				count:lang==='de'?'%s '+entityWord:lang==='fr'?'%s '+entityWord.toLowerCase():'%s '+entityWord,
-				show:lang==='de'?'%s Treffer anzeigen':lang==='fr'?'Afficher %s résultats':'Show %s results',
-				loading:lang==='de'?'Lade …':lang==='fr'?'Chargement …':'Loading …',
-				error:lang==='de'?'Ergebnisse nicht aktualisiert.':lang==='fr'?'Résultats non actualisés.':'Results not updated.',
-				retry:lang==='de'?'Erneut versuchen':lang==='fr'?'Réessayer':'Try again',
-				fallback:lang==='de'?'Als Seite öffnen':lang==='fr'?'Ouvrir la page':'Open page'},
+				count:lang==='de'?'%s '+entityWord:lang==='fr'?'%s '+entityWord.toLowerCase():'%s '+entityWord},
 			search:{submit:'enter'},
 			groups:barterOnly ? [] : [
 				{id:'location',kind:'tree',label:lang==='de'?'Region und Landschaft':lang==='fr'?'Région et pays':'Region and landscape',

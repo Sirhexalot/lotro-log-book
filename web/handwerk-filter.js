@@ -24,9 +24,9 @@
 		return {region:region||{id:'unknown',name:unknown},landscape:landscape||{id:String(mapId),name:geography[String(mapId)]&&geography[String(mapId)].name||unknown}};
 	}
 	var words={
-		de:['Suchen','Filter','Schließen','Sortierung','Zurücksetzen','Weitere anzeigen','%s Einträge','%s Treffer anzeigen','Lade …','Ergebnisse konnten nicht geladen werden.','Erneut versuchen','Als Seite öffnen','Ungültiger Bereich','Von','Bis','Beruf','Handwerksstufe','Kategorie','Nur eigene Berufe','Lernstand','Alle','Gelernt','Nicht gelernt','Quelle','Sammelvorkommen','Herstellbar','Ohne Bezugsquelle','Optionale Zutaten einschließen','Fundgebiet','Name','Bis zur aktuellen Handwerksstufe','Gemeisterte Stufen ausblenden','Grundart'],
-		en:['Search','Filters','Close','Sort','Reset','Show more','%s entries','Show %s results','Loading …','Couldn’t load results.','Try again','Open page','Invalid range','From','To','Profession','Crafting tier','Category','Only my professions','Learning status','All','Learned','Not learned','Source','Gathering nodes','Craftable','No source listed','Include optional ingredients','Gathering area','Name','Up to my current crafting tier','Hide mastered tiers','Base type'],
-		fr:['Chercher','Filtres','Fermer','Tri','Réinitialiser','Afficher davantage','%s entrées','Afficher %s résultats','Chargement …','Impossible d’afficher les résultats.','Réessayer','Ouvrir la page','Plage incorrecte','De','À','Métier','Palier d’artisanat','Catégorie','Mes métiers uniquement','Apprentissage','Tous','Appris','Non appris','Source','Gisements','Fabrication','Sans source indiquée','Inclure les ingrédients facultatifs','Zone de récolte','Nom','Jusqu’à mon palier actuel','Masquer les paliers maîtrisés','Type de base']
+		de:['Beruf','Handwerksstufe','Kategorie','Nur eigene Berufe','Lernstand','Alle','Gelernt','Nicht gelernt','Quelle','Sammelvorkommen','Herstellbar','Ohne Bezugsquelle','Optionale Zutaten einschließen','Fundgebiet','Name','Bis zur aktuellen Handwerksstufe','Gemeisterte Stufen ausblenden','Grundart'],
+		en:['Profession','Crafting tier','Category','Only my professions','Learning status','All','Learned','Not learned','Source','Gathering nodes','Craftable','No source listed','Include optional ingredients','Gathering area','Name','Up to my current crafting tier','Hide mastered tiers','Base type'],
+		fr:['Métier','Palier d’artisanat','Catégorie','Mes métiers uniquement','Apprentissage','Tous','Appris','Non appris','Source','Gisements','Fabrication','Sans source indiquée','Inclure les ingrédients facultatifs','Zone de récolte','Nom','Jusqu’à mon palier actuel','Masquer les paliers maîtrisés','Type de base'],
 	}[lang];
 	function name(o){return o && (o[lang]||o.en)||'';}
 	function profession(key){return name((refs[key]||{}).n)||key;}
@@ -181,17 +181,17 @@
 			return {id:r[10],name:r[0],raw:r,uses:[{profession:r[9],tier:String(r[11]),optional:false}],category:r[5],
 				buendel:info[0]||'',grund:info[1]||'',grundName:info[2]||r[5],blatt:info[3]||''};
 		}):isMaterial?materialRows():Object.keys(refs).map(function(k){return {id:k,name:profession(k),uses:[{profession:k,tier:'',optional:false}]};});
-		var groups=[multi('beruf',words[15],rows.flatMap(function(r){return r.uses.map(function(u){return u.profession;});}))];
-		groups.push({id:'eigene',kind:'boolean',label:words[18],available:function(){return mine.length>0;}});
-		if(tab!=='berufe'){groups.push(multi('stufe',words[16],rows.flatMap(function(r){return r.uses.map(function(u){return u.tier;});})));}
+		var groups=[multi('beruf',words[0],rows.flatMap(function(r){return r.uses.map(function(u){return u.profession;});}))];
+		groups.push({id:'eigene',kind:'boolean',label:words[3],available:function(){return mine.length>0;}});
+		if(tab!=='berufe'){groups.push(multi('stufe',words[1],rows.flatMap(function(r){return r.uses.map(function(u){return u.tier;});})));}
 		if(isRecipe){var baum=kategorieBaum(rows);
 			// Contextual lists on detail pages carry their rows from the page and
 			// not the generated tree; there the category stays one flat group.
-			if(baum.ziel.length){groups.push({id:'ziel',kind:'multi',label:words[17],options:baum.ziel},
-				{id:'grund',kind:'multi',label:words[32],nestedOnly:true,options:baum.grund},
-				{id:'kategorie',kind:'multi',label:words[17],nestedOnly:true,options:baum.kategorie});}
-			else{groups.push(multi('kategorie',words[17],rows.map(function(r){return r.category;})));}
-			groups.push({id:'lernstand',kind:'single',label:words[19],options:[{value:'alle',label:words[20]}].concat(known.size||complete(c)?[{value:'gelernt',label:words[21]}]:[]).concat(complete(c)?[{value:'nicht-gelernt',label:words[22]}]:[])});}
+			if(baum.ziel.length){groups.push({id:'ziel',kind:'multi',label:words[2],options:baum.ziel},
+				{id:'grund',kind:'multi',label:words[17],nestedOnly:true,options:baum.grund},
+				{id:'kategorie',kind:'multi',label:words[2],nestedOnly:true,options:baum.kategorie});}
+			else{groups.push(multi('kategorie',words[2],rows.map(function(r){return r.category;})));}
+			groups.push({id:'lernstand',kind:'single',label:words[4],options:[{value:'alle',label:words[5]}].concat(known.size||complete(c)?[{value:'gelernt',label:words[6]}]:[]).concat(complete(c)?[{value:'nicht-gelernt',label:words[7]}]:[])});}
 		if(isMaterial){
 			var regions=new Map(),landscapes=new Map(),zones=new Map();
 			rows.forEach(function(r){r.areas.forEach(function(a){
@@ -202,9 +202,9 @@
 			});});
 			function sorted(options){return Array.from(options).sort(function(a,b){return MQL_SORT.compare(a.label,b.label);});}
 			landscapes.forEach(function(l){l.children=sorted(l.children);});regions.forEach(function(r){r.children=sorted(r.children);});
-			groups.push({id:'region',kind:'multi',label:words[28],options:sorted(regions.values())},
-				{id:'landschaft',kind:'multi',label:words[28],nestedOnly:true,options:sorted(landscapes.values())},
-				{id:'gebiet',kind:'multi',label:words[28],nestedOnly:true,options:sorted(zones.values())});
+			groups.push({id:'region',kind:'multi',label:words[13],options:sorted(regions.values())},
+				{id:'landschaft',kind:'multi',label:words[13],nestedOnly:true,options:sorted(landscapes.values())},
+				{id:'gebiet',kind:'multi',label:words[13],nestedOnly:true,options:sorted(zones.values())});
 		}
 		if (def && def.filter) {
 			var nachId = {};
@@ -215,9 +215,11 @@
 		var ersteRichtung = (def && def.sortierung && def.sortierung.ersteRichtung) || {name:'asc'};
 		var sortStandard = (def && def.sortierung && def.sortierung.standard) || 'name';
 		var groesse = (def && def.blaettern && def.blaettern.groesse) || 50;
-		var labels={};['search','filter','close','sort','reset','more','count','show','loading','error','retry','fallback','invalidRange','min','max'].forEach(function(k,i){labels[k]=words[i];});
+		/* Die Bedienwörter kommen aus web/filter-texte.js; hier steht nur, was das
+	   Handwerk anders sagt. */
+	var labels={};
 		// Without a placeholder the search field renders as an empty box.
-		labels.placeholder={de:'Beruf, Rezept oder Rohstoff suchen',en:'Search profession, recipe or resource',fr:'Chercher un métier, une recette ou une ressource'}[lang];
+		labels.placeholder=T('hw_platzhalter');
 		// Detail-page relation lists keep the row and its sort select; the
 		// crafting page itself has no select, because its column heads sort.
 		var sortOptionen=settings.area&&def&&def.spalten?def.spalten.filter(function(s){return s.sortierung;}).map(function(s){return {value:s.sortierung,label:T(s.labelKey||s.sortierung)};}):[];
@@ -354,13 +356,13 @@
 						r.areas.forEach(function(a){var link=text('a',a.name+' ('+a.count.toLocaleString(lang)+')');link.href='/'+lang+'/'+({de:'karte',en:'map',fr:'carte'})[lang]+'/?vorkommen='+encodeURIComponent(r.resource)+'&vorkarte='+a.map;section.appendChild(link);section.appendChild(document.createTextNode(' · '));});
 					}else{section.appendChild(text('p',r.uses.map(function(u){var stufe=tierText(u.tier);return profession(u.profession)+(stufe?' · '+stufe:'');}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(' / ')));
 						(r.families||[]).forEach(function(f){
-							var fund=text('p',(f.name?f.name+' · ':'')+words[28]+': ');
+							var fund=text('p',(f.name?f.name+' · ':'')+words[13]+': ');
 							f.areas.slice(0,3).forEach(function(a,i){if(i){fund.appendChild(document.createTextNode(' · '));}var alink=text('a',a.name+' ('+a.count.toLocaleString(lang)+')');alink.href='/'+lang+'/'+({de:'karte',en:'map',fr:'carte'})[lang]+'/?vorkommen='+encodeURIComponent(a.resource)+'&vorkarte='+a.map;fund.appendChild(alink);});section.appendChild(fund);
 						});
 						if(r.producers.length){
 							var gruppen=new Map();
 							r.producers.forEach(function(p){if(!gruppen.has(p[0])){gruppen.set(p[0],{url:url('recipe',p[10]),berufe:[]});}var e=gruppen.get(p[0]);if(p[3]&&e.berufe.indexOf(p[3])<0){e.berufe.push(p[3]);}});
-							var zeile=text('p',words[25]+': ');
+							var zeile=text('p',words[10]+': ');
 							var erst=true;
 							gruppen.forEach(function(e,name){if(!erst){zeile.appendChild(document.createTextNode(' · '));}erst=false;var a=text('a',name+(e.berufe.length?' ('+e.berufe.join(', ')+')':''));a.href=e.url;zeile.appendChild(a);});
 							section.appendChild(zeile);
@@ -387,7 +389,7 @@
 				if(resources){reiter.zahl('rohstoffe',materialRows().length);}
 			}
 			var host=document.getElementById(tab==='berufe'?'berufe':tab==='rezepte'?'rezepte-liste':'rohstoffe-liste');host.replaceChildren();
-			if(tab==='rezepte'&&!recipeRows.length||tab==='rohstoffe'&&!resources){host.appendChild(text('p',words[8]));return;}
+			if(tab==='rezepte'&&!recipeRows.length||tab==='rohstoffe'&&!resources){host.appendChild(text('p',(window.MQL_FILTER_TEXTE||{})[lang]&&window.MQL_FILTER_TEXTE[lang].loading||''));return;}
 			var c=character(), meta=c&&c.importMeta;
 			if(tab==='rezepte'&&meta&&meta.crafting===true&&meta.recipes===false&&!complete(c)){
 				var hint=text('p',T('hw_ohne_rezepte'));hint.className='schwach';host.appendChild(hint);

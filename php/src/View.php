@@ -28,6 +28,15 @@ final class View
         ]);
         // Features that wait for a deliberate switch (see Llb\Feature).
         $this->twig->addGlobal('ki_sichtbar', Feature::kiSeiten());
+        // Our own wording: `t('filter.reset')` reads i18n/<sprache>.json for the
+        // language of the page (`lang` in the context, or an explicit language).
+        $this->twig->addFunction(new \Twig\TwigFunction(
+            't',
+            static function (array $context, string $key, ?string $sprache = null): string {
+                return Texte::get($sprache ?? ($context['lang'] ?? 'de'), $key);
+            },
+            ['needs_context' => true]
+        ));
         // The generator compares px values with one decimal; keep that format.
         $this->twig->addFilter(new TwigFilter('pin', static function ($value): string {
             return number_format((float) $value, 1, '.', '');

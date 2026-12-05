@@ -175,12 +175,11 @@
 				sort: 'name', sortDir: 'asc', pagination: { kind: 'limit', limit: 50 }
 			};
 		};
+		/* Die Bedienwörter stehen in web/filter-texte.js; hier bleibt, was die
+		   Tauschliste anders sagt. */
 		var labels = {
-			search: T('gs_suchen'), filter: T('gs_filter'), close: extra[0], sort: T('gs_sort'),
-			reset: T('gs_reset'), more: T('gs_mehr'), count: T('gs_viele'), show: extra[1],
-			loading: T('gs_lade'), error: extra[2], retry: extra[3], fallback: extra[4],
-			invalidRange: extra[5], min: T('gs_von'), max: T('gs_bis'),
-			placeholder: T('gs_platzhalter')
+			reset: T('gs_reset'), count: T('gs_viele'), loading: T('gs_lade'),
+			invalidRange: extra[5], placeholder: T('gs_platzhalter')
 		};
 		var config = {
 			area: root.getAttribute('data-filter-area') || 'haendler-tausch',

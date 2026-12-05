@@ -27,6 +27,11 @@ from __future__ import annotations
 
 import re
 
+try:  # als Modul von tools/ oder als tools.seo
+    import texte_i18n
+except ModuleNotFoundError:  # pragma: no cover - Paketimport
+    from . import texte_i18n
+
 # 60 Zeichen passen in eine Suchergebniszeile; die Marke belegt 17 davon.
 CORE_MAX = 43
 BRAND = 'LOTRO Log Book'
@@ -52,37 +57,21 @@ def num(value, lang: str) -> str:
 
 
 # Zählwörter: eine Form für eins, eine für alles andere.
-NOUNS = {
-    'de': {'quest': ('Aufgabe', 'Aufgaben'), 'deed': ('Tat', 'Taten'),
-           'item': ('Gegenstand', 'Gegenstände'), 'step': ('Schritt', 'Schritte'),
-           'reward': ('Belohnung', 'Belohnungen'), 'tier': ('Rufstufe', 'Rufstufen'),
-           'source': ('Rufquelle', 'Rufquellen'), 'part': ('Teil', 'Teile'),
-           'ingredient': ('Zutat', 'Zutaten'), 'recipe': ('Rezept', 'Rezepte'),
-           'entry': ('Eintrag', 'Einträge'), 'area': ('Gebiet', 'Gebiete'),
-           'place': ('Ort', 'Orte')},
-    'en': {'quest': ('quest', 'quests'), 'deed': ('deed', 'deeds'),
-           'item': ('item', 'items'), 'step': ('step', 'steps'),
-           'reward': ('reward', 'rewards'), 'tier': ('reputation tier', 'reputation tiers'),
-           'source': ('source', 'sources'), 'part': ('piece', 'pieces'),
-           'ingredient': ('ingredient', 'ingredients'), 'recipe': ('recipe', 'recipes'),
-           'entry': ('entry', 'entries'), 'area': ('area', 'areas'),
-           'place': ('place', 'places')},
-    'fr': {'quest': ('quête', 'quêtes'), 'deed': ('prouesse', 'prouesses'),
-           'item': ('objet', 'objets'), 'step': ('étape', 'étapes'),
-           'reward': ('récompense', 'récompenses'), 'tier': ('palier', 'paliers'),
-           'source': ('source', 'sources'), 'part': ('pièce', 'pièces'),
-           'ingredient': ('ingrédient', 'ingrédients'), 'recipe': ('recette', 'recettes'),
-           'entry': ('entrée', 'entrées'), 'area': ('région', 'régions'),
-           'place': ('lieu', 'lieux')},
-}
+def noun(lang: str, key: str) -> tuple:
+    """Die Zählwörter einer Art (Einzahl, Mehrzahl) aus dem Textkatalog."""
+    sprache = lang if lang in texte_i18n.LANGS else 'de'
+    return (texte_i18n.text(sprache, 'seo.noun.%s.one' % key),
+            texte_i18n.text(sprache, 'seo.noun.%s.many' % key))
 
-# Französisch setzt vor den Doppelpunkt ein schmales Leerzeichen.
-COLON = {'de': ': ', 'en': ': ', 'fr': ' : '}
+
+def colon(lang: str) -> str:
+    """Doppelpunkt mit der Spation der Sprache (Französisch setzt schmal)."""
+    return texte_i18n.text(lang if lang in texte_i18n.LANGS else 'de', 'seo.colon')
 
 
 def count(lang: str, value, key: str) -> str:
     """„4 Schritte“, „1 Schritt“, „3,200 quests“ — mit der Zahl der Sprache."""
-    one, many = NOUNS.get(lang, NOUNS['de'])[key]
+    one, many = noun(lang, key)
     try:
         number = int(value)
     except (TypeError, ValueError):
@@ -256,7 +245,7 @@ def _closing(lang: str, kind: str, thin: bool = False) -> str:
 
 def _head(lang: str, kind: str, name: str) -> str:
     """„Aufgabe: Prolog: Die Weisheit der Drosseln.“ — Typ, dann Name."""
-    return '%s%s%s.' % (_type(lang, kind), COLON.get(lang, ': '), clean(name))
+    return '%s%s%s.' % (_type(lang, kind), colon(lang), clean(name))
 
 
 # --- je Art -------------------------------------------------------------
@@ -271,7 +260,7 @@ def quest(lang: str, *, name: str, area: str = '', level='', giver: str = '',
     if giver:
         facts.append('%s%s%s.' % ({'de': 'Auftraggeber', 'en': 'Quest giver',
                                    'fr': 'Donneur de quête'}[lang],
-                                  COLON.get(lang, ': '), giver))
+                                  colon(lang), giver))
     if steps:
         facts.append(count(lang, steps, 'step') + '.')
     if rewards:
@@ -314,7 +303,7 @@ def item(lang: str, *, name: str, quality: str = '', category: str = '',
         facts.append(category + '.')
     if source:
         facts.append('%s%s%s.' % ({'de': 'Fundort', 'en': 'Source', 'fr': 'Source'}[lang],
-                                  COLON.get(lang, ': '), source))
+                                  colon(lang), source))
     return {
         'title': title(name, quality, _type(lang, 'i')),
         'description': desc(_head(lang, 'i', name), *facts,
@@ -391,7 +380,7 @@ def area(lang: str, *, name: str, parent: str = '', quests: int = 0,
          deeds: int = 0, items: int = 0) -> dict:
     head = ('%s %s %s%s%s.' % (_type(lang, 'area'),
                                {'de': 'in', 'en': 'in', 'fr': 'en'}[lang], parent,
-                               COLON.get(lang, ': '), name)) if parent \
+                               colon(lang), name)) if parent \
         else _head(lang, 'area', name)
     facts = []
     counts = [count(lang, value, key) for value, key in
@@ -482,7 +471,7 @@ def listpage(lang: str, *, label: str, page: int, pages: int, entries: int,
     detail = ''
     return {
         'title': '%s – %s %s' % (label, {'de': 'Seite', 'en': 'Page', 'fr': 'Page'}[lang], page) if page > 1 else label,
-        'description': desc('%s%s%s%s%s.' % (label, COLON.get(lang, ': '),
+        'description': desc('%s%s%s%s%s.' % (label, colon(lang),
                                              count(lang, entries, 'entry'),
                                              detail, position)),
     }

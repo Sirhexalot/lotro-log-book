@@ -49,7 +49,7 @@ class SpielertexteTest(unittest.TestCase):
         for lang in ('de', 'en', 'fr'):
             block = seo.honor(lang, name='Hero', art='title', sources=[{'text': 'A quest'}])
             self.assertIn('A quest', block['description'])
-            self.assertNotIn(seo.NOUNS[lang]['deed'][1], block['description'])
+            self.assertNotIn(seo.noun(lang, 'deed')[1], block['description'])
 
     def test_filters_do_not_explain_data_provenance(self):
         for area, prefix in (('sets', 'sw'), ('givers', 'gw'), ('landmarks', 'lw')):

@@ -124,12 +124,14 @@
 		}
 		var nodes=tree(data.e,['kat'],{});
 		nodes.forEach(function (n) { n.children=tree(data.e.filter(function (r) { return matchesPath(r,n.path); }),levels(n.path.kat),n.path); });
-		var extra={
-			de:{close:'Schließen',show:'%s Treffer anzeigen',error:'Ergebnisse nicht aktualisiert.',retry:'Erneut versuchen',fallback:'Als Seite öffnen',invalidRange:'Ungültiger Stufenbereich'},
-			en:{close:'Close',show:'Show %s results',error:'Results not updated.',retry:'Try again',fallback:'Open page',invalidRange:'Invalid level range'},
-			fr:{close:'Fermer',show:'Afficher %s résultats',error:'Résultats non actualisés.',retry:'Réessayer',fallback:'Ouvrir la page',invalidRange:'Plage de niveaux incorrecte'}
-		}[lang];
-		var labels={search:T('gs_suchen'),filter:T('gs_filter'),close:extra.close,sort:T('gs_sort'),reset:T('gs_reset'),more:T('gs_mehr'),count:settings.countLabel||T('gs_viele'),show:extra.show,loading:T('gs_lade'),error:extra.error,retry:extra.retry,fallback:extra.fallback,invalidRange:extra.invalidRange,min:T('gs_von'),max:T('gs_bis'),placeholder:T('gs_platzhalter')};
+		/* Die Bedienwörter stehen in web/filter-texte.js. Hier nur, was die
+		   Gegenstandssuche anders sagt: ihr Zurücksetzen räumt Filter ab, ihre
+		   Zahl zählt Gegenstände, und ein Stufenbereich ist kein beliebiger. */
+		var labels={
+			reset:T('gs_reset'), count:settings.countLabel||T('gs_viele'), loading:T('gs_lade'),
+			invalidRange:{de:'Ungültiger Stufenbereich',en:'Invalid level range',fr:'Plage de niveaux incorrecte'}[lang],
+			placeholder:T('gs_platzhalter')
+		};
 		function rangeLabel(prefix) {
 			return function (range) {
 				return prefix+' '+(range.min===null?'…':range.min)+'–'+(range.max===null?'…':range.max);

@@ -65,3 +65,6 @@ output/
 vendor/
 phpdata/
 phptmp/
+
+# Herkunftsliste des Textkatalogs (erzeugt von tools/build_texte.py)
+i18n/_herkunft.json

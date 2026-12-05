@@ -52,6 +52,15 @@ def main() -> int:
     options.ziel.write_text(json.dumps(payload, ensure_ascii=False, indent=prompt_indent()),
                             encoding='utf-8')
     print('labels: %s (%d Zeichen)' % (options.ziel, options.ziel.stat().st_size))
+    # The text catalogue travels next to it: PHP reads phpdata/i18n/<lang>.json.
+    kopie = options.ziel.parent / 'i18n'
+    kopie.mkdir(parents=True, exist_ok=True)
+    for lang in katalog.LANGS:
+        quelle = HIER / 'i18n' / ('%s.json' % lang)
+        if not quelle.is_file():
+            raise SystemExit('fehlt: i18n/%s.json (python3 tools/build_texte.py)' % lang)
+        (kopie / quelle.name).write_bytes(quelle.read_bytes())
+    print('i18n: %d Sprachdateien nach %s kopiert' % (len(katalog.LANGS), kopie))
     return 0
 
 

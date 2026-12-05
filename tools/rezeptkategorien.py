@@ -23,12 +23,17 @@ import html
 import re
 import unicodedata
 
+try:  # imported as a module of tools/, or as tools.rezeptkategorien
+    import texte_i18n as i18n
+except ModuleNotFoundError:  # pragma: no cover - package import
+    from . import texte_i18n as i18n
+
 SPRACHEN = ('de', 'en', 'fr')
 
 # Order matters: it is the order of the filter. The last bucket catches every
 # base type that is not listed above.
 BUENDEL = (
-    ('ruestung', {'de': 'Rüstung', 'en': 'Armour', 'fr': 'Armure'}, (
+    ('ruestung', (
         'Armour',
         'Light Armour', 'Medium Armour', 'Heavy Armour',
         'Gundabad Light Armour', 'Gundabad Medium Armour', 'Gundabad Heavy Armour',
@@ -36,7 +41,7 @@ BUENDEL = (
         'Madáshi Light Armour', 'Madáshi Medium Armour', 'Madáshi Heavy Armour',
         'Umbari Light Armour', 'Umbari Medium Armour', 'Umbari Heavy Armour',
     )),
-    ('waffen', {'de': 'Waffen', 'en': 'Weapons', 'fr': 'Armes'}, (
+    ('waffen', (
         'Weapons', 'Melee Weapons', 'Ranged Weapons', 'Swords',
         'Burglar Throwing Weapons',
         'Gundabad Melee Weapons', 'Gundabad Ranged Weapons',
@@ -44,8 +49,7 @@ BUENDEL = (
         'Madáshi Melee Weapons', 'Madáshi Ranged Weapons',
         'Umbari Melee Weapons', 'Umbari Ranged Weapons',
     )),
-    ('legendaer', {'de': 'Legendäres', 'en': 'Legendary items',
-                   'fr': 'Objets légendaires'}, (
+    ('legendaer', (
         'Legendary Beorning Carvings', 'Legendary Beorning Weapons',
         'Legendary Bridles',
         'Legendary Burglar Tools', 'Legendary Burglar Weapons',
@@ -58,42 +62,32 @@ BUENDEL = (
         'Legendary Rune-keeper Rune-bags', 'Legendary Rune-keeper Weapons',
         'Legendary Warden Weapons',
     )),
-    ('schmuck', {'de': 'Schmuck und Kleidung', 'en': 'Jewellery and clothing',
-                 'fr': 'Bijoux et vêtements'}, (
+    ('schmuck', (
         'Jewellery',
         'Gundabad Jewellery', 'Ithil Jewellery', 'Madáshi Jewellery',
         'Umbari Jewellery',
         'Luck-stone Equipment', 'Adornment', 'Clothing',
     )),
-    ('schilde', {'de': 'Schilde, Umhänge und Taschen',
-                 'en': 'Shields, cloaks and pockets',
-                 'fr': 'Boucliers, capes et poches'}, (
+    ('schilde', (
         'Shields', 'Cloaks', 'Pocket', 'Quivers', 'Packs',
     )),
-    ('verbrauch', {'de': 'Essen, Trinken, Tränke',
-                   'en': 'Food, drink, potions',
-                   'fr': 'Nourriture, boissons, potions'}, (
+    ('verbrauch', (
         'Battle Lore', 'Beverages', 'Consumables', 'Cooked Food', 'Dyes',
         'Fine Drinks',
         'Fortifying Food', 'Potions', 'Strong Drinks', 'Trail Food', 'Trailfood',
     )),
-    ('material', {'de': 'Rohstoffe und Verarbeitung',
-                  'en': 'Materials and processing',
-                  'fr': 'Matériaux et transformation'}, (
+    ('material', (
         'Compost', 'Components', 'Crafting Expertise', 'Crafting Journals',
         'Crafting Lore', 'Crops', 'Examination', 'Extract', 'Fish Preparation',
         'Flowers', 'Gemstones',
         'Grains', 'Hops', 'Ingredients', 'Leather', 'Pipe-weed', 'Processing',
         'Refining', 'Research', 'Smelting', 'Textile', 'Vegetables', 'Wood',
     )),
-    ('essenzen', {'de': 'Essenzen und Filigran',
-                  'en': 'Essences and traceries',
-                  'fr': 'Essences et joyaux'}, (
+    ('essenzen', (
         'Essences', 'Wild Essences', 'Traceries', 'Crafted Traceries & Relics',
         'Luck-stone Components',
     )),
-    ('klasse', {'de': 'Klassengegenstände', 'en': 'Class items',
-                'fr': 'Objets de classe'}, (
+    ('klasse', (
         'Brawler Belt Buckles',
         'Burglar Signals', 'Burglar Tricks', 'Burglar Tools',
         'Captain Armaments', 'Captain Crests', 'Captain Pennants',
@@ -112,21 +106,18 @@ BUENDEL = (
         'Gundabad Carvings', 'Ithil Warden Carvings', 'Mûrai Carvings',
         'Umbari Carvings',
     )),
-    ('werkzeug', {'de': 'Werkzeuge', 'en': 'Tools', 'fr': 'Outils'}, (
+    ('werkzeug', (
         'Crafting Tools', 'Tools', 'Luck-stone Tools',
         'Camp-fire', 'Repair Station', 'Fishing Rods',
     )),
-    ('einrichtung', {'de': 'Haus und Einrichtung', 'en': 'Housing',
-                     'fr': 'Logement'}, (
+    ('einrichtung', (
         'Housing Items', 'Decorations', 'Paints',
     )),
-    ('musik', {'de': 'Musik und Instrumente', 'en': 'Music and instruments',
-               'fr': 'Musique et instruments'}, (
+    ('musik', (
         'Instruments', 'Minstrel Instruments', 'Minstrel Lute Strings',
         'Minstrel Sheet Music',
     )),
-    ('gilde', {'de': 'Gilden und Feste', 'en': 'Guilds and festivals',
-               'fr': 'Guildes et fêtes'}, (
+    ('gilde', (
         "Cook's Guild", "Jeweller's Guild", "Metalsmith's Guild",
         "Scholar's Guild", "Tailor's Guild", "Weaponsmith's Guild",
         "Woodworker's Guild",
@@ -135,8 +126,7 @@ BUENDEL = (
         'The Wardens of Annúminas', "Thorin's Hall",
         'Event', 'Festival Items', 'Hobnanigans', 'Wedding Festival',
     )),
-    ('sonstiges', {'de': 'Aufgaben und Sonstiges', 'en': 'Quests and other',
-                   'fr': 'Quêtes et divers'}, (
+    ('sonstiges', (
         'Obsolete Item Conversion', 'Quest', 'Tokens',
     )),
 )
@@ -146,12 +136,13 @@ REST = BUENDEL[-1][0]
 # The client has one unqualified category next to the qualified ones of the same
 # base type ("Leichte Rüstung" beside "Leichte Rüstung (Stufe 40)"). Inside the
 # branch the base type already names it, so the leaf needs its own word.
-OHNE_ZUSATZ = {'de': 'Allgemein', 'en': 'General', 'fr': 'Général'}
+# The word for the unqualified category lives in the catalogue.
+OHNE_ZUSATZ = 'craft.leaf.general'
 
 # A base type must belong to exactly one bucket; a second mention would make
 # the filter ambiguous and is a mistake in the table above.
 _BUENDEL_VON = {}
-for _schluessel, _namen, _basen in BUENDEL:
+for _schluessel, _basen in BUENDEL:
     for _basis in _basen:
         if _basis in _BUENDEL_VON:
             raise ValueError('Grundart doppelt zugeordnet: %s' % _basis)
@@ -264,7 +255,7 @@ def baum(kategorien, sprache):
             elif len(liste) > 1:
                 # The unqualified category of a base type that also has
                 # qualified ones; the branch already names the base type.
-                leaf = OHNE_ZUSATZ[sprache]
+                leaf = i18n.text(sprache, OHNE_ZUSATZ)
             else:
                 leaf = label
             # Two categories of one base must stay distinguishable.
@@ -272,6 +263,6 @@ def baum(kategorien, sprache):
                 leaf = name
                 hinweise.append('%s: doppeltes Blatt, voller Name' % name)
             eintraege[name] = [buendel(englisch), kennung(englisch), label, leaf]
-    buendel_liste = [[schluessel, namen.get(sprache) or namen['en']]
-                     for schluessel, namen, _basen in BUENDEL]
+    buendel_liste = [[schluessel, i18n.text(sprache, 'craft.bucket.' + schluessel)]
+                     for schluessel, _basen in BUENDEL]
     return buendel_liste, eintraege, hinweise

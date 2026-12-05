@@ -85,9 +85,8 @@
 		var geoKeys = new Set(Array.from(allGeoPaths.keys()));
 		var A = window.MQL_FILTERADAPTER;
 		var extra = {
-			de: {close: 'Schließen', show: '%s Treffer anzeigen', error: 'Ergebnisse nicht aktualisiert.', retry: 'Erneut versuchen', fallback: 'Als Seite öffnen'},
-			en: {close: 'Close', show: 'Show %s results', error: 'Results not updated.', retry: 'Try again', fallback: 'Open page'},
-			fr: {close: 'Fermer', show: 'Afficher %s résultats', error: 'Résultats non actualisés.', retry: 'Réessayer', fallback: 'Ouvrir la page'}
+			de: {invalidRange: 'Ungültiger Stufenbereich'}, en: {invalidRange: 'Invalid level range'},
+			fr: {invalidRange: 'Plage de niveaux incorrecte'}
 		}[lang] || {};
 		function beschriftung(id, fallback) {
 			var treffer = null;
@@ -126,12 +125,11 @@
 		var groesse = (L && L.blaettern && L.blaettern.groesse) || 50;
 		var config = {
 			area: 'belohnungen', lang: lang, rootUrl: location.origin + location.pathname,
+			/* Nur was diese Liste anders sagt; die Bedienwörter stehen in
+			   web/filter-texte.js. */
 			labels: {
-				search: T('gs_suchen'), filter: T('gs_filter'), close: extra.close,
-				sort: T('gs_sort'), reset: T('gs_reset'), more: T('gs_mehr'),
-				count: T('bl_anzahl'), show: extra.show,
-				loading: T('gs_lade'), error: extra.error, retry: extra.retry, fallback: extra.fallback,
-				min: T('gs_von'), max: T('gs_bis'), placeholder: T('bl_suche')
+				reset: T('gs_reset'), count: T('bl_anzahl'), loading: T('gs_lade'),
+				invalidRange: extra.invalidRange, placeholder: T('bl_suche')
 			},
 			groups: groups,
 			// One sortable column: the table head sorts, no select.

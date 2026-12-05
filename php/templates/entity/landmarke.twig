@@ -49,8 +49,8 @@
         <canvas aria-hidden="true"></canvas>
     </div>
     <p class="landmarken-status-legende" data-landmarken-legende hidden>
-        <span><i data-status="belegt"></i>{{ lang == 'de' ? 'Entdeckung belegt' : (lang == 'fr' ? 'Découverte attestée' : 'Discovery evidenced') }}</span>
-        <span><i data-status="offen"></i>{{ lang == 'de' ? 'Kein positiver Entdeckungsnachweis' : (lang == 'fr' ? 'Aucune preuve positive de découverte' : 'No positive discovery evidence') }}</span>
+        <span><i data-status="belegt"></i>{{ t('landmark.evidenced') }}</span>
+        <span><i data-status="offen"></i>{{ t('landmark.no_evidence') }}</span>
     </p>
     <ul class="landmarken-kartenliste">
         {% for punkt in page.landmark_map.points %}

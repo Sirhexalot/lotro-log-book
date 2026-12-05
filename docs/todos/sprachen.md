@@ -2,8 +2,9 @@
 
 ## Current state
 
-DE, EN and FR only. The inventory ([`../fachbereiche/sprache.md`](../fachbereiche/sprache.md))
-and its checks are in place; nothing is merged yet.
+DE, EN and FR only. The inventory ([`../fachbereiche/sprache.md`](../fachbereiche/sprache.md)),
+the text catalogue `i18n/<sprache>.json` and its end-to-end checks are in place;
+the filter and four generators already read only the catalogue.
 
 - [x] Inventory (05.12.2026): six layers counted, the four routes a filter label
   takes, and the failure modes written down.
@@ -11,14 +12,27 @@ and its checks are in place; nothing is merged yet.
   the component's 15 control words in DE/EN/FR; `filter-ui.js` falls back to it,
   and `filter-server.js` (positional array), `aufgaben-filter.js` and
   `karten-aufgabenfilter.js` lost their copies.
+- [x] Text catalogue (05.12.2026): `i18n/<sprache>.json` is written by
+  `tools/build_texte.py` from every source that still keeps words itself
+  (`texte*.js`, `WORDS`/`EXTRA`, the PHP `words()` dictionaries), read by the
+  generators through `tools/texte_i18n.py` and by PHP/Twig through
+  `php/src/Texte.php` and `t()`. The filter table, title kinds, crafting
+  buckets and search-engine nouns live only there; `phpdata/i18n/` is the copy
+  the site reads.
+- [x] End-to-end test (05.12.2026): `tests/test_texte_i18n.py` checks parity,
+  the generators' output against the catalogue, the generated
+  `web/filter-texte.js`, freshness (`build_texte.py --pruefen`), every key a
+  template or PHP class asks for, and that `phpdata/i18n/` equals `i18n/`.
 - [x] `tools/sprachinventur.py` prints the counts; `tests/test_sprachinventur.py`
   pins parity, missing keys, the filter table, the language template triples,
   the data artefacts per language and the number of key names shared between
   layers (213 as of 05.12.2026, may only go down).
 - [ ] `web/epik.js` asks for `keine_treffer`, which no dictionary holds; the epic
   list's empty state shows the key. Pinned as a known gap in the test.
-- [ ] `web/sets-filter.js` (and other filter modules) fall back to a German
-  sentence when a key is missing instead of failing.
+- [x] `web/sets-filter.js` no longer falls back to a German sentence for the
+  filter's control words: the component answers from the catalogue table.
+- [ ] Crafting keeps 17 group labels in `words[]` inside `handwerk-filter.js`;
+  they belong in `web/listen/handwerk.js` as `labelKey`s.
 - [ ] Static start pages and PHP start templates are the same page twice; the
   news paragraph had drifted and was aligned on 05.12.2026. One copy should go.
 - [ ] Positional arrays hide their key order (`Items.php` header row). They move
@@ -26,17 +40,22 @@ and its checks are in place; nothing is merged yet.
 
 ## Cleanup, in stages
 
-- [ ] `tools/build_texte.py`: build `i18n/<lang>.json` from `WORDS`, `EXTRA`,
-  the PHP `words()` dictionaries and `texte*.js`; report duplicates and
-  conflicting meanings for a decision list instead of merging them silently.
-- [ ] Generate `phpdata/labels.json` and the browser payload from those files,
-  so one key exists once and both sides read the same source.
-- [ ] Filter: every list passes `config.labels` from the catalogue; the map
-  finder takes the theme names from the data instead of writing them again.
-  The component's own 15 control words are unified since 05.12.2026; still open
-  are the item, crafting, reward and set filters, which keep their own text for
-  `reset`, `count` and `loading` — they keep only what really differs, the rest
-  comes from the shared table.
+- [x] `tools/build_texte.py`: builds `i18n/<lang>.json` from `WORDS`, `EXTRA`,
+  the PHP `words()` dictionaries and `texte*.js`; a key that two owners fill
+  differently is reported, and a namespace a file still provides is rebuilt from
+  that file.
+- [ ] `app.*`, `word.*`, `extra.*` and the PHP module namespaces still come from
+  their old files. Move `web/texte*.js` onto the catalogue (browser payload
+  generated per language), then `WORDS`/`EXTRA`, then the `words()` dictionaries
+  — one namespace per change, each entry leaving `QUELLEN` in
+  `tools/build_texte.py`.
+- [ ] `phpdata/labels.json` still carries `WORDS`/`EXTRA` for Twig's `$w`. Once
+  that namespace lives in the catalogue, `Catalogue::words()` reads the same
+  file as `Texte`.
+- [ ] Filter: every list passes only its exceptions; the map finder takes the
+  theme names from the data instead of writing them again. Done on 05.12.2026
+  for server lists, quest/deed filter, map finder, item search, crafting,
+  rewards, sets, the vendor barter list and the related lists.
 - [ ] Twig to `t('…')`: entity templates (already `$w`-based) first, then the
   components, then the app pages. `$w['key']` stays valid until each page is
   moved.
@@ -46,11 +65,10 @@ and its checks are in place; nothing is merged yet.
   keys when they are next touched.
 - [ ] Namespaced keys where wording differs (`filter.reset` next to
   `vendor.reset`); the shared-name count in the test is lowered with each merge.
-- [ ] The filter vocabulary is one file (`web/filter-texte.js`, 15 words in
-  DE/EN/FR): `filter-ui.js` falls back to it, `filter-server.js`,
-  `aufgaben-filter.js` and `karten-aufgabenfilter.js` no longer keep a copy.
-  Next: the item, crafting, reward and set filters hand over the same words, and
-  the table moves into `i18n/<lang>.json`.
+- [x] The filter vocabulary is one table (`i18n/*.json`, `filter.*`), generated
+  as `web/filter-texte.js` and answered by `filter-ui.js`. The item, crafting,
+  reward, set, barter and related-list filters no longer keep a copy of the
+  control words.
 - [ ] `tests/test_i18n.js` reads `web/texte*.js` by pattern instead of a hand
   kept list (it misses `texte-abenteuer.js`, `texte-ratgeber.js` and
   `texte-vergleich.js` today).

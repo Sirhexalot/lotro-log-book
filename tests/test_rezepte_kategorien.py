@@ -95,7 +95,7 @@ class GebauteDatenTest(unittest.TestCase):
                 self.assertEqual(doppelt, [], '%s: %s doppelt: %s' % (sprache, grund, doppelt))
 
     def test_every_bucket_has_three_names_and_an_order(self):
-        reihenfolge = [schluessel for schluessel, _namen, _basen in BUENDEL]
+        reihenfolge = [schluessel for schluessel, _basen in BUENDEL]
         for sprache, daten in self.daten.items():
             liste = daten.get('b') or []
             self.assertEqual([eintrag[0] for eintrag in liste], reihenfolge,
