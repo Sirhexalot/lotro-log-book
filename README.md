@@ -306,7 +306,7 @@ and is visible whenever the map has dots — not only with an imported character
   therefore stayed without them; `GameMaps.interior` and `hole_karten.py` know the
   maps, in case a later attempt finds a use.
 
-`hz` is written by `build_catalog_from_export.py` for deeds whose objectives only
+`hz` is written by `lotro_dat_exporter.catalogue` for deeds whose objectives only
 say "complete quest X": the deed borrows the quest's first target and the page labels
 it **Orte der zugehörigen Aufgaben**. The plugin ignores the field. No position is
 invented for the remainder.

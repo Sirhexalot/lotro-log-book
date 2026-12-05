@@ -22,12 +22,17 @@ all entities.
 - DAT exports moved from iCloud to `~/Developer/Lotro/lotro-data`; scripts use
   `MQL_DATA` or the new default. iCloud stays an untouched archive.
 
-## Next: package (Phase 3)
+## Done: package (Phase 3)
 
-`lotro-dat-exporter` gets a `pyproject.toml` and the builder moves to
-`catalogue/` (plus `writers/lua_writer.py`). Open decision: a shared build venv
-with an editable install vs. calling the package CLI. Without it the website and
-plugin keep reaching into each other with `sys.path`.
+`lotro-dat-exporter` is a package (`lotro_dat_exporter`, `pyproject.toml`). The
+builder, `game_maps`, `deed_locations`, `overrides.json` and the Lua writer moved
+there; the plugin and website call the module as a CLI
+(`python3 -m lotro_dat_exporter.catalogue`, with the repository as working
+directory) and exchange only files. The plugin's old builder files are deleted.
+
+Still duplicated on purpose: `MagicQuestLog/tools/game_maps.py` (the website's
+map tree imports it until the class/area/region stage). A test in the exporter
+(`tests/test_game_maps_sync.py`) fails if the two copies drift.
 
 ## Then: full coverage, relation density first
 

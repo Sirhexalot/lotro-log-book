@@ -34,7 +34,7 @@ Two families are published; the catalogue (quests, deeds, positions) is not.
 The plugin catalogues are regenerated from the same export, but into a scratch
 directory — the plugin checkout stays untouched:
 
-    python3 MagicQuestLog/tools/build_catalog_from_export.py \
+    cd lotro-dat-exporter && python3 -m lotro_dat_exporter.catalogue \
       --export ~/.cache/llb-data-update-20261122-verified/catalogue \
       --enums <source-exporter>/enums/enum-names.json \
       --lore "<Companion>/app/data/lore" \

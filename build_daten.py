@@ -15,8 +15,8 @@ Usage:
     python3 build_daten.py --sprache de
     python3 build_daten.py --sprache en
 
-The catalogue is a build input: `MagicQuestLog/tools/build_deed_catalog.py`
-writes it (default `~/.cache/llb-catalogue`); `--katalog` points elsewhere.
+The catalogue is a build input: `lotro-dat-exporter`'s catalogue CLI writes
+it (default `~/.cache/llb-catalogue`); `--katalog` points elsewhere.
 """
 import argparse
 import functools
@@ -877,7 +877,7 @@ def main():
     if options.katalog.is_file():
         print('The catalogue is a directory now (catalogue.json + details), not a Lua file: %s'
               % options.katalog, file=sys.stderr)
-        print('Build it with MagicQuestLog/tools/build_deed_catalog.py.', file=sys.stderr)
+        print('Build it with: cd ../lotro-dat-exporter && python3 -m lotro_dat_exporter.catalogue --help', file=sys.stderr)
         return 2
 
     for name, path in (('catalogue.json', options.katalog / 'catalogue.json'), ('karten.json', options.karten)):
