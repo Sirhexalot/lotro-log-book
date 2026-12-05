@@ -10,10 +10,7 @@
 
 	var WORDS = {
 		de: {
-			search: 'Suchen', placeholder: 'Aufgabe oder Tat suchen', placeholder_q: 'Aufgabe suchen', placeholder_d: 'Tat suchen', filter: 'Filter', close: 'Schließen', sort: 'Sortierung', reset: 'Zurücksetzen',
-			more: 'Weitere anzeigen', count: '%s Einträge', show: '%s Treffer anzeigen', loading: 'Lade …',
-			error: 'Ergebnisse nicht aktualisiert.', retry: 'Erneut versuchen', fallback: 'Als Seite öffnen',
-			invalidRange: 'Ungültiger Bereich', min: 'Von', max: 'Bis',
+			placeholder: 'Aufgabe oder Tat suchen', placeholder_q: 'Aufgabe suchen', placeholder_d: 'Tat suchen', count: '%s Einträge',
 			flag: 'Merkmale', geography: 'Region und Landschaft', region: 'Region', area: 'Gebiet', level: 'Stufe', levelDesc: 'Stufe absteigend', status: 'Abschluss',
 			all: 'Alle', done: 'Erledigt', rest: 'Nicht als erledigt importiert',
 			name: 'Name', kind: 'Art', reward: 'Belohnung', points: 'LOTRO-Punkte', virtue: 'Tugend', title: 'Titel',
@@ -21,10 +18,7 @@
 			dy: 'täglich', rp: 'wiederholbar', gr: 'Gruppe', gr1: 'kleine Gemeinschaft', gr2: 'große Gemeinschaft', tb: 'Aufgabenbrett', ix: 'Instanz', ls: 'skaliert mit Stufe'
 		},
 		en: {
-			search: 'Search', placeholder: 'Search quest or deed', placeholder_q: 'Search quests', placeholder_d: 'Search deeds', filter: 'Filters', close: 'Close', sort: 'Sort', reset: 'Reset',
-			more: 'Show more', count: '%s entries', show: 'Show %s results', loading: 'Loading …',
-			error: 'Results not updated.', retry: 'Try again', fallback: 'Open page',
-			invalidRange: 'Invalid range', min: 'From', max: 'To',
+			placeholder: 'Search quest or deed', placeholder_q: 'Search quests', placeholder_d: 'Search deeds', count: '%s entries',
 			flag: 'Properties', geography: 'Region and landscape', region: 'Region', area: 'Area', level: 'Level', levelDesc: 'Level descending', status: 'Completion',
 			all: 'All', done: 'Completed', rest: 'Not imported as completed',
 			name: 'Name', kind: 'Type', reward: 'Reward', points: 'LOTRO Points', virtue: 'Virtue', title: 'Title',
@@ -32,10 +26,7 @@
 			dy: 'daily', rp: 'repeatable', gr: 'group', gr1: 'small fellowship', gr2: 'fellowship', tb: 'task board', ix: 'instance', ls: 'scales with level'
 		},
 		fr: {
-			search: 'Chercher', placeholder: 'Chercher une quête ou une prouesse', placeholder_q: 'Chercher des quêtes', placeholder_d: 'Chercher une prouesse', filter: 'Filtres', close: 'Fermer', sort: 'Tri', reset: 'Réinitialiser',
-			more: 'Afficher davantage', count: '%s entrées', show: 'Afficher %s résultats', loading: 'Chargement …',
-			error: 'Résultats non actualisés.', retry: 'Réessayer', fallback: 'Ouvrir la page',
-			invalidRange: 'Plage incorrecte', min: 'De', max: 'À',
+			placeholder: 'Chercher une quête ou une prouesse', placeholder_q: 'Chercher des quêtes', placeholder_d: 'Chercher une prouesse', count: '%s entrées',
 			flag: 'Caractéristiques', geography: 'Région et zone', region: 'Région', area: 'Zone', level: 'Niveau', levelDesc: 'Niveau décroissant', status: 'Achèvement',
 			all: 'Tous', done: 'Terminé', rest: 'Non importé comme terminé',
 			name: 'Nom', kind: 'Type', reward: 'Récompense', points: 'Points LOTRO', virtue: 'Vertu', title: 'Titre',
@@ -54,9 +45,10 @@
 		var L = (window.MQL_LISTEN || {}).aufgaben || null;
 		var liste = L ? (kind === 'd' ? L.deeds : L.quests) : null;
 		var progress = window.MQL_STATUS_UI?.words?.(lang) || {progress:'Fortschritt',all:'Alle',open:'Nicht begonnen',running:'Begonnen',done:'Erledigt'};
-		var labels = {};
-		['search', 'filter', 'close', 'sort', 'reset', 'more', 'count', 'show', 'loading', 'error',
-			'retry', 'fallback', 'invalidRange', 'min', 'max', 'placeholder'].forEach(function (key) { labels[key] = w[key]; });
+		/* Only what this list says differently: its search field names quests,
+		   and its count names entries. The control words come from
+		   web/filter-texte.js through the component. */
+		var labels = {count: w.count};
 		// A deed-only list searches deeds, not "quest or deed".
 		labels.placeholder = (kind === 'd' ? w.placeholder_d : w.placeholder_q) || w.placeholder;
 		if (options.countLabel) { labels.count = options.countLabel; }

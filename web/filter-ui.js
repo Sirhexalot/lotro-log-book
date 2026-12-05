@@ -52,7 +52,16 @@
 			var path = document.createElementNS('http://www.w3.org/2000/svg','path'); path.setAttribute('d','M6 4l4 4-4 4');
 			svg.appendChild(path); return svg;
 		}
-		function text(key) { if (config.labels[key] === undefined) { throw new Error('Missing filter label: ' + key); } return config.labels[key]; }
+		/* A label the list passed wins; otherwise the component's own table
+		   (web/filter-texte.js) answers. A key in neither place is an error,
+		   never a silent German word. */
+		var shared = (window.MQL_FILTER_TEXTE || {})[config.lang || document.documentElement.lang || 'de']
+			|| (window.MQL_FILTER_TEXTE || {}).de || {};
+		function text(key) {
+			if (config.labels[key] !== undefined) { return config.labels[key]; }
+			if (shared[key] !== undefined) { return shared[key]; }
+			throw new Error('Missing filter label: ' + key);
+		}
 		function listen(n, event, fn) { n.addEventListener(event,fn); listeners.push(function () { n.removeEventListener(event,fn); }); }
 		var shell = node('div'); shell.className = 'filter-ui';
 		if (!(config.groups || []).length) { shell.classList.add('filter-ui-ohne-gruppen'); }

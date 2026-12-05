@@ -91,11 +91,12 @@ in `filter-server.js` for lists without a model.
 
 ### Wording of the component (05.12.2026)
 
-`filter-ui.js` holds no text: it asks the mounted list for a label and throws
-`Missing filter label` when one is absent. The 15 control words (`search`,
-`filter`, `close`, `sort`, `reset`, `more`, `count`, `show`, `loading`, `error`,
-`retry`, `fallback`, `invalidRange`, `min`, `max`) reach it through four
-different routes today:
+`filter-ui.js` holds no text of its own beyond the fallback table it reads from
+`web/filter-texte.js`: it asks the mounted list for a label, then the shared
+table, and throws `Missing filter label` when both are silent. The 15 control
+words (`search`, `filter`, `close`, `sort`, `reset`, `more`, `count`, `show`,
+`loading`, `error`, `retry`, `fallback`, `invalidRange`, `min`, `max`) reach it
+through four routes:
 
 - server lists: `X::words()` → filter definition → `config.labels`
   (`filter-server.js`);
@@ -105,11 +106,12 @@ different routes today:
 - the map finder: a dictionary of its own in `web/karten-aufgabenfilter.js`,
   which also writes the theme names a second time.
 
-New wording does not go into another script dictionary: it belongs in the one
-catalogue described in [Language](../fachbereiche/sprache.md), and every list
-passes it as `config.labels`. `tools/sprachinventur.py` and
-`tests/test_sprachinventur.py` count the copies; merging them is
-[open work](../todos/sprachen.md).
+Since 05.12.2026 all of them may leave a control word out: `filter-texte.js`
+answers it. A list keeps only what it really says differently — its count, its
+search placeholder, a narrower reset word. The same text must not be copied into
+a second script. The table moves into `i18n/<lang>.json` when that catalogue
+exists; `tools/sprachinventur.py` and `tests/test_sprachinventur.py` count the
+copies, and merging them is [open work](../todos/sprachen.md).
 
 ## Reproducible tests
 

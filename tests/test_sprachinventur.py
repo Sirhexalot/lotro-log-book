@@ -66,6 +66,21 @@ class Sprachinventur(unittest.TestCase):
         self.assertEqual(self.report['templates']['incomplete'], {},
                          'eine Vorlage hat nicht alle drei Sprachen')
 
+    def test_filter_vocabulary_complete(self):
+        filter_table = self.report['filter']
+        self.assertEqual(filter_table['keys'].get('de'), 15,
+                         'web/filter-texte.js: nicht 15 Schlüssel')
+        for lang, diff in filter_table['parity'].items():
+            self.assertEqual(diff, [], 'web/filter-texte.js: %s weicht ab' % lang)
+
+    def test_data_delivery_is_complete(self):
+        # An artefact that exists for one language must exist for all three;
+        # a language that was never generated counts as not built, not as gap.
+        for pattern, info in self.report['data'].items():
+            present = set(info['present'])
+            self.assertFalse(present and present != set(('de', 'en', 'fr')),
+                             '%s: nur %s erzeugt' % (pattern, ', '.join(sorted(present))))
+
     def test_shared_key_names_do_not_grow(self):
         names = self.report['shared_keys']['names']
         self.assertLessEqual(names, MAX_SHARED_KEY_NAMES,

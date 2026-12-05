@@ -24,7 +24,7 @@ two apart — wording is ours, names come from the data.
 | 1 | Browser dictionaries | `web/texte*.js` (10 files) plus `MQL_ABENTEUER_TEXTE` in `texte-abenteuer.js` | 766 (+52) | `data-t` in markup, `MQL_T()` in scripts |
 | 2 | Server catalogue words | `build_katalogseiten.py`: `WORDS` + `EXTRA` | 423 (256 + 167) | `phpdata/labels.json` → `$w` in Twig, `Catalogue::words()` |
 | 3 | PHP vocabularies | `php/src/*.php`: `words()` in 11 classes, plus inline triples and positional arrays | 426 (+ triples) | page intro, filter definition, `data-set-texte` |
-| 4 | Dictionaries inside scripts | 19 hand-written files (`web/eignung.js`, `web/aufgaben-filter.js`, `web/menue.js`, …) | 304 key names | filter labels, suitability chips, dashboard, menu |
+| 4 | Dictionaries inside scripts | 20 hand-written files (`web/eignung.js`, `web/karten-aufgabenfilter.js`, `web/menue.js`, …) | 292 key names | filter labels, suitability chips, dashboard, menu |
 | 5 | Dictionary inside a page | `web/impressum.html` | 12 | its own `data-t` keys |
 | 6 | One template per language | `php/templates/app/start-{de,en,fr}.twig`, `chat-{de,en,fr}.twig` | three full texts | the whole start and chat page |
 
@@ -78,11 +78,11 @@ carries the meaning (`Items.php` header row, the 15-word array in
 
 ### 4. Dictionaries inside scripts
 
-Nineteen hand-written scripts translate themselves, among them
-`web/karten-aufgabenfilter.js` (49 keys, the map's quest finder),
-`web/aufgaben-filter.js` (44, quests and deeds), `web/eignung.js` (49,
-suitability chips), `web/menue.js` (28, the client menu), `web/filter-server.js`
-(15, **positional** array: the key names are mapped by index).
+Twenty hand-written scripts translate themselves, among them
+`web/karten-aufgabenfilter.js` (36 keys, the map's quest finder),
+`web/aufgaben-filter.js` (30, quests and deeds), `web/eignung.js` (49,
+suitability chips), `web/menue.js` (28, the client menu). `web/filter-texte.js`
+is their shared table for the filter's control words (see below).
 
 `web/sets-filter.js` takes a fourth route: it reads `data-set-texte`, a JSON
 attribute that `php/templates/sets/list.twig` fills from `Sets::words()`.
@@ -115,13 +115,57 @@ reach it in four different ways:
   finder): `web/listen/*.js` holds `labelKey` names, `web/*-filter.js` resolves
   them through `MQL_T()` into layer 1.
 - **Sets**: `Sets::words()['klient']` → `data-set-texte` → `sets-filter.js`.
-- **Map finder**: its own `labels` and `topicNames` object in
-  `web/karten-aufgabenfilter.js` — the theme names are written a second time
-  there, next to the client names the data already carries.
+- **Map finder**: a dictionary of its own in `web/karten-aufgabenfilter.js`,
+  which also writes the theme names a second time.
 
-So the same 15 words exist three times in JavaScript and partly again in each
-PHP vocabulary. `filter-ui.js` itself is clean: it holds no wording, only keys.
-That is the pattern the rest needs.
+**Since 05.12.2026 the component's own control words live in one file**,
+`web/filter-texte.js`: `filter-ui.js` falls back to it for all 15 keys, and a
+list passes only what it says differently (its count, its search placeholder, a
+narrower reset word). `filter-server.js` (a positional array), `aufgaben-filter.js`
+and `karten-aufgabenfilter.js` were reduced to those exceptions. The item,
+crafting, reward and set filters still carry their own `reset`, `count` and
+`loading`; they follow when they are next touched. The server vocabularies
+(`X::words()`) still repeat the 15 as well — they belong to stage 4.
+
+## The data pipeline: what the extractors write, and where
+
+The interface wording is one half. The other half is the text the extractors and
+generators produce, and it has to arrive in the same three languages, every time,
+from the client file to the published page. Six stages, one rule each:
+
+| Stage | Place | Rule |
+|---|---|---|
+| Export | `tools/update_data.py`, `tools/hole_karten.py`, the DAT readers | A new client state is staged in its own folder with `diff.json`; nothing replaces live data. |
+| Update | `~/.cache/llb-data-update-*`, `daten/*.json` | Old and new inputs are built with the **same** generators, otherwise the diff compares texts, not data. |
+| Localisation | `lore/labels/<sprache>/…`, `Quests_<sprache>.lua`, `items.xml` labels | A game name is taken from the client in that language. A missing label is a finding: the field is left out, never filled with the German or English word. |
+| Generation | `web/daten-<lang>.js`, `rezepte-<lang>.js`, `gegenstaende-<lang>.js`, `vorkommen-<lang>.js`, `klassen-guide-<lang>.js`, `phpdata/<lang>/…` | One language list drives every generator (`build_katalogseiten.LANGS`, `Catalogue::LANGS`, the tools' `SPRACHEN`). A generator writes text only from the catalogue or from client labels — never a heading of its own. |
+| Delivery | `tools/build_release.py`, `upload.py` | Every language artefact is carried together. A release missing one language fails `pruefen()` instead of shipping a half-translated site. |
+| Test | `tools/sprachinventur.py`, `tests/test_sprachinventur.py`, the per-data tests | Parity per artefact: an artefact that exists for one language must exist for all three; the existing data tests (`test_reisedaten`, `test_vorkommen_seiten`, `test_sets_client`) hold the content. |
+
+What that means for the extractors, concretely:
+
+- **No default language inside a builder.** `'de'` must not stand in for
+  "whatever the site speaks". A generator receives the language and writes only
+  that language's file.
+- **No interface wording in a generator.** A builder that prints "Vorkommen",
+  "Handwerksstufe" or "%s Rezepte" writes a word that belongs to the catalogue.
+  Today 31 generator files still hold 182 language entries of their own
+  (`tools/seo.py`, `build_seo.py`, `tools/rezeptkategorien.py`,
+  `tools/php_viewmodel.py`, `build_gegenstandssuche.py`, `tools/titelarten.py`,
+  `tools/vorkommen_viewmodel.py` …). They are the work list; a generator keeps a
+  word only while it is a **client label** it reads, not a sentence it invents.
+- **Every text names its origin** — client label, plugin catalogue, or our
+  catalogue. Mixing them silently is how a German noun ends up in the French
+  item page.
+- **Data stays language-neutral.** `daten/*.json` carries keys and ids; the
+  per-language output sits beside it. A future interface language can then run
+  on the English catalogue without touching a single generator.
+
+`tools/sprachinventur.py` prints the data artefacts and their languages
+(`Datenschicht`), so a missing language is visible before a release. On
+05.12.2026 every listed artefact existed in all three languages; only
+`phpdata/<lang>/mcp-class.json` was missing in the local checkout, because its
+`phpdata` predates the class map.
 
 ## What goes wrong today
 

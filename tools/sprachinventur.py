@@ -16,6 +16,12 @@ Sources, in the order a page fills them:
 5. filter vocabularies    `web/*-filter.js`, `web/karten-aufgabenfilter.js`
 6. inline page dictionaries  `<script>` blocks of `web/*.html`
 
+The filter's own 15 control words are already unified in `web/filter-texte.js`
+(layer 1b); everything else is still scattered. Below the wording sits the data
+layer: the per-language artefacts the generators write, and the generators that
+carry language tables of their own. Both are reported here, because a missing
+language in the data is as visible as a missing sentence.
+
     python3 tools/sprachinventur.py [--json]
 
 The browser dictionaries are read by running them in Node, because they merge
@@ -57,8 +63,8 @@ ctx.window.localStorage = ctx.localStorage;
 ctx.window.navigator = ctx.navigator;
 vm.createContext(ctx);
 const dir = process.argv[1];
-const files = ['texte.js'].concat(fs.readdirSync(dir)
-  .filter((f) => /^texte-.*\.js$/.test(f)).sort());
+const texts = fs.readdirSync(dir).filter((f) => /^texte-.*\.js$/.test(f)).sort();
+const files = ['texte.js'].concat(texts, ['filter-texte.js']);
 const perFile = {}, merged = {}, failures = {};
 for (const file of files) {
   const before = new Set();
@@ -83,11 +89,16 @@ for (const file of files) {
 }
 const globals = {};
 for (const name of Object.keys(ctx.window)) {
-  if (name === 'MQL_TEXTE' || !/^MQL_[A-Z0-9_]*_TEXTE$/.test(name)) continue;
+  if (name === 'MQL_TEXTE' || name === 'MQL_FILTER_TEXTE' || !/^MQL_[A-Z0-9_]*_TEXTE$/.test(name)) continue;
   const table = ctx.window[name];
   if (table && typeof table === 'object') globals[name] = Object.keys(table).sort();
 }
-process.stdout.write(JSON.stringify({files, perFile, globals, merged, failures}));
+/* The filter vocabulary keeps one table per language. */
+const filter = {};
+for (const lang of Object.keys(ctx.window.MQL_FILTER_TEXTE || {})) {
+  filter[lang] = Object.keys(ctx.window.MQL_FILTER_TEXTE[lang]).sort();
+}
+process.stdout.write(JSON.stringify({files, perFile, globals, filter, merged, failures}));
 """
 
 
@@ -338,6 +349,62 @@ def inline_html_dicts() -> dict:
 # The report
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+# The data layer: what the extractors and generators write per language
+# --------------------------------------------------------------------------
+
+# One entry per artefact a generator writes once per language. A missing
+# language is a delivery gap, not only a text gap.
+DATA_ARTEFACTS = {
+    'web/daten-{lang}.js': 'quests and deeds (build_daten.py)',
+    'web/daten-taten-{lang}.js': 'deeds (build_daten.py --art taten)',
+    'web/rezepte-{lang}.js': 'recipes (build_rezepte.py)',
+    'web/gegenstaende-{lang}.js': 'item search index (build_gegenstandssuche.py)',
+    'web/gegenstand-wertarten-{lang}.js': 'stat labels (build_ratwerte.py)',
+    'web/belohnungen-{lang}.js': 'reward browser (build_belohnungen.py)',
+    'web/sets-{lang}.js': 'set list (build_sets_client.py)',
+    'web/suche-{lang}.js': 'central search index (build_suche.py)',
+    'web/gebiete-{lang}.js': 'shared landscape navigation (build_gebiete.py)',
+    'web/karten-start-{lang}.js': 'map start metadata (build_php_data.py)',
+    'web/karten-kurz-{lang}.js': 'compact map counts (build_karten_kurz.py)',
+    'web/kartenebenen-{lang}.js': 'map layers (build_kartenebenen.py)',
+    'web/reise-{lang}.js': 'travel planner (build_reise.py)',
+    'web/ruf-quellen-{lang}.js': 'reputation sources (build_fraktionen.py)',
+    'web/epik-{lang}.js': 'epic story view (build_epik.py)',
+    'web/abenteuer-{lang}.js': 'adventure overview (build_abenteuer.py)',
+    'web/vorkommen-{lang}.js': 'resource occurrences (build_vorkommen.py)',
+    'web/klassen-guide-{lang}.js': 'class guide (build_klassen_guides.py)',
+    'phpdata/{lang}/mcp-class.json': 'MCP class map (build_php_data.py)',
+    'phpdata/{lang}/mcp-vendor.json': 'MCP vendor index (build_php_data.py)',
+}
+
+
+def data_files() -> dict:
+    """Which per-language artefacts exist, and where a language is missing."""
+    report = {}
+    for pattern, source in DATA_ARTEFACTS.items():
+        present = [lang for lang in LANGS if (ROOT / pattern.format(lang=lang)).is_file()]
+        report[pattern] = {'source': source, 'present': present}
+    return report
+
+
+def python_words() -> dict:
+    """Generators that carry their own per-language word tables.
+
+    A builder may name a game label the client delivers; when it writes a
+    heading or a noun of its own, that word belongs in the wording catalogue.
+    The count is a reminder, not a failure: the doc names the known places.
+    """
+    found = {}
+    pattern = re.compile(r"""['"]de['"]\s*:\s*[({'"]""")
+    for path in sorted(list(ROOT.glob('*.py')) + list((ROOT / 'tools').glob('*.py'))):
+        source = path.read_text(encoding='utf-8')
+        hits = len(pattern.findall(source))
+        if hits:
+            found[str(path.relative_to(ROOT))] = hits
+    return found
+
+
 def report() -> dict:
     texte = browser_texte()
     merged = texte['merged']
@@ -409,10 +476,17 @@ def report() -> dict:
             'keys': {lang: len(merged.get(lang, {})) for lang in LANGS},
             'parity': parity,
             'per_file': {name: {lang: len(keys) for lang, keys in languages.items()}
-                         for name, languages in texte['perFile'].items()},
+                         for name, languages in texte['perFile'].items()
+                         if name != 'filter-texte.js'},
             'separate': {name: len(info['keys']) for name, info in texte['globals'].items()},
             'owners': {info['file']: {'global': name, 'keys': len(info['keys'])}
                        for name, info in texte['globals'].items() if info['file']},
+        },
+        'filter': {
+            'keys': {lang: len(keys) for lang, keys in texte.get('filter', {}).items()},
+            'parity': {lang: sorted(set(texte['filter'].get('de', []))
+                                    ^ set(texte['filter'].get(lang, [])))
+                       for lang in LANGS},
         },
         'server': {'tables': words_parity},
         'modules': module_parity,
@@ -429,6 +503,8 @@ def report() -> dict:
         'templates': {'twins': len(twins), 'incomplete': incomplete,
                       'literals': template_literals()},
         'inline': inline_html_dicts(),
+        'data': data_files(),
+        'python_words': python_words(),
     }
 
 
@@ -448,6 +524,10 @@ def _print(data: dict) -> None:
         print('  eigenes Global %-26s %d Schlüssel' % (name, keys))
     if browser['failures']:
         print('  Fehler beim Laden:', browser['failures'])
+
+    print('\nWörterbuch des Filter-Bausteins (web/filter-texte.js)')
+    print('  %d Schlüssel je Sprache%s' % (max(data['filter']['keys'].values() or [0]),
+                                           '' if not any(data['filter']['parity'].values()) else '  ABWEICHUNG'))
 
     print('\nServer-Wörter (build_katalogseiten.py -> phpdata/labels.json)')
     for table, info in data['server']['tables'].items():
@@ -494,6 +574,19 @@ def _print(data: dict) -> None:
     print('\nEigene Wörterbücher in Skripten: %d Dateien, %d Schlüsselnamen'
           % (len(own), sum(own.values())))
     for name, count in sorted(own.items(), key=lambda row: -row[1])[:12]:
+        print('  %-34s %3d' % (name, count))
+
+    print('\nDatenschicht: je Sprache erzeugte Dateien')
+    for pattern, info in data['data'].items():
+        missing = [lang for lang in LANGS if lang not in info['present']]
+        state = 'vollständig' if not missing else ('fehlt: ' + ', '.join(missing)
+                                                   if info['present'] else 'nicht gebaut')
+        print('  %-36s %-20s %s' % (pattern, state, info['source']))
+
+    words = data['python_words']
+    print('\nSprachtabellen in Generatoren: %d Dateien, %d Einträge'
+          % (len(words), sum(words.values())))
+    for name, count in sorted(words.items(), key=lambda row: -row[1])[:8]:
         print('  %-34s %3d' % (name, count))
 
 

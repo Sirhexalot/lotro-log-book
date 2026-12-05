@@ -11,13 +11,10 @@
 	if(!root){return;}
 	var A=window.MQL_FILTERADAPTER, core=window.MQL_FILTERZUSTAND;
 	var lang=document.documentElement.lang || 'de', form=root.querySelector('.sets-form'), area=root.dataset.filterArea;
-	var words={
-		de:['Suchen','Filter','Schließen','Sortierung','Zurücksetzen','Weitere anzeigen','%s Sets','%s Treffer anzeigen','Lade …','Ergebnisse nicht aktualisiert.','Erneut versuchen','Als Seite öffnen','Ungültiger Stufenbereich','Von','Bis'],
-		en:['Search','Filters','Close','Sort','Reset','Show more','%s sets','Show %s results','Loading …','Results not updated.','Try again','Open page','Invalid level range','From','To'],
-		fr:['Chercher','Filtres','Fermer','Tri','Réinitialiser','Afficher davantage','%s ensembles','Afficher %s résultats','Chargement …','Résultats non actualisés.','Réessayer','Ouvrir la page','Plage de niveaux incorrecte','De','À']
-	}[lang];
-	var labels={};['search','filter','close','sort','reset','more','count','show','loading','error','retry','fallback','invalidRange','min','max'].forEach(function(k,i){labels[k]=words[i];});
-	labels.count=root.dataset.filterCountLabel || labels.count;
+	/* Only what this list says differently. Every other control word comes from
+	   web/filter-texte.js through the component; a copy here would drift. */
+	var labels={};
+	if(root.dataset.filterCountLabel){labels.count=root.dataset.filterCountLabel;}
 
 	/* The inline model of this response, or null on a non-migrated list. */
 	function modelFrom(container){
