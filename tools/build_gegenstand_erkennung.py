@@ -17,6 +17,7 @@ and descriptions. Nothing personal is read.
 """
 import argparse
 import json
+import os
 import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
@@ -31,8 +32,8 @@ DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 
 CLIENT_ITEMS = Path('/Users/adrian/Developer/Lotro/companion/lotro-items-db/items.xml')
-VOLL = Path('/Users/adrian/Developer/Lotro/lotro-data'
-            '/items-2026-11-08/items.json')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+VOLL = KATALOG / 'items.json'
 FINDER = WEB / 'gegenstaende-de.js'
 SCHARDEN = WEB / 'erkennung'
 ZIEL = DATEN / 'gegenstand-erkennung.json'
@@ -104,18 +105,18 @@ def namen() -> dict:
             continue
         sauber = {}
         for sprache in SPRACHEN:
-            name = sauberer_name((eintrag.get('n') or {}).get(sprache)
-                                 or (eintrag.get('n') or {}).get('en') or '', sprache)
+            name = sauberer_name((eintrag.get('name') or {}).get(sprache)
+                                 or (eintrag.get('name') or {}).get('en') or '', sprache)
             if name:
                 sauber[sprache] = name
         if not sauber:
             continue
         daten = {'n': sauber}
-        if eintrag.get('ic'):
-            daten['ic'] = int(eintrag['ic'])
+        if eintrag.get('icon'):
+            daten['ic'] = int(eintrag['icon'])
         beschreibung = {}
         for sprache in SPRACHEN:
-            text = (eintrag.get('d') or {}).get(sprache)
+            text = (eintrag.get('description') or {}).get(sprache)
             if text:
                 beschreibung[sprache] = sauberer_name(text, sprache)
         if beschreibung:
@@ -167,7 +168,7 @@ def baue() -> dict:
         if text.get('besch'):
             eintrag['besch'] = text['besch']
         # Ohne jeden Namen ist ein Eintrag nicht nachschlagbar.
-        if not eintrag.get('n'):
+        if not eintrag.get('name'):
             continue
         eintraege[ident] = eintrag
     # Was nur unser Katalog kennt, ergänzt den Bestand.

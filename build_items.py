@@ -34,11 +34,10 @@ REZEPTE = Path(os.environ.get(
     '/rezepte-2026-11-06/recipes.json'))
 VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
                     '/vendor-items-2026-11-08/vendor-items.json')
-# Full item export: supplies the client icon ID (`ic`) for every item.
-VOLL = Path(os.environ.get(
-    'LLB_ITEM_EXPORT',
-    '/Users/adrian/Developer/Lotro/lotro-data'
-    '/items-2026-11-08/items.json'))
+# Neutral item catalogue from lotro-dat-exporter: names, icon, category,
+# slot, quality and the minimum level for every item.
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+VOLL = KATALOG / 'items.json'
 ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
                  '/app/data/lore/items.xml')
 # Was man an einem Tauschhändler bekommt. Die Liste steht im Companion-Repo und
@@ -399,30 +398,30 @@ def baue():
     for iid, e in items.items():
         eintrag = voll.get(iid) or {}
         e['bm'] = modes.get(iid)
-        symbol = eintrag.get('ic')
+        symbol = eintrag.get('icon')
         if symbol:
             e['ic'] = int(symbol)
         # Items that only a barter source knows have no equipment record: the
         # page and the search still need their category, slot, quality and level.
         if not e.get('kat'):
-            e['kat'] = eintrag.get('c') or None
+            e['kat'] = eintrag.get('category') or None
         if not e.get('slot'):
-            e['slot'] = eintrag.get('s') or None
+            e['slot'] = eintrag.get('slot') or None
         if not e.get('q'):
-            e['q'] = seltenheit(eintrag.get('q'))
+            e['q'] = seltenheit(eintrag.get('quality'))
         if not e.get('l'):
-            e['l'] = eintrag.get('l') or None
+            e['l'] = eintrag.get('item_level') or None
         # The client catalogue leaves the minimum level of ~7.600 items empty;
-        # the full export carries it as `ml`. Same fallback as the item index,
-        # so the eignung check is not blind for a seventh of the catalogue.
+        # the full export carries it as `min_level`. Same fallback as the item
+        # index, so the eignung check is not blind for a seventh of the catalogue.
         if not e.get('ml'):
             try:
-                ersatz = int(eintrag.get('ml') or 0)
+                ersatz = int(eintrag.get('min_level') or 0)
             except (TypeError, ValueError):
                 ersatz = 0
             if ersatz > 0:
                 e['ml'] = ersatz
-        namen = eintrag.get('n') or {}
+        namen = eintrag.get('name') or {}
         for sprache in SPRACHEN:
             sauber = sauberer_name(namen.get(sprache), sprache)
             if sauber:
@@ -432,7 +431,7 @@ def baue():
         if 'besch' not in e:
             beschreibung = {}
             for sprache in SPRACHEN:
-                text = sauberer_name((eintrag.get('d') or {}).get(sprache) or '', sprache)
+                text = sauberer_name((eintrag.get('description') or {}).get(sprache) or '', sprache)
                 if text:
                     beschreibung[sprache] = text
             if beschreibung:

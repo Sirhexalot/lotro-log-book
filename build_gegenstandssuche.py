@@ -17,6 +17,7 @@ groups by the game's words instead of inventing buckets.
 """
 import html
 import json
+import os
 import re
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
@@ -102,10 +103,10 @@ def buendel_von(klasse_englisch: str) -> str:
     return 'rest'
 
 
-# Der Client-Export kennt die Art jedes Gegenstands; die Ausrüstungsdatei nur
-# Rüstung, Waffe und den Rest.
-EXPORT_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
-                    '/items-2026-11-08/items.json')
+# Das neutrale Item-Objekt aus lotro-dat-exporter kennt die Art jedes
+# Gegenstands; die Ausrüstungsdatei nur Rüstung, Waffe und den Rest.
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+EXPORT_ITEMS = KATALOG / 'items.json'
 # Die Gegenstandsklassen und Ausrüstungskategorien des Clients, samt ihren
 # übersetzten Namen. Dieselbe Quelle wie der Export, nur ungekürzt.
 CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
@@ -329,11 +330,11 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
         klasse_code = (klassen.get(ident) or {}).get('klasse') or ''
         gattung_code = (klassen.get(ident) or {}).get('gattung') or ''
 
-        name = sauberer_name((quelle.get('n') or {}).get(sprache)
+        name = sauberer_name((quelle.get('name') or {}).get(sprache)
                              or (item.get('n') or {}).get(sprache)
-                             or (quelle.get('n') or {}).get('en')
+                             or (quelle.get('name') or {}).get('en')
                              or (item.get('n') or {}).get('en')
-                             or (quelle.get('n') or {}).get('de')
+                             or (quelle.get('name') or {}).get('de')
                              or (item.get('n') or {}).get('de') or '', sprache)
         if item.get('instanztruhe_neu'):
             name = sauberer_name((item.get('n') or {}).get(sprache), sprache)
@@ -343,7 +344,7 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
         # A few valid client items (currently quest-specific frames) have no
         # equipment record at all. Keep them searchable as ordinary items
         # instead of losing them from the catalogue.
-        kat = (quelle.get('c') or item.get('kat') or 'ITEM').upper()
+        kat = (quelle.get('category') or item.get('kat') or 'ITEM').upper()
         kat = KATEGORIE_ALIAS.get(kat, kat)
         if kat == 'ITEM' and klasse_code == SCHMUCK_KLASSE:
             kat = 'JEWELLERY'
@@ -351,7 +352,7 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
         if kat < 0:
             continue
 
-        platz = (quelle.get('s') or item.get('slot') or '').strip()
+        platz = (quelle.get('slot') or item.get('slot') or '').strip()
         platz = ' '.join(platz.split())
         # Right-hand and left-hand jewellery share one label; two entries for
         # "Finger" would split the same thing.
@@ -369,10 +370,10 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
 
         art = ''
         if kat == KAT['ARMOUR']:
-            art = (quelle.get('at') or item.get('sub') or '').strip()
+            art = (quelle.get('armour_type') or item.get('sub') or '').strip()
             art_quelle = ruestung
         elif kat in (KAT['WEAPON'], KAT['LEGENDARY_WEAPON']):
-            art = (quelle.get('wt') or item.get('sub') or '').strip()
+            art = (quelle.get('weapon_type') or item.get('sub') or '').strip()
             art_quelle = waffen
         else:
             art_quelle = {}
@@ -389,7 +390,7 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
             klasse_id = 0
         gattung_id = gattung_index.get(gattung_code, -1) if kat == KAT['JEWELLERY'] else -1
 
-        stufe = quelle.get('l')
+        stufe = quelle.get('item_level')
         if not isinstance(stufe, int):
             stufe = item.get('l')
         if not isinstance(stufe, int) or stufe <= 0:
@@ -405,7 +406,7 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
         except (TypeError, ValueError):
             min_stufe = 0
         if min_stufe <= 0:
-            ersatz = quelle.get('ml') or item.get('ml') or 0
+            ersatz = quelle.get('min_level') or item.get('ml') or 0
             try:
                 ersatz = int(ersatz)
             except (TypeError, ValueError):
@@ -413,8 +414,8 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
             if ersatz > 0:
                 min_stufe = ersatz
 
-        eintraege.append([ident, name, quelle.get('ic') or item.get('ic') or 0, kat,
-                          qualitaet(quelle.get('q') or item.get('q')),
+        eintraege.append([ident, name, quelle.get('icon') or item.get('ic') or 0, kat,
+                          qualitaet(quelle.get('quality') or item.get('q')),
                           platz_id, art_id, stufe, klasse_id, gattung_id,
                           klassen.get(ident, {}).get('requiredClass', ''),
                           klassen.get(ident, {}).get('requiredRace', ''),

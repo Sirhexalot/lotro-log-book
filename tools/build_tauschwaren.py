@@ -11,6 +11,7 @@ Writes `daten/tauschwaren.json`.
 from __future__ import annotations
 
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -18,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TAUSCH = ROOT / 'daten/tausch.json'
 HAENDLER = ROOT / 'daten/haendler.json'
 ITEMS = ROOT / 'daten/items.json'
-VOLL = Path('/Users/adrian/Developer/Lotro/lotro-data'
-            '/items-2026-11-08/items.json')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+VOLL = KATALOG / 'items.json'
 ZERLEGUNG = ROOT / 'daten/zerlegung.json'
 BEHAELTER = ROOT / 'daten/behaelter.json'
 ZIEL = ROOT / 'daten/tauschwaren.json'
@@ -50,7 +51,7 @@ def baue() -> dict:
             return {sprache: roh.get(sprache) or roh.get('en') or roh.get('de') or iid
                     for sprache in ('de', 'en', 'fr')}
         e = voll.get(iid) or {}
-        return {sprache: ((e.get('n') or {}).get(sprache) or iid)
+        return {sprache: ((e.get('name') or {}).get(sprache) or iid)
                 for sprache in ('de', 'en', 'fr')}
 
     # profile -> vendors that offer it
@@ -140,9 +141,9 @@ def baue() -> dict:
         costs[cid] = {
             'id': cid,
             'name': name(cid),
-            'icon': v.get('ic') or e.get('ic'),
-            'quality': v.get('q') or e.get('q') or '',
-            'description': v.get('d') or {},
+            'icon': v.get('icon') or e.get('ic'),
+            'quality': v.get('quality') or e.get('q') or '',
+            'description': v.get('description') or {},
             'in_catalogue': cid in items,
             'offers': offers,
             'offer_count': len(offers),
