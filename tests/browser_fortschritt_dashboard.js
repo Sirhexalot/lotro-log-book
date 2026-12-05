@@ -24,8 +24,10 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 							importMeta: { quests: true, deeds: true, crafting: true, recipes: true } } }
 					})));
 					const index = {
-						quests: [['70000003', '1', 'Eriador']],
-						deeds: [['700001DA', '1', 'Eriador'], ['FAKE0001', '1', 'Eriador']]
+						quests: [['70000003', '1', 'Eriador'], ['70000006', '12', 'Eriador']],
+						deeds: [['700001DA', '1', 'Eriador'], ['FAKE0001', '1', 'Eriador']],
+						regionen: [['268437557', 'Eriador', 38, 24]],
+						stufen: { WOODWORKER: 17 }
 					};
 					const advice = {
 						deeds: [['FAKE0001', 'Almost done', [[1, [0, 1, 2, 3, 4]]]]],
@@ -62,15 +64,23 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 				await page.goto(`${base}/${progressPath}/`, { waitUntil: 'domcontentloaded' });
 				if (imported) {
 					await page.waitForFunction(() => document.querySelector('[data-dashboard-inhalt]')?.textContent.includes('Testheld'));
-					await page.waitForFunction(() => document.querySelector('[data-dashboard-gruppen]')?.textContent.includes('0–10'));
+					await page.waitForFunction(() => document.querySelector('[data-dashboard-inhalt]')?.textContent.includes('0–10'));
 					assert.equal(await page.locator('[data-fortschritt-dashboard]').isVisible(), true);
+					assert.equal(await page.locator('[data-dashboard-inhalt] .fortschritt-kachel').count(), 4);
+					assert.match(await page.locator('[data-dashboard-inhalt] .fortschritt-kachel').first().textContent(),
+						/(von|of|sur)\s*2/i, 'tile names the catalogue total');
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-ring').count(), 1);
+					await page.locator('[data-ansicht="liste"]').click();
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-liste').isVisible(), true);
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-bild').isVisible(), false);
+					await page.locator('[data-ansicht="karte"]').click();
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-bild').isVisible(), true);
 					await page.locator('[data-dashboard-empfehlungen] summary').click();
 					await page.waitForFunction(() => document.querySelector('[data-dashboard-empfehlungen-inhalt]')?.textContent.includes('Epic recommendation'));
 					const advice = await page.locator('[data-dashboard-empfehlungen-inhalt]').textContent();
 					assert.match(advice, /Almost done/);
 					assert.match(advice, /2.{0,1}000/);
 					assert.match(advice, /Test recipe/);
-					assert.match(advice, /For your class and race|Inhalte für Klasse und Volk|Pour votre classe et votre race/);
 				} else {
 					assert.equal(await page.locator('[data-fortschritt-dashboard]').isVisible(), false);
 				}

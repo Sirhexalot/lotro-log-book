@@ -325,11 +325,52 @@ def write_landmark_map_shards(lang: str, landmarks: dict) -> None:
         + json.dumps(dashboard, separators=(',', ':')) + ';\n', encoding='utf-8')
 
 
-def write_progress_dashboard_index(lang: str, quests: list[dict], deeds: list[dict]) -> None:
-    """Small client-only index for counts; omit descriptions and objectives."""
+_REGION_POINTS: dict | None = None
+
+
+def region_points() -> dict:
+    """The six drawn regions with their percentage position on the world map."""
+    global _REGION_POINTS
+    if _REGION_POINTS is None:
+        from build_abenteuer import ROOT_MAP, link_positions
+        links = link_positions().get(ROOT_MAP, {})
+        _REGION_POINTS = {str(ident): [round(point[0] / 1024 * 100, 2),
+                                       round(-point[1] / 768 * 100, 2)]
+                          for ident, point in links.items()}
+    return _REGION_POINTS
+
+
+def write_progress_dashboard_index(lang: str, quests: list[dict], deeds: list[dict],
+                                   recipes: list[list], maps: dict) -> None:
+    """Small client-only index for counts; omit descriptions and objectives.
+
+    The payload also names where the region marks sit on the world map (the
+    game's own links, as in the adventure overview) and how many crafting
+    tiers a profession has, so the browser can show shares without a second
+    request.
+    """
+    stufen: dict[str, int] = {}
+    for row in recipes:
+        if len(row) < 12 or not row[9]:
+            continue
+        try:
+            stufen[str(row[9])] = max(stufen.get(str(row[9]), 0), int(row[11]) + 1)
+        except (TypeError, ValueError):
+            continue
+    punkte = region_points()
+    regionen = []
+    for ident, entry in maps.items():
+        if entry.get('tier') != 1 or not entry.get('name'):
+            continue
+        point = punkte.get(str(ident))
+        if point:
+            regionen.append([str(ident), entry['name'], point[0], point[1]])
+    regionen.sort(key=lambda row: row[1])
     payload = {
         'quests': [[row.get('i'), row.get('l'), row.get('r')] for row in quests],
         'deeds': [[row.get('i'), row.get('l'), row.get('r')] for row in deeds],
+        'regionen': regionen,
+        'stufen': stufen,
     }
     (WEB / ('fortschritt-index-%s.js' % lang)).write_text(
         'window.MQL_DASHBOARD_INDEX=' + json.dumps(payload, ensure_ascii=False,
@@ -1551,10 +1592,11 @@ def main() -> int:
     detail_routes: dict = {}
     for lang in languages:
         model = load_language(lang, chest_items)
-        write_progress_dashboard_index(lang, model['quests'], model['deeds'])
-        write_progress_recommendations(lang, model['deeds'], model['recipes'])
         data = language_data(model, lang, fraktion_source, landmark_source)
         maps = {str(m['idx']): m for m in model['maps']}
+        write_progress_dashboard_index(lang, model['quests'], model['deeds'],
+                                       model['recipes'], maps)
+        write_progress_recommendations(lang, model['deeds'], model['recipes'])
         folder = target / lang
         folder.mkdir(parents=True, exist_ok=True)
         (folder / 'maps.json').write_text(

@@ -25,7 +25,10 @@ final class Texte
 
     public static function datei(string $lang): string
     {
-        return dirname(__DIR__, 2) . '/phpdata/i18n/' . $lang . '.json';
+        // Same rule as Llb\Data: a prepared data folder can be given in LLB_DATA
+        // (local preview, tests), otherwise the site's own phpdata is used.
+        $wurzel = getenv('LLB_DATA') ?: dirname(__DIR__, 2) . '/phpdata';
+        return rtrim($wurzel, '/') . '/i18n/' . $lang . '.json';
     }
 
     /** @return array<string, string> */
