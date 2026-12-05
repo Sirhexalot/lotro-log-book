@@ -44,7 +44,7 @@ The functional browser areas and their main modules are:
 | Quest finder | `aufgabenfinder.js`, `aufgaben-filter.js` | Search/filter surface and result lists for quests |
 | Item search | `gegenstaende.js`, `gegenstaende-filter.js`, `gegenstaende-*.js` | Complete compact item search index |
 | Crafting | `handwerk.js`, `handwerk-filter.js`, `rohstoffe.js`, `zutaten.js`, `rezepte-*.js`, `referenz.js` | Professions, recipes, crafting knowledge, ingredients and resource occurrences |
-| Character progress import | `companion.js`, `spielstand.js`, `speicher.js` | Companion files, progress of several characters, local backup |
+| Character progress import | `companion.js`, `spielstand.js`, `speicher.js` | Companion files, progress of several characters, local backup, progress dashboard |
 | Adventures | `abenteuer.js`, `abenteuer-logik.js`, `abenteuer-karte.js`, `abenteuer-*.js` | Content blocks, area assignment, map and client-side progress |
 | Travel | `reise.js`, `reise-*.js` | Stations, connections and travel skills from prepared data |
 | Reputation | `ruf.js`, `ruf-quellen-*.js`, `referenz.js` | Reputation sources and locally imported character reputation |
@@ -74,10 +74,13 @@ The following paths are separate generator runs; not every one is executed autom
 | Landmarks | DAT landmarks, position export (world position first, content levels only with an unambiguous map) and `locations.json` → `tools/build_landmarken.py` | Landmark pages, target links and `landmarks-index.json` |
 | Instances | selected DAT templates + `tools/export_instance_finder.py` selection → `tools/build_instanzen.py`; quest geography only as a supplement | Instance filter index; explicit finder selection, level/group/difficulty values |
 | Adventures | `referenz/inhaltspakete.json`, map tree and quest inventory → `tools/build_abenteuer.py` / `catalogues()` | Language catalogue in `phpdata/<sprache>/abenteuer.json` and `web/abenteuer-<sprache>.js` |
-| Resource occurrences | Client/lore resources → `build_vorkommen.py` | Resource occurrence metadata, area totals and browser data loadable per map; item pages use this assignment |
+| Barter | `daten/tausch.json` (prices and exchange lists) joined with vendor places → `tools/build_tauschwaren.py` → `tools/barter_viewmodel.py` | Barter list pages, barter goods pages, `barter-index.json` and the item page's exchange rows |
+| Progress dashboard | `web/fortschritt-*` sources and the catalogue totals → `tools/build_release.py` / `tools/build_php_data.py` | `fortschritt-index-<sprache>.js`, `fortschritt-zahlen-<sprache>.js`, `phpdata/<sprache>/page-fortschritt*`; tiles, region rings and level bands |
+| Resource occurrences | Client/lore resources → `build_vorkommen.py` → `tools/vorkommen_viewmodel.py` | List and detail pages per node kind (`/de/vorkommen/`), map sheets with points, browser data loadable per map, MCP type `resource`; item pages use this assignment |
+| Landmark map view | Landmarks and quest/deed detection conditions → `tools/build_php_data.py::write_landmark_map_shards()` | Per-map point and `landmarkDetection` reference shards under `web/landmarken-karte/` |
 | Map notes | `build_notizen.py` and icon preparation `build_notizsymbole.py` | Browser map layer for vendors, stable masters, mailboxes and further note types |
 | Terrain | DAT radar tiles → `tools/build_gelaende.py` | versioned manifest and tile pyramid; if missing, game maps remain the fallback level |
-| Translation/labels | `tools/build_php_labels.py` from language/catalogue word tables | `phpdata/labels.json`, read by `Catalogue`/`Shell` |
+| Translation/labels | `tools/build_php_labels.py` for the server words; `tools/build_texte.py` writes `i18n/<sprache>.json`, the catalogue of the site's own wording | `phpdata/labels.json` and `i18n/*.json`, read by `Catalogue`, `Shell`, `php/src/Texte.php` and the generated browser assets |
 | Sitemap/SEO | `tools/build_php_data.py` collects actual page URLs; `build_seo.py` creates base files and previews | `sitemaps.json`, robots.txt and sitemaps rendered as XML at request time |
 
 `build_daten.py`, `build_katalogseiten.py` and `baue_website.py` additionally preserve earlier or static build paths. These must not be confused with the PHP release. In its own docstring, `tools/build_app_templates.py` is expressly a **one-off migration tool**, not an ongoing build step. Sources: the respective generators in the table and `tools/build_php_data.py`.
@@ -108,7 +111,7 @@ The exact payload schema varies by kind and is determined by the writers in `too
 
 The data model is **not a relational database schema**. There are no SQL tables or foreign key checks at runtime. The authoritative records come from exports and generators; `tools/build_php_data.py` stores localised JSON entities, page models, indices and relation rows from them. PHP only reads these files. Relations are represented, depending on the case, as IDs in the source record, as ID lists resolved during the build, or as condensed display/filter values.
 
-The builder knows the following catalogue kinds (internal identifiers): `q` quest, `d` deed, `i` item, `recipe` recipe, `p` profession, `title` title, `virtue` virtue, `set` set, `giver` quest giver, `vendor` vendor, `f` faction, `l` landmark, `area` area and `region` region. The complete generation can be traced in `language_data()`, `main()` and the view model functions of `tools/build_php_data.py` and `tools/php_viewmodel.py`.
+The builder knows the following catalogue kinds (internal identifiers): `q` quest, `d` deed, `i` item, `recipe` recipe, `p` profession, `title` title, `virtue` virtue, `set` set, `giver` quest giver, `vendor` vendor, `barter` barter list, `barterware` barter goods, `vorkommen` resource occurrence, `instance` instance, `f` faction, `l` landmark, `area` area and `region` region. Bosses and classes are application indices (`bosses-index.json`, `mcp-class*.json`) without their own entity shards. The complete generation can be traced in `language_data()`, `main()` and the view model functions of `tools/build_php_data.py` and `tools/php_viewmodel.py`.
 
 IDs are usually held as strings and interpreted by their source type. Quest/deed/item IDs come from the catalogue data; map IDs come from the map table. Profession keys are stable keys. Area and region share the map data space but are stored in separate entity kinds according to `tier` (`map_kind()`). The shard is **not a domain key**: `md5(ID)[:2]` only determines which file a record is in. Language versions of the PHP data have the same domain IDs but localised names and output texts.
 
@@ -267,3 +270,34 @@ The surface is separated into three levels: shared tokens and grid in `web/gemei
 **Overview navigation.** The overall map overview builds jump marks from the loaded area tree: regions, the Dunland group and „Weitere Inhalte“. East and West Rohan remain separate map groups under the one region mark Rohan, without their own jump marks. Under the group heads, maps are rendered with preview image and progress: Dunland with overview map and areas, East and West Rohan with their group maps. The maps use `kartenVorschau`/`gelaende.thumbnail` and load lazy like all others. This uses `MQL_GEBIETE`, `knotenFuerKarte` and the already loaded shards; no additional requests arise.
 
 **Filter hierarchy.** The geography filter in the quest finder and map filter is built from the catalogue path `f` (region → area → sub-area) and thus corresponds to the map hierarchy. Four levels remain readable: 18 px indent per level, hanging indent for wrapped labels, a subtle guide line per branch and shortened group prefixes („Die Steppe“ instead of „Ost-Rohan: Die Steppe“). Paths carry `region`, `area` and optionally `teil` (cumulative sub-path). Selection on one level includes the sub-levels; facet counting uses the same `matches` rule. Example: Dunland-Überblick (505) → Dunland (361) → Galtrev/Tâl Methedras.
+
+### 5.11 The MCP endpoint as read API
+
+`POST /mcp` is a read-only, stateless JSON-RPC 2.0 endpoint (Streamable HTTP) and
+the only programmatic interface besides the static browser data. It exposes three
+tools:
+
+| Tool | Responsibility | Read model |
+|---|---|---|
+| `search_catalog` | filter and search across entity types | `phpdata/<lang>/mcp-<type>.json` |
+| `get_entry` | one entry by type and ID, with objectives only on request | page models plus the type index |
+| `plan_travel` | shortest route between stable masters | `phpdata/<lang>/mcp-travel.json` |
+
+**Building blocks.** The indices are written at the end of every language pass in
+`tools/build_php_data.py` (`tools/mcp_index.py`, `write_mcp_*`); travel comes from
+`daten/reise-<lang>.json`. The endpoint reads those files only: it holds no
+session state, writes nothing into the catalogue, and needs no database. Result
+limits, type aliases (`giver`, `zone`) and the language rules are part of
+`php/src/Mcp.php`.
+
+**Boundaries.** The endpoint is *not* a versioned API contract; see the risk in
+[chapter 11](11-risks-and-technical-debt.md). It knows the catalogue, never a
+character: progress questions are answered against a local Companion export on
+the client side. Usage is counted per day as aggregate counters
+(`php/src/McpNutzung.php`, table `llb_mcp_nutzung`: day, tool, language, type,
+filter names, result) — never the query text. The rate limit is a file under
+`phptmp/`.
+
+**Publication.** The endpoint itself is not gated. The guide pages under
+`/de/im-chat/`, `/en/in-chat/`, `/fr/dans-le-chat/`, the start-page block and the
+footer links are hidden by `Feature::KI_SEITEN` until the client check is done.

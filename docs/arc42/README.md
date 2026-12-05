@@ -2,7 +2,7 @@
 
 [Documentation overview](../README.md) · [Official arc42 overview](https://arc42.de/overview/)
 
-- **Documentation status:** 20.11.2026
+- **Documentation status:** 05.12.2026
 - **Scope:** Repository `lotro-log-book` including website, data preparation, tests and release tools.
 - **Guiding principle:** This documentation describes the state that can be evidenced in the code and at runtime. Where there are contradictions, the documentation is to be corrected; it does not justify a change in behaviour. A desired behaviour change needs its own assignment.
 

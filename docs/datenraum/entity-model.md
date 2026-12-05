@@ -1,11 +1,14 @@
 # Entity and relation model
 
 What the catalogue contains, how the pieces relate, and how much of each there
-is. Measured on 22.11.2026 from the built German catalogue; every number comes
-from `lotro_datenraum_zaehlung.py` and is stored in
+is. Measured on 05.12.2026 from the built German catalogue; the numbers come from
+`lotro_datenraum_zaehlung.py` and are stored in
 [`lotro-datenraum-zaehlung.json`](lotro-datenraum-zaehlung.json). The German,
 English and French catalogues carry the same objects; only the display texts
 differ.
+
+Developers looking for formats, access paths and file sizes should read
+[data-for-developers.md](data-for-developers.md) alongside this model.
 
 This document describes **structure and quantity**, not game texts. It contains
 no quest text, no item data and no map image; it names fields and counts them.
@@ -16,23 +19,31 @@ no quest text, no item data and no map image; it names fields and counts them.
 |---|---|---|---|---|---|
 | Quest | `q` | 15,118 | quest | Aufgabe | quête |
 | Deed | `d` | 5,461 | deed | Tat | prouesse |
-| Item | `i` | 52,802 | item | Gegenstand | objet |
-| Recipe | `recipe` | 7,924 | recipe | Rezept | recette |
+| Item | `i` | 76,983 | item | Gegenstand | objet |
+| Recipe | `recipe` | 7,926 | recipe | Rezept | recette |
 | Set | `set` | 2,223 | set | Set | ensemble |
 | Title | `title` | 3,095 | title | Titel | titre |
 | Virtue | `virtue` | 20 | virtue | Tugend | vertu |
 | Faction | `f` | 114 | faction | Fraktion | faction |
 | Quest giver | `giver` | 5,067 | quest giver | Auftraggeber | donneur de quête |
-| Vendor | `vendor` | 1,562 | vendor | Händler | marchand |
+| Vendor | `vendor` | 2,285 | vendor | Händler | marchand |
+| Barter list | `barter` | 3,383 | barter list | Tauschliste | liste de troc |
+| Barter goods | `barterware` | 358 | barter goods | Tauschware | marchandise de troc |
 | Landmark | `l` | 2,809 | landmark | Landmarke | site |
-| Instance | — | 167 | instance | Instanz | instance |
+| Instance | `instance` | 167 | instance | Instanz | instance |
+| Boss | `boss` | 52 | boss | Boss | boss |
+| Class | `class` | 12 | class | Klasse | classe |
 | Landscape / area | `region`, `area` | 226 maps | landscape, area | Landschaft, Gebiet | paysage, région |
-| Resource occurrence | `v` | 164 maps | resource occurrence | Vorkommen | gisement |
+| Resource occurrence | `vorkommen` | 158 kinds on 164 maps | resource occurrence | Vorkommen | gisement |
 
 Two counts need their limit stated: the 226 maps are the parchment maps the
 catalogue can address, not every interior map in the client. The 20 virtues are
 the ones the client exposes as reward-bearing virtues; that is not a claim about
 the full virtue system.
+
+Barter lists, barter goods, bosses and classes are counted from the built
+catalogue (`phpdata/de/manifest.json`, 05.12.2026), because they exist only as
+catalogue artefacts; every other number comes from the measurement script.
 
 Titles are complete against the client: 3,095 pages stand for the 3,147 title
 records, after 24 internal or name-dependent entries were excluded and 39 equal

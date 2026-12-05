@@ -14,9 +14,9 @@
 
 ### Function and URL space
 
-`Catalogue::APP` maps app keys per language to the public paths. The current app space includes the home page, map and deed mode, quest finder, item search, crafting/recipes, travel, reputation, rewards, character progress import, Companion help, plugin help, global search as well as set, quest giver, vendor, landmark, title, faction, instance and adventure browsers. The app addresses are language-prefixed; quest/deed mode share one map template.
+`Catalogue::APP` maps app keys per language to the public paths. The current app space includes the home page, map and deed mode, quest finder, item search, crafting/recipes, travel, reputation, rewards, character progress import and dashboard, Companion help, plugin help, global search, the AI guide as well as set, quest giver, vendor, barter list, landmark, title, faction, instance, boss, resource occurrence and adventure browsers. The app addresses are language-prefixed; quest/deed mode share one map template.
 
-The entity space has separate segments for quests, deeds, items, areas, regions, recipes, professions, titles, virtues, sets, quest givers, vendors, factions and landmarks. The exact German, English and French segments are held exclusively in `php/src/Catalogue.php`; as examples `/de/aufgabe/<ID>/`, `/en/quest/<ID>/`, `/fr/quete/<ID>/`. Application pages, entity pages and data-driven lists are separate route classes in the router. A profession address redirects into the crafting application; that is not a profession detail page.
+The entity space has separate segments for quests, deeds, items, areas, regions, recipes, professions, titles, virtues, sets, quest givers, vendors, barter lists, barter goods, resource occurrences, factions and landmarks. The exact German, English and French segments are held exclusively in `php/src/Catalogue.php`; as examples `/de/aufgabe/<ID>/`, `/en/quest/<ID>/`, `/fr/quete/<ID>/`. Application pages, entity pages and data-driven lists are separate route classes in the router. A profession address redirects into the crafting application; that is not a profession detail page.
 
 ### Data flow boundary for character progress
 
@@ -34,5 +34,6 @@ Evidence: `web/companion.js`, `web/speicher.js`, `web/statistik.js`, `php/public
 | MagicQuestLog | Local process invocation for the shared deed generator | Complete compatibility contract of the repositories |
 | FTPS | `upload.py` transfers release files and manifest | Provider, server configuration and credentials |
 | `/api/statistik` | JSON actions `heartbeat`, `import`, `current`; aggregated file state | External tracking configuration and legal assessment |
+| `POST /mcp` | Read-only JSON-RPC 2.0 (Streamable HTTP) with `search_catalog`, `get_entry`, `plan_travel`; reads prepared indices per language | API stability and client behaviour; see 5.11 and chapter 11 |
 
 These are interfaces derived from the implementing sites, not versioned API contracts.

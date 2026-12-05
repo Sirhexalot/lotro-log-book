@@ -7,6 +7,7 @@
 | change lists, filters or links | [Interface rules](oberflaeche/README.md) |
 | run, publish or check SEO locally | [Operations](betrieb/README.md) |
 | find data sources, the entity contract or data-semantics audits | [Data space](datenraum/README.md) |
+| give the catalogue to another project — formats, access, limits | [The catalogue for developers](datenraum/data-for-developers.md) |
 | look for open work or acceptance criteria | [TODOs](todos/README.md) |
 | find an earlier rebuild or a dated test record | [Archive](archiv/README.md) |
 

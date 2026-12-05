@@ -15,6 +15,15 @@ The following points distinguish structural risks from confirmed defects. Priori
 - **Coverage and CI status are unknown.** Without measured coverage and verified CI configuration, no thresholds or "all checked" statements may be assumed.
 - **Operational topology is only partly documented.** Provider, PHP/web server configuration, backups and monitoring are missing. Impact: incident resolution depends on implicit knowledge. Action: record operational owners and hosting configuration in a suitable operations document.
 - **Filter contract and concrete UI occurrences are not everywhere in sync.** The open audit is in `docs/todos/entitaetenvertrag-abgleich.md`. Impact: inconsistent relation lists or row contents. Action: align contract, code and browser checks per entity together.
-- **Map navigation mixes hierarchy levels.** 17 maps without a label produce, per language, 193 quest and 52 deed labels as well as 17 of 216 navigation names of the form `Karte <ID>`; six landscapes depict an area instead of a territory, and in Haradwaith six territories lie under one name. *Impact:* places are not findable, technical IDs look like game names. *Action:* naming from the areas in `parchmentMaps.xml`, merging the Helm's Deep variants, build check against `geoAreas.xml`; plan in [docs/archiv/kartenbenennung-hierarchie.md](../archiv/kartenbenennung-hierarchie.md).
+- **Public data has no version contract.** The static data files under `web/` and the `POST /mcp` endpoint are reachable without authentication, but neither carries a schema version, a deprecation policy or a stability promise; field names and file names follow the site's own needs. *Impact:* a third-party consumer can break silently after a release. *Action:* treat stability as a product decision — version the format, keep a manifest and write down what may not change.
+- **Two readers can disagree about the same data.** LOTRO Log Book reads the client DAT export and Companion lore data; a different tool may read the same client through its own parser. *Impact:* differing counts are not automatically an error in one of them. *Action:* name the source and the build date whenever numbers are published.
 
 These points are findings from the code/repository inspection, not a statement that the respective flows are currently faulty.
+
+### Closed since the documentation date
+
+- **Map navigation mixed hierarchy levels.** Unnamed maps are now named after
+  their assigned areas from `parchmentMaps.xml` (`referenz/gebietsansicht.json`,
+  21.11.2026), the Helm's Deep variants are merged under one landscape and
+  `geoAreas.xml` is a comparison layer. Evidence: 5.8 and
+  [docs/archiv/kartenbenennung-hierarchie.md](../archiv/kartenbenennung-hierarchie.md).
