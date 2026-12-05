@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Two facts about every quest that the plugin catalogue does not carry.
 
-Both come straight from the client export (``Companion-Test/source-exporter``),
+Both come straight from the client export (``lotro-data``),
 not from a wiki or a guess:
 
 * **nicht_erfasst** – ``Quest_IsCompletionTracked = 0``. The game does not record

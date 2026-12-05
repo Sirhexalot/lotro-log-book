@@ -2,7 +2,7 @@
 """Reference data for the Reputation and Crafting pages: web/referenz.js.
 
 Reads our own DAT export of factions and crafting professions (made with
-Companion-Test/source-exporter, see its README) and writes names in German,
+lotro-data, see its README) and writes names in German,
 English and French:
 
 - factions: name, lowest/highest/default tier and the name of every tier;
