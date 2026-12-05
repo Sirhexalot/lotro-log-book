@@ -287,8 +287,10 @@ final class Mcp
     private function instructions(): string
     {
         return <<<'TEXT'
-Read-only catalogue of the LOTRO Log Book (https://llb.sirhexalot.de/). The
-answers come from the game's own client data and from evidenced sources only.
+LOTRO Log Book (https://llb.sirhexalot.de/) is a reference for Middle-earth
+and a way for players to keep track of their own progress. This read-only
+endpoint provides the public reference, based on the game's own client data
+and evidenced sources.
 
 Rules for the answer you give a player:
 - Use search_catalog to find entries, then get_entry for the entry the player
@@ -297,23 +299,28 @@ Rules for the answer you give a player:
   in that language, and so is the reward text: a German question with "Bogen"
   needs language=de. Always pass it explicitly; without it the server falls
   back to the client's Accept-Language, which may be English and then finds no
-  German reward.
+  German reward. Use the localized game names from the results and the
+  site's player-facing terms, such as "Aufgaben", "Taten" and "Mindeststufe"
+  in German. Keep the answer direct.
 - For items, filter by the minimum level a character must have (min_level),
   not by the item level. The item level is the strength of the item.
 - Objectives and steps are spoilers and stay hidden unless the player asks for
   them; then call get_entry with include_objectives=true.
-- The catalogue has no character progress. Never claim that a quest or deed is
-  open, completed or acceptable from the catalogue alone. If your environment
-  can read the player's local Companion export, use it to judge progress
-  (completed, started, not recorded) and combine it with these filters: class,
-  level range and profession. The export stays local and is never sent to the
-  catalogue; without it, say that the catalogue cannot answer.
+- Separate what the catalogue lists from what the player has done. Never claim
+  that a quest or deed is open, completed or available to accept from the
+  catalogue alone. If the player wants a progress check and your environment
+  can read their local Companion export, match quests and deeds by game ID.
+  Report completed, started or not recorded. No record does not establish that
+  an entry is unstarted or available to accept. Combine the export with class,
+  level and profession filters when relevant. The export stays local and is
+  never sent to the catalogue.
 - A named level is a band, never a lower bound: use min_level = level - 3 and
   max_level = level + 3, plus a landscape when the player names one. Ask for
   the level when it is unclear. Never answer a level question with a table of
   level bands or a catalogue-wide total of thousands of quests.
-- Without progress every list is a selection, not a plan: say that once and
-  name the landscape and level of the hits, not the whole catalogue.
+- For questions about what to do next, offer a selection of relevant entries
+  when progress is unavailable. Name their landscape and level, and explain
+  the limit once. Ordinary reference questions do not need a progress notice.
 - Answer with links. Every hit carries its page URL; name the entry and add the
   link, preferably as a markdown link like [Name](url). Never answer with a bare
   list of names.

@@ -729,6 +729,49 @@ def landmark_view(builder: ViewBuilder, entry: dict) -> dict:
             ziele.append({'url': route(lang, 'd', ident), 'text': deed['n'], 'art': 'd',
                           'level': deed.get('l') or ''})
 
+    # A landmark page also carries the other landmarks on its assigned map.
+    # The browser loads this map-focused view lazily, so the page model stays
+    # small and no coordinates are copied into every landmark shard.
+    map_view = None
+    if karte and entry.get('map'):
+        bounds = [karte.get('north'), karte.get('west'),
+                  karte.get('south'), karte.get('east')]
+        if (all(value is not None for value in bounds)
+                and float(bounds[0]) != float(bounds[2])
+                and float(bounds[1]) != float(bounds[3])):
+            siblings = []
+            for other_id, other in getattr(builder, 'landmarks', {}).items():
+                if str(other.get('map') or '') != str(entry.get('map')):
+                    continue
+                if other.get('lat') is None or other.get('lon') is None:
+                    continue
+                siblings.append({
+                    'id': other_id,
+                    'url': route(lang, 'l', other_id),
+                    'name': ((other.get('name') or {}).get(lang)
+                             if isinstance(other.get('name'), dict) else other.get('name', '')),
+                    'x': round((float(other['lon']) - float(bounds[1]))
+                               / (float(bounds[3]) - float(bounds[1])) * 100, 3),
+                    'y': round((float(bounds[0]) - float(other['lat']))
+                               / (float(bounds[0]) - float(bounds[2])) * 100, 3),
+                })
+            if siblings:
+                map_view = {
+                    'id': str(entry['map']),
+                    'name': karte.get('name') or '',
+                    'image': (str(Path(karte.get('bild') or '').with_suffix('.webp').name)
+                              if karte.get('bild') else ''),
+                    'terrain': ('/gelaende/%s/gross/%s.webp'
+                                % (getattr(builder, 'terrain_version', ''), entry['map'])
+                                if (getattr(builder, 'terrain_version', '')
+                                    and (getattr(builder, 'terrain_root', Path())
+                                         / getattr(builder, 'terrain_version', '')
+                                         / 'gross' / (str(entry['map']) + '.webp')).is_file())
+                                else ''),
+                    'bounds': bounds,
+                    'points': sorted(siblings, key=lambda row: (row['name'].casefold(), row['id'])),
+                }
+
     return {
         'kind': 'l',
         'id': entry.get('id') or '',
@@ -737,6 +780,7 @@ def landmark_view(builder: ViewBuilder, entry: dict) -> dict:
         'place': ort,
         'place_name': place_name,
         'place_chain': chain,
+        'landmark_map': map_view,
         'quests': ziele,
         # Open the map at this area, not at the overview: `vorkarte` is the
         # map id the app already understands (it preselects the area).

@@ -21,7 +21,7 @@
             {% set tier_aria = sort_key == 'tier' ? (sort_dir == 'asc' ? 'ascending' : 'descending') : 'none' %}
             {% set spots_aria = sort_key == 'spots' ? (sort_dir == 'asc' ? 'ascending' : 'descending') : 'none' %}
             <div class="tabellen-rahmen">
-            <table class="llb-tabelle">
+            <table class="llb-tabelle vorkommen-tabelle">
                 <thead><tr>
                     <th scope="col" role="columnheader" aria-sort="{{ name_aria }}"><a href="{{ sort_name_url }}" data-sort-key="name">{{ gw.name }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_key == 'name' ? (sort_dir == 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
                     <th scope="col">{{ gw.profession }}</th>
@@ -35,6 +35,7 @@
                         <span class="mql-row-icon mql-row-icon-entity">{{ entity_symbol|raw }}</span>
                         <span class="gs-name">{{ row.name }}</span>
                         <span class="gs-meta">{{ row.areas|slice(0, 3)|join(' · ') }}</span>
+                        <span class="gs-meta vorkommen-meta">{{ row.profession_label }} · {{ row.tier_label }} · {{ row.maps }} {{ gw.maps }}</span>
                     </a></td><td role="cell">{{ row.profession_label }}</td><td role="cell">{{ row.tier_label }}</td><td role="cell" class="llb-zahl">{{ row.spots }}</td><td role="cell" class="llb-zahl">{{ row.maps }}</td></tr>
                 {% else %}
                     <tr role="row"><td role="cell" colspan="5">{{ gw.empty }}</td></tr>

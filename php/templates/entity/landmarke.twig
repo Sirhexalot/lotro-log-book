@@ -29,6 +29,38 @@
 {{ ort.block(lang, ort_daten, {'map': w.map, 'route': w.route, 'occurrences': w.occurrences, 'points_count': w.points_count}, w.place, page.map_link|default('')) }}
 {% endif %}
 
+{% if page.landmark_map %}
+<section class="katalog-abschnitt llb-flaeche landmarken-gebiet"
+         data-landmarken-gebiet data-map="{{ page.landmark_map.id }}"
+         data-lang="{{ lang }}"
+         data-punkte="{{ page.landmark_map.points|json_encode|e('html_attr') }}"
+         data-north="{{ page.landmark_map.bounds[0] }}" data-west="{{ page.landmark_map.bounds[1] }}"
+         data-south="{{ page.landmark_map.bounds[2] }}" data-east="{{ page.landmark_map.bounds[3] }}">
+    <h2>{{ lang == 'de' ? 'Landmarken in diesem Gebiet' : (lang == 'fr' ? 'Sites de cette zone' : 'Landmarks in this area') }}</h2>
+    <div class="landmarken-ansicht" role="group" aria-label="{{ lang == 'de' ? 'Kartenansicht' : (lang == 'fr' ? 'Vue de la carte' : 'Map view') }}">
+        <button type="button" data-landmarken-art="spiel" aria-pressed="true">{{ lang == 'de' ? 'Spielkarte' : (lang == 'fr' ? 'Carte du jeu' : 'Game map') }}</button>
+        <button type="button" data-landmarken-art="gelaende" aria-pressed="false"{% if not page.landmark_map.terrain %} disabled{% endif %}>{{ lang == 'de' ? 'Gelände' : (lang == 'fr' ? 'Terrain' : 'Terrain') }}</button>
+    </div>
+    <div class="landmarken-bild">
+        <img src="/karten/{{ lang }}/{{ page.landmark_map.image|replace({'.png': '.webp'}) }}"
+             data-spiel="/karten/{{ lang }}/{{ page.landmark_map.image|replace({'.png': '.webp'}) }}"
+             data-gelaende="{{ page.landmark_map.terrain }}"
+             alt="{{ page.landmark_map.name }}" width="1024" height="768" loading="lazy" decoding="async">
+        <canvas aria-hidden="true"></canvas>
+    </div>
+    <p class="landmarken-status-legende" data-landmarken-legende hidden>
+        <span><i data-status="belegt"></i>{{ lang == 'de' ? 'Entdeckung belegt' : (lang == 'fr' ? 'Découverte attestée' : 'Discovery evidenced') }}</span>
+        <span><i data-status="offen"></i>{{ lang == 'de' ? 'Kein positiver Entdeckungsnachweis' : (lang == 'fr' ? 'Aucune preuve positive de découverte' : 'No positive discovery evidence') }}</span>
+    </p>
+    <ul class="landmarken-kartenliste">
+        {% for punkt in page.landmark_map.points %}
+        <li data-landmarken-zeile="{{ punkt.id }}"><a href="{{ punkt.url }}">{{ punkt.name }}</a></li>
+        {% endfor %}
+    </ul>
+</section>
+<script src="/landmarken-detail.js?v={{ asset_stand }}" defer></script>
+{% endif %}
+
 {% if page.quests %}
 <section class="katalog-abschnitt llb-flaeche"><h2>{{ w.landmark_here }}</h2>
 <ul class="mql-row-list" data-quellen-liste>

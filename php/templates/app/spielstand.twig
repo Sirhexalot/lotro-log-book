@@ -4,13 +4,19 @@
 {% block koerper_attribute %} data-seite="spielstand" class="seite-text"{% endblock %}
 
 {% block stile %}<link rel="stylesheet" href="/style.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">{% endblock %}
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
 
 {% block kopf_extra %}{% endblock %}
 {% block vor_haupt %}{% endblock %}
 
 {% block haupt %}
 <main class="seite import-seite">
+	<section class="fortschritt-dashboard" data-fortschritt-dashboard hidden aria-live="polite">
+		<h2 data-t="sp_dashboard_titel">Dein Fortschritt</h2>
+		<div data-dashboard-inhalt></div>
+		<div data-dashboard-gruppen></div>
+	</section>
 	<h2 data-t="sp_titel">Spielstand importieren</h2>
 	<p data-t="sp_einleitung"></p>
 	<p class="import-statistik" data-statistik-importe hidden></p>
@@ -90,4 +96,5 @@
 <script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
 <script src="/companion.js?v={{ asset_stand }}" defer></script>
 <script src="/spielstand.js?v={{ asset_stand }}" defer></script>
+<script src="/fortschritt-dashboard.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

@@ -5,7 +5,7 @@
 	var words = {
 		de: {
 			result: 'Treffer', levels: 'Stufen', progress: 'Dein Fortschritt',
-			status: 'Status', noProgress: 'Importiere deinen Spielstand, um den Fortschritt deines Charakters zu sehen. Du kannst den Status auch von Hand setzen.',
+			status: 'Status', noProgress: 'Mit deinem Spielstand siehst du, was dein Charakter begonnen oder erledigt hat. Du kannst den Status auch von Hand setzen.',
 			import: 'Spielstand importieren →', recipeProgress: 'Importiere deinen Spielstand mit Rezeptdaten, um deinen Lernstand zu sehen.',
 			name: 'Name', questLevel: 'Aufgabenstufe', deedLevel: 'Tatstufe',
 			itemLevel: 'Gegenstandsstufe', professionLevel: 'Handwerksstufe',
@@ -14,7 +14,7 @@
 		},
 		en: {
 			result: 'Result', levels: 'Levels', progress: 'Your progress',
-			status: 'Status', noProgress: 'Import your progress to see this character’s progress. You can also set quest status manually.',
+			status: 'Status', noProgress: 'Import your progress to see what your character has started or completed. You can also set the status manually.',
 			import: 'Import progress →', recipeProgress: 'Import progress with recipe data to see what this character has learned.',
 			name: 'Name', questLevel: 'Quest level', deedLevel: 'Deed level',
 			itemLevel: 'Item level', professionLevel: 'Crafting tier',
@@ -23,7 +23,7 @@
 		},
 		fr: {
 			result: 'Résultat', levels: 'Niveaux', progress: 'Votre progression',
-			status: 'Statut', noProgress: 'Importez votre progression pour voir celle de ce personnage. Vous pouvez aussi définir le statut manuellement.',
+			status: 'Statut', noProgress: 'Importez votre progression pour voir ce que votre personnage a commencé ou terminé. Vous pouvez aussi définir le statut manuellement.',
 			import: 'Importer la progression →', recipeProgress: 'Importez la progression avec les recettes pour voir celles apprises par ce personnage.',
 			name: 'Nom', questLevel: 'Niveau de quête', deedLevel: 'Niveau de prouesse',
 			itemLevel: 'Niveau d’objet', professionLevel: 'Palier d’artisanat',

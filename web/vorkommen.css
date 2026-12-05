@@ -6,3 +6,36 @@
 .vorkommen-ansicht{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
 .vorkommen-ansicht button{border:1px solid var(--border);background:var(--card);color:var(--card-foreground);padding:.35rem .7rem;border-radius:var(--radius,4px);font:inherit;cursor:pointer}
 .vorkommen-ansicht button[aria-pressed="true"]{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+
+.landmarken-gebiet{margin-top:var(--llb-flaechen-abstand,2rem)}
+.landmarken-ansicht{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
+.landmarken-ansicht button{border:1px solid var(--border);background:var(--card);color:var(--card-foreground);padding:.35rem .7rem;border-radius:var(--radius,4px);font:inherit;cursor:pointer}
+.landmarken-ansicht button[aria-pressed="true"]{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.landmarken-bild{position:relative;max-width:1280px}
+.landmarken-bild img{display:block;width:100%;height:auto;border-radius:var(--radius,4px)}
+.landmarken-bild canvas{position:absolute;inset:0;pointer-events:none}
+.landmarken-kartenliste{columns:2;column-gap:2rem;margin-block:1rem;padding-inline-start:1.25rem}
+.landmarken-kartenliste li{break-inside:avoid;padding:.15rem 0}
+.landmarken-status-legende{display:flex;gap:1rem;flex-wrap:wrap;margin:.8rem 0;color:var(--muted-foreground)}
+.landmarken-status-legende span{display:inline-flex;align-items:center;gap:.4rem}
+.landmarken-status-legende i{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;background:#e6b84a;border:1px solid #241f16}
+.landmarken-status-legende i[data-status="belegt"]{background:#438b57}
+.landmarken-kartenliste li[data-entdeckt="true"]::marker{color:#438b57}
+@media(max-width:600px){.landmarken-kartenliste{columns:1}}
+
+/* The list: on a wide screen five columns, on the phone one text block per
+   entry. The tier names (Lehrling … Sul Madásh) are too long to stand beside
+   the name at 390 px, so profession, tier and map count move under it there. */
+@media (min-width: 701px) {
+	.vorkommen-tabelle th:nth-child(2) { width: 13ch; }
+	.vorkommen-tabelle th:nth-child(3) { width: 14ch; }
+}
+.vorkommen-tabelle .vorkommen-meta { display: none; }
+@media (max-width: 700px) {
+	.vorkommen-tabelle th:nth-child(2), .vorkommen-tabelle td:nth-child(2),
+	.vorkommen-tabelle th:nth-child(3), .vorkommen-tabelle td:nth-child(3),
+	.vorkommen-tabelle th:nth-child(5), .vorkommen-tabelle td:nth-child(5) { display: none; }
+	.vorkommen-tabelle th :is(button, a) { white-space: normal; }
+	.vorkommen-tabelle .gs-zeile .vorkommen-meta { display: block; grid-row: 3; }
+	.vorkommen-tabelle td { padding-block: 10px; }
+}

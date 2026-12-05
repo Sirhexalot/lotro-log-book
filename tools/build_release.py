@@ -286,6 +286,26 @@ def pruefen(ziel: Path) -> list[str]:
             if len(fehlend) > 3:
                 fehler.append('fehlt: %d weitere Innenraumkarten in karten/%s'
                               % (len(fehlend) - 3, sprache))
+    landmark_data = HIER / 'daten' / 'landmarken.json'
+    if landmark_data.is_file():
+        map_ids = sorted({str(row['map']) for row in
+                          json.loads(landmark_data.read_text(encoding='utf-8'))['landmarken'].values()
+                          if row.get('map')})
+        for language in SPRACHEN:
+            if not (ziel / ('fortschritt-index-%s.js' % language)).is_file():
+                fehler.append('fehlt: fortschritt-index-%s.js' % language)
+            if not (ziel / ('fortschritt-empfehlungen-%s.js' % language)).is_file():
+                fehler.append('fehlt: fortschritt-empfehlungen-%s.js' % language)
+            if not (ziel / 'landmarken-karte' / ('index-%s.js' % language)).is_file():
+                fehler.append('fehlt: landmarken-karte/index-%s.js' % language)
+            missing = [map_id for map_id in map_ids
+                       if not (ziel / 'landmarken-karte' /
+                               ('%s-%s.js' % (map_id, language))).is_file()]
+            fehler.extend('fehlt: landmarken-karte/%s-%s.js' % (map_id, language)
+                          for map_id in missing[:3])
+            if len(missing) > 3:
+                fehler.append('fehlt: %d weitere Landmarken-Karten für %s'
+                              % (len(missing) - 3, language))
     for name in ('index.php', 'tracking.html', 'style.css', 'gemeinsam.css',
                  '404.html', 'robots.txt', 'llms.txt', 'vendor/autoload.php',
                  'php/public/index.php', 'phpdata/labels.json',
@@ -311,7 +331,8 @@ def pruefen(ziel: Path) -> list[str]:
                  'epik.js', 'epik.css',
                  'chattest/index.php', 'chattest/api.php', 'chattest/basis.php',
                  'chattest/chat.js', 'chattest/chat.css', 'chattest/deep-chat.js',
-                 'vorkommen.css', 'vorkommen-detail.js',
+                  'vorkommen.css', 'vorkommen-detail.js', 'landmarken-detail.js',
+                  'php/templates/entity/landmarke.twig',
                  'php/src/Vorkommen.php', 'php/templates/vorkommen/list.twig',
                  'php/templates/vorkommen/detail.twig',
                  'php/src/Adventures.php', 'php/templates/app/abenteuer.twig',

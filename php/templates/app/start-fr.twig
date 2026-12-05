@@ -3,7 +3,8 @@
 {% block koerper_attribute %} class="seite-start landing" data-seite="start"{% endblock %}
 
 {% block stile %}<link rel="stylesheet" href="/start.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">{% endblock %}
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
 
 {% block kopf_extra %}{% endblock %}
 
@@ -11,10 +12,10 @@
 
 {% block haupt %}
 <main>
-<section class="hero" style="--hero-bild: url('/karten/fr/268437554.webp')">
+<section class="hero" data-start-standard style="--hero-bild: url('/karten/fr/268437554.webp')">
 	<p class="dach">Le Seigneur des Anneaux Online</p>
 	<h2>Votre compagnon en <em>Terre du Milieu</em>.</h2>
-	<p class="lead">Poursuivre une histoire, accomplir une prouesse ou dénicher une recette rare ? Ouvrez votre journal. Retrouvez quêtes et objets, préparez vos voyages et importez votre progression pour garder le fil des aventures de vos personnages.</p>
+	<p class="lead">Consultez les quêtes, les prouesses, les objets et les recettes, ou préparez votre prochain voyage. Importez votre progression pour voir ce que vous avez accompli, les recettes que vous connaissez et votre réputation auprès de chaque faction.</p>
 	<form class="suche-start" action="/fr/recherche/" method="get" role="search">
 		<label class="nur-leser" for="start-suche">Rechercher dans le journal</label>
 		<input id="start-suche" type="search" name="q" placeholder="Quête, objet, titre ou destination" autocomplete="off">
@@ -24,6 +25,18 @@
 		<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/fr/carte/">Ouvrir la carte</a>
 		<a class="llb-knopf" data-groesse="gross" href="/fr/progression/">Importer la progression</a>
 	</p>
+</section>
+<section class="hero hero-persoenlich" data-start-persoenlich hidden>
+	<p class="dach">The Lord of the Rings Online</p>
+	<h2 data-persoenlich-name></h2>
+	<p class="lead" data-persoenlich-intro></p>
+	<div class="fortschritt-kacheln" data-start-kacheln>
+		<a class="fortschritt-kachel llb-flaeche" href="/fr/carte/"><span>Quêtes</span><strong data-start-quests>–</strong><small>terminées</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/fr/carte/prouesses/"><span>Prouesses</span><strong data-start-deeds>–</strong><small>terminées</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/fr/site/"><span>Sites remarquables</span><strong data-start-landmarks>›</strong><small>découvertes attestées</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/fr/artisanat/recettes/"><span>Artisanat</span><strong data-start-craft>–</strong><small>métiers</small></a>
+	</div>
+	<p class="einstieg"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/fr/progression/" data-persoenlich-link></a></p>
 </section>
 
 <ul class="zahlen" aria-label="Taille du catalogue">
@@ -92,7 +105,7 @@
 	<article class="neuigkeit">
 		<p class="datum"><time datetime="2026-11-18">18 novembre 2026</time></p>
 		<h4>Un journal pour toute la Terre du Milieu</h4>
-		<p>Trouvez les quêtes et prouesses qu’il vous reste à accomplir, découvrez qui les confie et explorez les régions, factions et instances. Recherchez des objets, préparez vos aventures et vos voyages, ou gardez un œil sur vos recettes et ingrédients d’artisanat. Les cartes vous aident à suivre vos quêtes, prouesses et votre progression.</p>
+		<p>Repérez les quêtes, les prouesses et les donneurs de quête sur les cartes. Le catalogue vous permet aussi d’explorer les régions, les factions et les instances, de savoir où obtenir un objet ou de vérifier les ingrédients d’une recette.</p>
 		<p>Importez votre progression depuis LOTRO Companion et gérez plusieurs personnages. Le journal est disponible en français, anglais et allemand. Certains lieux sur les cartes et certaines données du jeu manquent encore. <a href="/fr/carte/">Découvrir le journal</a></p>
 	</article>
 </section>
@@ -128,6 +141,7 @@
 <script src="/texte-site.js?v={{ asset_stand }}" defer></script>
 <script src="/sprache.js?v={{ asset_stand }}" defer></script>
 <script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/fortschritt-dashboard.js?v={{ asset_stand }}" defer></script>
 <script src="/menue.js?v={{ asset_stand }}" defer></script>
 <script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

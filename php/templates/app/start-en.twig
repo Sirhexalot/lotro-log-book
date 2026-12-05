@@ -3,7 +3,8 @@
 {% block koerper_attribute %} class="seite-start landing" data-seite="start"{% endblock %}
 
 {% block stile %}<link rel="stylesheet" href="/start.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">{% endblock %}
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
 
 {% block kopf_extra %}{% endblock %}
 
@@ -11,10 +12,10 @@
 
 {% block haupt %}
 <main>
-<section class="hero" style="--hero-bild: url('/karten/en/268437554.webp')">
+<section class="hero" data-start-standard style="--hero-bild: url('/karten/en/268437554.webp')">
 	<p class="dach">The Lord of the Rings Online</p>
 	<h2>Your companion through <em>Middle-earth</em>.</h2>
-	<p class="lead">Another chapter of the story, an unfinished deed or a rare recipe to find? Open your log book. Look up quests and items, find your way across the lands and import your progress to keep track of your characters’ adventures.</p>
+	<p class="lead">Look up quests, deeds, items and recipes, or plan your next journey. Import your progress to see what you’ve completed, which recipes you know and where you stand with each faction.</p>
 	<form class="suche-start" action="/en/search/" method="get" role="search">
 		<label class="nur-leser" for="start-suche">Search the log book</label>
 		<input id="start-suche" type="search" name="q" placeholder="Quest, item, title or destination" autocomplete="off">
@@ -24,6 +25,18 @@
 		<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/en/map/">Open the map</a>
 		<a class="llb-knopf" data-groesse="gross" href="/en/progress/">Import progress</a>
 	</p>
+</section>
+<section class="hero hero-persoenlich" data-start-persoenlich hidden>
+	<p class="dach">The Lord of the Rings Online</p>
+	<h2 data-persoenlich-name></h2>
+	<p class="lead" data-persoenlich-intro></p>
+	<div class="fortschritt-kacheln" data-start-kacheln>
+		<a class="fortschritt-kachel llb-flaeche" href="/en/map/"><span>Quests</span><strong data-start-quests>–</strong><small>completed</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/en/map/deeds/"><span>Deeds</span><strong data-start-deeds>–</strong><small>completed</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/en/landmark/"><span>Landmarks</span><strong data-start-landmarks>›</strong><small>discoveries confirmed</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/en/crafting/recipes/"><span>Crafting</span><strong data-start-craft>–</strong><small>professions</small></a>
+	</div>
+	<p class="einstieg"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/en/progress/" data-persoenlich-link></a></p>
 </section>
 
 <ul class="zahlen" aria-label="Size of the catalogue">
@@ -92,7 +105,7 @@
 	<article class="neuigkeit">
 		<p class="datum"><time datetime="2026-11-18">18 November 2026</time></p>
 		<h4>A log book for all of Middle-earth</h4>
-		<p>Find quests and deeds still to complete, discover who gives them, and explore regions, factions and instances. Search for items, plan adventures and journeys, or keep track of recipes and ingredients for your crafting. The maps help you follow quests, deeds and your progress.</p>
+		<p>Use the maps to find quests, deeds and quest givers. The catalogue also lets you explore regions, factions and instances, find out where an item comes from, or check which ingredients a recipe needs.</p>
 		<p>Import your progress from LOTRO Companion and keep track of multiple characters. The log book is available in English, German and French. Some map locations and game data are still missing. <a href="/en/map/">Explore the log book</a></p>
 	</article>
 </section>
@@ -128,6 +141,7 @@
 <script src="/texte-site.js?v={{ asset_stand }}" defer></script>
 <script src="/sprache.js?v={{ asset_stand }}" defer></script>
 <script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/fortschritt-dashboard.js?v={{ asset_stand }}" defer></script>
 <script src="/menue.js?v={{ asset_stand }}" defer></script>
 <script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

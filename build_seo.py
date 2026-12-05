@@ -7,10 +7,10 @@ from build_sitemaps import write as write_sitemap
 BASE = 'https://llb.sirhexalot.de'
 PAGES = {
     'index.html': ('Aufgaben und Karten', 'Finde Aufgaben und Taten in LOTRO nach Landschaft und Gebiet. Sieh Auftraggeber auf der Karte und blende Ziele nur auf Wunsch ein.'),
-    'start.html': ('Dein Begleiter durch Mittelerde', 'Finde deine nächste Aufgabe, vollende Taten und entdecke Ausrüstung und Rezepte für deine Abenteuer in Der Herr der Ringe Online. Mit deinem Spielstand.'),
-    'start-en.html': ('Your companion through Middle-earth', 'Find your next quest, finish deeds and discover gear and recipes for your adventures in The Lord of the Rings Online. Keep track with your own progress.'),
-    'start-fr.html': ('Votre compagnon en Terre du Milieu', 'Trouvez votre prochaine quête, accomplissez des prouesses et découvrez équipements et recettes pour vos aventures dans LOTRO. Suivez votre progression.'),
-    'spielstand.html': ('Spielstand importieren', 'Importiere deinen LOTRO-Companion-Spielstand und finde fehlende Aufgaben, Taten und Rezepte. Deine Charakterdaten bleiben in deinem Browser.'),
+    'start.html': ('Dein Begleiter durch Mittelerde', 'Schlag Aufgaben, Taten, Gegenstände und Rezepte in LOTRO nach. Importiere deinen Spielstand, um den Fortschritt deiner Charaktere zu sehen.'),
+    'start-en.html': ('Your companion through Middle-earth', 'Look up LOTRO quests, deeds, items and recipes. Import your progress to see what your characters have completed.'),
+    'start-fr.html': ('Votre compagnon en Terre du Milieu', 'Consultez les quêtes, prouesses, objets et recettes de LOTRO. Importez votre progression pour voir ce que vos personnages ont accompli.'),
+    'spielstand.html': ('Spielstand importieren', 'Importiere deinen Spielstand aus LOTRO Companion und sieh erledigte Aufgaben und Taten, gelernte Rezepte und deinen Ruf.'),
     'companion.html': ('LOTRO Companion', 'So liest du deinen Charakter mit LOTRO Companion aus und übernimmst den Fortschritt in LOTRO Log Book.'),
     'plugin.html': ('Plugin fürs Spiel', 'Nimm dein Logbuch mit ins Spiel: Magic Quest Log zeigt Aufgaben, Taten und deinen Fortschritt direkt in LOTRO. Mit Anleitung zum Installieren.'),
     'reise.html': ('Reise', 'Plane deinen Weg durch Mittelerde. Finde Stallmeister und Verbindungen mit Preisen und Mindeststufen, Schnellreise und Reisefertigkeiten deiner Klasse.'),
@@ -28,7 +28,7 @@ GAME_TERM = {'de': 'HdRO', 'en': 'LOTRO', 'fr': 'SdAO'}
 
 APP_TRANSLATIONS = {
     'en': {
-        'spielstand.html': ('Import progress', 'Import your characters from LOTRO Companion to track quests, deeds and recipes. Your characters stay in your browser.'),
+        'spielstand.html': ('Import progress', 'Import your progress from LOTRO Companion to see completed quests and deeds, known recipes and reputation.'),
         'companion.html': ('LOTRO Companion', 'Use LOTRO Companion to export your characters and bring their progress into LOTRO Log Book.'),
         'plugin.html': ('In-game plugin', 'Install Magic Quest Log to see quests, deeds and your progress while you play LOTRO.'),
         'reise.html': ('Travel planner', 'Plan your ride through Middle-earth. Find stable-masters, swift travel, fares and class travel skills.'),
@@ -41,7 +41,7 @@ APP_TRANSLATIONS = {
         'datenschutz.html': ('Privacy policy', 'How LOTRO Log Book handles your data.'),
     },
     'fr': {
-        'spielstand.html': ('Importer la progression', 'Importez vos personnages depuis LOTRO Companion pour suivre quêtes, prouesses et recettes. Vos personnages restent dans votre navigateur.'),
+        'spielstand.html': ('Importer la progression', 'Importez votre progression depuis LOTRO Companion : quêtes et prouesses accomplies, recettes connues et réputation.'),
         'companion.html': ('LOTRO Companion', 'Exportez vos personnages avec LOTRO Companion pour retrouver leur progression dans LOTRO Log Book.'),
         'plugin.html': ('Plugin en jeu', 'Installez Magic Quest Log pour retrouver vos quêtes, vos prouesses et votre progression en jeu.'),
         'reise.html': ('Planifier un voyage', 'Préparez votre trajet en Terre du Milieu : maîtres d’écurie, voyages rapides, tarifs et compétences de voyage.'),

@@ -1,0 +1,38 @@
+.hero[hidden], .hero-persoenlich[hidden], [data-start-standard][hidden] { display: none !important; }
+.hero-persoenlich .fortschritt-kacheln { margin: 1.5rem 0; }
+.fortschritt-kacheln {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 1rem;
+}
+.fortschritt-kachel {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: .35rem;
+	padding: 1rem;
+	border-radius: var(--llb-radius, 1rem);
+	color: inherit;
+	text-decoration: none;
+}
+.fortschritt-kachel:hover { text-decoration: underline; }
+.fortschritt-kachel strong { font-size: var(--text-abschnitt); font-variant-numeric: tabular-nums; }
+.fortschritt-kachel small { opacity: .8; }
+.fortschritt-dashboard { margin-block: 2rem; }
+.fortschritt-dashboard[hidden] { display: none; }
+.fortschritt-willkommen { font-size: var(--text-abschnitt); font-weight: var(--gewicht-semibold); }
+.fortschritt-gruppe { margin-block: 1.5rem; }
+.fortschritt-regionen {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: .75rem;
+	margin-block: .75rem;
+}
+.fortschritt-regionen article.llb-flaeche {
+	padding: .75rem;
+}
+.fortschritt-regionen h4, .fortschritt-regionen p { margin: .25rem 0; }
+@media (max-width: 720px) {
+	.fortschritt-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+	.fortschritt-kachel { padding: .8rem; }
+}

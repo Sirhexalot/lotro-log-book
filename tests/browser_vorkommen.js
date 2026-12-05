@@ -34,6 +34,48 @@ const VOLLNAME = { de: 'Eichenzweige', en: 'Oak Branches', fr: 'Branches de chê
 			await page.waitForSelector('.llb-tabelle tbody tr', { timeout: 20000 });
 			const text = await page.locator('.llb-tabelle tbody').innerText();
 			assert.match(text, new RegExp(SUCHE[lang], 'i'), 'Suche nach ' + SUCHE[lang] + ': ' + lang);
+			const listenPruefung = async (breite) => {
+				const liste = await context.newPage();
+				await liste.setViewportSize({ width: breite, height: 900 });
+				await liste.goto(`${base}/${lang}/${pfad}/`, { waitUntil: 'domcontentloaded' });
+				await liste.waitForSelector('.vorkommen-tabelle tbody tr', { timeout: 20000 });
+				const layout = await liste.evaluate(() => {
+					const table = document.querySelector('.vorkommen-tabelle');
+					const row = table.querySelector('tbody tr');
+					const name = row.querySelector('.gs-name');
+					const meta = row.querySelector('.vorkommen-meta');
+					const cells = [...row.cells].map((cell) => {
+						const rect = cell.getBoundingClientRect();
+						return { left: rect.left, right: rect.right, display: getComputedStyle(cell).display };
+					});
+					const textRect = name.getBoundingClientRect();
+					return {
+						viewport: document.documentElement.clientWidth,
+						scroll: document.documentElement.scrollWidth,
+						name: { left: textRect.left, right: textRect.right, height: textRect.height },
+						meta: { display: getComputedStyle(meta).display, text: meta.innerText },
+						cells
+					};
+				});
+				assert.ok(layout.scroll <= layout.viewport + 1,
+					`${breite}px: horizontales Überlaufen (${layout.scroll}/${layout.viewport})`);
+				if (breite <= 700) {
+					assert.equal(layout.cells[1].display, 'none', 'Berufsspalte auf Mobil verborgen');
+					assert.equal(layout.cells[2].display, 'none', 'Stufenspalte auf Mobil verborgen');
+					assert.equal(layout.cells[4].display, 'none', 'Kartenspalte auf Mobil verborgen');
+					assert.equal(layout.meta.display, 'block', 'Mobil-Metazeile sichtbar');
+					assert.ok(layout.meta.text.length > 0, 'Mobil-Metazeile enthält Beruf, Stufe und Kartenanzahl');
+					assert.ok(layout.name.right <= layout.viewport, 'Name bleibt im sichtbaren Bereich');
+				} else {
+					assert.notEqual(layout.cells[1].display, 'none', 'Berufsspalte auf Desktop sichtbar');
+					assert.notEqual(layout.cells[2].display, 'none', 'Stufenspalte auf Desktop sichtbar');
+					assert.notEqual(layout.cells[4].display, 'none', 'Kartenspalte auf Desktop sichtbar');
+					assert.equal(layout.meta.display, 'none', 'Mobil-Metazeile auf Desktop verborgen');
+				}
+				await liste.close();
+			};
+			await listenPruefung(390);
+			await listenPruefung(1280);
 
 			// The central search leads to the resource page under the language
 			// segment; /en/vorkommen/ and /fr/vorkommen/ answer 404.
@@ -42,7 +84,9 @@ const VOLLNAME = { de: 'Eichenzweige', en: 'Oak Branches', fr: 'Branches de chê
 			await page.waitForFunction((ziel) => [...document.querySelectorAll('a')]
 				.some((a) => (a.getAttribute('href') || '').startsWith(ziel)), `/${lang}/${pfad}/`,
 				{ timeout: 20000 });
-			const treffer = await page.locator(`a[href^="/${lang}/${pfad}/"]`).first().getAttribute('href');
+			const treffer = await page.locator(`a[href^="/${lang}/${pfad}/"]`)
+				.evaluateAll((links) => links.map((a) => a.getAttribute('href')).find((href) =>
+					/[0-9A-F]{8}\/$/.test(href)));
 			assert.match(treffer, new RegExp('^/' + lang + '/' + pfad + '/[0-9A-F]{8}/$'),
 				'Suchtreffer zeigt auf die Vorkommen-Seite: ' + lang);
 

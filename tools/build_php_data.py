@@ -275,6 +275,103 @@ def write_landmark_index(target: Path, lang: str, landmarks: dict, maps: dict) -
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 
+def write_landmark_map_shards(lang: str, landmarks: dict) -> None:
+    """Map points plus exact quest/deed landmark-detection condition references."""
+    lore = HIER.parent / 'companion' / 'lotro-data' / 'lore'
+    detections: dict[str, list[list]] = defaultdict(list)
+    for kind, filename, tag in (('quests', 'quests.xml', 'quest'), ('deeds', 'deeds.xml', 'deed')):
+        path = lore / filename
+        if not path.is_file():
+            continue
+        for record in ET.parse(path).getroot().findall(tag):
+            objectives = record.find('objectives')
+            if objectives is None:
+                continue
+            for objective in objectives.findall('objective'):
+                conditions = []
+                for child in objective:
+                    if child.tag == 'dialog':
+                        continue
+                    conditions.extend(list(child) if child.tag == 'compoundEvent' else [child])
+                required_count = int(objective.get('completionsCount') or len(conditions))
+                for index, condition in enumerate(conditions):
+                    raw_id = condition.get('landmarkId') if condition.tag == 'landmarkDetection' else None
+                    if not raw_id:
+                        continue
+                    landmark_id = '%08X' % (int(raw_id) & 0xffffffff)
+                    detections[landmark_id].append([
+                        kind, '%08X' % (int(record.get('id')) & 0xffffffff),
+                        int(objective.get('index') or 1), index,
+                        int(required_count >= len(conditions)),
+                    ])
+
+    by_map: dict[str, list] = defaultdict(list)
+    for ident, entry in landmarks.items():
+        map_id = str(entry.get('map') or '')
+        if not map_id or entry.get('x') is None or entry.get('y') is None:
+            continue
+        name = (entry.get('name') or {}).get(lang) or (entry.get('name') or {}).get('en') or ''
+        by_map[map_id].append([ident, name, entry['x'], entry['y'], detections.get(ident, [])])
+    folder = WEB / 'landmarken-karte'
+    folder.mkdir(parents=True, exist_ok=True)
+    for map_id, points in by_map.items():
+        points.sort(key=lambda point: (schluessel(point[1]), point[0]))
+        payload = json.dumps(points, ensure_ascii=False, separators=(',', ':'))
+        (folder / (map_id + '-' + lang + '.js')).write_text(
+            'window.MQL_LANDMARKEN_KARTE=' + payload + ';\n', encoding='utf-8')
+    dashboard = {ident: refs for ident, refs in detections.items() if ident in landmarks}
+    (folder / ('index-' + lang + '.js')).write_text(
+        'window.MQL_LANDMARKEN_FORTSCHRITT='
+        + json.dumps(dashboard, separators=(',', ':')) + ';\n', encoding='utf-8')
+
+
+def write_progress_dashboard_index(lang: str, quests: list[dict], deeds: list[dict]) -> None:
+    """Small client-only index for counts; omit descriptions and objectives."""
+    payload = {
+        'quests': [[row.get('i'), row.get('l'), row.get('r')] for row in quests],
+        'deeds': [[row.get('i'), row.get('l'), row.get('r')] for row in deeds],
+    }
+    (WEB / ('fortschritt-index-%s.js' % lang)).write_text(
+        'window.MQL_DASHBOARD_INDEX=' + json.dumps(payload, ensure_ascii=False,
+                                                    separators=(',', ':')) + ';\n',
+        encoding='utf-8')
+
+
+def write_progress_recommendations(lang: str, deeds: list[dict],
+                                   recipes: list[list]) -> None:
+    """Compact browser-only data used only when the recommendation panel opens."""
+    def conditions(deed: dict) -> list:
+        return [[int(step[0]), [int(condition[2]) for condition in (step[2] or [])]]
+                for step in (deed.get('s') or []) if step and step[2]]
+
+    faction_lore = HIER.parent / 'companion' / 'lotro-data' / 'lore' / 'factions.xml'
+    reputation = {}
+    if faction_lore.is_file():
+        for faction in ET.parse(faction_lore).getroot().findall('faction'):
+            try:
+                ident = '%08X' % int(faction.attrib['id'])
+            except (KeyError, ValueError):
+                continue
+            tiers = {}
+            for level in faction.findall('level'):
+                try:
+                    tiers[str(int(level.attrib['tier']))] = int(level.attrib['requiredReputation'])
+                except (KeyError, ValueError):
+                    continue
+            if tiers:
+                reputation[ident] = tiers
+    payload = {
+        'deeds': [[row.get('i'), row.get('n'), conditions(row)] for row in deeds],
+        'recipes': [[row[10], row[0], row[9], row[11]] for row in recipes
+                    if len(row) > 11],
+        'reputation': reputation,
+    }
+    (WEB / ('fortschritt-empfehlungen-%s.js' % lang)).write_text(
+        'window.MQL_DASHBOARD_EMPFEHLUNGEN=' + json.dumps(
+            payload, ensure_ascii=False, separators=(',', ':')) + ';\n',
+        encoding='utf-8')
+
+
 def write_faction_index(target: Path, lang: str, factions: dict,
                         quests: dict, deeds: dict, maps: dict) -> None:
     """The filter index for the faction browser.
@@ -1454,6 +1551,8 @@ def main() -> int:
     detail_routes: dict = {}
     for lang in languages:
         model = load_language(lang, chest_items)
+        write_progress_dashboard_index(lang, model['quests'], model['deeds'])
+        write_progress_recommendations(lang, model['deeds'], model['recipes'])
         data = language_data(model, lang, fraktion_source, landmark_source)
         maps = {str(m['idx']): m for m in model['maps']}
         folder = target / lang
@@ -1485,6 +1584,17 @@ def main() -> int:
                                    landmark_view, list_pages, members_index, profession_view,
                                    quest_view, recipe_view, vendor_source_places)
         builder = ViewBuilder(lang, model, maps)
+        builder.landmarks = data['l']
+        builder.terrain_root = Path.home() / '.cache' / 'llb-terrain' / 'public'
+        terrain_manifest = Path.home() / '.cache' / 'llb-terrain' / 'public' / 'manifest.json'
+        if terrain_manifest.is_file():
+            try:
+                builder.terrain_version = str(json.loads(
+                    terrain_manifest.read_text(encoding='utf-8')).get('version') or '')
+            except json.JSONDecodeError:
+                builder.terrain_version = ''
+        else:
+            builder.terrain_version = ''
         # Every evidenced giver per quest, so the page can name all of them.
         quest_giver_rows = giver_quest_map(GIVER_SOURCE, lang)
         quest_pages = {ident: quest_view(builder, quest, quest_giver_rows.get(ident))
@@ -1539,6 +1649,7 @@ def main() -> int:
         counts['page-l'] = len(landmark_pages)
         write_pages(target, lang, 'l', landmark_pages, sitemap_hashes)
         write_landmark_index(target, lang, data['l'], maps)
+        write_landmark_map_shards(lang, data['l'])
         write_title_index(target, lang, data['title'], builder.quests, builder.deeds, maps)
         write_faction_index(target, lang, data['f'], builder.quests, builder.deeds, maps)
         write_instance_index(target, lang, instanz_source, maps, instance_data)

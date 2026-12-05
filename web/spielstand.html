@@ -6,6 +6,7 @@
 <title>Spielstand importieren – LOTRO Log Book</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="gemeinsam.css">
+<link rel="stylesheet" href="fortschritt-dashboard.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
 (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
@@ -28,6 +29,11 @@ j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNo
 	</div>
 </header>
 <main class="seite import-seite">
+	<section class="fortschritt-dashboard" data-fortschritt-dashboard hidden aria-live="polite">
+		<h2 data-t="sp_dashboard_titel">Dein Fortschritt</h2>
+		<div data-dashboard-inhalt></div>
+		<div data-dashboard-gruppen></div>
+	</section>
 	<h2 data-t="sp_titel">Spielstand importieren</h2>
 	<p data-t="sp_einleitung"></p>
 	<p class="import-statistik" data-statistik-importe hidden></p>
@@ -95,6 +101,7 @@ j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNo
 <script src="texte-site.js"></script>
 <script src="sprache.js"></script>
 <script src="speicher.js"></script>
+<script src="fortschritt-dashboard.js"></script>
 <script src="menue.js"></script>
 <script src="companion.js"></script>
 <script src="spielstand.js"></script>

@@ -31,7 +31,7 @@ _PROGRAM_EXTENSIONS = {
 }
 _KNOWN_DIRS = {
     "bild", "chattest", "erkennung", "fonts", "gelaende", "karten", "karten-daten",
-    "kartenebenen", "listen", "notizen", "php", "phpdata", "vendor", "vorkommen",
+    "kartenebenen", "landmarken-karte", "listen", "notizen", "php", "phpdata", "vendor", "vorkommen",
 }
 _EXCLUDED_DIRS = {"phptmp", ".git", "__pycache__", "tests"}
 _CONFLICT_COPY = re.compile(r" \d+\.[^/]+$")
@@ -82,7 +82,7 @@ def classify(relative: str | Path) -> str | None:
         return "assets"
     # The recognition shards are generated data (tools/build_gegenstand_erkennung.py),
     # like the map and note shards.
-    if top in {"phpdata", "karten-daten", "notizen", "vorkommen", "erkennung", "kartenebenen"}:
+    if top in {"phpdata", "karten-daten", "notizen", "vorkommen", "landmarken-karte", "erkennung", "kartenebenen"}:
         return "daten"
     if top in {"php", "vendor"}:
         return "programm"

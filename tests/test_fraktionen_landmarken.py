@@ -7,12 +7,16 @@ without a position keeps its page, but no pin.
 from __future__ import annotations
 
 import json
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATEN = ROOT / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
+sys.path.insert(0, str(ROOT / 'tools'))
+from php_viewmodel import ViewBuilder, landmark_view
 
 
 def lade(name: str) -> dict:
@@ -111,6 +115,29 @@ class LandmarkenTest(unittest.TestCase):
         for ident, eintrag in self.landmarken.items():
             if eintrag.get('lat') is None:
                 self.assertNotIn('map', eintrag, ident)
+
+    def test_map_view_contains_only_landmarks_on_the_assigned_map(self):
+        maps = {str(row['idx']): row for row in lade('karten.json')}
+        model = {'quests': [], 'deeds': [], 'items': {}, 'recipes': [],
+                 'professions': [], 'titles': [], 'virtues': []}
+        builder = ViewBuilder('de', model, maps)
+        builder.landmarks = self.landmarken
+        ident, entry = next((key, value) for key, value in self.landmarken.items()
+                            if value.get('map'))
+        terrain_root = Path(tempfile.mkdtemp())
+        terrain_file = terrain_root / 'test' / 'gross' / (str(entry['map']) + '.webp')
+        terrain_file.parent.mkdir(parents=True)
+        terrain_file.touch()
+        builder.terrain_root = terrain_root
+        builder.terrain_version = 'test'
+        page = landmark_view(builder, entry)
+        view = page['landmark_map']
+        self.assertEqual(view['id'], str(entry['map']))
+        self.assertTrue(view['terrain'].endswith('/%s.webp' % entry['map']))
+        self.assertIn(ident, [point['id'] for point in view['points']])
+        self.assertTrue(all(0 <= point['x'] <= 100 and 0 <= point['y'] <= 100
+                            for point in view['points']))
+        self.assertTrue(all(point['url'].startswith('/de/landmarke/') for point in view['points']))
 
 
 if __name__ == '__main__':

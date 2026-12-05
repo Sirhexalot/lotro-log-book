@@ -1,0 +1,85 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const base = process.argv[2] || 'http://127.0.0.1:8817';
+
+(async () => {
+	const browser = await chromium.launch();
+	try {
+		for (const [lang, startPath, progressPath] of [
+			['de', 'de', 'de/spielstand'], ['en', 'en', 'en/progress'], ['fr', 'fr', 'fr/progression']
+		]) {
+			for (const imported of [false, true]) {
+				const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+				await context.route(/googletagmanager|google-analytics|goatcounter/, route => route.abort());
+				if (imported) {
+					await context.addInitScript(() => localStorage.setItem('mql.charaktere', JSON.stringify({
+						aktiv: 'audit', liste: { audit: { key: 'audit', name: 'Testheld', server: 'Test',
+							level: '10', klasse: 'Hunter', race: 'hobbit', quests: ['70000003'],
+							deeds: ['700001DA'], rezepte: [], laufend: { FAKE0001: [
+								[1, 0, 1, null], [1, 1, 1, null], [1, 2, 1, null],
+								[1, 3, 0, null], [1, 4, 0, null]
+							] }, handwerk: { WOODWORKER: [[1, 0, 1, 0, 1]] },
+							ruf: [['7000A88C', 3, 28000]],
+							importMeta: { quests: true, deeds: true, crafting: true, recipes: true } } }
+					})));
+					const index = {
+						quests: [['70000003', '1', 'Eriador']],
+						deeds: [['700001DA', '1', 'Eriador'], ['FAKE0001', '1', 'Eriador']]
+					};
+					const advice = {
+						deeds: [['FAKE0001', 'Almost done', [[1, [0, 1, 2, 3, 4]]]]],
+						recipes: [['FAKE0002', 'Test recipe', 'WOODWORKER', 1]],
+						reputation: { '7000A88C': { '3': 20000, '4': 30000 } }
+					};
+					const epic = {
+						gruppen: [{ name: 'Band I', buecher: [{ name: 'Buch 1', ids: ['FAKEEPIC1'] }] }],
+						quests: { FAKEEPIC1: { i: 'FAKEEPIC1', n: 'Epic recommendation' } }
+					};
+					await context.route('**/fortschritt-index-*.js', route => route.fulfill({
+						contentType: 'application/javascript', body: 'window.MQL_DASHBOARD_INDEX=' + JSON.stringify(index) + ';'
+					}));
+					await context.route('**/fortschritt-empfehlungen-*.js', route => route.fulfill({
+						contentType: 'application/javascript', body: 'window.MQL_DASHBOARD_EMPFEHLUNGEN=' + JSON.stringify(advice) + ';'
+					}));
+					await context.route('**/epik-*.js', route => route.fulfill({
+						contentType: 'application/javascript', body: 'window.MQL_EPIK_DATEN=' + JSON.stringify(epic) + ';'
+					}));
+				}
+				const page = await context.newPage();
+				await page.goto(`${base}/${startPath}/`, { waitUntil: 'domcontentloaded' });
+				if (imported) {
+					await page.waitForFunction(() => !document.querySelector('[data-start-persoenlich]').hidden);
+					await page.waitForFunction(() => document.querySelector('[data-start-landmarks]')?.textContent !== '›');
+					assert.equal(await page.locator('[data-start-standard]').isVisible(), false);
+					assert.match(await page.locator('[data-start-quests]').textContent(), /1/);
+					assert.match(await page.locator('[data-start-landmarks]').textContent(), /^\d+$/);
+					assert.equal(await page.locator('[data-start-persoenlich] .fortschritt-kachel').count(), 4);
+				} else {
+					assert.equal(await page.locator('[data-start-standard]').isVisible(), true);
+					assert.equal(await page.locator('[data-start-persoenlich]').isVisible(), false);
+				}
+				await page.goto(`${base}/${progressPath}/`, { waitUntil: 'domcontentloaded' });
+				if (imported) {
+					await page.waitForFunction(() => document.querySelector('[data-dashboard-inhalt]')?.textContent.includes('Testheld'));
+					await page.waitForFunction(() => document.querySelector('[data-dashboard-gruppen]')?.textContent.includes('0–10'));
+					assert.equal(await page.locator('[data-fortschritt-dashboard]').isVisible(), true);
+					await page.locator('[data-dashboard-empfehlungen] summary').click();
+					await page.waitForFunction(() => document.querySelector('[data-dashboard-empfehlungen-inhalt]')?.textContent.includes('Epic recommendation'));
+					const advice = await page.locator('[data-dashboard-empfehlungen-inhalt]').textContent();
+					assert.match(advice, /Almost done/);
+					assert.match(advice, /2.{0,1}000/);
+					assert.match(advice, /Test recipe/);
+					assert.match(advice, /For your class and race|Inhalte für Klasse und Volk|Pour votre classe et votre race/);
+				} else {
+					assert.equal(await page.locator('[data-fortschritt-dashboard]').isVisible(), false);
+				}
+				assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+				await page.setViewportSize({ width: 1280, height: 900 });
+				assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+				await context.close();
+				console.log(`${lang}: ${imported ? 'imported character' : 'no import'}, mobile and desktop OK`);
+			}
+		}
+	} finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -3,7 +3,8 @@
 {% block koerper_attribute %} class="seite-start landing" data-seite="start"{% endblock %}
 
 {% block stile %}<link rel="stylesheet" href="/start.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">{% endblock %}
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
 
 {% block kopf_extra %}{% endblock %}
 
@@ -11,10 +12,10 @@
 
 {% block haupt %}
 <main>
-<section class="hero" style="--hero-bild: url('/karten/de/268437554.webp')">
+<section class="hero" data-start-standard style="--hero-bild: url('/karten/de/268437554.webp')">
 	<p class="dach">Der Herr der Ringe Online</p>
 	<h2>Dein Begleiter durch <em>Mittelerde</em>.</h2>
-	<p class="lead">Eine Geschichte weiterspielen, eine offene Tat vollenden oder ein seltenes Rezept finden? Schlag dein Logbuch auf. Hier findest du Aufgaben, Gegenstände und Wege durch die Lande. Mit deinem Spielstand behältst du im Blick, was deine Charaktere schon erlebt haben.</p>
+	<p class="lead">Schlag Aufgaben, Taten, Gegenstände und Rezepte nach oder plane deine nächste Reise. Mit deinem Spielstand siehst du, was du schon erledigt hast, welche Rezepte du kennst und wie dein Ruf steht.</p>
 	<form class="suche-start" action="/de/suche/" method="get" role="search">
 		<label class="nur-leser" for="start-suche">Im Logbuch suchen</label>
 		<input id="start-suche" type="search" name="q" placeholder="Aufgabe, Gegenstand, Titel oder Reiseziel" autocomplete="off">
@@ -24,6 +25,18 @@
 		<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/de/karte/">Zur Karte</a>
 		<a class="llb-knopf" data-groesse="gross" href="/de/spielstand/">Spielstand importieren</a>
 	</p>
+</section>
+<section class="hero hero-persoenlich" data-start-persoenlich hidden>
+	<p class="dach">Der Herr der Ringe Online</p>
+	<h2 data-persoenlich-name></h2>
+	<p class="lead" data-persoenlich-intro></p>
+	<div class="fortschritt-kacheln" data-start-kacheln>
+		<a class="fortschritt-kachel llb-flaeche" href="/de/karte/"><span>Aufgaben</span><strong data-start-quests>–</strong><small>erledigt</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/de/karte/taten/"><span>Taten</span><strong data-start-deeds>–</strong><small>erledigt</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/de/landmarke/"><span>Landmarken</span><strong data-start-landmarks>›</strong><small>Entdeckungen belegt</small></a>
+		<a class="fortschritt-kachel llb-flaeche" href="/de/handwerk/rezepte/"><span>Handwerk</span><strong data-start-craft>–</strong><small>Berufe</small></a>
+	</div>
+	<p class="einstieg"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/de/spielstand/" data-persoenlich-link></a></p>
 </section>
 
 <ul class="zahlen" aria-label="Umfang des Katalogs">
@@ -92,7 +105,7 @@
 	<article class="neuigkeit">
 		<p class="datum"><time datetime="2026-11-18">18. November 2026</time></p>
 		<h4>Ein Logbuch für ganz Mittelerde</h4>
-		<p>Finde offene Aufgaben und Taten, entdecke ihre Auftraggeber und erkunde Gebiete, Fraktionen und Instanzen. Suche Gegenstände, plane Abenteuer und Reisen oder behalte im Handwerk Rezepte und Zutaten im Blick. Auf den Karten siehst du Aufgaben, Taten und deinen Fortschritt.</p>
+		<p>Schau auf der Karte nach, wo du Aufgaben, Taten und Auftraggeber findest. Im Nachschlagewerk kannst du auch Gebiete, Fraktionen und Instanzen erkunden oder nachsehen, woher ein Gegenstand kommt und welche Zutaten du für ein Rezept brauchst.</p>
 		<p>Importiere deinen Spielstand aus LOTRO Companion und verwalte mehrere Charaktere. Das Logbuch gibt es auf Deutsch, Englisch und Französisch. Manche Kartenorte und Spieldaten fehlen noch. <a href="/de/karte/">Logbuch entdecken</a></p>
 	</article>
 </section>
@@ -128,6 +141,7 @@
 <script src="/texte-site.js?v={{ asset_stand }}" defer></script>
 <script src="/sprache.js?v={{ asset_stand }}" defer></script>
 <script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/fortschritt-dashboard.js?v={{ asset_stand }}" defer></script>
 <script src="/menue.js?v={{ asset_stand }}" defer></script>
 <script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
 {% endblock %}
