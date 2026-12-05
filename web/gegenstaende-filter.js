@@ -128,7 +128,8 @@
 		   Gegenstandssuche anders sagt: ihr Zurücksetzen räumt Filter ab, ihre
 		   Zahl zählt Gegenstände, und ein Stufenbereich ist kein beliebiger. */
 		var labels={
-			reset:T('gs_reset'), count:settings.countLabel||T('gs_viele'), loading:T('gs_lade'),
+			search:T('gs_suchen'), reset:T('gs_reset'), count:settings.countLabel||T('gs_viele'),
+			loading:T('gs_lade'), min:T('gs_von'), max:T('gs_bis'),
 			invalidRange:{de:'Ungültiger Stufenbereich',en:'Invalid level range',fr:'Plage de niveaux incorrecte'}[lang],
 			placeholder:T('gs_platzhalter')
 		};

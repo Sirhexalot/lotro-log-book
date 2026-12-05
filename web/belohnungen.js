@@ -128,7 +128,8 @@
 			/* Nur was diese Liste anders sagt; die Bedienwörter stehen in
 			   web/filter-texte.js. */
 			labels: {
-				reset: T('gs_reset'), count: T('bl_anzahl'), loading: T('gs_lade'),
+				search: T('gs_suchen'), reset: T('gs_reset'), count: T('bl_anzahl'),
+				loading: T('gs_lade'), min: T('gs_von'), max: T('gs_bis'),
 				invalidRange: extra.invalidRange, placeholder: T('bl_suche')
 			},
 			groups: groups,

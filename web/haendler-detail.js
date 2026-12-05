@@ -178,7 +178,8 @@
 		/* Die Bedienwörter stehen in web/filter-texte.js; hier bleibt, was die
 		   Tauschliste anders sagt. */
 		var labels = {
-			reset: T('gs_reset'), count: T('gs_viele'), loading: T('gs_lade'),
+			search: T('gs_suchen'), reset: T('gs_reset'), count: T('gs_viele'),
+			loading: T('gs_lade'), min: T('gs_von'), max: T('gs_bis'),
 			invalidRange: extra[5], placeholder: T('gs_platzhalter')
 		};
 		var config = {
