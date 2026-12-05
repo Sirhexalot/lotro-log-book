@@ -376,6 +376,13 @@ def write_progress_dashboard_index(lang: str, quests: list[dict], deeds: list[di
         'window.MQL_DASHBOARD_INDEX=' + json.dumps(payload, ensure_ascii=False,
                                                     separators=(',', ':')) + ';\n',
         encoding='utf-8')
+    # The start hero needs the totals only; a few hundred bytes instead of the
+    # whole index. Landmark totals come from the landmark index.
+    (WEB / ('fortschritt-zahlen-%s.js' % lang)).write_text(
+        'window.MQL_FORTSCHRITT_ZAHLEN=' + json.dumps(
+            {'quests': len(quests), 'deeds': len(deeds), 'stufen': stufen},
+            ensure_ascii=False, separators=(',', ':')) + ';\n',
+        encoding='utf-8')
 
 
 def write_progress_recommendations(lang: str, deeds: list[dict],
@@ -403,7 +410,9 @@ def write_progress_recommendations(lang: str, deeds: list[dict],
                 reputation[ident] = tiers
     payload = {
         'deeds': [[row.get('i'), row.get('n'), conditions(row)] for row in deeds],
-        'recipes': [[row[10], row[0], row[9], row[11]] for row in recipes
+        # id, name, profession, crafting tier, recipe level (the item level of
+        # the result, as on the recipe page)
+        'recipes': [[row[10], row[0], row[9], row[11], row[2]] for row in recipes
                     if len(row) > 11],
         'reputation': reputation,
     }

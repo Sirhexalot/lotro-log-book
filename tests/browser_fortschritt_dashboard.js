@@ -31,7 +31,8 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 					};
 					const advice = {
 						deeds: [['FAKE0001', 'Almost done', [[1, [0, 1, 2, 3, 4]]]]],
-						recipes: [['FAKE0002', 'Test recipe', 'WOODWORKER', 1]],
+						recipes: [['FAKE0002', 'Test recipe', 'WOODWORKER', 1, 5],
+							['FAKE0003', 'Way too high', 'WOODWORKER', 1, 150]],
 						reputation: { '7000A88C': { '3': 20000, '4': 30000 } }
 					};
 					const epic = {
@@ -57,9 +58,12 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 					assert.match(await page.locator('[data-start-quests]').textContent(), /1/);
 					assert.match(await page.locator('[data-start-landmarks]').textContent(), /^\d+$/);
 					assert.equal(await page.locator('[data-start-persoenlich] .fortschritt-kachel').count(), 4);
+					await page.waitForFunction(() => !document.querySelector('[data-start-schritte]').hidden);
+					assert.match(await page.locator('[data-start-schritte]').textContent(), /Epic recommendation/);
 				} else {
 					assert.equal(await page.locator('[data-start-standard]').isVisible(), true);
 					assert.equal(await page.locator('[data-start-persoenlich]').isVisible(), false);
+					assert.equal(await page.locator('[data-start-schritte]').isVisible(), false);
 				}
 				await page.goto(`${base}/${progressPath}/`, { waitUntil: 'domcontentloaded' });
 				if (imported) {
@@ -67,20 +71,22 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 					await page.waitForFunction(() => document.querySelector('[data-dashboard-inhalt]')?.textContent.includes('0–10'));
 					assert.equal(await page.locator('[data-fortschritt-dashboard]').isVisible(), true);
 					assert.equal(await page.locator('[data-dashboard-inhalt] .fortschritt-kachel').count(), 4);
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-region').count(), 1);
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-bild').isVisible(), false, 'list is the default');
 					assert.match(await page.locator('[data-dashboard-inhalt] .fortschritt-kachel').first().textContent(),
 						/(von|of|sur)\s*2/i, 'tile names the catalogue total');
-					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-ring').count(), 1);
-					await page.locator('[data-ansicht="liste"]').click();
-					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-liste').isVisible(), true);
-					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-bild').isVisible(), false);
 					await page.locator('[data-ansicht="karte"]').click();
 					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-bild').isVisible(), true);
-					await page.locator('[data-dashboard-empfehlungen] summary').click();
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-ring').count(), 1);
+					await page.locator('[data-ansicht="liste"]').click();
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-region').isVisible(), true);
+					assert.equal(await page.locator('[data-fortschritt-karte] .fortschritt-bild').isVisible(), false);
 					await page.waitForFunction(() => document.querySelector('[data-dashboard-empfehlungen-inhalt]')?.textContent.includes('Epic recommendation'));
 					const advice = await page.locator('[data-dashboard-empfehlungen-inhalt]').textContent();
 					assert.match(advice, /Almost done/);
 					assert.match(advice, /2.{0,1}000/);
 					assert.match(advice, /Test recipe/);
+					assert.doesNotMatch(advice, /Way too high/, 'recipe above the character level is not suggested');
 				} else {
 					assert.equal(await page.locator('[data-fortschritt-dashboard]').isVisible(), false);
 				}

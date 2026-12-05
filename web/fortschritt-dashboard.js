@@ -26,7 +26,7 @@
 			craftingIncomplete: 'Für Rezeptvorschläge brauchst du einen vollständigen Rezeptimport.',
 			view: 'Ansicht', mapView: 'Karte', listView: 'Liste', mapTitle: 'Dein Fortschritt nach Regionen',
 			of: 'von', noPlace: 'Ohne Landschaft', noLevel: 'Ohne Stufe', yourBand: 'deine Stufe',
-			steps: 'Nächste Schritte', importOn: 'Import vom', professions: 'Berufe', tierShort: 'Stufen gemeistert' },
+			steps: 'Nächste Schritte', importOn: 'Import vom', professions: 'Berufe', tierShort: 'Stufen gemeistert', loading: 'Vorschläge werden geladen …' },
 		en: { title: 'Welcome back, ', intro: 'Your journey through Middle-earth', quests: 'Quests', deeds: 'Deeds',
 			landmarks: 'Landmarks', craft: 'Crafting', open: 'Open progress dashboard', full: 'See all progress',
 			proven: 'discoveries confirmed',
@@ -39,7 +39,7 @@
 			craftingIncomplete: 'A complete recipe import is needed for recipe suggestions.',
 			view: 'View', mapView: 'Map', listView: 'List', mapTitle: 'Your progress by region',
 			of: 'of', noPlace: 'No region', noLevel: 'No level', yourBand: 'your level',
-			steps: 'Next steps', importOn: 'Imported on', professions: 'professions', tierShort: 'tiers mastered' },
+			steps: 'Next steps', importOn: 'Imported on', professions: 'professions', tierShort: 'tiers mastered', loading: 'Loading suggestions …' },
 		fr: { title: 'Bon retour, ', intro: 'Votre voyage en Terre du Milieu', quests: 'Quêtes', deeds: 'Prouesses',
 			landmarks: 'Sites remarquables', craft: 'Artisanat', open: 'Ouvrir le tableau de progression', full: 'Voir toute la progression',
 			proven: 'découvertes attestées',
@@ -52,13 +52,13 @@
 			craftingIncomplete: 'Un import complet des recettes est nécessaire pour les suggestions.',
 			view: 'Affichage', mapView: 'Carte', listView: 'Liste', mapTitle: 'Votre progression par région',
 			of: 'sur', noPlace: 'Sans région', noLevel: 'Sans niveau', yourBand: 'votre niveau',
-			steps: 'Prochaines étapes', importOn: 'Importé le', professions: 'métiers', tierShort: 'paliers maîtrisés' }
+			steps: 'Prochaines étapes', importOn: 'Importé le', professions: 'métiers', tierShort: 'paliers maîtrisés', loading: 'Chargement des suggestions …' }
 	};
 	var text = labels[lang] || labels.en;
 	var recommendationPromise = null;
 	var adviceCache = '';
 	var lastKey = null;
-	var state = { ansicht: 'karte', art: 'quests', adviceOpen: false };
+	var state = { ansicht: 'liste', art: 'quests' };
 	try {
 		var gespeichert = window.localStorage.getItem('mql.fortschritt.ansicht');
 		if (gespeichert === 'karte' || gespeichert === 'liste') { state.ansicht = gespeichert; }
@@ -198,10 +198,19 @@
 		var professions = professionCount(entry);
 		var mastered = professions.reduce(function (sum, p) { return sum + p.mastered; }, 0);
 		var landmarks = window.MQL_LANDMARKEN_FORTSCHRITT ? landmarkCount(entry) : null;
-		fillStart('quests', quests, catalogueNumber('aufgaben'), text.earned);
-		fillStart('deeds', deeds, catalogueNumber('taten'), text.earned);
+		var zahlen = window.MQL_FORTSCHRITT_ZAHLEN || null;
+		var questTotal = zahlen ? zahlen.quests : catalogueNumber('aufgaben');
+		var deedTotal = zahlen ? zahlen.deeds : catalogueNumber('taten');
+		var craftTotal = null;
+		if (zahlen) {
+			craftTotal = professions.reduce(function (sum, p) {
+				return sum + (zahlen.stufen[p.key] || 0);
+			}, 0) || null;
+		}
+		fillStart('quests', quests, questTotal, text.earned);
+		fillStart('deeds', deeds, deedTotal, text.earned);
 		fillStart('landmarks', landmarks, landmarkTotal(), text.proven);
-		fillStart('craft', mastered, null, text.tierShort);
+		fillStart('craft', mastered, craftTotal, text.tierShort);
 	}
 	function fillStart(key, done, total, suffix) {
 		var value = start.querySelector('[data-start-' + key + ']');
@@ -230,13 +239,13 @@
 			if (b.name === '—') { return -1; }
 			return b.done / b.all - a.done / a.all || a.name.localeCompare(b.name, lang);
 		});
-		return '<div class="fortschritt-liste">' + rows.map(function (row) {
-			return '<div class="fortschritt-zeile">' +
-				'<span class="fortschritt-zeile-name">' + esc(regionName(row.name)) + '</span>' +
+		return '<div class="fortschritt-regionen">' + rows.map(function (row) {
+			return '<article class="fortschritt-region llb-flaeche">' +
+				'<div class="fortschritt-region-kopf"><span>' + esc(regionName(row.name)) + '</span>' +
+				'<b>' + percent(row.done, row.all) + ' %</b></div>' +
 				bar(row.done, row.all) +
-				'<span class="fortschritt-zeile-zahl">' + fmt(row.done) + ' / ' + fmt(row.all) + '</span>' +
-				'<span class="fortschritt-zeile-anteil">' + percent(row.done, row.all) + ' %</span>' +
-				'</div>';
+				'<p class="fortschritt-region-zahl">' + fmt(row.done) + ' ' + esc(text.of) + ' ' +
+				fmt(row.all) + '</p></article>';
 		}).join('') + '</div>';
 	}
 	function regionLinks(stats, entry) {
@@ -278,7 +287,7 @@
 			'<div class="fortschritt-bild" data-kartenansicht="karte"' + (state.ansicht === 'karte' ? '' : ' hidden') + '>' +
 			'<img src="/karten/' + lang + '/268437554.webp" alt="' + esc(text.mapTitle) + '" loading="lazy" decoding="async">' +
 			regionLinks(stats, entry) + '</div>' +
-			restNote(stats) +
+			(state.ansicht === 'karte' ? restNote(stats) : '') +
 			'<div data-kartenansicht="liste"' + (state.ansicht === 'liste' ? '' : ' hidden') + '>' +
 			regionRows(stats) + '</div>' +
 			'</section>';
@@ -346,10 +355,9 @@
 			'<div class="fortschritt-berufe">' + rows + '</div></section>';
 	}
 	function adviceBlock() {
-		return '<section class="fortschritt-panel llb-flaeche fortschritt-rat"><h3>' + esc(text.advice) + '</h3>' +
-			'<details data-dashboard-empfehlungen' + (state.adviceOpen ? ' open' : '') + '>' +
-			'<summary>' + esc(text.adviceOpen) + '</summary>' +
-			'<div class="fortschritt-schritte" data-dashboard-empfehlungen-inhalt></div></details></section>';
+		var inhalt = adviceCache || '<p class="fortschritt-laedt">' + esc(text.loading) + '</p>';
+		return '<section class="fortschritt-rat"><h3>' + esc(text.advice) + '</h3>' +
+			'<div class="fortschritt-schritte" data-dashboard-empfehlungen-inhalt>' + inhalt + '</div></section>';
 	}
 	function draw() {
 		hosts();
@@ -373,7 +381,7 @@
 			'<p class="fortschritt-willkommen">' + esc(entry.name) + (entry.level ? ' · ' + esc(entry.level) : '') +
 			(entry.server ? ' · ' + esc(entry.server) : '') + '</p>' +
 			(importDate(entry) ? '<p class="fortschritt-datum">' + esc(importDate(entry)) + '</p>' : '') +
-			mapBlock(entry) + tilesBlock(entry) + bandsBlock(entry) + craftBlock(entry) + adviceBlock();
+			adviceBlock() + mapBlock(entry) + tilesBlock(entry) + bandsBlock(entry) + craftBlock(entry);
 		bindControls(entry);
 	}
 	function bindControls(entry) {
@@ -391,13 +399,7 @@
 				draw();
 			});
 		});
-		var details = dashboard.querySelector('[data-dashboard-empfehlungen]');
-		if (!details) { return; }
-		details.addEventListener('toggle', function () {
-			state.adviceOpen = details.open;
-			if (details.open) { fillAdvice(active()); }
-		});
-		if (state.adviceOpen) { fillAdvice(entry); }
+		if (!adviceCache) { fillAdvice(entry); }
 	}
 	function fillAdvice(entry) {
 		var target = dashboard && dashboard.querySelector('[data-dashboard-empfehlungen-inhalt]');
@@ -407,7 +409,8 @@
 			var dataPromise = window.MQL_DASHBOARD_EMPFEHLUNGEN
 				? Promise.resolve() : load('/fortschritt-empfehlungen-' + lang + '.js');
 			recommendationPromise = Promise.all([dataPromise,
-				window.MQL_EPIK_DATEN ? Promise.resolve() : load('/epik-' + lang + '.js')]);
+				window.MQL_EPIK_DATEN ? Promise.resolve() : load('/epik-' + lang + '.js'),
+				window.MQL_REFERENZ ? Promise.resolve() : load('/referenz.js')]);
 		}
 		recommendationPromise.then(function () {
 			adviceCache = renderRecommendations(active() || entry,
@@ -428,11 +431,10 @@
 				for (var q = 0; q < book.ids.length; q++) {
 					var quest = epic.quests[book.ids[q]];
 					if (quest && !quest.pr && !done.has(quest.i)) {
-						return '<a class="fortschritt-schritt" href="/' + lang + '/' +
+						return '<li><a href="/' + lang + '/' +
 							(lang === 'de' ? 'aufgabe' : lang === 'en' ? 'quest' : 'quete') + '/' +
-							esc(quest.i) + '/"><span class="fortschritt-schritt-art">' + esc(text.next) + '</span>' +
-							'<span class="fortschritt-schritt-name">' + esc(quest.n) + '</span>' +
-							'<span class="fortschritt-schritt-unter">' + esc(group.name) + ' · ' + esc(book.name) + '</span></a>';
+							esc(quest.i) + '/"><span class="fortschritt-rat-name">' + esc(quest.n) + '</span></a>' +
+							'<span class="fortschritt-rat-unter">' + esc(group.name) + ' · ' + esc(book.name) + '</span></li>';
 					}
 				}
 			}
@@ -461,11 +463,10 @@
 		});
 		rows.sort(function (a, b) { return b.done / b.total - a.done / a.total || b.done - a.done; });
 		return rows.slice(0, 4).map(function (row) {
-			return '<a class="fortschritt-schritt" href="/' + lang + '/' + (lang === 'de' ? 'tat' : lang === 'en' ? 'deed' : 'prouesse') +
-				'/' + esc(row.id) + '/"><span class="fortschritt-schritt-art">' + esc(text.closeDeeds) + '</span>' +
-				'<span class="fortschritt-schritt-name">' + esc(row.name) + '</span>' +
+			return '<li><a href="/' + lang + '/' + (lang === 'de' ? 'tat' : lang === 'en' ? 'deed' : 'prouesse') +
+				'/' + esc(row.id) + '/"><span class="fortschritt-rat-name">' + esc(row.name) + '</span></a>' +
 				bar(row.done, row.total) +
-				'<span class="fortschritt-schritt-unter">' + row.done + ' / ' + row.total + ' ' + esc(text.progress) + '</span></a>';
+				'<span class="fortschritt-rat-unter">' + row.done + ' / ' + row.total + ' ' + esc(text.progress) + '</span></li>';
 		});
 	}
 	function nearReputation(entry, data) {
@@ -487,43 +488,79 @@
 		});
 		points.sort(function (a, b) { return b.share - a.share || a.left - b.left; });
 		return points.slice(0, 3).map(function (row) {
-			return '<a class="fortschritt-schritt" href="/' + lang + '/' + (lang === 'de' ? 'fraktion' : 'faction') +
-				'/' + esc(row.id) + '/"><span class="fortschritt-schritt-art">' + esc(text.closeRep) + '</span>' +
-				'<span class="fortschritt-schritt-name">' + esc(row.name) + '</span>' +
+			return '<li><a href="/' + lang + '/' + (lang === 'de' ? 'fraktion' : 'faction') +
+				'/' + esc(row.id) + '/"><span class="fortschritt-rat-name">' + esc(row.name) + '</span></a>' +
 				bar(row.done, row.total) +
-				'<span class="fortschritt-schritt-unter">' + row.left.toLocaleString(lang) + ' ' +
-				esc(text.pointsLeft) + ' ' + esc(row.rank) + '</span></a>';
+				'<span class="fortschritt-rat-unter">' + row.left.toLocaleString(lang) + ' ' +
+				esc(text.pointsLeft) + ' ' + esc(row.rank) + '</span></li>';
 		});
 	}
 	function recipeSuggestions(entry, data) {
 		if (!entry.importMeta || entry.importMeta.recipes !== true) { return null; }
 		var known = new Set(entry.rezepte || []), out = [], seen = {};
+		// A recipe above the character's level would only suggest gear the
+		// character cannot use yet; the crafting tier alone is not enough.
+		var charLevel = Number(entry.level) || 0;
 		Object.keys(entry.handwerk || {}).forEach(function (profession) {
 			var tiers = entry.handwerk[profession] || [], reached = tiers.length ? Number(tiers[tiers.length - 1][0]) : -1;
 			(data.recipes || []).forEach(function (recipe) {
+				var level = Number(recipe[4]);
+				if (level > 0 && charLevel > 0 && level > charLevel) { return; }
 				if (recipe[2] === profession && Number(recipe[3]) <= reached && !known.has(recipe[0]) &&
 					!seen[recipe[1]]) {
 					seen[recipe[1]] = true;
-					out.push({ id: recipe[0], name: recipe[1], tier: Number(recipe[3]) });
+					out.push({ id: recipe[0], name: recipe[1], tier: Number(recipe[3]),
+						level: level > 0 ? level : 0 });
 				}
 			});
 		});
-		out.sort(function (a, b) { return b.tier - a.tier || a.name.localeCompare(b.name, lang); });
-		return out.slice(0, 4).map(function (recipe) {
-			return '<a class="fortschritt-schritt" href="/' + lang + '/rezept/' + esc(recipe.id) + '/">' +
-				'<span class="fortschritt-schritt-art">' + esc(text.missing) + '</span>' +
-				'<span class="fortschritt-schritt-name">' + esc(recipe.name) + '</span></a>';
+		// Highest crafting tier first, then the most advanced recipe the
+		// character can already use, so the card names something worthwhile.
+		out.sort(function (a, b) {
+			return b.tier - a.tier || b.level - a.level || a.name.localeCompare(b.name, lang);
 		});
+		return out.slice(0, 4).map(function (recipe) {
+			return '<li><a href="/' + lang + '/rezept/' + esc(recipe.id) + '/">' +
+				'<span class="fortschritt-rat-name">' + esc(recipe.name) + '</span></a></li>';
+		});
+	}
+	function startSteps(entry, data) {
+		var items = [];
+		var epic = epicSuggestion(entry);
+		if (epic) { items.push(epic); }
+		items = items.concat(nearDeeds(entry, data).slice(0, 1));
+		items = items.concat(nearReputation(entry, data).slice(0, 1));
+		return items.slice(0, 3).join('');
+	}
+	function fillStartSteps(entry) {
+		var host = document.querySelector('[data-start-schritte]');
+		if (!host || !entry) { return; }
+		var loadData = window.MQL_DASHBOARD_EMPFEHLUNGEN
+			? Promise.resolve() : load('/fortschritt-empfehlungen-' + lang + '.js');
+		Promise.all([loadData,
+			window.MQL_EPIK_DATEN ? Promise.resolve() : load('/epik-' + lang + '.js'),
+			window.MQL_REFERENZ ? Promise.resolve() : load('/referenz.js')]).then(function () {
+			var inhalt = startSteps(entry, window.MQL_DASHBOARD_EMPFEHLUNGEN || {});
+			if (!inhalt) { return; }
+			var ziel = host.querySelector('[data-start-schritte-inhalt]');
+			if (ziel) { ziel.innerHTML = inhalt; }
+			host.hidden = false;
+		}).catch(function () {});
+	}
+	function deck(title, items) {
+		return '<article class="fortschritt-rat-karte llb-flaeche"><h3>' + esc(title) + '</h3>' +
+			'<ul class="fortschritt-rat-liste">' + items.join('') + '</ul></article>';
 	}
 	function renderRecommendations(entry, data) {
 		var cards = [];
 		var epic = epicSuggestion(entry);
-		if (epic) { cards.push(epic); }
-		cards = cards.concat(nearDeeds(entry, data));
-		cards = cards.concat(nearReputation(entry, data));
+		if (epic) { cards.push(deck(text.next, [epic])); }
+		var deeds = nearDeeds(entry, data);
+		if (deeds.length) { cards.push(deck(text.closeDeeds, deeds)); }
+		var rep = nearReputation(entry, data);
+		if (rep.length) { cards.push(deck(text.closeRep, rep)); }
 		var recipes = recipeSuggestions(entry, data);
-		if (recipes) { cards = cards.concat(recipes); }
-		if (!cards.length) { return ''; }
+		if (recipes && recipes.length) { cards.push(deck(text.missing, recipes)); }
 		return cards.join('');
 	}
 	document.addEventListener('DOMContentLoaded', function () {
@@ -532,6 +569,13 @@
 		window.addEventListener('mql:charakter-gewechselt', draw);
 		if (active() && (start || dashboard)) {
 			load('/landmarken-karte/index-' + lang + '.js').then(function () { draw(); }).catch(function () {});
+		}
+		if (start && active() && !window.MQL_FORTSCHRITT_ZAHLEN) {
+			load('/fortschritt-zahlen-' + lang + '.js').then(function () { draw(); }).catch(function () {});
+		}
+		if (start && active() && document.querySelector('[data-start-schritte]')) {
+			// The landing page stays light: suggestions arrive after the first paint.
+			setTimeout(function () { fillStartSteps(active()); }, 800);
 		}
 		if (dashboard && active()) {
 			Promise.all([load('/referenz.js'), load('/fortschritt-index-' + lang + '.js')]).then(function () {

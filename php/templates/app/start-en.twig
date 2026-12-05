@@ -4,6 +4,7 @@
 
 {% block stile %}<link rel="stylesheet" href="/start.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/flaeche.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
 
 {% block kopf_extra %}{% endblock %}
@@ -26,7 +27,7 @@
 		<a class="llb-knopf" data-groesse="gross" href="/en/progress/">Import progress</a>
 	</p>
 </section>
-<section class="hero hero-persoenlich" data-start-persoenlich hidden>
+<section class="hero hero-persoenlich" data-start-persoenlich hidden style="--hero-bild: url('/karten/en/268437554.webp')">
 	<p class="dach">The Lord of the Rings Online</p>
 	<h2 data-persoenlich-name></h2>
 	<p class="lead" data-persoenlich-intro></p>
@@ -37,6 +38,12 @@
 		<a class="fortschritt-kachel llb-flaeche" href="/en/crafting/recipes/"><span class="fortschritt-kachel-kopf"><span>Crafting</span></span><strong data-start-craft>–</strong><em data-start-craft-von></em><span class="fortschritt-balken" hidden><i data-start-craft-bar></i></span><small>professions</small></a>
 	</div>
 	<p class="einstieg"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/en/progress/" data-persoenlich-link></a></p>
+</section>
+
+<section class="fortschritt-start-schritte llb-flaeche" data-start-schritte hidden>
+	<h2>Next steps</h2>
+	<ul class="fortschritt-rat-liste" data-start-schritte-inhalt></ul>
+	<p class="fortschritt-start-mehr"><a href="/en/progress/">All suggestions in the dashboard →</a></p>
 </section>
 
 <ul class="zahlen" aria-label="Size of the catalogue">

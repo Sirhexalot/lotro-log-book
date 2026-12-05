@@ -23,7 +23,7 @@ const SEITEN = [
   { key: 'karte', label: 'Karte' },
   { key: 'haendler', label: 'Händlerliste' },
   { key: 'gegenstandssuche', label: 'Gegenstandssuche' },
-  { key: 'handwerk', label: 'Handwerk', suffix: 'rezepte' },
+  { key: 'handwerk', label: 'Handwerk', suffix: { de: 'rezepte', en: 'recipes', fr: 'recettes' } },
   { key: 'set', label: 'Sets' },
   { key: 'titel', label: 'Titel' },
   { key: 'fraktion', label: 'Fraktionen' },
@@ -54,7 +54,7 @@ const PFADE = {
 
 function adresse(lang, seite) {
   const pfad = PFADE[lang][seite.key];
-  const rest = seite.suffix ? seite.suffix + '/' : '';
+  const rest = seite.suffix ? (seite.suffix[lang] || seite.suffix) + '/' : '';
   return `/${lang}/${pfad ? pfad + '/' : ''}${rest}${seite.query || ''}`;
 }
 

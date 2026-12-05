@@ -296,6 +296,8 @@ def pruefen(ziel: Path) -> list[str]:
                 fehler.append('fehlt: fortschritt-index-%s.js' % language)
             if not (ziel / ('fortschritt-empfehlungen-%s.js' % language)).is_file():
                 fehler.append('fehlt: fortschritt-empfehlungen-%s.js' % language)
+            if not (ziel / ('fortschritt-zahlen-%s.js' % language)).is_file():
+                fehler.append('fehlt: fortschritt-zahlen-%s.js' % language)
             if not (ziel / 'landmarken-karte' / ('index-%s.js' % language)).is_file():
                 fehler.append('fehlt: landmarken-karte/index-%s.js' % language)
             missing = [map_id for map_id in map_ids

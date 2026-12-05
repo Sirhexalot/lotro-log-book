@@ -9,37 +9,69 @@ and crafting. The character switch remains the shared menu control.
 Character data is read from `mql.charaktere` in the browser. It is not sent to
 PHP or included in generated files. The dashboard's compact catalog index
 (`fortschritt-index-<language>.js`) contains only quest/deed IDs, levels and
-regions; `tools/build_php_data.py` generates it from the localized catalogs.
-The full descriptions, objectives and rewards are not copied into this index.
+regions, the six region marks of the world map and the number of crafting
+tiers per profession; `tools/build_php_data.py` generates it from the
+localized catalogues. The full descriptions, objectives and rewards are not
+copied into this index.
 
-Quest and deed completion is shown as counts, grouped both by region and by
-level bands: 0–10, then 11–20, 21–30, and so on. The regional groups also show
-their level bands. Missing import categories are not presented as zero progress.
-The catalog count is context, not a claim that every entry is independently
-available to the character.
+## What the page shows
 
-Personal suggestions are folded and loaded only when opened. Their separate
-`fortschritt-empfehlungen-<language>.js` payload contains compact deed condition
+- **Suggestions first**, directly under the character line: one card per topic
+  with the next epic quest, deeds with evidenced partial progress, reputation
+  close to the next tier and recipes missing from a complete recipe import.
+- **Four tiles** with the catalogue total next to the imported number:
+  “3.176 von 15.118 · 21 %”, the same for deeds, landmarks and crafting tiers,
+  each with a bar and a link to the matching list.
+- **Regions**, default as a card list and switchable to the world map. The
+  cards show region, share, bar and “done of catalogue”; the map places a ring
+  on each of the six drawn regions at the position the game itself uses
+  (`maps/links.xml`, the same source as the adventure overview). “Ohne
+  Landschaft” is a card of its own, never a ring on the map. The chosen view
+  and kind (quests/deeds) are stored in `mql.fortschritt.ansicht` and
+  `mql.fortschritt.art`.
+- **Level bands** 0–10, 11–20, … as bars with counts and shares; the band of
+  the imported level is marked “deine Stufe”.
+- **Crafting** one row per imported profession with one box per tier, filled
+  for mastered tiers, and “14 / 17”.
+- The start page repeats the tiles in a 2×2 panel beside the Middle-earth map
+  and adds a compact **Nächste Schritte** strip (next epic quest, one deed, one
+  reputation) that loads after the first paint. Its totals come from the small
+  `fortschritt-zahlen-<language>.js`; land and craft totals therefore also get a
+  share there.
+
+Missing import categories are not presented as zero progress. A catalogue total
+is context, not a claim that every entry is independently available to the
+character.
+
+## Recommendation data
+
+`fortschritt-empfehlungen-<language>.js` contains compact deed condition
 indexes, recipe names/professions/tiers and only reputation thresholds present
-in the local Companion lore. It contains no character state. The browser uses
-the active import to suggest the first incomplete epic quest only when quest
-import is complete, deeds with evidenced partial-condition progress, known
-reputation gaps where both point thresholds are present, recipes not in a
-complete recipe import, and the class profile for the imported class/race/level.
-Unknown reputation points and incomplete imports do not become zeroes or
-negative claims. This panel is intentionally on demand so the main dashboard
-does not download recommendation data until a player opens it.
+in the local Companion lore. It contains no character state. The browser loads
+it together with `epik-<language>.js` and `referenz.js` after the index, so the
+cards are visible without a click. The browser uses the active import to
+suggest the first incomplete epic quest only when quest import is complete,
+deeds with evidenced partial-condition progress, known reputation gaps where
+both point thresholds are present, and recipes not in a complete recipe
+import. Recipes carry their “Stufe” (the item level of the result): a recipe
+above the character's level is not suggested, because the character cannot use
+its result yet. Within the highest reachable crafting tier the most advanced
+usable recipes come first. Unknown reputation points and incomplete imports do not become zeroes
+or negative claims.
+
+## Landmarks
 
 Landmark progress uses the same positive-evidence rule as the map detail view.
 `landmarken-karte/index-<language>.js` contains each landmark's qualifying
 quest/deed detection references. A completed required detection or a completed
 condition in an in-progress entry counts as confirmed; absence of evidence is
-not treated as undiscovered. The UI shows the number of confirmed discoveries,
-never a completion ratio.
+not treated as undiscovered. The share uses only the landmarks that can be
+evidenced at all (currently 1.793 of 2.809) as its denominator, so the number
+does not suggest that the remaining places are undiscovered.
 
-Crafting shows each imported profession, its latest recorded tier and the
-number of mastered tiers. Recipe completeness remains in the crafting browser,
-where the import metadata is available. The page is responsive and is
-checked in all three languages with and without a character at desktop and
-mobile widths. `tests/browser_fortschritt_dashboard.js` covers the page states;
-the real-export check uses the local Companion folder and does not upload it.
+## Checks
+
+`tests/browser_fortschritt_dashboard.js` covers the page states in all three
+languages at desktop and mobile width; `tests/test_fortschritt_dashboard.py`
+pins the index contents (rows, region positions, tier counts, all languages).
+The real-export check uses the local Companion folder and does not upload it.
