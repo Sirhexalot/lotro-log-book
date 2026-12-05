@@ -114,14 +114,17 @@ class MapPageTests(unittest.TestCase):
         for kennung in ('vorkommen', 'vorkommen-knopf', 'vorkommen-feld',
                         'vorkommen-liste', 'legende-vorkommen'):
             self.assertIn('id="%s"' % kennung, seite)
-        texte = (WEB / 'texte-logbuch.js').read_text(encoding='utf-8')
+        import json
+        katalog = {lang: json.loads((ROOT / 'i18n' / ('%s.json' % lang)).read_text(encoding='utf-8'))['texte']
+                   for lang in SPRACHEN}
         for sprache in SPRACHEN:
-            self.assertIn('vorkommen_hinweis', texte)
+            self.assertIn('app.vorkommen_hinweis', katalog[sprache])
         for schluessel in ('vorkommen_titel', 'vorkommen_leer', 'vorkommen_hinweis',
                            'vorkommen_handwerk', 'vorkommen_erz', 'vorkommen_holz',
                            'vorkommen_gelehrte', 'vorkommen_nichts',
                            'vorkommen_alle_sorten'):
-            self.assertEqual(texte.count(schluessel + ':'), 3, schluessel)
+            for lang, texte in katalog.items():
+                self.assertIn('app.' + schluessel, texte, '%s/%s' % (lang, schluessel))
 
     def test_crafting_page_loads_names_and_the_shared_data(self):
         seite = (WEB / 'handwerk.html').read_text(encoding='utf-8')

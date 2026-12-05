@@ -1,6 +1,7 @@
 """Real-catalogue pilot: static content, stable IDs and reachable links."""
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -206,3 +207,22 @@ class CatalogueTest(unittest.TestCase):
         self.assertIn('RewriteCond %{HTTP_HOST} !^llb\\.sirhexalot\\.de$ [NC]', block)
         self.assertLess(block.index('RewriteCond %{HTTPS} !=on'),
                         block.index('RewriteCond %{HTTP_HOST}'))
+
+
+class PhpWordsTest(unittest.TestCase):
+    """PHP classes read the shared words with `$w['key']`.
+
+    The wording moved into `i18n/<sprache>.json`; `WORDS` keeps the remaining
+    list and family nouns. A key that was removed there must not be requested
+    with `$w[...]`, because the page then prints an empty text next to a link.
+    """
+
+    def test_every_literal_word_key_exists(self):
+        fehlend = []
+        for pfad in sorted((ROOT / 'php' / 'src').glob('*.php')):
+            quelle = pfad.read_text(encoding='utf-8')
+            for key in set(re.findall(r"\$w\['([A-Za-z0-9_]+)'\]", quelle)):
+                for lang in LANGS:
+                    if key not in WORDS[lang]:
+                        fehlend.append('%s: %s (%s)' % (pfad.name, key, lang))
+        self.assertEqual(fehlend, [])

@@ -212,13 +212,16 @@ class MapPageTests(unittest.TestCase):
             self.assertIn(name, js)
 
     def test_every_layer_has_its_texts_in_three_languages(self):
-        texte = (WEB / 'texte-logbuch.js').read_text(encoding='utf-8')
+        import json
+        katalog = {lang: json.loads((ROOT / 'i18n' / ('%s.json' % lang)).read_text(encoding='utf-8'))['texte']
+                   for lang in ('de', 'en', 'fr')}
         for schluessel in ('notizen_gruppe', 'ebene_hinweis',
                            'ebene_titel', 'legende_ebenen',
                            'ebene_pflanzen', 'ebene_tiere', 'ebene_gegner',
                            'ebene_truhen', 'ebene_funde', 'ebene_innenkarten',
                            'ebene_personen'):
-            self.assertEqual(texte.count(schluessel + ':'), 3, schluessel)
+            for lang, texte in katalog.items():
+                self.assertIn('app.' + schluessel, texte, '%s/%s' % (lang, schluessel))
 
     def test_only_the_map_signs_form_a_group(self):
         """A collapsible group around a single switch hides it. Only the 25 map

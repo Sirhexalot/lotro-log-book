@@ -441,16 +441,22 @@ final class Page
                    'Autres récompenses', 'Objets et moyens de les obtenir'],
         ][$this->lang];
         $w = $this->w;
+        $lang = $this->lang;
+        // The menu words live in the i18n catalogue since the wording moved
+        // out of labels.json; reading them from `$w` leaves empty link texts.
         $groups = $finder ? [
-            [$copy[1], [[$list('q'), $copy[3]], [$app('karte'), $w['menue_karte']],
-                        [$app('givers'), $w['menue_auftraggeber']]]],
-            [$copy[2], [[$app('adventures'), $w['menue_abenteuer']], [$app('instances'), $w['menue_instanzen']]]],
+            [$copy[1], [[$list('q'), $copy[3]], [$app('karte'), Texte::get($lang, 'app.menue_karte')],
+                        [$app('givers'), Texte::get($lang, 'app.menue_auftraggeber')]]],
+            [$copy[2], [[$app('adventures'), Texte::get($lang, 'app.menue_abenteuer')],
+                        [$app('instances'), Texte::get($lang, 'app.menue_instanzen')]]],
         ] : [
-            [$copy[1], [[$app('titles'), $w['menue_titel']], [$list('virtue'), $w['menue_tugenden']],
-                        [$app('taten'), $w['menue_taten']], [$app('questfinder'),
-                            ['de' => 'Aufgabenfinder', 'en' => 'Quest finder', 'fr' => 'Recherche de quêtes'][$this->lang]]]],
-            [$copy[2], [[$app('gegenstandssuche'), $w['ilist']], [$app('sets'), Sets::words($this->lang)['title']],
-                        [$app('vendors'), Vendors::words($this->lang)['title']], [$app('handwerk'), $w['menue_handwerk']]]],
+            [$copy[1], [[$app('titles'), Texte::get($lang, 'app.menue_titel')],
+                        [$list('virtue'), Texte::get($lang, 'app.menue_tugenden')],
+                        [$app('taten'), Texte::get($lang, 'app.menue_taten')], [$app('questfinder'),
+                            ['de' => 'Aufgabenfinder', 'en' => 'Quest finder', 'fr' => 'Recherche de quêtes'][$lang]]]],
+            [$copy[2], [[$app('gegenstandssuche'), $w['ilist']], [$app('sets'), Sets::words($lang)['title']],
+                        [$app('vendors'), Vendors::words($lang)['title']],
+                        [$app('handwerk'), Texte::get($lang, 'app.menue_handwerk')]]],
         ];
         return ['intro' => $count === null ? null : sprintf($copy[0], $count), 'groups' => $groups];
     }

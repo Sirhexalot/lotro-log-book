@@ -38,12 +38,20 @@ except ModuleNotFoundError:  # pragma: no cover
 
 LANGS = ('de', 'en', 'fr')
 PAGE_SIZE = 200
+def _app(lang, key):
+    """Ein Menüwort aus dem Browser-Namensraum (eine Quelle für beide Renderer)."""
+    return APPWORTE[lang][key]
+
+
 def _katalogworte(praefix):
     """Wörter je Sprache aus dem Textkatalog (`i18n/<sprache>.json`)."""
     return {lang: texte_i18n.texte(lang, praefix) for lang in LANGS}
 
 
 WORDS = _katalogworte('word')
+
+# Die Menüwörter sind dieselben, die menue.js im Browser benutzt: `app.*`.
+APPWORTE = _katalogworte('app')
 
 EXTRA = _katalogworte('extra')
 for _lang in LANGS:
@@ -184,15 +192,15 @@ class Renderer:
         """Same second header line as menue.js builds, for the generated pages."""
         w, lang = self.w, self.lang
         reiter = [
-            ('welt', [('q', route(lang, 'q'), w['menue_karte']),
-                      ('d', '/index.html?art=taten&lang=' + lang, w['menue_taten']),
-                      ('reise', '/reise.html?lang=' + lang, w['menue_reise'])]),
-            ('gegenstaende', [('i', route(lang, 'i'), w['menue_gegenstaende']),
-                              ('craft', '/handwerk.html?lang=' + lang, w['menue_handwerk'])]),
-            ('erfolge', [('title', route(lang, 'title'), w['menue_titel']),
-                         ('virtue', route(lang, 'virtue'), w['menue_tugenden']),
-                         ('ruf', '/ruf.html?lang=' + lang, w['menue_ruf'])]),
-            ('charakter', [('spielstand', '/spielstand.html?lang=' + lang, w['menue_fortschritt'])]),
+            ('welt', [('q', route(lang, 'q'), _app(lang, 'menue_karte')),
+                      ('d', '/index.html?art=taten&lang=' + lang, _app(lang, 'menue_taten')),
+                      ('reise', '/reise.html?lang=' + lang, _app(lang, 'menue_reise'))]),
+            ('gegenstaende', [('i', route(lang, 'i'), _app(lang, 'menue_gegenstaende')),
+                              ('craft', '/handwerk.html?lang=' + lang, _app(lang, 'menue_handwerk'))]),
+            ('erfolge', [('title', route(lang, 'title'), _app(lang, 'menue_titel')),
+                         ('virtue', route(lang, 'virtue'), _app(lang, 'menue_tugenden')),
+                         ('ruf', '/ruf.html?lang=' + lang, _app(lang, 'menue_ruf'))]),
+            ('charakter', [('spielstand', '/spielstand.html?lang=' + lang, _app(lang, 'menue_fortschritt'))]),
         ]
         for name, punkte in reiter:
             if name != familie:
@@ -331,18 +339,18 @@ class Renderer:
         # Families carry their tabs as a flyout, same as menue.js in the app.
         fam = [
             ('welt', '/index.html?lang=' + lang, w['familie_welt'],
-             [('q', '/index.html?lang=' + lang, w['menue_karte'], w['d_karte']),
-              ('d', '/index.html?art=taten&lang=' + lang, w['menue_taten'], w['d_taten']),
-              ('reise', '/reise.html?lang=' + lang, w['menue_reise'], w['d_reise'])]),
+             [('q', '/index.html?lang=' + lang, _app(lang, 'menue_karte'), _app(lang, 'd_karte')),
+              ('d', '/index.html?art=taten&lang=' + lang, _app(lang, 'menue_taten'), _app(lang, 'd_taten')),
+              ('reise', '/reise.html?lang=' + lang, _app(lang, 'menue_reise'), _app(lang, 'd_reise'))]),
             ('gegenstaende', '/gegenstaende.html?lang=' + lang, w['familie_gegenstaende'],
-             [('i', '/gegenstaende.html?lang=' + lang, w['menue_gegenstaende'], w['d_gegenstand']),
-              ('craft', '/handwerk.html?lang=' + lang, w['menue_handwerk'], w['d_handwerk'])]),
+             [('i', '/gegenstaende.html?lang=' + lang, _app(lang, 'menue_gegenstaende'), _app(lang, 'd_gegenstand')),
+              ('craft', '/handwerk.html?lang=' + lang, _app(lang, 'menue_handwerk'), _app(lang, 'd_handwerk'))]),
             ('erfolge', '/belohnungen.html?lang=' + lang, w['familie_erfolge'],
-             [('title', route(lang, 'title'), w['menue_titel'], w['d_titel']),
-              ('virtue', route(lang, 'virtue'), w['menue_tugenden'], w['d_tugend']),
-              ('ruf', '/ruf.html?lang=' + lang, w['menue_ruf'], w['d_ruf'])]),
+             [('title', route(lang, 'title'), _app(lang, 'menue_titel'), _app(lang, 'd_titel')),
+              ('virtue', route(lang, 'virtue'), _app(lang, 'menue_tugenden'), _app(lang, 'd_tugend')),
+              ('ruf', '/ruf.html?lang=' + lang, _app(lang, 'menue_ruf'), _app(lang, 'd_ruf'))]),
             ('charakter', '/spielstand.html?lang=' + lang, w['familie_charakter'],
-             [('spielstand', '/spielstand.html?lang=' + lang, w['menue_fortschritt'], w['d_fortschritt'])]),
+             [('spielstand', '/spielstand.html?lang=' + lang, _app(lang, 'menue_fortschritt'), _app(lang, 'd_fortschritt'))]),
         ]
         nav = []
         for schluessel, ziel, text, reiter in fam:

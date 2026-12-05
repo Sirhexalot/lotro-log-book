@@ -81,6 +81,31 @@ class GeneratorTest(unittest.TestCase):
             self.assertEqual(label, texte_i18n.text('fr', 'craft.bucket.' + schluessel))
 
 
+class BrowserPayloadTest(unittest.TestCase):
+    """`web/texte-i18n.js` is generated from the `app.*` namespace."""
+
+    def test_payload_matches_the_catalogue(self):
+        import build_texte
+
+        sammlung = build_texte.sammeln()
+        with tempfile.TemporaryDirectory() as tmp:
+            ziel = Path(tmp) / 'texte-i18n.js'
+            erzeugt = build_texte.schreibe_browser(sammlung, ziel).read_text(encoding='utf-8')
+        vorhanden = (ROOT / 'web' / 'texte-i18n.js').read_text(encoding='utf-8')
+        self.assertEqual(vorhanden, erzeugt,
+                         'web/texte-i18n.js ist veraltet: python3 tools/build_texte.py --js')
+
+    def test_payload_carries_every_app_key(self):
+        import re
+        payload = (ROOT / 'web' / 'texte-i18n.js').read_text(encoding='utf-8')
+        for lang in LANGS:
+            block = re.search(r'window\.MQL_TEXTE\.%s = \{(.*?)\n\t\};' % lang, payload, re.S)
+            self.assertIsNotNone(block, lang)
+            keys = set(re.findall(r'^\t\t\t"([a-z0-9_]+)":', block.group(1), re.M))
+            soll = set(texte_i18n.texte(lang, 'app'))
+            self.assertEqual(sorted(soll - keys), [], '%s: fehlt im Paket' % lang)
+
+
 class FilterJsTest(unittest.TestCase):
     """`web/filter-texte.js` is generated from the catalogue."""
 

@@ -27,7 +27,7 @@ for (const eintrag of eintraege) {
 // The client menu must know the segment, the entry and its label.
 const context = { window: {} };
 vm.createContext(context);
-for (const file of ['texte.js', 'texte-spielstand.js', 'texte-logbuch.js', 'texte-site.js']) {
+for (const file of ['texte-i18n.js']) {
 	vm.runInContext(fs.readFileSync(path.join(root, 'web', file), 'utf8'), context);
 }
 const texte = context.window.MQL_TEXTE;

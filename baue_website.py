@@ -28,8 +28,7 @@ WEB = HIER / 'web'
 SPRACHEN = ('de', 'en', 'fr')
 
 DATEIEN = ('app.js', 'start.css', 'style.css', 'gemeinsam.css', 'sets.css', 'landschaft.css', 'aufgabenfinder.css', 'aufgabenfinder.js', 'filter-ui.css', 'filterzustand.js',
-           'filtergedaechtnis.js', 'filteradapter.js', 'filter-texte.js', 'filter-ui.js', 'karten-aufgabenfilter.js', 'favicon.svg', 'texte.js', 'texte-spielstand.js',
-           'texte-logbuch.js', 'texte-site.js', 'texte-plugin.js', 'texte-companion.js', 'texte-reise.js',
+           'filtergedaechtnis.js', 'filteradapter.js', 'filter-texte.js', 'filter-ui.js', 'karten-aufgabenfilter.js', 'favicon.svg', 'texte-i18n.js',
            'sprache.js', 'speicher.js', 'menue.js', 'theme.js', 'theme-init.js', 'theme-light.css', 'symbole.js', 'companion.js', 'reise.js', 'reise.css', 'reise.html',
            'spielstand.js', 'plugin.js', 'anleitung.js', 'referenz.js', 'ruf.js', 'belohnungen.js', 'gegenstand.js', 'rezepte.js',
             'gegenstaende.html', 'gegenstaende.js', 'gegenstaende.css',
@@ -92,10 +91,10 @@ def index_bauen(ziel):
                 "window.MQL_BILD_PFAD = 'karten/{sprache}/';</script>\n")
     for name in ('index.html', 'reise.html'):
         text = (WEB / name).read_text(encoding='utf-8')
-        if '<script src="texte.js"></script>' not in text:
+        if '<script src="texte-i18n.js"></script>' not in text:
             raise SystemExit('%s: expected script block missing' % name)
-        text = text.replace('<script src="texte.js"></script>',
-                            einschub + '<script src="texte.js"></script>', 1)
+        text = text.replace('<script src="texte-i18n.js"></script>',
+                            einschub + '<script src="texte-i18n.js"></script>', 1)
         (ziel / name).write_text(text, encoding='utf-8')
 
 

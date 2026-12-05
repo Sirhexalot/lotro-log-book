@@ -10,7 +10,7 @@ const web = path.join(__dirname, '../web');
 const html = fs.readFileSync(path.join(web, 'spielstand.html'), 'utf8');
 const pluginHtml = fs.readFileSync(path.join(web, 'plugin.html'), 'utf8');
 const texts = { window: {} };
-for (const name of ['texte-spielstand.js', 'texte-plugin.js']) {
+for (const name of ['texte-i18n.js']) {
   vm.runInNewContext(fs.readFileSync(path.join(web, name), 'utf8'), texts);
 }
 
@@ -99,7 +99,7 @@ for (const id of ['schreiben', 'zip', 'meldung-plugin', 'schreiben-hinweis']) {
   assert.ok(pluginHtml.includes('id="' + id + '"'), 'Plugin page lacks: ' + id);
 }
 assert.ok(pluginHtml.includes('data-seite="plugin"'), 'Plugin page has no page marker');
-assert.ok(pluginHtml.includes('texte-plugin.js'), 'Plugin page does not load its texts');
+assert.ok(pluginHtml.includes('texte-i18n.js'), 'Plugin page does not load its texts');
 
 console.log('PASS: import and plugin pages (DE/EN/FR, completion, map link, split, no import event on view)');
 

@@ -4,12 +4,10 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert/strict');
 const root = path.join(__dirname, '..', 'web');
+// One generated payload carries every interface text (i18n/<lang>.json, app.*).
 const context = { window: {} };
 vm.createContext(context);
-for (const file of ['texte.js', 'texte-spielstand.js', 'texte-logbuch.js', 'texte-site.js',
-  'texte-companion.js', 'texte-plugin.js', 'texte-reise.js']) {
-  vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
-}
+vm.runInContext(fs.readFileSync(path.join(root, 'texte-i18n.js'), 'utf8'), context);
 const texts = context.window.MQL_TEXTE;
 for (const lang of ['de', 'en', 'fr']) {
   assert.deepEqual(Object.keys(texts[lang]).sort(), Object.keys(texts.de).sort(), 'translation keys: ' + lang);
@@ -23,7 +21,7 @@ for (const lang of ['de', 'en', 'fr']) {
 for (const file of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
   if (!html.includes('sprache.js')) continue;
-  assert(html.includes('texte-site.js'), file + ' must load shared page translations');
+  assert(html.includes('texte-i18n.js'), file + ' must load the shared text payload');
   for (const match of html.matchAll(/data-t(?:-html|-ph)?="([^"]+)"/g)) {
     if (match[1].startsWith('recht_')) continue; // Legal notice has its own inline translations.
     for (const lang of ['de', 'en', 'fr']) assert(match[1] in texts[lang], file + ': ' + lang + '/' + match[1]);

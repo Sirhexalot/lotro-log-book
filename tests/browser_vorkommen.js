@@ -82,8 +82,10 @@ const VOLLNAME = { de: 'Eichenzweige', en: 'Oak Branches', fr: 'Branches de chê
 			await page.goto(`${base}/${lang}/${SUCHSEITE[lang]}/?q=` + encodeURIComponent(VOLLNAME[lang]),
 				{ waitUntil: 'domcontentloaded' });
 			await page.waitForFunction((ziel) => [...document.querySelectorAll('a')]
-				.some((a) => (a.getAttribute('href') || '').startsWith(ziel)), `/${lang}/${pfad}/`,
-				{ timeout: 20000 });
+				.some((a) => {
+					const href = a.getAttribute('href') || '';
+					return href.startsWith(ziel) && /[0-9A-F]{8}\/$/.test(href);
+				}), `/${lang}/${pfad}/`, { timeout: 20000 });
 			const treffer = await page.locator(`a[href^="/${lang}/${pfad}/"]`)
 				.evaluateAll((links) => links.map((a) => a.getAttribute('href')).find((href) =>
 					/[0-9A-F]{8}\/$/.test(href)));

@@ -61,7 +61,7 @@ assert.match(app, /var SUCHARTEN = \['q','d','g','r','t','v','s','n','l','f'\]/,
 	'the map header search covers every global-index type');
 assert.match(app, /list\.appendChild\(window\.MQL_TREFFERZEILE\.searchRow/,
 	'the map header search inserts each shared result row into its list');
-const logbookTexts = fs.readFileSync('web/texte-logbuch.js', 'utf8');
+const logbookTexts = fs.readFileSync('i18n/de.json', 'utf8') + fs.readFileSync('i18n/en.json', 'utf8') + fs.readFileSync('i18n/fr.json', 'utf8');
 for (const caption of ['Im LOTRO Log Book suchen', 'Search LOTRO Log Book', 'Rechercher dans LOTRO Log Book']) {
 	assert.ok(logbookTexts.includes(caption), 'search caption is translated: ' + caption);
 }

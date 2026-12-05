@@ -148,18 +148,20 @@ class KartenstartTest(unittest.TestCase):
     def test_progress_filter_labels_match_the_status_dropdown_in_all_languages(self):
         code = (ROOT / 'web' / 'app.js').read_text(encoding='utf-8')
         template = (ROOT / 'php/templates/app/karte.twig').read_text(encoding='utf-8')
-        labels = (ROOT / 'web/texte-logbuch.js').read_text(encoding='utf-8')
-        base_labels = (ROOT / 'web/texte.js').read_text(encoding='utf-8')
+        import json
+        katalog = {lang: json.loads((ROOT / 'i18n' / ('%s.json' % lang)).read_text(encoding='utf-8'))['texte']
+                   for lang in ('de', 'en', 'fr')}
         dropdown = (ROOT / 'web/status.js').read_text(encoding='utf-8')
         self.assertIn("zustand.filter === 'laufend'", code)
         self.assertIn('name="kartenfortschritt" value="laufend"', template)
         self.assertNotIn('nicht_gesetzt', template)
-        for unstarted, running, available in (('Nicht begonnen', 'Begonnen', 'Voraussetzungen erfüllt'),
-                                              ('Not started', 'In progress', 'Requirements met'),
-                                              ('Non commencée', 'En cours', 'Conditions remplies')):
-            self.assertIn(f"filter_offen: '{unstarted}'", base_labels)
-            self.assertIn(f"open: '{unstarted}'", dropdown)
-            self.assertIn(f"filter_laufend: '{running}'", labels)
-            self.assertIn(f"running: '{running}'", dropdown)
-            self.assertIn(f"filter_machbar: '{available}'", labels)
-            self.assertIn(f"available: '{available}'", dropdown)
+        for lang, (unstarted, running, available) in (
+                ('de', ('Nicht begonnen', 'Begonnen', 'Voraussetzungen erfüllt')),
+                ('en', ('Not started', 'In progress', 'Requirements met')),
+                ('fr', ('Non commencée', 'En cours', 'Conditions remplies'))):
+            self.assertEqual(katalog[lang]['app.filter_offen'], unstarted, lang)
+            self.assertEqual(katalog[lang]['app.filter_laufend'], running, lang)
+            self.assertEqual(katalog[lang]['app.filter_machbar'], available, lang)
+            self.assertIn(f"open: '{unstarted}'", dropdown, lang)
+            self.assertIn(f"running: '{running}'", dropdown, lang)
+            self.assertIn(f"available: '{available}'", dropdown, lang)

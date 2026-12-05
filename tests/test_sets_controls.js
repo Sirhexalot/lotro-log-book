@@ -24,7 +24,12 @@ for (const lang of ['de', 'en', 'fr']) {
   vm.runInNewContext(code, {
     window, location, URL, AbortController,
     FormData: class { constructor(f) { this.f = f; } forEach(fn) { this.f.values.forEach(([name, value]) => fn(value, name)); } },
-    document: {querySelector: selector => selector === '[data-filter-schema="1"]' ? null : selector === '.sets-filters' ? filters : form},
+    // The page-level filters (schema model, browser list, tab bar) are absent in
+    // this fixture: it exercises the plain GET-form enhancer.
+    document: {querySelector: selector =>
+      selector === '[data-filter-schema="1"]' || selector === '[data-set-browser]'
+      || selector === '.set-detail > .llb-reiter' ? null
+      : selector === '.sets-filters' ? filters : form},
     fetch: (url, options) => { requests.push({url: new URL(url), signal: options.signal}); return new Promise(() => {}); }
   });
   assert.equal(apply.hidden, true, 'No Apply button with enhanced filtering');
@@ -47,6 +52,7 @@ for (const lang of ['de', 'en', 'fr']) {
   assert.equal(requests[2].url.search, '', 'Back navigation restores URL filters');
 }
 let queried=[];
-vm.runInNewContext(code,{document:{querySelector:s=>{queried.push(s);return {};}}});
-assert.deepEqual(queried,['[data-filter-schema="1"]'],'Migrated lists must not bind a competing legacy controller');
+vm.runInNewContext(code,{window:{},document:{querySelector:s=>{queried.push(s);return {};}}});
+assert.deepEqual(queried,['.set-detail > .llb-reiter','[data-filter-schema="1"]'],
+  'Migrated lists must not bind a competing legacy controller');
 console.log('PASS: immediate set filters (DE/EN/FR, no Apply, abort stale results, reset pagination, back navigation)');

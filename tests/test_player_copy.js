@@ -9,8 +9,7 @@ const vm = require('node:vm');
 const web = path.join(__dirname, '../web');
 const context = { window: {} };
 vm.createContext(context);
-for (const file of ['texte.js', 'texte-spielstand.js', 'texte-logbuch.js', 'texte-site.js',
-  'texte-companion.js', 'texte-plugin.js', 'texte-reise.js']) {
+for (const file of ['texte-i18n.js']) {
   vm.runInContext(fs.readFileSync(path.join(web, file), 'utf8'), context);
 }
 const texts = context.window.MQL_TEXTE;

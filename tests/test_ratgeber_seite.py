@@ -32,8 +32,8 @@ class RatgeberRouteTests(unittest.TestCase):
         template = read('php/templates/app/ratgeber.twig')
         self.assertIn("{% extends 'app/layout.twig' %}", template)
         self.assertIn('data-seite="ratgeber"', template)
-        # The page-specific text file must load before sprache.js merges it.
-        self.assertLess(template.index('texte-ratgeber.js'), template.index('sprache.js'))
+        # The shared text payload must load before sprache.js reads it.
+        self.assertLess(template.index('texte-i18n.js'), template.index('sprache.js'))
         self.assertIn('/sprache.js', template)
         self.assertIn('/speicher.js', template)
         self.assertIn('/menue.js', template)
@@ -56,7 +56,7 @@ class RatgeberMenuTests(unittest.TestCase):
     def test_page_keeps_its_family_and_address(self):
         shell = read('php/src/Shell.php')
         self.assertIn("'ratgeber', 'spielstand' => 'charakter'", shell)
-        self.assertIn("'ratgeber' => ['charakter', $w['menue_ratgeber']", shell)
+        self.assertIn("app.menue_ratgeber", shell)
         menue = read('web/menue.js')
         self.assertIn("ratgeber: 'charakter'", menue)
         self.assertIn("ratgeber: 'advisor'", menue)
@@ -68,7 +68,7 @@ class RatgeberMenuTests(unittest.TestCase):
         erwartet = {'de': 'Ratgeber', 'en': 'Advisor', 'fr': 'Conseiller'}
         for lang, wort in erwartet.items():
             with self.subTest(lang=lang):
-                self.assertEqual(texte_i18n.text(lang, 'extra.menue_ratgeber'), wort)
+                self.assertEqual(texte_i18n.text(lang, 'app.menue_ratgeber'), wort)
 
 
 class RatgeberImportTests(unittest.TestCase):
@@ -97,11 +97,11 @@ class RatgeberImportTests(unittest.TestCase):
                 self.assertIn(schluessel, seite)
 
     def test_page_texts_exist_in_three_languages(self):
-        texte = read('web/texte-ratgeber.js')
-        for sprache in ("de: {", "en: {", "fr: {"):
+        texte = '\n'.join(read('i18n/%s.json' % lang) for lang in ('de', 'en', 'fr'))
+        for sprache in ('"app.rat_einleitung"',):
             with self.subTest(sprache=sprache):
                 self.assertIn(sprache, texte)
-        self.assertEqual(texte.count('rat_einleitung:'), 3)
+        self.assertEqual(texte.count('"app.rat_einleitung"'), 3)
         for schluessel in ('rat_kandidaten_knopf', 'rat_kandidaten_titel',
                            'rat_kandidaten_titel_platz', 'rat_kandidaten_hinweis',
                            'rat_kandidaten_ohne', 'rat_kandidaten_ohne_stand',
@@ -109,7 +109,7 @@ class RatgeberImportTests(unittest.TestCase):
                            'rat_tausch_hinweis', 'rat_tausch_anzahl', 'rat_werte_fehlt',
                            'rat_werte_quelle', 'rat_vergleich_stufe'):
             with self.subTest(schluessel=schluessel):
-                self.assertEqual(texte.count(schluessel + ':'), 3)
+                self.assertEqual(texte.count('"app.%s"' % schluessel), 3, schluessel)
 
 
 class RatgeberWerteTests(unittest.TestCase):
@@ -184,7 +184,7 @@ class RatgeberSetsTests(unittest.TestCase):
         self.assertIn('charakter.gear.slots', seite)
 
     def test_set_texts_exist_in_three_languages(self):
-        texte = read('web/texte-ratgeber.js')
+        texte = '\n'.join(read('i18n/%s.json' % lang) for lang in ('de', 'en', 'fr'))
         for schluessel in ('rat_sets_titel', 'rat_sets_hinweis', 'rat_sets_keine',
                            'rat_sets_stand', 'rat_sets_ab', 'rat_sets_naechster',
                            'rat_sets_laedt', 'rat_sets_fehlt', 'rat_sets_pruefen',
@@ -192,7 +192,7 @@ class RatgeberSetsTests(unittest.TestCase):
                            'rat_sets_vorschlag_stand', 'rat_sets_besser',
                            'rat_sets_besser_keine', 'rat_sets_besser_stand'):
             with self.subTest(schluessel=schluessel):
-                self.assertEqual(texte.count(schluessel + ':'), 3)
+                self.assertEqual(texte.count('"app.%s"' % schluessel), 3, schluessel)
 
     def test_release_knows_the_generated_file(self):
         ignore = read('.gitignore')

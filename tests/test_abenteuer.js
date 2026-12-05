@@ -152,9 +152,9 @@ const vm = require('node:vm');
 const path = require('node:path');
 const mapSource = fs.readFileSync(path.join(__dirname, '../web/abenteuer-karte.js'), 'utf8');
 const used = [...new Set([...mapSource.matchAll(/text\('([a-z0-9_]+)'\)/g)].map(m => m[1]))];
-// The wording file reads the page language from <html lang> and exports only
-// that language, so it runs once per language with a stub document.
-const source = fs.readFileSync(path.join(__dirname, '../web/texte-abenteuer.js'), 'utf8');
+// The generated payload answers MQL_ABENTEUER_TEXTE for the page language,
+// so it runs once per language with a stub document.
+const source = fs.readFileSync(path.join(__dirname, '../web/texte-i18n.js'), 'utf8');
 for (const lang of ['de', 'en', 'fr']) {
   const sandbox = { window: {}, document: { documentElement: { getAttribute: () => lang } } };
   sandbox.window.document = sandbox.document;

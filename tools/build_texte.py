@@ -36,9 +36,9 @@ import texte_i18n as i18n  # noqa: E402
 import sprachinventur  # noqa: E402
 
 # Files that still hold their words themselves: namespace -> how to read it.
-QUELLEN = {
-    'app': ('web/texte*.js', lambda: sprachinventur.browser_texte()['merged']),
-}
+# No source left: every namespace now lives in `i18n/` itself. The tuple stays
+# so a future file (a page that still keeps its own words) can be listed here.
+QUELLEN = ()
 
 # One namespace per PHP list vocabulary; the class name names it.
 PHP_MODULE_SKIP = {'catalogue', 'shell'}
@@ -90,7 +90,7 @@ process.stdout.write(JSON.stringify(ctx.window.MQL_FILTER_TEXTE || {}));
 
 def quell_namensraeume() -> set:
     """Namespaces that still come from a file of their own."""
-    namen = set(QUELLEN)
+    namen = {namespace for namespace, _, _ in QUELLEN}
     for modul in sprachinventur.php_module_words():
         if modul.lower() not in PHP_MODULE_SKIP:
             namen.add(modul.lower())
@@ -119,7 +119,7 @@ def sammeln(importieren: bool = False) -> i18n.Sammlung:
             for key, wert in fremd.texte[lang].items():
                 katalog_texte.merge('', 'Import', {lang: {key: wert}})
 
-    for namespace, (quelle, lesen) in QUELLEN.items():
+    for namespace, quelle, lesen in QUELLEN:
         katalog_texte.merge(namespace, quelle, lesen())
 
     for modul, sprachen in sorted(sprachinventur.php_module_words().items()):
@@ -162,6 +162,42 @@ def schreibe_js(sammlung: i18n.Sammlung, ziel: Path | None = None) -> Path:
 })();
 """ % ',\n'.join(bloecke)
     ziel = ziel or (ROOT / 'web' / 'filter-texte.js')
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(inhalt, encoding='utf-8')
+    return ziel
+
+
+def schreibe_browser(sammlung: i18n.Sammlung, ziel: Path | None = None) -> Path:
+    """`web/texte-i18n.js`: das Browser-Paket aus dem Namensraum `app.*`."""
+    import json
+
+    bloecke = []
+    for lang in i18n.LANGS:
+        zeilen = ['\t"%s": %s' % (key[len('app.'):], json.dumps(wert, ensure_ascii=False))
+                  for key, wert in sorted(sammlung.texte[lang].items())
+                  if key.startswith('app.')]
+        bloecke.append('\twindow.MQL_TEXTE.%s = {\n\t\t%s\n\t};'
+                       % (lang, ',\n\t\t'.join(zeilen)))
+    inhalt = """/* Die Texte der Browseroberfläche, in drei Sprachen.
+ *
+ * Erzeugt aus i18n/<sprache>.json (Namensraum `app.*`) von
+ * tools/build_texte.py --js. Diese Datei bearbeiten heißt: den Katalog
+ * bearbeiten und neu erzeugen. Geladen wird sie auf jeder Seite vor
+ * sprache.js; `MQL_T` (sprache.js) wählt die Sprache.
+ */
+(function () {
+\t'use strict';
+\twindow.MQL_TEXTE = window.MQL_TEXTE || {};
+%s
+\t/* Die Abenteuerübersicht liest ihr eigenes Global; es zeigt auf dieselben
+\t   Texte der gerade geöffneten Sprache. */
+\twindow.MQL_ABENTEUER_TEXTE = window.MQL_TEXTE[
+\t\t(typeof document !== 'undefined' && document.documentElement
+\t\t\t? document.documentElement.getAttribute('lang') || 'de' : 'de').slice(0, 2)
+\t] || window.MQL_TEXTE.de;
+})();
+""" % '\n'.join(bloecke)
+    ziel = ziel or (ROOT / 'web' / 'texte-i18n.js')
     ziel.parent.mkdir(parents=True, exist_ok=True)
     ziel.write_text(inhalt, encoding='utf-8')
     return ziel
@@ -210,6 +246,7 @@ def main() -> int:
           % (len(sammlung.texte['de']), len(sammlung.kollisionen)))
     if options.js:
         print('geschrieben:', schreibe_js(sammlung).relative_to(ROOT))
+        print('geschrieben:', schreibe_browser(sammlung).relative_to(ROOT))
     if fehler:
         print('\n'.join(fehler[:20]))
         return 1

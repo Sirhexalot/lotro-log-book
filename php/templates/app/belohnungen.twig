@@ -14,7 +14,7 @@
 {% block haupt %}
 <main class="gs belohnungen" id="belohnungen">
 	<div class="gs-kopf">
-		<h1>{{ t('word.menue_belohnungen') }}</h1>
+		<h1>{{ t('app.menue_belohnungen') }}</h1>
 		<p class="gs-unter">{{ browser_guide.intro ?? page_seo.description }}</p>
 		{% include 'components/browser-guide.twig' %}
 		<form class="gs-fallback" id="bl-suche" method="get" data-filter-fallback role="search">
@@ -39,10 +39,7 @@
 {% block fuss %}{% endblock %}
 
 {% block skripte %}
-<script src="/texte.js?v={{ asset_stand }}" defer></script>
-<script src="/texte-spielstand.js?v={{ asset_stand }}" defer></script>
-<script src="/texte-logbuch.js?v={{ asset_stand }}" defer></script>
-<script src="/texte-site.js?v={{ asset_stand }}" defer></script>
+<script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
 <script src="/sprache.js?v={{ asset_stand }}" defer></script>
 <script src="/speicher.js?v={{ asset_stand }}" defer></script>
 <script src="/menue.js?v={{ asset_stand }}" defer></script>

@@ -47,9 +47,12 @@ the filter and four generators already read only the catalogue.
 - [x] `word.*`, `extra.*`, the PHP module namespaces and the section titles come
   from the catalogue: `build_katalogseiten` reads `word.*`/`extra.*`, the eleven
   PHP vocabularies call `Texte::gruppe()`, the Twig templates ask `t(…)`.
-- [ ] `app.*` is the only source left in `QUELLEN` (`web/texte*.js`, still
-  hand-written JS). Next: generate the browser payload per language from the
-  catalogue, then delete the ten files.
+- [x] The browser payload is generated: `web/texte-i18n.js` replaces the ten
+  `texte*.js` files and is loaded by the shell of both page families. `QUELLEN`
+  in `tools/build_texte.py` is empty — every namespace now lives in `i18n/`.
+- [x] The menu has one wording: `Shell::menuData()` and `build_katalogseiten`
+  read `app.menue_*`/`app.d_*` like `menue.js`; the 92 duplicate
+  `word./extra.` menu keys are gone.
 - [ ] `phpdata/labels.json` still carries `WORDS`/`EXTRA` for Twig's `$w`. Once
   that namespace lives in the catalogue, `Catalogue::words()` reads the same
   file as `Texte`.
@@ -96,6 +99,15 @@ the filter and four generators already read only the catalogue.
   `tools/sprachinventur.py` in the same change.
 - [ ] Document in the generator's own docstring which text comes from the client
   and which from the catalogue, so the next extractor does not invent a heading.
+
+## Open after this round
+
+- [ ] Start page and chat guides are still three templates each.
+- [ ] `web/start*.html` and `php/templates/app/start-*.twig` remain two copies
+  of the same page.
+- [ ] Faction and landmark detail pages build their relation list themselves
+  (see `docs/todos/entitaetenvertrag-abgleich.md`); the contract calls for the
+  shared filter.
 
 ## Later, not now
 

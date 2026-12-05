@@ -24,10 +24,11 @@ one flat, namespaced catalogue. Three programs read and write it:
 
 | Who | What |
 |---|---|
-| `tools/build_texte.py` | collects every source that still keeps words itself and writes the three files; `--pruefen` compares instead of writing and fails on drift; `--js` regenerates `web/filter-texte.js` from the `filter.*` section |
+| `tools/build_texte.py` | writes the three files; `--pruefen` compares instead of writing and fails on drift; `--js` regenerates `web/filter-texte.js` (`filter.*`) and `web/texte-i18n.js` (`app.*`, all three languages) |
 | `tools/texte_i18n.py` | the reader for every Python generator: `text(lang, key)`, `texte(lang, prefix)` |
 | `php/src/Texte.php` | the reader for PHP: `Texte::get($lang, 'menu.barter_text')`; the copy it reads is `phpdata/i18n/<lang>.json`, written by `tools/build_php_labels.py` |
 | Twig | `{{ t('landmark.evidenced') }}`, bound to the page language by `View.php` |
+| Browser | `window.MQL_TEXTE` from `web/texte-i18n.js`, loaded by the shell of both page families; `sprache.js` / `listen-sprache.js` build `MQL_T` on top |
 
 A key has exactly one owner. `build_texte.py` reports a key that two owners fill
 with different text instead of letting the last one win, and a namespace a file
@@ -40,6 +41,14 @@ component), `word.*` / `extra.*` (catalogue wording), one per PHP list
 (`vendors.*`, `givers.*`, …), `craft.bucket.*` / `craft.leaf.*`,
 `title.kind.*`, `seo.*` and a few single keys (`meta.og_bild`, `menu.*`,
 `landmark.*`).
+
+The browser no longer reads ten `texte*.js` files: `web/texte-i18n.js` is
+generated from `app.*` and loaded by the shell of both page families
+(`php/templates/layout.twig` and `php/templates/app/layout.twig`), so every page
+sees the same wording and a missing key cannot come from a page that forgot one
+file. The menu is one namespace as well: `Shell::menuData()` and
+`build_katalogseiten` read `app.menue_*`/`app.d_*`, the same keys `menue.js`
+uses.
 
 Moved out of their files on 05.12.2026: the filter's control words
 (`web/filter-texte.js` is now generated), the title kinds
@@ -58,10 +67,10 @@ breadcrumb, links) and is fed from the same catalogue.
 
 | # | Layer | Files | Keys per language | Read by |
 |---|-------|-------|-------------------|---------|
-| 1 | Browser dictionaries | `web/texte*.js` (10 files) plus `MQL_ABENTEUER_TEXTE` in `texte-abenteuer.js` | 767 (+52) | `data-t` in markup, `MQL_T()` in scripts |
+| 1 | Browser payload | `web/texte-i18n.js`, generated from `app.*` | 814 | `data-t` in markup, `MQL_T()` in scripts |
 | 2 | Catalogue words | `i18n/*.json`: `word.*` + `extra.*`, read by `build_katalogseiten.py` | 423 (256 + 167) | `phpdata/labels.json` → `Catalogue::words()` |
 | 3 | PHP vocabularies | `php/src/*.php`: eleven `words()`/`klient()` methods that read `Texte::gruppe()`; a few inline triples remain | 0 in the source | page intro, filter definition, `data-set-texte` |
-| 4 | Dictionaries inside scripts | 20 hand-written files (`web/eignung.js`, `web/karten-aufgabenfilter.js`, `web/menue.js`, …) | 292 key names | filter labels, suitability chips, dashboard, menu |
+| 4 | Dictionaries inside scripts | the hand-written files that still carry their own words (`web/eignung.js`, `web/karten-aufgabenfilter.js`, …) | shrinking | suitability chips, map layers, dashboard |
 | 5 | Dictionary inside a page | `web/impressum.html` | 12 | its own `data-t` keys |
 | 6 | One template per language | `php/templates/app/start-{de,en,fr}.twig`, `chat-{de,en,fr}.twig` | three full texts | the whole start and chat page |
 
@@ -209,18 +218,19 @@ What that means for the extractors, concretely:
 1. **A bare key reaches the page.** `web/epik.js` asks for `keine_treffer`, which
    no dictionary holds; the empty state of the epic list shows `keine_treffer`.
    The test lists it as a known gap.
-2. **A German sentence in the English page.** `sets-filter.js` falls back to the
-   German text when its key is missing (`wort(key, 'Zurücksetzen')`); the same
-   pattern appears in several filter modules. A missing key is silent there.
-3. **One key name, several meanings.** 213 key names occur in more than one
-   layer; 169 carry the same wording (pure duplication), 44 mean something else:
-   `level` is "Stufe" in `WORDS`, "Gegenstandsstufe" in `Vendors`,
-   "Aufgabenstufe" in `Givers`, "Benötigte Charakterstufe" in `Sets`; `map` is
-   "Auf der Karte öffnen", "Auf Karte zeigen", "Innenkarte" and "Im
-   Kartenwerkzeug öffnen". A single flat key space would merge these.
-4. **The menu exists twice.** `Shell::menuData()` (PHP) and `web/menue.js`
-   (client) build the same four families with their own vocabularies;
-   `tests/test_menue_entitaeten.js` compares them because nothing else would.
+2. **A German sentence in the English page.** `sets-filter.js` still falls back
+   to German for its three exceptions (`count`, `invalidRange`, `placeholder`,
+   `wort(key, 'Zurücksetzen')`). The control words themselves come from the
+   catalogue, so a missing one is an error again, not a silent German word.
+3. **One key name, several meanings.** 122 key names occur in more than one
+   layer; 121 carry the same wording (pure duplication), one means something
+   else: `word.vorkommen` is the URL slug `vorkommen`, `app.vorkommen` the
+   display word "Vorkommen". The rest is duplication that shrinks with each
+   merge — the count in `tests/test_sprachinventur.py` may only go down.
+4. **The menu is built twice, named once.** `Shell::menuData()` (PHP) and
+   `web/menue.js` (client) still build the four families separately, but both
+   read `app.menue_*`/`app.d_*` from the catalogue; only structure and links are
+   duplicated, and `tests/test_menue_entitaeten.js` compares them.
 5. **Prose drifts between two copies.** `web/start*.html` and
    `php/templates/app/start-*.twig` carry the same page twice. The news
    paragraph had already drifted by 05.12.2026 (`tests/test_i18n.js` caught it;
@@ -257,9 +267,9 @@ i18n/de.json, i18n/en.json, i18n/fr.json      (one file per language, flat keys)
    └── Browser: window.MQL_FILTER_TEXTE = {…}      generated from filter.*
 ```
 
-- **One source, many readers.** The catalogue is authoritative; a browser asset
-  is generated from it (`web/filter-texte.js` today, the whole `MQL_TEXTE`
-  payload later) so a key exists once.
+- **One source, many readers.** The catalogue is authoritative; both browser
+  assets (`web/filter-texte.js`, `web/texte-i18n.js`) are generated from it, so a
+  key exists once.
 - **Namespaced keys** with one owner each; a name that means different things in
   two places gets its own namespace.
 - **The filter is the first proof.** Its 15 control words come from the

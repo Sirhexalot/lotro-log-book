@@ -101,7 +101,7 @@ class BossPageTest(unittest.TestCase):
         catalogue = (ROOT / 'php/src/Catalogue.php').read_text(encoding='utf-8')
         self.assertIn("'bosses' => 'boss'", catalogue)
         shell = (ROOT / 'php/src/Shell.php').read_text(encoding='utf-8')
-        self.assertIn("$w['menue_bosse']", shell)
+        self.assertIn("app.menue_bosse", shell)
         self.assertIn("'bosses' => ['welt'", shell)
 
     def test_contract_names_the_filters_and_the_missing_detail_page(self):

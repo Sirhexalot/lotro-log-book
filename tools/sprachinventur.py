@@ -52,73 +52,47 @@ LEGAL_PAGES = ('impressum.html', 'datenschutz.html')
 # Layer 1: browser dictionaries
 # --------------------------------------------------------------------------
 
-_NODE_TEXTE = r"""
+_NODE_PAYLOAD = r"""
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const ctx = {window: {}, document: {documentElement: {getAttribute: () => 'de'},
-  addEventListener() {}, querySelector() { return null; }},
-  localStorage: {getItem() { return null; }, setItem() {}},
-  navigator: {language: 'de'}};
-ctx.window.document = ctx.document;
-ctx.window.localStorage = ctx.localStorage;
-ctx.window.navigator = ctx.navigator;
+const ctx = {window: {}};
 vm.createContext(ctx);
-const dir = process.argv[1];
-const texts = fs.readdirSync(dir).filter((f) => /^texte-.*\.js$/.test(f)).sort();
-const files = ['texte.js'].concat(texts, ['filter-texte.js']);
-const perFile = {}, merged = {}, failures = {};
-for (const file of files) {
-  const before = new Set();
-  for (const lang of Object.keys(ctx.window.MQL_TEXTE || {})) {
-    for (const key of Object.keys(ctx.window.MQL_TEXTE[lang])) before.add(lang + '/' + key);
-  }
-  try {
-    vm.runInContext(fs.readFileSync(path.join(dir, file), 'utf8'), ctx);
-  } catch (error) {
-    failures[file] = String(error && error.message || error);
-    continue;
-  }
-  const texts = ctx.window.MQL_TEXTE || {};
-  perFile[file] = {};
-  for (const lang of Object.keys(texts)) {
-    perFile[file][lang] = Object.keys(texts[lang])
-      .filter((key) => !before.has(lang + '/' + key)).sort();
-    merged[lang] = texts[lang];
-  }
-  /* A page may keep its wording in its own global instead of MQL_TEXTE;
-     `texte-abenteuer.js` does. Name it so the report can count it. */
+vm.runInContext(fs.readFileSync(path.join(process.argv[1], 'texte-i18n.js'), 'utf8'), ctx);
+const out = {};
+for (const lang of Object.keys(ctx.window.MQL_TEXTE || {})) {
+  out[lang] = Object.keys(ctx.window.MQL_TEXTE[lang]).length;
 }
-const globals = {};
-for (const name of Object.keys(ctx.window)) {
-  if (name === 'MQL_TEXTE' || name === 'MQL_FILTER_TEXTE' || !/^MQL_[A-Z0-9_]*_TEXTE$/.test(name)) continue;
-  const table = ctx.window[name];
-  if (table && typeof table === 'object') globals[name] = Object.keys(table).sort();
-}
-/* The filter vocabulary keeps one table per language. */
-const filter = {};
-for (const lang of Object.keys(ctx.window.MQL_FILTER_TEXTE || {})) {
-  filter[lang] = Object.keys(ctx.window.MQL_FILTER_TEXTE[lang]).sort();
-}
-process.stdout.write(JSON.stringify({files, perFile, globals, filter, merged, failures}));
+process.stdout.write(JSON.stringify({keys: out, texte: ctx.window.MQL_TEXTE || {}}));
 """
 
 
-def browser_texte() -> dict:
-    """Per file and language the keys it adds, plus the merged dictionaries."""
-    out = subprocess.run(['node', '-e', _NODE_TEXTE, str(WEB)],
+def js_filter_texte() -> dict:
+    """The generated filter table (`web/filter-texte.js`): lang -> keys."""
+    skript = r"""
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ctx = {window: {}};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(process.argv[1], 'filter-texte.js'), 'utf8'), ctx);
+const out = {};
+for (const lang of Object.keys(ctx.window.MQL_FILTER_TEXTE || {})) {
+  out[lang] = Object.keys(ctx.window.MQL_FILTER_TEXTE[lang]).sort();
+}
+process.stdout.write(JSON.stringify(out));
+"""
+    aus = subprocess.run(['node', '-e', skript, str(WEB)],
+                         capture_output=True, text=True, check=False)
+    if aus.returncode != 0:
+        raise RuntimeError('node konnte web/filter-texte.js nicht lesen')
+    return json.loads(aus.stdout)
+
+
+def payload() -> dict:
+    """The generated browser payload (`web/texte-i18n.js`)."""
+    out = subprocess.run(['node', '-e', _NODE_PAYLOAD, str(WEB)],
                          capture_output=True, text=True, check=False)
     if out.returncode != 0:
-        raise RuntimeError('node konnte die Textdateien nicht lesen: '
-                           + (out.stderr or '').strip()[:400])
-    data = json.loads(out.stdout)
-    # Which file defines a global of its own (`window.MQL_ABENTEUER_TEXTE`).
-    owners = {}
-    for name in data.get('globals', {}):
-        for path in sorted(WEB.glob('texte*.js')):
-            if re.search(r'window\.%s\s*=' % re.escape(name), path.read_text(encoding='utf-8')):
-                owners[name] = path.name
-    data['globals'] = {name: {'file': owners.get(name, ''), 'keys': keys}
-                       for name, keys in data.get('globals', {}).items()}
-    return data
+        raise RuntimeError('node konnte web/texte-i18n.js nicht lesen: '
+                           + (out.stderr or '').strip()[:300])
+    return json.loads(out.stdout)
 
 
 # --------------------------------------------------------------------------
@@ -406,8 +380,8 @@ def python_words() -> dict:
 
 
 def report() -> dict:
-    texte = browser_texte()
-    merged = texte['merged']
+    nutzlast = payload()
+    merged = nutzlast['texte']
     base = set(merged.get('de', {}))
     parity = {}
     for lang in LANGS[1:]:
@@ -471,21 +445,16 @@ def report() -> dict:
 
     return {
         'browser': {
-            'files': texte['files'],
-            'failures': texte['failures'],
+            'files': ['web/texte-i18n.js'],
+            'generated': True,
+            'failures': {},
             'keys': {lang: len(merged.get(lang, {})) for lang in LANGS},
             'parity': parity,
-            'per_file': {name: {lang: len(keys) for lang, keys in languages.items()}
-                         for name, languages in texte['perFile'].items()
-                         if name != 'filter-texte.js'},
-            'separate': {name: len(info['keys']) for name, info in texte['globals'].items()},
-            'owners': {info['file']: {'global': name, 'keys': len(info['keys'])}
-                       for name, info in texte['globals'].items() if info['file']},
         },
         'filter': {
-            'keys': {lang: len(keys) for lang, keys in texte.get('filter', {}).items()},
-            'parity': {lang: sorted(set(texte['filter'].get('de', []))
-                                    ^ set(texte['filter'].get(lang, [])))
+            'keys': {lang: len(keys) for lang, keys in js_filter_texte().items()},
+            'parity': {lang: sorted(set(js_filter_texte().get('de', []))
+                                    ^ set(js_filter_texte().get(lang, [])))
                        for lang in LANGS},
         },
         'server': {'tables': words_parity},
@@ -510,20 +479,10 @@ def report() -> dict:
 
 def _print(data: dict) -> None:
     browser = data['browser']
-    print('Browser-Wörterbücher (web/texte*.js), Schlüssel je Datei und Sprache')
-    for name, counts in browser['per_file'].items():
-        own = browser['owners'].get(name)
-        extra = '  (eigenes Global %s: %d)' % (own['global'], own['keys']) if own else ''
-        print('  %-24s %s%s' % (name, '  '.join('%s %d' % (lang, counts.get(lang, 0))
-                                                for lang in LANGS), extra))
-    print('  %-24s %s' % ('zusammen', '  '.join('%s %d' % (lang, browser['keys'][lang])
-                                               for lang in LANGS)))
+    print('Browser-Paket (web/texte-i18n.js, erzeugt aus i18n app.*)')
+    print('  %s' % '  '.join('%s %d' % (lang, browser['keys'][lang]) for lang in LANGS))
     for lang, diff in browser['parity'].items():
         print('  %s: fehlt %d, zu viel %d' % (lang, len(diff['missing']), len(diff['extra'])))
-    for name, keys in browser['separate'].items():
-        print('  eigenes Global %-26s %d Schlüssel' % (name, keys))
-    if browser['failures']:
-        print('  Fehler beim Laden:', browser['failures'])
 
     print('\nWörterbuch des Filter-Bausteins (web/filter-texte.js)')
     print('  %d Schlüssel je Sprache%s' % (max(data['filter']['keys'].values() or [0]),
