@@ -2,7 +2,7 @@
 """Barter lists (profiles) with their vendors, costs and rewarded goods.
 
 Source is the neutral vendor catalogue
-(`python3 -m lotro_dat_exporter.catalogue.vendors`): the `vendors` map for the
+(`python3 -m llb.catalogue.vendors`): the `vendors` map for the
 vendor rows and places, the `barter` section for the profiles, their offers and
 the price-item names. The same file builds the "what for" of a cost item: the
 offers in which it is spent, plus the evidenced sources of that cost (quests,

@@ -2,7 +2,7 @@
 """Build the website's vendor entities from the neutral vendor catalogue.
 
 The derivation lives in the exporter:
-`python3 -m lotro_dat_exporter.catalogue.vendors --output ~/.cache/llb-catalogue`
+`python3 -m llb.catalogue.vendors --output ~/.cache/llb-catalogue`
 resolves names, stock, places (landblock room or area, chain, room picture) and
 the barter offers into `vendors.json`. This script only formats them for the
 site: it filters the stock and the bartered goods to the items that have a page
@@ -74,7 +74,7 @@ def main() -> int:
                         help='Zieldatei (Vorgabe: daten/haendler.json)')
     args = parser.parse_args()
     if not VENDORS.is_file():
-        raise SystemExit('MISSING %s (python3 -m lotro_dat_exporter.catalogue.vendors)' % VENDORS)
+        raise SystemExit('MISSING %s (python3 -m llb.catalogue.vendors)' % VENDORS)
     neutral = json.loads(VENDORS.read_text(encoding='utf-8'))
     public_items = set(json.loads(ITEMS.read_text(encoding='utf-8'))['items'])
     barter = neutral.get('barter') or {}

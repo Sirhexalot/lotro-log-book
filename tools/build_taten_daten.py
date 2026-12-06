@@ -32,11 +32,11 @@ def main() -> int:
                         help='DAT export directory')
     parser.add_argument('--cache', type=Path, default=CACHE)
     args = parser.parse_args()
-    if not (EXPORTER / 'lotro_dat_exporter/catalogue/__main__.py').is_file():
+    if not (EXPORTER / 'llb/catalogue/__main__.py').is_file():
         raise SystemExit('catalogue builder missing: %s' % EXPORTER)
     if not args.export.is_dir():
         raise SystemExit('export missing: %s' % args.export)
-    command = [sys.executable, '-m', 'lotro_dat_exporter.catalogue',
+    command = [sys.executable, '-m', 'llb.catalogue',
                '--export', str(args.export),
                '--enums', str(DATA / 'enums/enum-names.json'),
                '--lore', str(LORE),

@@ -5,7 +5,7 @@ every client but only the test server opens it. Its NPCs sell endgame gear for
 test currencies, so a vendor page for them would describe something no player
 can visit. The place resolution marks such places by their client area id and
 the neutral vendor catalogue drops them
-(`python3 -m lotro_dat_exporter.catalogue.vendors`); the filter itself is
+(`python3 -m llb.catalogue.vendors`); the filter itself is
 checked in `lotro-dat-exporter/tests/test_vendors.py`. This module holds the
 end of the chain: the built site data must not carry a test area.
 """

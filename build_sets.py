@@ -21,7 +21,7 @@ from itemnamen import sauberer_name, sauberer_setname
 from tools.sortierung import schluessel
 
 sys.path.insert(0, str(Path.home() / 'Developer/Lotro/lotro-dat-exporter'))
-from lotro_dat_exporter.catalogue.item_meta import java_float  # noqa: E402
+from llb.catalogue.item_meta import java_float  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
