@@ -2,14 +2,14 @@
 """Chest loot and interior map per instance, from the client-derived data.
 
 Source are the neutral files of our own DAT export
-(`lotro-data/loot-tables.json`, `items-meta.json`), the LotroCompanion dump of
-`instanceLoots.xml` and the client's `dungeons.xml` and `landblocks.xml`. The
-dump is cached outside the repository; nothing of it is copied into the site.
+(`lotro-data/instance-loots.json`, `loot-tables.json`, `items-meta.json`) and
+the client's `dungeons.xml` and `landblocks.xml`. The dump is cached outside the
+repository; nothing of it is copied into the site.
 
 What is resolved:
 
-- `instanceLoots.xml`: one row per instance, difficulty tier, group size and
-  level band, each naming a trophy list.
+- `instance-loots.json`: one row per instance, difficulty tier, group size and
+  level band, each naming a trophy list (the client's skirmish lookup tables).
 - `loot-tables.json`: the trophy graph - trophy list, weighted table, filtered
   table, treasure list, item table. Weights become probabilities inside their
   pool, `dropFrequency` stays a chance per chest.
@@ -45,7 +45,7 @@ DATEN = HIER / 'daten'
 CACHE = Path.home() / '.cache' / 'llb-instanz-beute'
 BASIS = 'https://raw.githubusercontent.com/LotroCompanion/lotro-data/master/lore/'
 SPRACHEN = ('de', 'en', 'fr')
-QUELLEN = (('instanceLoots.xml', 'instanceLoots.xml'),
+QUELLEN = (('instance-loots.json', None),
            ('loot-tables.json', None),
            ('items-meta.json', None),
            ('dungeons.xml', 'dungeons.xml'),
@@ -83,6 +83,11 @@ def lade_graph() -> dict:
     return lootgraph.lade_graph()
 
 
+def lade_instanzen() -> list:
+    """The instances of the skirmish tables; the loader lives in `lootgraph`."""
+    return lootgraph.lade_instanz_beute()
+
+
 def gewicht(eintrag) -> float:
     return lootgraph.gewicht(eintrag)
 
@@ -96,7 +101,7 @@ def loese(graph: dict, kind: str, kennung: str, faktor: float = 1.0,
           tiefe: int = 0, pfad: frozenset = frozenset()) -> dict:
     """Item id -> probability for one table, in the client's decimal spelling.
 
-    The rules live in `tools/lootgraph.py`. `instanceLoots.xml` names plain
+    The rules live in `tools/lootgraph.py`. `instance-loots.json` names plain
     trophy lists, whose pools carry no class or tier condition; the
     class-neutral call is therefore the former behaviour, checked on all 330
     tables of the file.
@@ -184,8 +189,7 @@ def baue(verzeichnis: Path | None) -> dict:
     # Every finder entry gets a page: the loot rows when the client has chest
     # tables, the interior map whenever its blocks name a dungeon.
     seiten = {kennung: {'beute': []} for kennung in instanzen}
-    for eintrag in ET.parse(hole('instanceLoots.xml', 'instanceLoots.xml',
-                                verzeichnis)).getroot().iter('instance'):
+    for eintrag in lade_instanzen():
         kennung = '%08X' % int(eintrag.get('id'))
         if kennung not in instanzen:
             continue

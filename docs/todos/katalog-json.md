@@ -144,7 +144,12 @@ set and the remaining consumers.
    their loaders. `beute-truhen.json` is byte-identical; `behaelter.json` gains
    rows from the newer level bands (only two chests lose rows, both on a
    client-edited table); `instanz-beute.json` differs only in its source list.
-   Still open in this block: instance loots (`instanceLoots.xml`) and mobs.
+   Step 4: instance loots. `exporters/export_instance_loots.py` reads the
+   seven lookup tables of class 2729 with their 8,326 entries and 183 match
+   parameter sets; `catalogue/instance_loots.py` writes `instance-loots.json`
+   for the five tables a container references (63 instances, 5,099 rows).
+   `build_instanz_beute` reads it; its output differs only in the source list.
+   Still open in this block: the mobs (`mobs.xml`, `instanzgegner`).
    Note: some newer housing loot tables reference item class 85, which the item
    catalogue does not export yet.
 
@@ -155,8 +160,8 @@ names -> traits.
 
 Companion XML still read today (orientation from the other session, 06.12.2026):
 `vendors.xml`, `barters.xml`, `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
-`landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
-`instanceLoots.xml`+`disenchantments.xml`. Two are wiring rather than porting:
+`landblocks.xml`, `mobs.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
+`disenchantments.xml`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
 (`export_travels.py` stands, `travel_export.py` still reads `travels.xml`).
 

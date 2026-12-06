@@ -51,6 +51,7 @@ DATEN = Path(os.environ.get('MQL_DATA')
 LOOTS = DATEN / 'loot-tables.json'
 CONTAINERS = DATEN / 'containers.json'
 ITEMS = DATEN / 'items-meta.json'
+INSTANZ_BEUTE = DATEN / 'instance-loots.json'
 
 # The application folder's own dump is newer than the Companion-Test copy the
 # other builders read. Use whichever file is newer, like `zonen.landdatei()`.
@@ -94,6 +95,21 @@ class Tabelle:
 
     def __len__(self):
         return len(self.rows)
+
+
+class InstanzLoot:
+    """One instance of a skirmish loot table, read like the XML element."""
+
+    def __init__(self, ident, rows: list[dict]):
+        self._id = str(ident)
+        self._rows = [Eintrag({name: str(value) for name, value in row.items()})
+                      for row in rows]
+
+    def get(self, name: str, default=None):
+        return self._id if name == 'id' else default
+
+    def findall(self, tag: str):
+        return self._rows if tag == 'lootEntry' else []
 
 
 def laden(pfad: Path) -> dict:
@@ -148,6 +164,15 @@ def lade_namen(sprache: str) -> dict:
         if name:
             namen[str(eintrag['id'])] = name
     return namen
+
+
+def lade_instanz_beute() -> list[InstanzLoot]:
+    """Every instance of the skirmish loot tables, in table and instance order."""
+    ergebnis = []
+    for tabelle in laden(INSTANZ_BEUTE)['tables']:
+        for instanz in tabelle['instances']:
+            ergebnis.append(InstanzLoot(instanz['id'], instanz['loot']))
+    return ergebnis
 
 
 def gewicht(eintrag) -> float:

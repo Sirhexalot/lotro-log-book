@@ -124,9 +124,10 @@ The neutral loot graph (`lotro-data/loot-tables.json`, read from the client;
 `weightedTreasureTable`, 807 `filteredTrophyTable`, 115 `relicsList`. All 3.801
 trophy IDs from instance and creature loot are resolvable in it.
 
-`tools/build_instanz_beute.py` connects `instanceLoots.xml` (5 tables, 192
-rows, 63 instances, 5.099 condition sets, 330 trophy lists) with the graph
-and writes `daten/instanz-beute.json` (local, 350 KiB, all 167 find spots):
+`tools/build_instanz_beute.py` connects `instance-loots.json` (the client's
+skirmish lookup tables: 5 tables, 63 instances, 5.099 condition sets, 330
+trophy lists) with the graph and writes `daten/instanz-beute.json` (local,
+350 KiB, all 167 find spots):
 63 entries have chest loot, 95 an interior map. Per row stand tier,
 group size and level band; each pool names item ID, names in DE/EN/FR and the
 chance. `dropFrequency` remains a chance per chest, weights become
