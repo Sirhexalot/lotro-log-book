@@ -34,12 +34,11 @@ import argparse
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lootgraph import (ARTEN, WEITERE, kennung, klassen,  # noqa: E402
+from lootgraph import (ARTEN, kennung, klassen,  # noqa: E402
                        lade_behaelter, lade_graph, lade_namen, loese, stufe)
 from zonen import LORE, bloecke  # noqa: E402
 
