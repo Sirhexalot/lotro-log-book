@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """What disenchanting yields, grouped by the resulting item.
 
-Source is the client's ``disenchantments.xml``. A row names the item that is
-disenchanted, the result and the quantity. The site only needs the reverse
-question ("where does this currency come from?"), so the generator keeps one
-summary per result and loses no row: count, quantity distribution and the
-number of different source items.
+Source is the neutral client export ``lotro-data/disenchantments.json``. A row
+names the item that is disenchanted, the result and the quantity. The site only
+needs the reverse question ("where does this currency come from?"), so the
+generator keeps one summary per result and loses no row: count, quantity
+distribution and the number of different source items.
 
 Writes ``daten/zerlegung.json``.
 """
@@ -13,14 +13,12 @@ from __future__ import annotations
 
 import json
 import sys
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools'))
-from zonen import LORE  # noqa: E402
-
+DATEN = Path('/Users/adrian/Developer/Lotro/lotro-data')
+QUELLE = DATEN / 'disenchantments.json'
 ZIEL = ROOT / 'daten/zerlegung.json'
 
 
@@ -31,23 +29,24 @@ def kennung(roh) -> str:
         return ''
 
 
-def baue(lore: Path = LORE) -> dict:
-    datei = lore / 'disenchantments.xml'
-    if not datei.is_file():
-        raise SystemExit('MISSING: %s' % datei)
+def baue(quelle: Path = QUELLE) -> dict:
+    if not quelle.is_file():
+        raise SystemExit('MISSING: %s (neutral disenchantment export)' % quelle)
     zahlen: dict[str, Counter] = defaultdict(Counter)
     quellen: dict[str, set] = defaultdict(set)
     namen: dict[str, str] = {}
     gesamt = 0
-    for zeile in ET.parse(datei).getroot().iter('disenchantment'):
-        quelle = kennung(zeile.get('sourceItemId'))
-        ziel = kennung(zeile.get('resultItemId'))
-        if not quelle or not ziel:
+    for zeile in json.loads(quelle.read_text(encoding='utf-8'))['entries']:
+        if not zeile.get('result'):
+            continue
+        quelle_id = kennung(zeile.get('source'))
+        ziel = kennung(zeile.get('result'))
+        if not quelle_id or not ziel:
             continue
         menge = int(zeile.get('quantity') or 1)
         zahlen[ziel][menge] += 1
-        quellen[ziel].add(quelle)
-        name = (zeile.get('name') or '').strip()
+        quellen[ziel].add(quelle_id)
+        name = ((zeile.get('result_name') or {}).get('en') or '').strip()
         if name and ziel not in namen:
             namen[ziel] = name
         gesamt += 1

@@ -190,24 +190,30 @@ set and the remaining consumers.
    `llb.catalogue.travel` writes `travel.json` with destinations (name, swift),
    nodes (home, places, the routes they sell with their price), routes
    (destination, mode, segments, min level, quest with status, faction with
-   tier) and NPCs with their positions. Everything matches `travels.xml`;
-   two gaps remain before `tools/travel_export.py` can switch:
+   tier) and NPCs with their positions. Everything matches `travels.xml`.
    `tools/travel_export.py` is switched: it reads `travel.json`,
    `skills.json` with `skill-effects.json` and `areas.json` (the area names);
    the counter's zone comes from the new `landblock-areas.json`
    (`exporters/export_landblocks.py`: the block maps in `client_map_<region>.dat`
    and their per-region `Area_DID` descriptor; 455,175 blocks, 98.9 % of the
    lore table's areas identical). No Companion XML is read for the travel
-   planner any more. Result: 390 stations
-   (as before), 385 with an area, 289 travel skills unchanged, 5.259 routes
-   instead of 5.220 — an earlier version assigned a route that several counters
-   sell to the last counter only. Open: the route duration (the client stores
-   it on hop actions, one record carries it) and the landblock export that
-   would make the zone neutral. The travel skills' effect name is done:
+   planner any more. Result: 390 stations (as before), all 390 with an area
+   (before 385), 289 travel skills unchanged, 5.259 routes instead of 5.220 —
+   an earlier version assigned a route that several counters sell to the last
+   counter only. Open: the route duration only (the client stores it on hop
+   actions, one record carries it). The travel skills' effect name is done:
    `llb.catalogue.skills` records every effect a skill applies (user, critical,
    toggle and the four attack hooks), `exporters/export_skill_effects.py` writes
    `skill-effects.json` with the localized `Effect_Name` (9,633 effects); all
    289 travel skills match `skills.xml` in effect id and name.
+
+13. **Zerlegung (1.13)**: done 06.12.2026. `exporters/export_disenchantments.py`
+   reads the three disenchant properties of the item records;
+   `llb.catalogue.disenchantments` writes `disenchantments.json` (result item,
+   name, quantity or trophy list). All 27,333 rows of `disenchantments.xml`
+   match; 23 client-newer items are listed in the test. `build_zerlegung.py`
+   reads the neutral file; `daten/zerlegung.json` differs only in those 23
+   rows (26,364 instead of 26,341).
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
