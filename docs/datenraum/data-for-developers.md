@@ -146,7 +146,7 @@ no token. Measured sizes, German, 05.12.2026:
 | `karten-daten/taten/<lang>/map-<id>.js` | 140 shards | deed entries per map, with `detail-map-<id>.js` alongside |
 | `vorkommen/<map>.js` | shards | resource occurrence points for one map |
 | `kartenebenen/<map>-<ebene>.js` | shards | map layers: plants, enemies, chests, finds, people |
-| `erkennung/<lang>/<3hex>.js` | 256 shards | all 152,087 named client items, for identifying a worn item |
+| `erkennung/<lang>/<3hex>.js` | 4,096 shards | all 152,087 named client items, for identifying a worn item |
 
 The JS wrapper is thin: the files are JavaScript object literals, so any parser
 that understands `key = {…};` reads them. They are **not** documented as a
