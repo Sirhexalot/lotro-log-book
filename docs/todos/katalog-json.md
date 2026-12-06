@@ -193,9 +193,12 @@ set and the remaining consumers.
    tier) and NPCs with their positions. Everything matches `travels.xml`;
    two gaps remain before `tools/travel_export.py` can switch:
    (a) the route duration — the client stores it on hop actions and only one
-   record carries it; (b) the travel skills' effect name ("Travel to X"),
-   which the website uses to bind a skill to a station, plus the localized area
-   names (`geoAreas`) for the station's area. Both are their own small blocks.
+   record carries it; (b) the localized area names (`geoAreas`) for the
+   station's area. The travel skills' effect name is done:
+   `llb.catalogue.skills` records every effect a skill applies (user, critical,
+   toggle and the four attack hooks), `exporters/export_skill_effects.py` writes
+   `skill-effects.json` with the localized `Effect_Name` (9,633 effects); all
+   289 travel skills match `skills.xml` in effect id and name.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
