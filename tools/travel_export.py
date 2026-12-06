@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Travel network from the client's lore data: stables, routes, travel skills.
+"""Travel network from the neutral client export: stables, routes, travel skills.
 
-Source: the DAT-derived lore files shipped with LOTRO Companion
-(`app/data/lore/travels.xml`, `travelNPCs.xml`, `skills.xml` plus the
-per-language label files). Nothing is guessed: names, costs, levels and
-requirements come from the game data; the German/French names come from the
-label files of the same build.
+Source: `lotro-data/travel.json` (the client's nodes, destinations, routes and
+travel NPCs), `skills.json` with `skill-effects.json` (a travel skill's effect
+names "Travel to X") and `areas.json` (the localized area names). The zone of a
+counter still comes from Companion's `travelNPCs.xml`, because it is resolved
+from the counter's position through the client's landblocks.
+
+Nothing is guessed: names, costs, levels and requirements come from the game
+data.
 
 Output: one compact JSON per language in the website's `daten/` folder.
 
-    python3 travel_export.py --lore "…/app/data/lore" --ziel ../../../lotro-log-book/daten
+    python3 tools/travel_export.py --ziel daten
 """
 import argparse
 import json
@@ -21,8 +24,16 @@ SCHNELL = re.compile(r'\s*[-–]\s*(Swift Travel|Swift|Schnelle Reise|Schnell)$'
 ZUSATZ = re.compile(r'\s*[-–]\s*(Schiffsreise|Boat|Trajet maritime)$', re.I)
 
 
+DATEN_NEUTRAL = Path('/Users/adrian/Developer/Lotro/lotro-data')
+AREAS = DATEN_NEUTRAL / 'full-dat-en-de-fr-2026-11-03/areas.json'
+
+
 def lies(pfad):
     return Path(pfad).read_text(encoding='utf-8')
+
+
+def lade_neutral(pfad):
+    return json.loads(Path(pfad).read_text(encoding='utf-8'))
 
 
 def labels(lore, sprache, name):
@@ -34,22 +45,26 @@ def labels(lore, sprache, name):
         r'<label key="(\d+)" value="([^"]*)"', lies(pfad))}
 
 
-def ziele(text):
-    """Every travel destination: id, English name, swift flag."""
-    return {m.group(1): {'id': m.group(1), 'name': m.group(2), 'schnell': bool(m.group(3))}
-            for m in re.finditer(r'<destination id="(\d+)" name="([^"]*)"( audit)?( swift="true")?/>', text)}
+def ziele(daten):
+    """Every travel destination: id, names per language, swift flag."""
+    return {str(entry['id']): {'id': str(entry['id']),
+                               'name': (entry['name'] or {}).get('en') or '',
+                               'namen': {sprache: ((entry['name'] or {}).get(sprache) or '')
+                                         for sprache in SPRACHEN},
+                               'schnell': bool(entry['swift'])}
+            for entry in daten['destinations'].values()}
 
 
-def knoten(text):
+def knoten(daten, ziel_map):
     """Stable nodes with their main location and the routes they sell."""
     aus = {}
-    for block in re.finditer(r'<node id="(\d+)">(.*?)</node>', text, re.S):
-        kid, inner = block.group(1), block.group(2)
-        haupt = re.search(r'<mainLocation id="(\d+)" name="([^"]*)"', inner)
-        orte = re.findall(r'<location id="(\d+)" name="([^"]*)"', inner)
-        aus[kid] = {'id': kid, 'haupt': haupt.group(1) if haupt else None,
-                    'name': haupt.group(2) if haupt else '',
-                    'orte': [{'id': i, 'name': n} for i, n in orte]}
+    for kid, node in daten['nodes'].items():
+        haupt = str(node['home']) if node.get('home') else None
+        aus[kid] = {'id': kid, 'haupt': haupt,
+                    'name': ziel_map.get(haupt, {}).get('name', ''),
+                    'orte': [{'id': str(oid),
+                              'name': ziel_map.get(str(oid), {}).get('name', '')}
+                             for oid in node.get('locations') or []]}
     return aus
 
 
@@ -113,71 +128,71 @@ def vertreter_fuer(knoten_map, positionen, netz=()):
     return {kid: wurzel(kid) for kid in knoten_map}
 
 
-def strecken(text, ziel_map):
-    """Routes grouped by node.
-
-    The data splits a route in two places: inside the node it carries the price,
-    outside it carries destination, mode, level, requirements and the segments.
-    The route id joins both halves.
-    """
-    preise = {}
-    for block in re.finditer(r'<node id="(\d+)">(.*?)</node>', text, re.S):
-        kid, inner = block.group(1), block.group(2)
-        for r in re.finditer(r'<route\b([^>]*?)/>', inner):
-            attrs = dict(re.findall(r'(\w+)="([^"]*)"', r.group(1)))
-            if 'id' in attrs:
-                preise[attrs['id']] = (kid, int(attrs['cost']) if attrs.get('cost') else None)
-
-    ohne_knoten = re.sub(r'<node id="\d+">.*?</node>', '', text, flags=re.S)
+def strecken(daten, ziel_map):
+    """Routes grouped by node, with the price the node sells them for."""
     ergebnis = {}
-    for m in re.finditer(r'<route\b([^>]*)>(.*?)</route>', ohne_knoten, re.S):
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1)))
-        rid = attrs.get('id')
-        if rid not in preise:
-            continue
-        kid, kosten = preise[rid]
-        dauer = sum(float(a) for a in re.findall(r'delay="([\d.]+)"', m.group(2)) or [])
-        ziel = attrs.get('destinationID')
-        if not ziel:
-            treffer = [z['id'] for z in ziel_map.values() if z['name'] == attrs.get('name', '')]
-            ziel = treffer[0] if len(treffer) == 1 else None
-        ergebnis.setdefault(kid, []).append({
-            'ziel': ziel,
-            'name': attrs.get('name', ''),
-            'kosten': kosten,
-            'stufe': int(attrs['minLevel']) if attrs.get('minLevel') else None,
-            'quest': (attrs.get('requiredQuest') or '').split(';')[0] or None,
-            'ruf': attrs.get('requiredFaction') or None,
-            'art': attrs.get('mode') or None,
-            'segmente': len(re.findall(r'<routeAction\b', m.group(2))),
-            'dauer': round(dauer, 1) if dauer else None,
-        })
+    for kid, node in daten['nodes'].items():
+        for route in node.get('routes') or []:
+            ziel = route.get('destination')
+            if not ziel:
+                treffer = [z['id'] for z in ziel_map.values()
+                           if z['name'] == (route['name'] or {}).get('en')]
+                ziel = treffer[0] if len(treffer) == 1 else None
+            ergebnis.setdefault(kid, []).append({
+                'ziel': str(ziel) if ziel else None,
+                'name': (route['name'] or {}).get('en') or '',
+                'kosten': route.get('cost'),
+                'stufe': route.get('min_level'),
+                'quest': (route.get('required_quest') or '').split(';')[0] or None,
+                'ruf': route.get('required_faction') or None,
+                'art': route.get('mode') or None,
+                'segmente': route.get('segments') or 0,
+                'dauer': None,
+            })
     return ergebnis
 
 
-def orte(lore):
+def orte(daten, lore=None):
     """Where every travel NPC stands: node -> list of places.
 
     A counter is not bound to one spot. The neighbourhood stable-master, for
     example, is registered at the housing entrances of several regions, so a
     node keeps every position, not just the first one.
+
+    The positions come from the neutral export. Only the zone of a position is
+    still read from Companion's `travelNPCs.xml`: the client resolves it from
+    the counter's position through its landblocks, which the neutral layer does
+    not carry yet.
     """
-    text = lies(Path(lore) / 'travelNPCs.xml')
+    zonen = {}
+    if lore:
+        datei = Path(lore) / 'travelNPCs.xml'
+        if datei.is_file():
+            for block in re.finditer(r'<travelNPC\b([^>]*)>(.*?)</travelNPC>',
+                                     datei.read_text(encoding='utf-8'), re.S):
+                attrs = dict(re.findall(r'(\w+)="([^"]*)"', block.group(1)))
+                pos = re.search(r'zoneID="(\d+)"', block.group(2))
+                if attrs.get('id') and pos:
+                    zonen[attrs['id']] = pos.group(1)
     aus = {}
-    for block in re.finditer(r'<travelNPC\b([^>]*)>(.*?)</travelNPC>', text, re.S):
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', block.group(1)))
-        pos = re.search(r'<position region="(\d+)" longitude="([-\d.]+)" latitude="([-\d.]+)"'
-                        r'(?: zoneID="(\d+)")?', block.group(2))
-        kid = attrs.get('nodeId')
-        if not kid or not pos:
-            continue
-        aus.setdefault(kid, []).append({
-            'lon': float(pos.group(2)), 'lat': float(pos.group(3)),
-            'region': pos.group(1), 'zone': pos.group(4),
-            # The name is resolved per language from labels/<sprache>/npc.xml.
-            'npc': {'id': attrs.get('id'), 'en': attrs.get('name') or ''},
-            'entdeckt': attrs.get('mustBeDiscovered') != 'true',
-            'faktor': float(attrs.get('sellFactor') or 1.0)})
+    for ident, npc in daten['npcs'].items():
+        kid = str(npc.get('node'))
+        # Companion writes one position per counter: the world position. A
+        # counter that also appears on a content layer keeps the world one.
+        positionen = npc.get('positions') or []
+        world = [entry for entry in positionen
+                 if entry.get('layer') in (0, None) and not entry.get('instance')]
+        for position in (world or positionen)[:1]:
+            aus.setdefault(kid, []).append({
+                'lon': float(position['longitude']),
+                'lat': float(position['latitude']),
+                'region': str(position.get('region')),
+                'zone': position.get('zone') or zonen.get(ident),
+                'npc': {'id': ident, 'en': (npc['name'] or {}).get('en') or '',
+                        'namen': {sprache: ((npc['name'] or {}).get(sprache) or '')
+                                  for sprache in SPRACHEN}},
+                'entdeckt': not npc.get('must_be_discovered'),
+                'faktor': float(npc.get('sell_factor') or 1.0)})
     return aus
 
 
@@ -217,44 +232,51 @@ def haefen(orte_map):
     return aus
 
 
-def reise_skills(lore, sprache, stationen_en=None):
-    """Travel skills (guides, musters, returns, milestones) with class and target."""
-    text = lies(Path(lore) / 'skills.xml')
-    namen = labels(lore, sprache, 'skills')
-    englisch = labels(lore, 'en', 'skills')
+def reise_skills(sprache, stationen_en=None):
+    """Travel skills (guides, musters, returns, milestones) with class and target.
+
+    The effect name carries the destination ("Hunter Travel to Thorin's Hall");
+    it links a skill to the station of that name.
+    """
+    daten = lade_neutral(DATEN_NEUTRAL / 'skills.json')['skills']
+    effekte = {eintrag['id']: eintrag for eintrag in
+               lade_neutral(DATEN_NEUTRAL / 'skill-effects.json')['effects'].values()}
     aus = []
-    for m in re.finditer(r'<travelSkill identifier="(\d+)" name="([^"]*)"[^>]*>(.*?)</travelSkill>',
-                         text, re.S):
-        sid, name, body = m.groups()
-        effekt = re.search(r'<effect id="(\d+)" name="([^"]*)"', body)
-        ziel = None
-        if effekt:
-            ziel = re.sub(r'^.*?Travel to ', '', effekt.group(2))
-        art = ('guide' if re.match(r'Guide ', englisch.get(sid, name)) else
-               'muster' if re.match(r'Muster', englisch.get(sid, name)) else
-               'milestone' if 'Milestone' in englisch.get(sid, name) else
-               'return' if re.match(r'Return ', englisch.get(sid, name)) else 'other')
+    for skill in daten:
+        if skill.get('kind') != 'travel':
+            continue
+        sid = str(skill['id'])
+        englisch = (skill['name'] or {}).get('en') or ''
+        effekt = next((eid for eid in skill.get('effects') or []), None)
+        effekt_name = (effekte.get(effekt, {}).get('name') or {}).get('en') if effekt else None
+        ziel = re.sub(r'^.*?Travel to ', '', effekt_name) if effekt_name else None
+        art = ('guide' if re.match(r'Guide ', englisch) else
+               'muster' if re.match(r'Muster', englisch) else
+               'milestone' if 'Milestone' in englisch else
+               'return' if re.match(r'Return ', englisch) else 'other')
         knoten = None
         if ziel and stationen_en:
             knoten = stationen_en.get(ziel.strip().casefold())
-        aus.append({'id': sid, 'n': namen.get(sid, englisch.get(sid, name)),
-                    'en': englisch.get(sid, name), 'art': art, 'ziel': ziel,
-                    'knoten': knoten,
-                    'effekt': effekt.group(1) if effekt else None})
+        aus.append({'id': sid, 'n': (skill['name'] or {}).get(sprache) or englisch,
+                    'en': englisch, 'art': art, 'ziel': ziel, 'knoten': knoten,
+                    'effekt': str(effekt) if effekt else None})
     return aus
 
 
 def baue(lore, ziel_ordner):
     ziel_ordner = Path(ziel_ordner)
     ziel_ordner.mkdir(parents=True, exist_ok=True)
-    text = lies(Path(lore) / 'travels.xml')
-    ziel_map = ziele(text)
-    knoten_map = knoten(text)
-    strecken_map = strecken(text, ziel_map)
-    orte_map = orte(lore)
+    daten = lade_neutral(DATEN_NEUTRAL / 'travel.json')
+    ziel_map = ziele(daten)
+    knoten_map = knoten(daten, ziel_map)
+    strecken_map = strecken(daten, ziel_map)
+    orte_map = orte(daten, lore)
     netz = netzknoten(orte_map)
     positionen = haefen(orte_map)
-    gebiete = labels(lore, 'de', 'geoAreas')
+    gebiete = {str(int(str(eintrag['id']), 16)):
+               (((eintrag.get('title') or {}).get('texts') or {}).get('de')
+                or (eintrag.get('title') or {}).get('value') or '')
+               for eintrag in lade_neutral(AREAS)}
 
     # Only counters that share one place are one station. Network counters and
     # distinct nodes at the same coordinate keep their own route lists.
@@ -296,24 +318,19 @@ def baue(lore, ziel_ordner):
         ziel_zu_station[zid] = vertreter[kandidaten[0]]
 
     zusammenfassung = {}
-    englische_namen = labels(lore, 'en', 'travelsWeb')
     englische_stationen = {}
     for kid, k in knoten_map.items():
         if kid not in positionen:
             continue
-        name = englische_namen.get(k['haupt'] or kid) or k['haupt']
-        englische_stationen[name.casefold()] = vertreter[kid]
+        englische_stationen[ziel_map.get(k['haupt'], {}).get('name', '').casefold()] = vertreter[kid]
     for sprache in SPRACHEN:
-        namen = labels(lore, sprache, 'travelsWeb')
-        npc_namen = labels(lore, sprache, 'npc')
-        skill_namen = labels(lore, sprache, 'skills')
         stationen = {}
         for kid, k in knoten_map.items():
             pos = positionen.get(kid)
             if not pos:
                 continue
             merged = vertreter[kid]
-            name = namen.get(k['haupt'] or kid) or k['haupt']
+            name = (ziel_map.get(k['haupt'], {}).get('namen') or {}).get(sprache) or          ziel_map.get(k['haupt'], {}).get('name', '') or k['haupt']
             eintrag = stationen.setdefault(merged, {
                 'id': merged, 'n': name, 'lon': pos['lon'], 'lat': pos['lat'],
                 'zone': pos['zone'], 'gebiet': gebiete.get(pos['zone'] or '', ''),
@@ -323,13 +340,13 @@ def baue(lore, ziel_ordner):
             eintrag['knoten'].append(kid)
             eintrag['netz'] = eintrag['netz'] or kid in netz
             for npc in pos['npcs']:
-                npc_name = npc_namen.get(npc['id'], npc['en'])
+                npc_name = (npc.get('namen') or {}).get(sprache) or npc['en']
                 if npc_name and npc_name not in eintrag['npcs']:
                     eintrag['npcs'].append(npc_name)
             if all(a['k'] != kid for a in eintrag['anbieter']):
                 npc = pos['anbieter']
                 eintrag['anbieter'].append(
-                    {'k': kid, 'n': npc_namen.get(npc['id'], npc['en'])})
+                    {'k': kid, 'n': (npc.get('namen') or {}).get(sprache) or npc['en']})
             if SCHNELL.search(eintrag['n'] or '') and not SCHNELL.search(name or ''):
                 eintrag['n'] = name
             # A station whose only label is the swift variant keeps the plain name.
@@ -369,8 +386,8 @@ def baue(lore, ziel_ordner):
                     'anbieter': kid,
                 })
         skills = []
-        for sk in reise_skills(lore, sprache, englische_stationen):
-            skills.append({'id': sk['id'], 'n': skill_namen.get(sk['id'], sk['n']),
+        for sk in reise_skills(sprache, englische_stationen):
+            skills.append({'id': sk['id'], 'n': sk['n'],
                            'art': sk['art'], 'ziel': sk['ziel'], 'knoten': sk['knoten']})
         # A dock only sells boat trips; for "where is the next stable" that matters.
         for ort in stationen.values():
@@ -393,7 +410,8 @@ def baue(lore, ziel_ordner):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--lore', required=True, help='…/LOTRO Companion/app/data/lore')
+    parser.add_argument('--lore', default=None,
+                        help='…/LOTRO Companion/app/data/lore (zone of a counter)')
     parser.add_argument('--ziel', required=True, help='folder for reise-<lang>.json')
     args = parser.parse_args()
     for sprache, zahlen in baue(args.lore, args.ziel).items():

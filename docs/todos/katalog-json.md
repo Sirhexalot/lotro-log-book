@@ -192,9 +192,15 @@ set and the remaining consumers.
    (destination, mode, segments, min level, quest with status, faction with
    tier) and NPCs with their positions. Everything matches `travels.xml`;
    two gaps remain before `tools/travel_export.py` can switch:
-   (a) the route duration — the client stores it on hop actions and only one
-   record carries it; (b) the localized area names (`geoAreas`) for the
-   station's area. The travel skills' effect name is done:
+   `tools/travel_export.py` is switched: it reads `travel.json`,
+   `skills.json` with `skill-effects.json` and `areas.json` (the area names);
+   only the counter's zone still comes from Companion's `travelNPCs.xml`,
+   because the client resolves it through its landblocks. Result: 390 stations
+   (as before), 385 with an area, 289 travel skills unchanged, 5.259 routes
+   instead of 5.220 — an earlier version assigned a route that several counters
+   sell to the last counter only. Open: the route duration (the client stores
+   it on hop actions, one record carries it) and the landblock export that
+   would make the zone neutral. The travel skills' effect name is done:
    `llb.catalogue.skills` records every effect a skill applies (user, critical,
    toggle and the four attack hooks), `exporters/export_skill_effects.py` writes
    `skill-effects.json` with the localized `Effect_Name` (9,633 effects); all

@@ -13,8 +13,10 @@ SPEC.loader.exec_module(travel_export)
 
 class TravelExportTest(unittest.TestCase):
     def test_node_parser_keeps_main_location_name(self):
-        nodes = travel_export.knoten(
-            '<node id="1"><mainLocation id="10" name="South Bree"/></node>')
+        data = {'nodes': {'1': {'home': 10, 'locations': []}},
+                'destinations': {'10': {'id': 10, 'swift': False,
+                                       'name': {'en': 'South Bree'}}}}
+        nodes = travel_export.knoten(data, travel_export.ziele(data))
         self.assertEqual(nodes['1']['name'], 'South Bree')
 
     def test_only_same_place_variants_are_merged(self):
