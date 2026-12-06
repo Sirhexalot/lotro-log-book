@@ -25,7 +25,7 @@ copied into this index.
 - **Regions**, default as a card list and switchable to the world map. The
   cards show region, share, bar and “done of catalogue”; the map places a ring
   on each of the six drawn regions at the position the game itself uses
-  (`maps/links.xml`, the same source as the adventure overview). “Ohne
+  (`lotro-data/map-definitions.json`, the same source as the adventure overview). “Ohne
   Landschaft” is a card of its own, never a ring on the map. The chosen view
   and kind (quests/deeds) are stored in `mql.fortschritt.ansicht` and
   `mql.fortschritt.art`.

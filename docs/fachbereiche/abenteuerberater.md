@@ -39,7 +39,7 @@ hidden.
 
 - **World:** the client's drawn Middle-earth map (`268437554`). The six
   region markers sit on the pixel positions with which the game links the
-  regions on this map (`maps/links.xml`), not on an estimated
+  regions on this map (`lotro-data/map-definitions.json`), not on an estimated
   layout position.
 - **Marker:** ring = catalogue progress of the verified areas, border colour =
   level fit, number = areas with a known next quest. Without an
@@ -67,7 +67,8 @@ hidden.
   selection next to the region map.
 
 Data: `tools/build_abenteuer.py` adds `region` per area (the tier-1 map
-from `daten/karten.json`) and writes `positions` from `maps/links.xml`:
+from `daten/karten.json`) and writes `positions` from the neutral map
+definitions (`lotro-data/map-definitions.json`):
 `world` for the six regions, `areas` for the directly linked areas (52
 of the 153). Unnamed sub-maps (two Osgiliath variants, two old Anórien
 variants, one Nan-Ogol map) are not kept as separate areas: their

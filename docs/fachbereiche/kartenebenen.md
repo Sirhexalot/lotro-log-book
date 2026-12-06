@@ -107,9 +107,7 @@ and the client's own map definitions:
   (`export_map_markers.py`). The region travels with the marker; it cannot be
   guessed from the numbers because two regions share the coordinate space.
 - `lotro-data/map-definitions.json` (with `MagicQuestLog/tools/game_maps.py`) —
-  map tree, frames, links and the room frames; `maps/links.xml` is still read
-  for the `TO_DUNGEON` endpoints and destination interior-map IDs, their names
-  come from the client's basemap labels.
+  map tree, frames, links, the room frames and the `TO_DUNGEON` entrances.
 - `tools/zonen.py` — which room a marker's `parentZoneId` belongs to and where
   its point sits on the picture, from the same neutral room frames.
 
@@ -127,18 +125,18 @@ a dot is opened, and a layer's points only when that layer is switched on for
 the current map. So a visitor who wants animals never downloads the enemies of a
 landscape. Room counts stay in the language file the interior view already
 loads, so the landscape overview does not grow with 1.020 rooms. Measured on
-06.12.2026: 1.225 maps (205 landscapes, 1.020 rooms), 3.824.672 points, 22.266
+06.12.2026: 1.236 maps (205 landscapes, 1.031 rooms), 3.824.926 points, 22.294
 kinds; the largest single file is 1,6 MB (`268454004-gegner.js`, 209 KB gzip),
 the overview 10 KB.
 
-The category-72 split contains 50.736 chest/container points and 202.769 other
-find points. The interior layer adds 1.278 entrances.
+The category-72 split contains 50.743 chest/container points and 202.769 other
+find points. The interior layer adds 1.412 entrances.
 
 Since 06.12.2026 the marker and name sources are the neutral table. Against the
-previous XML output the deck differs by 290 of 3.8 million points: 298 enemy
-markers fewer (the client's current profile resolution), 6 animals and 2 chest
-or find points more, one pin shifted by 0.3 % in a room. Everything else is
-byte-identical.
+previous XML output the deck differs by ~420 of 3.8 million points: 298 enemy
+markers fewer (the client's current profile resolution), 134 more interior
+entrances (the client has more door notes than Companion's export) and a few
+chest, animal and room points. Everything else is byte-identical.
 
 ### Plants are not a second resource layer
 

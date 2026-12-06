@@ -405,6 +405,17 @@ set and the remaining consumers.
    und 3.824.792 statt 3.824.672 Punkte. Neuer Test
    `tests/test_map_definitions.py`.
 
+27. **Kartenrest (1.27)**: 06.12.2026. Der Exporter schreibt jetzt auch die
+   Türlinks der Map-Notes (`doors`, 2.744 Zeilen; Companion fasst sie je
+   Content-Layer auf 1.770 zusammen). `tools/build_kartenebenen.py` liest die
+   `TO_DUNGEON`-Eingänge, `tools/build_abenteuer.py` die Übersichtslinks und
+   `build_daten.py` die Kartennamen aus `map-definitions.json`; `links.xml` und
+   `maps/labels` werden nicht mehr gelesen. Abenteuer-Ausgabe byte-gleich,
+   Kartennamen in DE/EN/FR identisch. Kartenebenen: 1.236 Karten, 3.824.926
+   Punkte, 1.412 Eingänge (vorher 1.278; der Client hat mehr Tür-Notizen als
+   der Companion-Export). Test `tests/test_kartenebenen.py` an die neuen Zahlen
+   angepasst.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

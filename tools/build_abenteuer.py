@@ -173,20 +173,23 @@ def name_for(area, tree, names):
 
 
 def link_positions():
-    """Pixel positions the game itself uses to link a child map on its parent.
+    """Positions the game itself uses to link a child map on its parent.
 
-    ``links.xml`` gives x from 0 to 1024 and y from 0 (top) to -768 (bottom) on
-    the parent image. Only direct links are kept: a nested area has no own spot
-    on the region drawing, and inventing one would put it in the wrong place.
+    The neutral map definitions carry the same points as the client's link
+    table: longitude/latitude on maps with a real frame, pixel coordinates on
+    the overview drawings (x 0 to 1024, y 0 at the top to -768 at the bottom).
+    Only direct links are kept: a nested area has no own spot on the region
+    drawing, and inventing one would put it in the wrong place.
     """
-    links = {}
-    path = LORE / 'maps' / 'links.xml'
+    path = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'map-definitions.json'
     if not path.is_file():
         return {}
-    for match in re.finditer(r'<link parentId="(\d+)"[^>]*target="(\d+)"[^>]*from="([-\d.]+)/([-\d.]+)"',
-                             path.read_text(encoding='utf-8')):
-        parent, target = int(match.group(1)), int(match.group(2))
-        links.setdefault(parent, {})[target] = (float(match.group(3)), float(match.group(4)))
+    daten = json.loads(path.read_text(encoding='utf-8'))
+    links = {}
+    for parent, target, lon, lat in daten['links']:
+        links.setdefault(parent, {})[target] = (lon, lat)
+    for parent, target, lon, lat in daten['doors']:
+        links.setdefault(parent, {})[target] = (lon, lat)
     return links
 
 

@@ -39,7 +39,6 @@ import argparse
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
@@ -52,6 +51,8 @@ STANDARD_LORE = Path(
 SPRACHEN = ('de', 'en', 'fr')
 STANDARD_MARKER = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
                    / 'map-markers.json')
+STANDARD_MAPDEF = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
+                   / 'map-definitions.json')
 # Marker category -> layer id. Order is the order in the filter panel.
 # Category 73 ("interactive props": supplies, memories, checkpoints, barrels)
 # is deliberately absent: it is a grab bag of quest props, not a layer a player
@@ -175,43 +176,37 @@ def vorkommen_stellen(ziel: Path) -> dict[int, set[tuple[float, float]]]:
     return aus
 
 
-def innenkarten_uebergaenge(lore: Path, spiel: GameMaps):
+def innenkarten_uebergaenge(daten: dict, spiel: GameMaps):
     """Yield proven TO_DUNGEON entrances on their world-map coordinate frame."""
-    for _, knoten in ET.iterparse(lore / 'maps' / 'links.xml', events=('end',)):
-        if knoten.tag == 'link':
-            attrs = dict(knoten.attrib)
-            try:
-                zone, ziel = int(attrs['parentId']), int(attrs['target'])
-                lon, lat = map(float, attrs['from'].split('/'))
-            except (KeyError, ValueError):
-                knoten.clear()
-                continue
-            if attrs.get('type') == 'TO_DUNGEON' and ziel in spiel.interior:
-                # Map-link parent IDs are not consistently geoArea IDs in the
-                # client export. Resolve only against real map frames holding
-                # this endpoint, preferring the deepest/most precise frame.
-                hits = [m for m in spiel.maps.values()
-                        if m['bounds'] and spiel.contains(m, lat, lon)]
-                hits.sort(key=lambda m: (
-                    -spiel.depth(m['id']),
-                    abs(lon - (m['west'] + m['east']) / 2) / max(1, m['east'] - m['west']),
-                    m['id'],
-                ))
-                karte = hits[0]['id'] if hits else None
-                if karte is not None:
-                    yield karte, lat, lon, ziel
-        knoten.clear()
+    for _zone, ziel, lon, lat in daten['doors']:
+        if ziel not in spiel.interior:
+            continue
+        # Map-link parent IDs are not consistently geoArea IDs in the client
+        # export. Resolve only against real map frames holding this endpoint,
+        # preferring the deepest/most precise frame.
+        hits = [m for m in spiel.maps.values()
+                if m['bounds'] and spiel.contains(m, lat, lon)]
+        hits.sort(key=lambda m: (
+            -spiel.depth(m['id']),
+            abs(lon - (m['west'] + m['east']) / 2) / max(1, m['east'] - m['west']),
+            m['id'],
+        ))
+        karte = hits[0]['id'] if hits else None
+        if karte is not None:
+            yield karte, lat, lon, ziel
 
 
 def main() -> int:
     optionen = argparse.ArgumentParser(description=__doc__,
                                        formatter_class=argparse.RawDescriptionHelpFormatter)
     optionen.add_argument('--marker', type=Path, default=STANDARD_MARKER)
+    optionen.add_argument('--definitionen', type=Path, default=STANDARD_MAPDEF)
     optionen.add_argument('--lore', type=Path, default=STANDARD_LORE)
     optionen.add_argument('--ziel', type=Path, default=REPO / 'web')
     args = optionen.parse_args()
 
     marker_daten = json.loads(args.marker.read_text(encoding='utf-8'))
+    karten_daten = json.loads(args.definitionen.read_text(encoding='utf-8'))
     spiel = GameMaps(args.lore)
     beschriftung = beschriftungen(marker_daten)
     bekannt = set(spiel.maps)
@@ -265,7 +260,7 @@ def main() -> int:
     uebersetzte_karten = {sprache: spiel.names(sprache) for sprache in SPRACHEN}
     uebergaenge = []
     umgebungen: dict[int, set[int]] = defaultdict(set)
-    for karte, lat, lon, ziel in innenkarten_uebergaenge(args.lore, spiel):
+    for karte, lat, lon, ziel in innenkarten_uebergaenge(karten_daten, spiel):
         uebergaenge.append((karte, INNENKARTEN_NUMMER, ziel, round(lat, 2), round(lon, 2)))
         umgebungen[ziel].add(karte)
 

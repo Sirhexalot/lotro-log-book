@@ -25,7 +25,6 @@ import html
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -33,7 +32,7 @@ BASIS = Path.home() / 'Developer/Lotro'
 sys.path.insert(0, str(HIER / 'tools'))
 STANDARD_FORTSCHRITT = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data/Progress.lua'
 STANDARD_KARTEN = HIER / 'daten/karten.json'
-STANDARD_KARTENNAMEN = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore/maps/labels')
+KARTENDATEN = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'map-definitions.json'
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
 from game_maps import GameMaps  # noqa: E402
 
@@ -51,14 +50,19 @@ def spielkarten():
 
 @functools.lru_cache(maxsize=None)
 def kartennamen(sprache):
-    """Map id -> map name in this language, from the game's map labels (the same
-    source as the English names in karten.json). Empty when the file is missing."""
-    datei = STANDARD_KARTENNAMEN / sprache / 'basemaps.xml'
-    if not datei.is_file():
+    """Map id -> map name in this language, from the neutral map definitions
+    (the same names the client prints in its map menu). Empty when the file is
+    missing."""
+    if not KARTENDATEN.is_file():
         return {}
+    daten = json.loads(KARTENDATEN.read_text(encoding='utf-8'))
     namen = {}
-    for treffer in re.finditer(r'<label key="(\d+)" value="([^"]*)"', datei.read_text(encoding='utf-8')):
-        namen[treffer.group(1)] = kartenname_putzen(html.unescape(treffer.group(2)).replace('\\q', '"'))
+    for eintrag in daten['maps'] + daten['interiors']:
+        texte = eintrag.get('name') or {}
+        name = texte.get(sprache) or texte.get('en')
+        if name:
+            namen[str(eintrag['id'])] = kartenname_putzen(
+                html.unescape(name).replace('\\q', '"'))
     return namen
 
 
