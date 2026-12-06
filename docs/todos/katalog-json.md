@@ -113,6 +113,15 @@ set and the remaining consumers.
    the guides lost the client's `[m]` marks in German branch names, because the
    neutral tree data keeps the raw label and the guide reads it directly.
 
+8. **Skills (1.8)**: done 06.12.2026. `export_skills.py` + `catalogue/skills.py`
+   write `skills.json`: 13,620 records with kind (skill/travel/mount/pet),
+   names and descriptions in DE/EN/FR, icon, category and its label, cooldown,
+   action duration and travel link. Names, icons and categories match
+   `skills.xml`; descriptions match the labels except one German text. Two
+   skills were dropped by the client, one is newer. The full skill entity
+   (details, attacks, effects) stays open; consumers use it next (class skill
+   names, trait skills, travel skills).
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
