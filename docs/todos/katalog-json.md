@@ -174,6 +174,16 @@ set and the remaining consumers.
    "Liquidierer / Liquidiererin"). All 3,146 titles match `titles.xml` in
    name, category and icon. Virtues remain on the reward export.
 
+11. **Fraktionen (1.11)**: done 06.12.2026. `exporters/export_factions.py`
+   reads the 114 faction records (class 1889) and their advancement table — a
+   WState object graph (class 849) that must be read without the properties
+   offset. `llb.catalogue.factions` writes `factions.json` with one
+   `required_reputation` per tier. All 108 factions of `factions.xml` match tier
+   for tier; six more are in the client. `build_php_data` takes the reputation
+   thresholds from it instead of `factions.xml`; the recommendation payload
+   keeps the 108 known factions unchanged. Names and descriptions still come
+   from the reputation dump (`raw.jsonl`) in `build_fraktionen.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

@@ -393,22 +393,15 @@ def write_progress_recommendations(lang: str, deeds: list[dict],
         return [[int(step[0]), [int(condition[2]) for condition in (step[2] or [])]]
                 for step in (deed.get('s') or []) if step and step[2]]
 
-    faction_lore = HIER.parent / 'companion' / 'lotro-data' / 'lore' / 'factions.xml'
+    faction_source = Path('/Users/adrian/Developer/Lotro/lotro-data/factions.json')
     reputation = {}
-    if faction_lore.is_file():
-        for faction in ET.parse(faction_lore).getroot().findall('faction'):
-            try:
-                ident = '%08X' % int(faction.attrib['id'])
-            except (KeyError, ValueError):
-                continue
-            tiers = {}
-            for level in faction.findall('level'):
-                try:
-                    tiers[str(int(level.attrib['tier']))] = int(level.attrib['requiredReputation'])
-                except (KeyError, ValueError):
-                    continue
+    if faction_source.is_file():
+        for ident, faction in json.loads(
+                faction_source.read_text(encoding='utf-8'))['factions'].items():
+            tiers = {str(row['tier']): row['required_reputation']
+                     for row in faction['tiers']}
             if tiers:
-                reputation[ident] = tiers
+                reputation['%08X' % faction['id']] = tiers
     payload = {
         'deeds': [[row.get('i'), row.get('n'), conditions(row)] for row in deeds],
         # id, name, profession, crafting tier, recipe level (the item level of
