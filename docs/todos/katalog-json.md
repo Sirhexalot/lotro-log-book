@@ -55,8 +55,11 @@ set and the remaining consumers.
    (mappings, premium order, percentage list, legacy labels, custom stats) live
    in `stats_tables.json` with Apache 2.0 provenance. EN/FR labels match; two
    German texts are newer in the client (`268466306`, `268466338`).
-3. **Item set names**: LC `MainDatItemsSetsLoader`; produces `itemsSets.xml` and
-   the set labels.
+3. **Item set names**: done 06.12.2026. `export_item_sets.py` reads the set
+   directory and class 1824; `catalogue/item_sets.py` writes `item-sets.json`
+   (2,223 after the TBD/PVP filters). The base names match the localised labels
+   in DE/EN/FR. Bonus/effect details and the 22 tracery-member sets stay with
+   the set entity.
 4. **Traits + trait trees**: LC `MainTraitDataLoader`, with their labels.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
