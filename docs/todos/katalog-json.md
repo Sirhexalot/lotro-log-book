@@ -440,6 +440,15 @@ set and the remaining consumers.
    fehlender Karten-Link), der Quest→Geber-Verweis bei 76 von 11.389 Quests.
    Kein Companion-XML mehr in diesem Bau.
 
+30. **Katalog-Bauer neutral (1.30)**: 06.12.2026. `llb.catalogue` liest keine
+   Companion-Karten mehr: `--landblocks` nimmt `landblock-areas.json`
+   (Block → Gebiet für den Territorium-Fallback), die Karten kommen aus dem
+   neutralen `game_maps.py` (mit `map-definitions.json`), und der Quellenhinweis
+   hasht `map-definitions.json` statt der XML-Dateien. `catalogue.json` ist
+   identisch zum Lauf mit `landblocks.xml` und den Karten-XMLs; nur die
+   Quellennamen im Manifest unterscheiden sich. `tools/build_taten_daten.py`
+   übergibt die neutralen Pfade.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

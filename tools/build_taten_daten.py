@@ -20,7 +20,6 @@ HIER = Path(__file__).resolve().parent.parent
 HAUS = Path.home()
 DATA = Path.home() / 'Developer/Lotro/lotro-data'
 EXPORTER = HAUS / 'Developer/Lotro/lotro-dat-exporter'
-LORE = HAUS / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 CACHE = HAUS / '.cache/llb-catalogue'
 SPRACHEN = ('de', 'en', 'fr')
 
@@ -39,8 +38,8 @@ def main() -> int:
     command = [sys.executable, '-m', 'llb.catalogue',
                '--export', str(args.export),
                '--enums', str(DATA / 'enums/enum-names.json'),
-               '--lore', str(LORE),
-               '--landblocks', str(LORE / 'landblocks.xml'),
+               '--landblocks', str(DATA / 'landblock-areas.json'),
+               '--map-definitions', str(DATA / 'map-definitions.json'),
                '--moormap', str(DATA / 'moormap/Defaults.lua'),
                '--npcs', str(DATA / 'npcs-2026-11-03'),
                '--did-positions', str(DATA / 'did-positions-2026-11-03/positions.jsonl'),
