@@ -161,6 +161,19 @@ set and the remaining consumers.
    Note: some newer housing loot tables reference item class 85, which the item
    catalogue does not export yet.
 
+10. **Titel (1.10)**: done 06.12.2026. `exporters/export_titles.py` reads the
+   3,146 title records (class 1470) with the title string, category,
+   description, exclusion group, priority and icon; `llb.catalogue.titles`
+   renders the `${RANK}${NAME}${SURNAME}, …` template (every option `a / b`,
+   rank block dropped, marks removed, a leading mark keeps its space) and
+   resolves the English category through `TitleCategory`/`TitleExclusionGroup`
+   in `enum-names.json` (now 21 tables). `build_titel.py` reads
+   `lotro-data/titles.json` instead of `titles.xml` and the label files;
+   `tugenden.json` stays byte-identical, `titel.json` differs in one German
+   name the client renamed (`70075B91`: "die Fleischmenagerie" →
+   "Liquidierer / Liquidiererin"). All 3,146 titles match `titles.xml` in
+   name, category and icon. Virtues remain on the reward export.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

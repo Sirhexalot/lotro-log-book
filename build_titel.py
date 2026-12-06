@@ -5,8 +5,8 @@ Titles come from two sources that are joined by ID:
 
 * the reward index (`web/belohnungen-<sprache>.js`) names the titles that a
   quest or a deed awards, and the reward export supplies their IDs;
-* the client's `titles.xml` and its label files supply every title with its
-  German, English and French name and its client category.
+* the neutral title export (`lotro-data/titles.json`) supplies every title with
+  its German, English and French name and its client category.
 
 The reward export still carries the client's template for 1 988 titles
 (`${RANK}${NAME}${SURNAME}, …`), because the game fills rank, name and gender at
@@ -44,10 +44,8 @@ DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
               '/rewards-2026-11-06/rewards.json')
-# The client data of the installed Companion: the same export the item search
-# reads for the enum labels.
-CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
-                   '/app/data/lore')
+# The neutral export of our own client.
+DATEN_QUELLE = Path('/Users/adrian/Developer/Lotro/lotro-data')
 # The pages that already exist. Their IDs stay, so old addresses and search
 # entries keep working; new titles join them or bring their own ID.
 ID_LISTE = HIER / 'referenz' / 'titel-ids.json'
@@ -125,28 +123,21 @@ def hex_id(value):
 def client_titles():
     """Every title of the client: ID -> names per language and kind key.
 
-    The names come from the localised label files, not from the raw English
-    `name` attribute of `titles.xml`; only the category is English by design.
+    The names come from the neutral client export (`titles.json`); only the
+    category is English by design.
     """
-    quelle = CLIENT_LORE / 'titles.xml'
+    quelle = DATEN_QUELLE / 'titles.json'
     if not quelle.is_file():
         print('WARNUNG: %s fehlt – Titel nur aus dem Belohnungsexport' % quelle)
         return {}
-    labels = {}
-    for sprache in SPRACHEN:
-        datei = CLIENT_LORE / 'labels' / sprache / 'titles.xml'
-        labels[sprache] = (
-            {row.get('key'): row.get('value')
-             for row in ET.parse(datei).getroot().iter('label')}
-            if datei.is_file() else {})
     titel = {}
-    for row in ET.parse(quelle).getroot():
+    for row in json.loads(quelle.read_text(encoding='utf-8'))['titles'].values():
         ident = hex_id(row.get('id'))
         if not ident:
             continue
         namen = {}
         for sprache in SPRACHEN:
-            name = titelname(labels[sprache].get(row.get('id')) or '', sprache)
+            name = titelname((row.get('name') or {}).get(sprache) or '', sprache)
             if name:
                 namen[sprache] = name
         if not namen:
