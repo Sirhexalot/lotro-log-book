@@ -238,6 +238,17 @@ set and the remaining consumers.
    file carry a cell dungeon); they change no vendor/giver/landmark place, but
    rooms inside a block would keep the block's area name.
 
+15. **Landmarken-Erkennung (1.15)**: done 06.12.2026. `llb/catalogue/build.py`
+   keeps each objective's landmark detections (client event 21,
+   `QuestEvent_LandmarkDID`) with the condition position, the condition count and
+   the required count; `format.steps_to_json` writes them as `detections`,
+   `conditions` and `required`. `build_php_data.write_landmark_map_shards` builds
+   its progress shards from the catalogue details instead of `quests.xml` /
+   `deeds.xml`: 893 objectives, 2,443 detections over 1,793 landmarks — the same
+   count as the lore files; eight landmarks differ in the condition position
+   because the client's condition order shifts there, and the goal position now
+   comes from the same catalogue.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

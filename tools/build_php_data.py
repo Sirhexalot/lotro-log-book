@@ -275,36 +275,42 @@ def write_landmark_index(target: Path, lang: str, landmarks: dict, maps: dict) -
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 
-def write_landmark_map_shards(lang: str, landmarks: dict) -> None:
-    """Map points plus exact quest/deed landmark-detection condition references."""
-    lore = HIER.parent / 'companion' / 'lotro-data' / 'lore'
-    detections: dict[str, list[list]] = defaultdict(list)
-    for kind, filename, tag in (('quests', 'quests.xml', 'quest'), ('deeds', 'deeds.xml', 'deed')):
-        path = lore / filename
-        if not path.is_file():
-            continue
-        for record in ET.parse(path).getroot().findall(tag):
-            objectives = record.find('objectives')
-            if objectives is None:
-                continue
-            for objective in objectives.findall('objective'):
-                conditions = []
-                for child in objective:
-                    if child.tag == 'dialog':
-                        continue
-                    conditions.extend(list(child) if child.tag == 'compoundEvent' else [child])
-                required_count = int(objective.get('completionsCount') or len(conditions))
-                for index, condition in enumerate(conditions):
-                    raw_id = condition.get('landmarkId') if condition.tag == 'landmarkDetection' else None
-                    if not raw_id:
-                        continue
-                    landmark_id = '%08X' % (int(raw_id) & 0xffffffff)
-                    detections[landmark_id].append([
-                        kind, '%08X' % (int(record.get('id')) & 0xffffffff),
-                        int(objective.get('index') or 1), index,
-                        int(required_count >= len(conditions)),
-                    ])
+def catalogue_detections(lang: str, quest_keys: set, deed_keys: set) -> dict:
+    """Landmark detections per landmark, from the neutral quest/deed details.
 
+    Each entry is ``[kind, id, objective index, condition position, all]``, the
+    shape the map shard expects; ``all`` says whether the objective requires
+    every condition.
+    """
+    base = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+    path = base / ('catalogue-details-%s.json' % lang)
+    detections: dict[str, list[list]] = defaultdict(list)
+    if not path.is_file():
+        print('WARNUNG: %s fehlt – Kartenmarker ohne Fortschrittsbedingungen' % path)
+        return detections
+    entries = json.loads(path.read_text(encoding='utf-8')).get('entries') or {}
+    for ident, entry in entries.items():
+        kind = 'quests' if ident in quest_keys else 'deeds' if ident in deed_keys else None
+        if kind is None:
+            continue
+        for step in entry.get('steps') or []:
+            found = step.get('detections') or []
+            if not found:
+                continue
+            conditions = step.get('conditions') or 0
+            required = step.get('required') or 0
+            complete = int((required or conditions) >= conditions) if conditions else 0
+            for position, landmark in found:
+                detections[landmark].append([kind, ident, int(step['index']),
+                                             position, complete])
+    return detections
+
+
+def write_landmark_map_shards(lang: str, landmarks: dict,
+                              quest_keys: set | None = None,
+                              deed_keys: set | None = None) -> None:
+    """Map points plus exact quest/deed landmark-detection condition references."""
+    detections = catalogue_detections(lang, quest_keys or set(), deed_keys or set())
     by_map: dict[str, list] = defaultdict(list)
     for ident, entry in landmarks.items():
         map_id = str(entry.get('map') or '')
@@ -1689,7 +1695,7 @@ def main() -> int:
         counts['page-l'] = len(landmark_pages)
         write_pages(target, lang, 'l', landmark_pages, sitemap_hashes)
         write_landmark_index(target, lang, data['l'], maps)
-        write_landmark_map_shards(lang, data['l'])
+        write_landmark_map_shards(lang, data['l'], set(builder.quests), set(builder.deeds))
         write_title_index(target, lang, data['title'], builder.quests, builder.deeds, maps)
         write_faction_index(target, lang, data['f'], builder.quests, builder.deeds, maps)
         write_instance_index(target, lang, instanz_source, maps, instance_data)
