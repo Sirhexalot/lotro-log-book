@@ -342,6 +342,20 @@ set and the remaining consumers.
    `test_tauschwaren`, `test_vendor_viewmodel`, `test_gegenstandssuche` grün;
    Exporter-Test für `vendor_texts` in `tests/test_vendors.py`.
 
+23. **Landblock-Zellen (1.23)**: done 06.12.2026.
+   `exporters/export_landblock_rooms.py` liest den Landblock-Info-Datensatz
+   jetzt vollständig wie Companions `LandblockInfoLoader` (Cross-Links mit
+   24 Byte, Header-Indizes, Zellen mit Eigenschaften, statische Entities,
+   Entity-Links, Block-Eigenschaften, Weenies). Damit stimmen **alle 1.255
+   Block-Räume und alle 15.781 Zell-Räume** mit `landblocks.xml` überein; die
+   alte Signatursuche hatte bei fünf Blöcken einen Raum erfunden und bei vier
+   den falschen genannt (z. B. 1/247/152). `daten/haendler.json`,
+   `auftraggeber.json` und `landmarken.json` bauen unverändert (kein Ort
+   wechselt den Raum). Die statischen Entities (Positionen) und Entity-Links
+   werden schon geparst, aber noch nicht exportiert — sie sind die Grundlage
+   für die Kartenmarker (Landblock-Generatoren), den nächsten Schritt für
+   Vorkommen und Kartenebenen. Neuer Test in `tests/test_landblocks.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
