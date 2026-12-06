@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the class guides from the client's own texts.
+"""Build the class guides from the neutral class and trait data.
 
-The LOTRO client ships the class description, its trait trees and every trait
-with a localized tooltip. The Companion checkout resolves those string keys, so
-the guide can quote the game instead of writing new prose.
+The class descriptions come from `classes.json`, the trait trees and traits
+from `trait-trees.json` and `traits.json` (all lotro-dat-exporter). The guide
+quotes the game instead of writing new prose.
 
     python3 tools/build_klassen_guides.py --sprache alle
 """
@@ -12,19 +12,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
-STANDARD_LORE = Path.home() / 'Developer' / 'Lotro' / 'companion' / 'lotro-data' / 'lore'
 SPRACHEN = ('de', 'en', 'fr')
-
-
-def labels(path: Path) -> dict:
-    if not path.is_file():
-        return {}
-    return {entry.get('key'): entry.get('value') or ''
-            for entry in ET.parse(path).getroot()}
 
 
 def lines_of(text: str) -> list[str]:
@@ -49,24 +40,22 @@ def load_catalogue(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
-def build(lore: Path, ziel: Path, sprachen: tuple, traits_path: Path,
+def build(classes_path: Path, ziel: Path, sprachen: tuple, traits_path: Path,
           trees_path: Path) -> int:
-    classes = ET.parse(lore / 'classes.xml').getroot()
+    classes = load_catalogue(classes_path)['classes']
     trees = load_catalogue(trees_path)['trees']
     traits = {str(entry['id']): entry
               for entry in load_catalogue(traits_path)['traits']}
     counts = 0
     for lang in sprachen:
-        base = lore / 'labels' / lang
-        class_labels = labels(base / 'classes.xml')
         out = {}
         for entry in classes:
             key = entry.get('key')
             if not key:
                 continue
-            description = lines_of(class_labels.get(entry.get('description') or '', ''))
+            description = lines_of((entry.get('description') or {}).get(lang) or '')
             tree = next((node for node in trees
-                         if str(node['id']) == entry.get('traitTreeID')), None)
+                         if node['id'] == entry.get('trait_tree_id')), None)
             specs = []
             for branch in (tree['branches'] if tree is not None else []):
                 spec = {
@@ -108,7 +97,8 @@ def build(lore: Path, ziel: Path, sprachen: tuple, traits_path: Path,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--lore', type=Path, default=STANDARD_LORE)
+    parser.add_argument('--classes', type=Path,
+                        default=Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'classes.json')
     parser.add_argument('--ziel', type=Path, default=HIER / 'daten')
     parser.add_argument('--traits', type=Path,
                         default=Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'traits.json')
@@ -116,10 +106,10 @@ def main() -> int:
                         default=Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'trait-trees.json')
     parser.add_argument('--sprache', choices=(*SPRACHEN, 'alle'), default='alle')
     options = parser.parse_args()
-    if not (options.lore / 'classes.xml').is_file():
-        raise SystemExit('Klassendaten fehlen: %s' % options.lore)
+    if not options.classes.is_file():
+        raise SystemExit('Klassendaten fehlen: %s' % options.classes)
     sprachen = SPRACHEN if options.sprache == 'alle' else (options.sprache,)
-    total = build(options.lore, options.ziel, sprachen, options.traits, options.trees)
+    total = build(options.classes, options.ziel, sprachen, options.traits, options.trees)
     print('%d Klassen in %s' % (total, ', '.join(sprachen)))
     return 0
 

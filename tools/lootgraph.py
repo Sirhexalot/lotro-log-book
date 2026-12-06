@@ -18,7 +18,8 @@ Two rules decide the numbers:
   and may hold a scroll).
 
 `requiredClass` is a semicolon list ("Burglar;Hunter;Warden") and mixes player
-and monster-player classes. Only the entries of `classes.xml` are playable; the
+and monster-player classes. Only the entries of the neutral class catalogue are
+playable; the
 client keys them in English (`Corsair`) and shows another name (`Mariner`).
 
 Instance chests and world containers use the same resolver (`build_truhen.py`,
@@ -26,6 +27,7 @@ Instance chests and world containers use the same resolver (`build_truhen.py`,
 """
 from __future__ import annotations
 
+import json
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -100,22 +102,21 @@ def kennung(roh) -> str:
 def klassen(verzeichnis: Path | None = None) -> dict[str, dict]:
     """Playable class key -> id, English name and the three labels.
 
-    Only `classes.xml` entries are playable; monster-player classes
+    Reads the neutral class catalogue. Monster-player classes
     (`Blackarrow`, `Reaver`, …) appear in loot conditions but not there.
     """
-    datei = quelle('classes.xml', verzeichnis)
-    roh = {row.get('id'): row.get('key') for row in ET.parse(datei).getroot()}
+    datei = (Path(verzeichnis) / 'classes.json') if verzeichnis is not None else (
+        Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'classes.json')
+    if not datei.is_file():
+        raise SystemExit('MISSING: %s (neutral class catalogue)' % datei)
     ergebnis = {}
-    for art in ARTEN:
-        pfad = quelle('labels/%s/classes.xml' % art, verzeichnis)
-        namen = {row.get('key'): row.get('value', '') for row in ET.parse(pfad).getroot()}
-        for ident, key in roh.items():
-            wert = (namen.get(ident) or '').strip()
-            if not key:
-                continue
-            eintrag = ergebnis.setdefault(key, {'key': key, 'id': ident, 'namen': {}})
-            if wert:
-                eintrag['namen'][art] = wert
+    for entry in json.loads(datei.read_text(encoding='utf-8'))['classes']:
+        key = entry.get('key')
+        if not key:
+            continue
+        namen = {art: ((entry.get('name') or {}).get(art) or '').strip() for art in ARTEN}
+        ergebnis[key] = {'key': key, 'id': str(entry['id']),
+                         'namen': {art: name for art, name in namen.items() if name}}
     for eintrag in ergebnis.values():
         eintrag['name'] = eintrag['namen'].get('en') or eintrag['key']
     return ergebnis

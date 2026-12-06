@@ -12,16 +12,17 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LORE = Path.home() / 'Developer' / 'Lotro' / 'companion' / 'lotro-data' / 'lore'
+DATA = Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
 
 
-@unittest.skipUnless((LORE / 'classes.xml').is_file(), 'Companion-Daten fehlen')
+@unittest.skipUnless((DATA / 'classes.json').is_file(), 'neutral class data missing')
 class ClassGuideTest(unittest.TestCase):
     def test_guide_from_client_texts(self):
         from tools.build_klassen_guides import build
         tmp = Path(tempfile.mkdtemp(prefix='llb-guide-'))
         self.addCleanup(shutil.rmtree, tmp, True)
-        build(LORE, tmp, ('de', 'en', 'fr'))
+        build(DATA / 'classes.json', tmp, ('de', 'en', 'fr'),
+              DATA / 'traits.json', DATA / 'trait-trees.json')
         de = json.loads((tmp / 'klassen-guide-de.json').read_text(encoding='utf-8'))
         hunter = de['classes']['Hunter']
         self.assertEqual([spec['name'] for spec in hunter['specs']],

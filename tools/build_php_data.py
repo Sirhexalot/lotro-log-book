@@ -1067,19 +1067,18 @@ ITEM_FULL: dict = {}
 DAMAGE_TYPES: dict = {}
 
 
-def damage_types(lore):
-    """Resolve the client enum to the labels actually present in each language."""
-    enum = lore / 'enums/DamageType.xml'
-    if not enum.is_file():
+def damage_types(path=None):
+    """Client damage types with the names of the neutral class enums."""
+    path = Path(path) if path else (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
+                                    / 'class-enums.json')
+    if not path.is_file():
         return {}
-    keys = {e.get('key'): e.get('name') for e in ET.parse(enum).getroot()
-            if e.get('key')}
+    data = json.loads(path.read_text(encoding='utf-8'))
     result = {}
     for lang in SPRACHEN:
-        path = lore / 'labels' / lang / 'enum-DamageType.xml'
-        if path.is_file():
-            labels = {e.get('key'): e.get('value') for e in ET.parse(path).getroot()}
-            result[lang] = {key: labels[name] for key, name in keys.items() if labels.get(name)}
+        result[lang] = {entry['key']: (entry.get('names') or {}).get(lang)
+                        for entry in data.get('damage_type') or []
+                        if entry.get('key') and (entry.get('names') or {}).get(lang)}
     return result
 
 
@@ -1095,7 +1094,7 @@ def load_item_context(builder, model, lang):
         ITEM_FULL = (json.loads(VOLL_DATEI.read_text(encoding='utf-8')).get('items') or {}
                      if VOLL_DATEI.is_file() else {})
         from build_items import ITEM_LORE
-        DAMAGE_TYPES = damage_types(ITEM_LORE.parent)
+        DAMAGE_TYPES = damage_types()
         for ident, eintrag in ITEM_DETAILS.items():
             namen = eintrag.get('name')
             if not isinstance(namen, dict):

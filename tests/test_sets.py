@@ -25,12 +25,10 @@ class SetsTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.lore = Path(self.temp.name)
-        (self.lore / 'classes.xml').write_text('<classes><class id="3" key="Hunter"/></classes>')
-        for lang in LANGS:
-            folder = self.lore / 'labels' / lang
-            folder.mkdir(parents=True)
-            (folder / 'classes.xml').write_text(xml_labels({'3': 'Hunter'}), encoding='utf-8')
+        self.classes = {'schema': 1, 'classes': [
+            {'id': 3, 'code': 162, 'key': 'Hunter', 'name': texts('Hunter')}]}
+        self.class_enums = {'armour_type': [
+            {'code': 1, 'key': 'MEDIUM', 'names': texts('Medium Armour')}]}
 
         self.item = identifier('1879480885')
         self.missing = identifier('1879481097')
@@ -68,7 +66,8 @@ class SetsTest(unittest.TestCase):
         ]}
         self.neutral = {}
         for key, value in (('item_sets', self.item_sets), ('effects', self.effects),
-                           ('stats', self.stats), ('items_meta', self.items_meta)):
+                           ('stats', self.stats), ('items_meta', self.items_meta),
+                           ('classes', self.classes), ('class_enums', self.class_enums)):
             path = Path(self.temp.name) / (key + '.json')
             path.write_text(json.dumps(value, ensure_ascii=False), encoding='utf-8')
             self.neutral[key] = path
@@ -78,7 +77,7 @@ class SetsTest(unittest.TestCase):
                                    'requiredClass': 'Hunter'}}
 
     def test_stable_ids_and_missing_members(self):
-        catalogue, report, indexes = build(self.neutral, self.lore, self.items, self.details)
+        catalogue, report, indexes = build(self.neutral, self.items, self.details)
         self.assertEqual(len(catalogue['sets']), 3, 'Same names must not merge sets')
         first = catalogue['sets'][identifier('1879481188')]
         self.assertEqual(first['name']['de'], 'Same name')
@@ -99,7 +98,7 @@ class SetsTest(unittest.TestCase):
             self.assertEqual(witness['min_level'], 150)
 
     def test_bonus_definitions_not_guessed(self):
-        catalogue, report, _ = build(self.neutral, self.lore, self.items, self.details)
+        catalogue, report, _ = build(self.neutral, self.items, self.details)
         entries = catalogue['sets'][identifier('1879481188')]['bonuses'][0]['entries']
         self.assertEqual(entries[0]['source']['operator'], 'SUBSTRACT')
         self.assertFalse(entries[0]['display_ready'], 'No invented unit or evaluated value')
@@ -110,10 +109,10 @@ class SetsTest(unittest.TestCase):
         self.assertEqual(entries[3]['labels']['de'], '')
 
     def test_deterministic_and_no_account_data(self):
-        a = json.dumps(build(self.neutral, self.lore, self.items, self.details), sort_keys=True)
-        self.assertEqual(a, json.dumps(build(self.neutral, self.lore, self.items, self.details),
+        a = json.dumps(build(self.neutral, self.items, self.details), sort_keys=True)
+        self.assertEqual(a, json.dumps(build(self.neutral, self.items, self.details),
                                        sort_keys=True))
-        self.assertNotIn(str(self.lore), a)
+        self.assertNotIn(str(Path(self.temp.name)), a)
 
     def test_invalid_and_duplicate_ids_fail(self):
         for value in ['0', '-1', '4294967296']:
@@ -122,7 +121,7 @@ class SetsTest(unittest.TestCase):
         self.item_sets['sets'].append(dict(self.item_sets['sets'][0]))
         (self.neutral['item_sets']).write_text(json.dumps(self.item_sets), encoding='utf-8')
         with self.assertRaises(ValueError):
-            build(self.neutral, self.lore, self.items, self.details)
+            build(self.neutral, self.items, self.details)
 
     def test_typed_constants_and_operators(self):
         translated = {lang: 'Stat' for lang in LANGS}
@@ -146,11 +145,11 @@ class SetsTest(unittest.TestCase):
         self.assertIsNone(bonus_text(row, text, {}))
 
     def test_multiple_classes_use_source_keys(self):
-        (self.lore / 'classes.xml').write_text('<classes><class id="3" key="Hunter"/><class id="4" key="Burglar"/></classes>')
-        for lang in LANGS:
-            (self.lore / 'labels' / lang / 'classes.xml').write_text(xml_labels({'3': 'Hunter', '4': 'Burglar'}))
+        self.classes['classes'].append({'id': 4, 'code': 40, 'key': 'Burglar',
+                                        'name': texts('Burglar')})
+        (self.neutral['classes']).write_text(json.dumps(self.classes), encoding='utf-8')
         self.details[self.item]['requiredClass'] = 'Hunter;Burglar'
-        catalogue, report, indexes = build(self.neutral, self.lore, self.items, self.details)
+        catalogue, report, indexes = build(self.neutral, self.items, self.details)
         member = catalogue['sets'][identifier('1879481188')]['members'][0]
         self.assertTrue(member['class_known'])
         self.assertEqual(member['classes'], ['Hunter', 'Burglar'])
@@ -158,7 +157,7 @@ class SetsTest(unittest.TestCase):
         self.assertNotIn('unknown_class', report['counts']['problems'])
 
     def test_missing_piece_can_still_have_a_source_name(self):
-        catalogue, _, _ = build(self.neutral, self.lore, self.items, self.details)
+        catalogue, _, _ = build(self.neutral, self.items, self.details)
         member = catalogue['sets'][identifier('1879481188')]['members'][1]
         self.assertEqual(member['name']['de'], 'Source name')
         self.assertFalse(member['available'], 'A translated name does not create an item page')

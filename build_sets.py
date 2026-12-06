@@ -14,7 +14,6 @@ import json
 import re
 import math
 import sys
-import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
@@ -34,11 +33,6 @@ def identifier(value):
     if not 0 < number <= 0xffffffff:
         raise ValueError('Invalid game ID: %s' % value)
     return '%08X' % number
-
-
-def labels(lore, lang, filename):
-    path = lore / 'labels' / lang / filename
-    return {row.get('key'): row.get('value', '') for row in ET.parse(path).getroot()}
 
 
 def readable(text, lang):
@@ -83,7 +77,7 @@ def bonus_text(row, translated, definition):
             for lang, label in translated.items()}
 
 
-def filter_labels(lore, words):
+def filter_labels(class_entries, class_enums):
     """Armour and equipment labels retain the actual enum keys."""
     result = {lang: {'class': {}, 'armour': {}, 'category': {
         'ARMOUR': {'de': 'Rüstung', 'en': 'Armour', 'fr': 'Armure'}[lang],
@@ -91,19 +85,16 @@ def filter_labels(lore, words):
         'JEWELLERY': {'de': 'Geschmeide', 'en': 'Jewellery', 'fr': 'Bijoux'}[lang],
         'ITEM': {'de': 'Sonstiges', 'en': 'Other', 'fr': 'Divers'}[lang],
     }} for lang in LANGS}
-    for row in ET.parse(lore / 'classes.xml').getroot():
+    for entry in class_entries:
         for lang in LANGS:
-            label = readable(words[lang]['classes'].get(row.get('id')), lang)
+            label = readable((entry.get('name') or {}).get(lang), lang)
             if label:
-                result[lang]['class'][row.get('key')] = label
-    enum = lore / 'enums/ArmourType.xml'
-    if enum.is_file():
+                result[lang]['class'][entry['key']] = label
+    for entry in class_enums.get('armour_type') or []:
         for lang in LANGS:
-            texts = labels(lore, lang, 'enum-ArmourType.xml')
-            for row in ET.parse(enum).getroot():
-                label = readable(texts.get(row.get('name')), lang)
-                if label:
-                    result[lang]['armour'][row.get('key')] = label
+            label = readable((entry.get('names') or {}).get(lang), lang)
+            if label:
+                result[lang]['armour'][entry['key']] = label
     return result
 
 
@@ -126,9 +117,8 @@ def load_json(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
-def build(neutral, lore, items, details):
-    """Sets, stats and effects come from the neutral catalogue; only the class
-    and armour-type labels still come from the Companion lore directory."""
+def build(neutral, items, details):
+    """Everything comes from the neutral catalogue in `lotro-data`."""
     stats = load_json(neutral['stats'])['stats']
     effects = {str(entry['id']): entry
                for entry in load_json(neutral['effects'])['effects']}
@@ -136,9 +126,11 @@ def build(neutral, lore, items, details):
                  for entry in load_json(neutral['items_meta'])['items']}
     set_source = load_json(neutral['item_sets'])['sets']
 
-    class_ids = {row.get('key'): row.get('id')
-                 for row in ET.parse(lore / 'classes.xml').getroot()}
-    words = {lang: {'classes': labels(lore, lang, 'classes.xml')} for lang in LANGS}
+    class_entries = load_json(neutral['classes'])['classes']
+    class_enums = load_json(neutral['class_enums'])
+    class_ids = {entry['key']: str(entry['id']) for entry in class_entries}
+    class_names = {lang: {str(entry['id']): (entry.get('name') or {}).get(lang)
+                          for entry in class_entries} for lang in LANGS}
     stat_defs, stat_labels = {}, {lang: {} for lang in LANGS}
     for entry in stats:
         definition = {'id': str(entry['id']), 'key': entry['key'],
@@ -160,7 +152,7 @@ def build(neutral, lore, items, details):
     jewellery = {iid for iid, entry in item_meta.items() if entry.get('class') == 49}
 
     catalogue, problems = {}, []
-    facet_labels = filter_labels(lore, words)
+    facet_labels = filter_labels(class_entries, class_enums)
 
     def problem(kind, sid, **extra):
         problems.append({'kind': kind, 'set': sid, **extra})
@@ -201,7 +193,7 @@ def build(neutral, lore, items, details):
             classes = [value for value in required_class.split(';') if value]
             class_labels = {}
             for lang in LANGS:
-                translated_classes = [readable(words[lang]['classes'].get(class_ids.get(value)), lang)
+                translated_classes = [readable(class_names[lang].get(class_ids.get(value)), lang)
                                       for value in classes]
                 class_labels[lang] = ' / '.join(translated_classes) if all(translated_classes) else ''
             if required_class and not all(class_labels.values()):
@@ -330,19 +322,20 @@ def build(neutral, lore, items, details):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--quelle', type=Path, default=LORE,
-                        help='Companion lore, only for class and armour-type labels')
     parser.add_argument('--item-sets', type=Path, default=STANDARD_DATA / 'item-sets.json')
     parser.add_argument('--effects', type=Path, default=STANDARD_DATA / 'effects.json')
     parser.add_argument('--stats', type=Path, default=STANDARD_DATA / 'stats.json')
     parser.add_argument('--items-meta', type=Path, default=STANDARD_DATA / 'items-meta.json')
+    parser.add_argument('--classes', type=Path, default=STANDARD_DATA / 'classes.json')
+    parser.add_argument('--class-enums', type=Path, default=STANDARD_DATA / 'class-enums.json')
     parser.add_argument('--items', type=Path, default=ROOT / 'daten/items.json')
     parser.add_argument('--details', type=Path, default=ROOT / 'daten/gegenstand-details.json')
     parser.add_argument('--ziel', type=Path, default=ROOT / 'daten')
     args = parser.parse_args()
     neutral = {'item_sets': args.item_sets, 'effects': args.effects,
-               'stats': args.stats, 'items_meta': args.items_meta}
-    result, report, indexes = build(neutral, args.quelle,
+               'stats': args.stats, 'items_meta': args.items_meta,
+               'classes': args.classes, 'class_enums': args.class_enums}
+    result, report, indexes = build(neutral,
         json.loads(args.items.read_text(encoding='utf-8'))['items'],
         json.loads(args.details.read_text(encoding='utf-8'))['items'])
     args.ziel.mkdir(parents=True, exist_ok=True)

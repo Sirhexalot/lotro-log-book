@@ -14,6 +14,7 @@ LORE = Path(os.environ.get(
     'LLB_LORE',
     str(Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'),
 ))
+DATA = Path.home() / 'Developer/Lotro/lotro-data'
 WEB = ROOT / 'web'
 LANGS = ('de', 'en', 'fr')
 
@@ -25,41 +26,35 @@ def labels(path: Path) -> dict[str, str]:
             for node in ElementTree.parse(path).getroot().iter('label')}
 
 
-def build() -> dict:
-    classes_xml = ElementTree.parse(LORE / 'classes.xml').getroot()
-    races_xml = ElementTree.parse(LORE / 'races.xml').getroot()
-    class_labels = {lang: labels(LORE / 'labels' / lang / 'classes.xml') for lang in LANGS}
+def build(classes_path: Path = DATA / 'classes.json',
+          class_enums_path: Path = DATA / 'class-enums.json') -> dict:
+    race_xml = ElementTree.parse(LORE / 'races.xml').getroot()
     race_labels = {lang: labels(LORE / 'labels' / lang / 'races.xml') for lang in LANGS}
+    neutral_classes = json.loads(classes_path.read_text(encoding='utf-8'))['classes']
+    neutral_enums = json.loads(class_enums_path.read_text(encoding='utf-8'))
     enum_labels = {}
-    for enum in ('ArmourType', 'WeaponType'):
-        entries = list(ElementTree.parse(LORE / 'enums' / f'{enum}.xml').getroot().iter('entry'))
-        per_language = {
-            lang: labels(LORE / 'labels' / lang / f'enum-{enum}.xml') for lang in LANGS
-        }
+    for enum, key in (('ArmourType', 'armour_type'), ('WeaponType', 'weapon_type')):
+        entries = neutral_enums.get(key) or []
         enum_labels[enum] = {
-            lang: {
-                row.get('key', ''): per_language[lang].get(row.get('name', ''), row.get('key', ''))
-                for row in entries
-            } for lang in LANGS
+            lang: {entry['key']: (entry.get('names') or {}).get(lang) or entry['key']
+                   for entry in entries} for lang in LANGS
         }
-        enum_labels[enum]['codes'] = {row.get('key', ''): row.get('code', '') for row in entries}
+        enum_labels[enum]['codes'] = {entry['key']: str(entry['code']) for entry in entries}
     classes = {}
-    for node in classes_xml.findall('class'):
-        key = node.get('key', '')
+    for entry in neutral_classes:
+        key = entry.get('key', '')
         if not key:
             continue
-        prof = node.find('proficiencies')
         classes[key] = {
-            'names': {lang: class_labels[lang].get(node.get('id', ''), node.get('key', ''))
-                      for lang in LANGS},
+            'names': {lang: (entry.get('name') or {}).get(lang) or key for lang in LANGS},
             'races': [],
-            'armour': [{'type': x.get('type', ''), 'level': int(x.get('level', '1'))}
-                       for x in (prof.findall('armour') if prof is not None else [])],
-            'weapons': [{'type': x.get('type', ''), 'level': int(x.get('level', '1'))}
-                        for x in (prof.findall('weapon') if prof is not None else [])],
+            'armour': [{'type': row['type'], 'level': int(row['level'] or 1)}
+                       for row in entry.get('armour') or []],
+            'weapons': [{'type': row['type'], 'level': int(row['level'] or 1)}
+                        for row in entry.get('weapons') or []],
         }
     races = {}
-    for node in races_xml.findall('race'):
+    for node in race_xml.findall('race'):
         key = node.get('key', '')
         if not key:
             continue
