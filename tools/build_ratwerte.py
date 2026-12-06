@@ -12,10 +12,13 @@ player asks for candidates:
 
 Sources and limits:
 
-* Values come from the Companion exporter's ``items-stats.json`` (DAT-derived
-  from items.xml, stats.xml and progressions.xml). Its stat keys are the same
-  symbolic keys the Companion import writes for a worn item, so both sides of a
-  comparison speak one vocabulary — no mapping table, no translation.
+* Values come from the neutral ``item-stats.json`` (client item records,
+  ``Mod_Array`` and the armour table). Its stat keys are the same symbolic keys
+  the Companion import writes for a worn item, so both sides of a comparison
+  speak one vocabulary — no mapping table, no translation.
+* The curves behind a scalable stat and the classes' main stats come from
+  ``progressions.json`` and ``class-stats.json`` (client class records); no
+  Companion lore file is read.
 * Only items of the finder catalogue (``daten/items.json``) are kept; the
   advisor can only suggest what has a page.
 * ``DPS`` is not part of the exporter's stat block. It comes from
@@ -41,18 +44,19 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from xml.etree import ElementTree
 
 HIER = Path(__file__).resolve().parents[1]
 DATEN = HIER / 'daten'
 WEB = HIER / 'web'
 SPRACHEN = ('de', 'en', 'fr')
 
-# The exporter's stat export; like build_gegenstaende.py it lives in the iCloud
-# archive and is only read, never written.
+# The exporter's stat export; like build_gegenstaende.py it is only read.
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 QUELLE = KATALOG / 'item-stats.json'
-LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
+# Die neutralen Kurven und Klassenbeiträge (lotro-dat-exporter).
+LOTRO_DATA = Path(os.environ.get('MQL_DATA', Path.home() / 'Developer' / 'Lotro' / 'lotro-data'))
+PROGRESSIONS = LOTRO_DATA / 'progressions.json'
+KLASSEN_STATS = LOTRO_DATA / 'class-stats.json'
 
 # The client's own label for ARMOUR is untranslated in the export (“Armour”).
 # The website names the value the way its item pages do (build_katalogseiten.py).
@@ -81,70 +85,66 @@ def dps_wert(item: dict) -> float | int:
     return round(wert, 1) if wert > 0 else 0
 
 
-def stat_progressionen(lore: Path, item_ids: set[str]) -> tuple[dict, dict]:
-    """Read the client stat curves for catalogue items, keyed by item/stat."""
-    if not (lore / 'items.xml').is_file() or not (lore / 'progressions.xml').is_file():
-        raise SystemExit('Item-Statkurven fehlen unter %s' % lore)
+def stat_progressionen(items: dict, item_ids: set,
+                       progressions_path: Path = PROGRESSIONS) -> tuple[dict, dict]:
+    """Stat curves of catalogue items, keyed by item and stat.
+
+    The neutral item export lists each plain bonus with its progression
+    (`curves`); the curves themselves come from `progressions.json`.
+    """
     referenzen = {}
-    items_text = (lore / 'items.xml').read_text(encoding='utf-8')
-    for block in re.finditer(r'<item key="(\d+)"([^>]*)>(.*?)</item>', items_text, re.S):
-        item_id = format(int(block.group(1)), '08X')
-        if item_id not in item_ids:
+    needed = set()
+    for ident in item_ids:
+        kurve = (items.get(ident) or {}).get('curves') or []
+        if not kurve:
             continue
-        stats = re.findall(r'<stat name="([A-Z_0-9]+)" scaling="(\d+)"', block.group(3))
-        if stats:
-            referenzen[item_id] = stats
-    needed = {progression for stats in referenzen.values() for _, progression in stats}
+        referenzen[ident] = [(key, str(progression)) for key, progression in kurve]
+        needed.update(progression for _, progression in referenzen[ident])
+    if not needed:
+        return referenzen, {}
+    if not progressions_path.is_file():
+        raise SystemExit('Stat-Progressionen fehlen: %s' % progressions_path)
+    daten = json.loads(progressions_path.read_text(encoding='utf-8'))
+    arten = daten.get('kinds') or {}
+    schaetze = daten.get('progressions') or {}
     progressions = {}
-    progress_text = (lore / 'progressions.xml').read_text(encoding='utf-8')
-    pattern = re.compile(
-        r'<(linearInterpolationProgression|arrayProgression) identifier="(\d+)"([^>]*)>(.*?)</\1>',
-        re.S)
-    for block in pattern.finditer(progress_text):
-        kind, progression_id, attrs, body = block.groups()
-        if progression_id not in needed:
+    for ident in needed:
+        key = '%08X' % int(ident)
+        points = schaetze.get(key)
+        if not points:
             continue
-        if kind == 'linearInterpolationProgression':
-            points = [[float(x), float(y)] for x, y in
-                      re.findall(r'<point x="([-\d.]+)" y="([-\d.]+)"', body)]
-            progressions[progression_id] = ['linear', points]
+        if arten.get(key) == 'linear':
+            progressions[ident] = ['linear', [[float(x), float(y)] for x, y in points]]
         else:
-            min_x = re.search(r'minX="(-?\d+)"', attrs)
-            start = int(min_x.group(1)) if min_x else 1
-            values = []
-            for point in re.finditer(r'<point(?: count="(\d+)")? y="([-\d.]+)"', body):
-                values.extend([float(point.group(2))] * int(point.group(1) or 1))
-            progressions[progression_id] = ['array', start, values]
+            start_stufe = int(points[0][0])
+            progressions[ident] = ['array', start_stufe, [float(y) for _, y in points]]
     missing = needed - set(progressions)
     if missing:
         raise SystemExit('Stat-Progressionen fehlen: %s' % ', '.join(sorted(missing)[:10]))
     return referenzen, progressions
 
 
-def klassen_hauptwerte(lore: Path) -> dict[str, str]:
+def klassen_hauptwerte(pfad: Path) -> dict[str, str]:
     """Use the client's class contributions to identify each class's top damage stat."""
-    path = lore / 'statContribs.xml'
-    if not path.is_file():
-        raise SystemExit('Klassen-Statbeiträge fehlen: %s' % path)
-    root = ElementTree.parse(path).getroot()
+    if not pfad.is_file():
+        raise SystemExit('Klassen-Statbeiträge fehlen: %s' % pfad)
+    daten = json.loads(pfad.read_text(encoding='utf-8')).get('classes') or {}
     result = {}
-    for cls in root.findall('classContribs'):
+    for key, eintrag in daten.items():
         scores = {}
-        for source in cls.findall('statContribs'):
-            key = source.get('sourceStat', '')
-            if key not in ('MIGHT', 'AGILITY', 'WILL'):
+        for source, target, factor in eintrag.get('contributions') or []:
+            if source not in ('MIGHT', 'AGILITY', 'WILL'):
                 continue
-            scores[key] = sum(
-                float(target.get('factor', '0'))
-                for target in source.findall('statContrib')
-                if target.get('targetStat') in ('PHYSICAL_MASTERY', 'TACTICAL_MASTERY')
-            )
+            if target not in ('PHYSICAL_MASTERY', 'TACTICAL_MASTERY'):
+                continue
+            scores[source] = scores.get(source, 0.0) + float(factor)
         if scores:
-            result[cls.get('class', '')] = max(scores, key=scores.get)
+            result[key] = max(scores, key=scores.get)
     return result
 
 
-def baue(quelle: Path, items: dict, lore: Path | None = None) -> dict:
+def baue(quelle: Path, items: dict, progressions_path: Path = PROGRESSIONS,
+         class_stats_path: Path = KLASSEN_STATS) -> dict:
     """Build the lookup from the exporter's stats and the finder catalogue."""
     roh = json.loads(quelle.read_text(encoding='utf-8'))
     export = roh.get('items') or {}
@@ -191,8 +191,8 @@ def baue(quelle: Path, items: dict, lore: Path | None = None) -> dict:
         paare.sort(key=lambda paar: paar[0])
         eintraege[ident] = [stufe if isinstance(stufe, int) and stufe > 0 else None, paare]
 
-    stat_curves, progressions = stat_progressionen(lore, set(items)) if lore else ({}, {})
-    class_priority = klassen_hauptwerte(lore) if lore else {}
+    stat_curves, progressions = stat_progressionen(export, set(items), progressions_path)
+    class_priority = klassen_hauptwerte(class_stats_path)
     stat_curves = {
         ident: [(key, progression) for key, progression in kurve if key in index]
         for ident, kurve in stat_curves.items()
@@ -281,7 +281,7 @@ def main() -> int:
     if not items_datei.is_file():
         raise SystemExit('Katalog fehlt: %s (build_items.py)' % items_datei)
     items = json.loads(items_datei.read_text(encoding='utf-8')).get('items') or {}
-    daten = baue(optionen.quelle, items, LORE)
+    daten = baue(optionen.quelle, items)
     schreibe(daten)
     groesse = (WEB / 'gegenstand-werte.js').stat().st_size
     print('Ratwerte: %d Gegenstände, %d Wertarten, %.1f MB'

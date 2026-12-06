@@ -21,10 +21,13 @@ KATALOG = ROOT / 'daten' / 'items.json'
 
 FIXTURE = {
     'items': {
-        '70000001': {'l': 120, 's': [['MORALE', 900], ['AGILITY', 120], ['ICPR', 0],
-                                    ['ARMOUR', 2177], ['TACTICAL_CRITICAL_MULTIPLIER', 2]]},
-        '70000002': {'l': 200, 's': [['ALL_SKILL_INDUCTION', -5], ['MIGHT', 40]]},
-        '70000009': {'l': 10, 's': [['MORALE', 10]]},
+        '70000001': {'item_level': 120, 'curves': [],
+                     'stats': [['MORALE', 900], ['AGILITY', 120], ['ICPR', 0],
+                               ['ARMOUR', 2177], ['TACTICAL_CRITICAL_MULTIPLIER', 2]]},
+        '70000002': {'item_level': 200, 'curves': [],
+                     'stats': [['ALL_SKILL_INDUCTION', -5], ['MIGHT', 40]]},
+        '70000009': {'item_level': 10, 'curves': [['MORALE', 1879211535]],
+                     'stats': [['MORALE', 10]]},
     },
     'labels': {
         'de': {'MORALE': 'Maximale Moral', 'AGILITY': 'Beweglichkeit', 'ICPR': 'Kraftregeneration im Kampf',
@@ -42,6 +45,16 @@ FIXTURE = {
     'manifest': {'created_utc': '2026-11-08T18:19:30'},
 }
 
+KLASSEN_FIXTURE = {
+    'classes': {
+        'Hunter': {'code': 162, 'contributions': [
+            ['AGILITY', 'PHYSICAL_MASTERY', 3.0], ['AGILITY', 'TACTICAL_MASTERY', 2.0],
+            ['MIGHT', 'PHYSICAL_MASTERY', 1.0]]},
+        'Lore-master': {'code': 185, 'contributions': [
+            ['WILL', 'TACTICAL_MASTERY', 3.0], ['MIGHT', 'PHYSICAL_MASTERY', 1.0]]},
+    },
+}
+
 KATALOG_FIXTURE = {
     '70000001': {'kat': 'ARMOUR', 'slot': 'HEAD', 'n': {'de': 'Helm'}},
     '70000002': {'kat': 'ARMOUR', 'slot': 'HEAD', 'n': {'de': 'Helm zwei'}},
@@ -53,9 +66,14 @@ KATALOG_FIXTURE = {
 class RatwerteBauTests(unittest.TestCase):
     def baue(self):
         with tempfile.TemporaryDirectory() as ordner:
-            quelle = Path(ordner) / 'items-stats.json'
+            ziel = Path(ordner)
+            quelle = ziel / 'item-stats.json'
             quelle.write_text(json.dumps(FIXTURE), encoding='utf-8')
-            return build_ratwerte.baue(quelle, KATALOG_FIXTURE)
+            klassen = ziel / 'class-stats.json'
+            klassen.write_text(json.dumps(KLASSEN_FIXTURE), encoding='utf-8')
+            return build_ratwerte.baue(quelle, KATALOG_FIXTURE,
+                                       progressions_path=ziel / 'progressions.json',
+                                       class_stats_path=klassen)
 
     def test_only_catalogue_items_with_values_or_dps_survive(self):
         daten = self.baue()
@@ -159,8 +177,7 @@ class RatwerteDatenTests(unittest.TestCase):
 
     def test_class_primary_stat_comes_from_client_contributions(self):
         from tools.build_ratwerte import klassen_hauptwerte
-        priorities = klassen_hauptwerte(
-            Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
+        priorities = klassen_hauptwerte(build_ratwerte.KLASSEN_STATS)
         self.assertEqual(len(priorities), 12)
         self.assertEqual(priorities['Hunter'], 'AGILITY')
         self.assertEqual(priorities['Lore-master'], 'WILL')

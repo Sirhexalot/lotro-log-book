@@ -268,6 +268,22 @@ set and the remaining consumers.
    `build_ratwerte.py` (stat curves) and `build_gegenstand_erkennung.py` read
    `items.xml`; those are separate blocks.
 
+17. **Ratwerte (1.17)**: done 06.12.2026. `export_item_stats.py` writes
+   `item-stats.json` from the item records' `Mod_Array` (operator 7, no level
+   range, no description override), the root item level from `items-meta.json`,
+   the linear curves from `progressions.json` and the labels from `stats.json`;
+   armour comes from `Item_Armor_Value_Lookup_Table`. `export_class_stats.py`
+   writes `class-stats.json` from each class record's
+   `AdvTable_DerivedStat_Configuration`. `tools/build_ratwerte.py` reads both
+   plus `progressions.json` instead of `items.xml`, `progressions.xml` and
+   `statContribs.xml`: 61,578 items, 34 stat keys, class priorities, value
+   labels and percentage/direction flags unchanged. Against the same data the
+   generated files differ only for 11 finder items of the 17 whose client
+   records point at other stat curves (level 570+, e.g. `70076EAB` power
+   501 → 1002). The old export's limits are kept on purpose: ranged bonuses,
+   description overrides and non-linear curves stay out, a later block can add
+   them deliberately.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
@@ -276,9 +292,12 @@ names -> traits.
 Companion XML still read today (orientation from the other session, 06.12.2026):
 `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
 `landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
-`disenchantments.xml`; the item search and the landmark detections are neutral
-since 06.12.2026, its remaining `items.xml` readers are `build_ratwerte.py` and
-`build_gegenstand_erkennung.py` (separate blocks). Barter moved to the client export on 06.12.2026
+`disenchantments.xml`; the item search, the landmark detections and the
+advisor's stat values are neutral since 06.12.2026. Remaining `items.xml`
+readers are `build_gegenstand_erkennung.py` (its own `lotro-items-db` copy),
+the name/label fallbacks in `build_items.py`/`build_belohnungen.py`/
+`build_vorkommen.py` and `build_umschmieden.py` (`progressions.xml`) — separate
+blocks. Barter moved to the client export on 06.12.2026
 (`exporters/export_barter.py`); `barters.xml` stays only as the parity fallback
 in `llb.catalogue.barter.build`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
