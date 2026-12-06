@@ -391,6 +391,20 @@ set and the remaining consumers.
    3,8 Mio. Punkten, die Reisedaten unverändert. Neuer Test
    `tests/test_map_markers.py`.
 
+26. **Kartendefinitionen (1.26)**: 06.12.2026. `exporters/export_map_definitions.py`
+   liest das UI-Layout `0x22000041` (`llb.dat.uilayout`) und daraus den
+   Kartenbaum: 232 Parchment-Maps, 1.324 Innenkarten, 783 Kartenlinks, Bilder,
+   Skalen, Rahmen und Namen in DE/EN/FR. Rahmen: 1.553 von 1.556 exakt, drei
+   „Ost Morthil“-Basemaps tragen in der Companion-Datei eine ältere Skala;
+   Links: 774 von 787 einfachen Links identisch, 13 fehlen (Rückverweise von
+   Kind- zu Elternkarte), 9 zusätzlich — die für den Übersichts-Fit genutzten
+   Links sind vollständig. `MagicQuestLog/tools/game_maps.py` und
+   `tools/zonen.innenkarten()` lesen jetzt `map-definitions.json`; Vorkommen,
+   Truhen und Reisedaten bleiben byte-gleich. Kartenebenen: 1.236 statt 1.225
+   Karten (11 zusätzliche Räume, die vorher auf eine geteilte Basemap zeigten)
+   und 3.824.792 statt 3.824.672 Punkte. Neuer Test
+   `tests/test_map_definitions.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from itemnamen import sauberer_name
 
 LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
+KARTENDATEN = Path('/Users/adrian/Developer/Lotro/lotro-data/map-definitions.json')
 # Landblocks from the repository checkout of LOTRO Companion: newer than the copy
 # in the application folder. The newer of the two files is used, so a refreshed
 # checkout wins on its own.
@@ -199,8 +200,8 @@ def ortsname(text: str, sprache: str) -> str:
 def innenkarten(lore: Path = LORE, ohne_zuschnitt: bool = False) -> dict[int, dict]:
     """Zone id -> the room's own picture: ``{"map": id, "bild": file, "west": …}``.
 
-    A dungeon names its basemap (`dungeons.xml`), and `maps/maps/maps.xml` holds
-    that basemap's image and frame. The picture is the resource the map macro
+    The neutral map definitions (`lotro-data/map-definitions.json`) name every
+    room's basemap image and frame. The picture is the resource the map macro
     serves (``<map id>.png`` under ``Karten/``). Rooms without a basemap (or
     without a frame) are simply absent - no picture is invented.
 
@@ -209,30 +210,16 @@ def innenkarten(lore: Path = LORE, ohne_zuschnitt: bool = False) -> dict[int, di
     is moved onto that cut-out, so a position still lands on the right spot.
     `ohne_zuschnitt` gives the client's original frame, for the exporter itself.
     """
-    basemap: dict[int, int] = {}
-    for treffer in re.finditer(r'<dungeon id="(\d+)" name="([^"]*)" basemapId="(\d+)"',
-                               (lore / 'dungeons.xml').read_text(encoding='utf-8')):
-        basemap[int(treffer.group(1))] = int(treffer.group(3))
-    if not basemap:
-        return {}
-    rahmen: dict[int, dict] = {}
-    for treffer in re.finditer(r'<map id="(\d+)" name="([^"]*)" imageId="(\d+)">(.*?)</map>',
-                               (lore / 'maps' / 'maps' / 'maps.xml').read_text(encoding='utf-8'),
-                               re.S):
-        koerper = treffer.group(4)
-        tief = re.search(r'<min longitude="([-\d.]+)" latitude="([-\d.]+)"', koerper)
-        hoch = re.search(r'<max longitude="([-\d.]+)" latitude="([-\d.]+)"', koerper)
-        if not (tief and hoch):
-            continue
-        ident = int(treffer.group(1))
-        rahmen[int(treffer.group(3))] = {
-            'map': ident, 'bild': '%d.png' % ident, 'name': treffer.group(2),
-            'west': float(tief.group(1)), 'south': float(tief.group(2)),
-            'east': float(hoch.group(1)), 'north': float(hoch.group(2))}
+    daten = json.loads(KARTENDATEN.read_text(encoding='utf-8'))
     ergebnis: dict[int, dict] = {}
-    for zone, bild in basemap.items():
-        if bild in rahmen:
-            ergebnis[zone] = dict(rahmen[bild], bild_id=bild)
+    for eintrag in daten['interiors']:
+        ident = eintrag['id']
+        ergebnis[ident] = {
+            'map': ident, 'bild': '%d.png' % ident,
+            'name': (eintrag['name'] or {}).get('en') or '',
+            'west': eintrag['west'], 'south': eintrag['south'],
+            'east': eintrag['east'], 'north': eintrag['north'],
+            'bild_id': eintrag['image']}
 
     schnitte = {} if ohne_zuschnitt else zuschnitte()
     for karte in ergebnis.values():

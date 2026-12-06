@@ -305,12 +305,13 @@ Hunting hints from creature placements are no exact deed objective positions.
 **A map is a separate entity.** It is not the same as a
 geographical area or a website navigation node.
 
-- `parchmentMaps.xml`: map ID, name, region code, parent map,
+- `lotro-data/map-definitions.json` (built by `export_map_definitions.py` from
+  the client UI layout): map ID, names per language, region code, parent map,
   quest guide information and assigned area references.
-- `maps/maps/maps.xml`: map ID, `imageId`, geographical factor,
-  min/max limits and further substructures captured in the appendix.
-- `maps/links.xml`: source ID, target ID, link position and
-  actually present additional attributes.
+- The same file: map ID, `imageId`, geographical factor, min/max limits and the
+  interior room frames; the appendix still describes the former XML sources.
+- The same file: source ID, target ID and link position. `maps/links.xml` stays
+  the source for the `TO_DUNGEON` links and their additional attributes.
 
 **Re-check of the complete link set:** 2,557 links. The 2,557
 `parentId` occurrences distribute over 1,152 map references resolvable in `maps.xml`
@@ -319,8 +320,9 @@ All source IDs resolve in this union. Of 2,557 target references
 two are missing in the checked map set: `268448107` and `268449764`.
 They are therefore unexplained, not invalid across the board. The `parentId` of any
 link is in particular no proof of a map parent relation.
-- `maps/labels/<Sprache>/basemaps.xml`: language-dependent map name.
-- Markers have their own IDs and category/DID/position references.
+- Language-dependent map names travel in the same file.
+- Markers have their own IDs and category/DID/position references
+  (`lotro-data/map-markers.json`).
 
 Two maps can use the same image and have different frames.
 A navigation link is not automatically a geographical containment relation.
@@ -344,7 +346,7 @@ A map name is display text, not an identity. `kartenname()` derives it in a
 fixed order: language label of the map, common prefix of the child maps,
 English name via map labels and area names, finally a technical
 substitute name. If a caption is missing in the client, the map has
-assigned areas in `parchmentMaps.xml` nonetheless. Their names are the reliable
+assigned areas in the map definitions nonetheless. Their names are the reliable
 naming source (`gebietsnamen()` from the own DAT export). They need
 the same cleanup as item names, because individual area names carry
 client escapes such as `\q` (8 of 1,610).
@@ -358,8 +360,8 @@ data deficiency, not a game label. The number is measured via
 
 The website navigation (region → landscape → sub-map) is a projection
 from the labels `f` and the map IDs `fk`. It is not a geography tree:
-`geoAreas.xml` leads region → territory → area, `parchmentMaps.xml` assigns
-maps to areas. Comparison on 21.11.2026: 6 regions, 64 landscapes and
+`lotro-data/geo-areas.json` leads region → territory → area, the map
+definitions assign maps to areas. Comparison on 21.11.2026: 6 regions, 64 landscapes and
 152 sub-maps on our side against 7 regions, 86 territories and 679 areas in
 `geoAreas.xml`. 30 landscapes carry exactly one territory name, 6 form
 an area, 34 carry their own map names; 19 territories distribute over

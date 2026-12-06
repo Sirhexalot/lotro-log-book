@@ -106,12 +106,12 @@ and the client's own map definitions:
   zone of every client marker, with the localised name per kind
   (`export_map_markers.py`). The region travels with the marker; it cannot be
   guessed from the numbers because two regions share the coordinate space.
-- `maps/links.xml` — `TO_DUNGEON` endpoints and destination interior-map IDs;
-  destination names come from the client's basemap labels.
-- `maps/maps/maps.xml` + `parchmentMaps.xml` through
-  `MagicQuestLog/tools/game_maps.py` — which map holds a position.
-- `dungeons.xml` and the basemap frame through `tools/zonen.py` — which room a
-  marker's `parentZoneId` belongs to and where its point sits on the picture.
+- `lotro-data/map-definitions.json` (with `MagicQuestLog/tools/game_maps.py`) —
+  map tree, frames, links and the room frames; `maps/links.xml` is still read
+  for the `TO_DUNGEON` endpoints and destination interior-map IDs, their names
+  come from the client's basemap labels.
+- `tools/zonen.py` — which room a marker's `parentZoneId` belongs to and where
+  its point sits on the picture, from the same neutral room frames.
 
 Output, all generated and outside the repository (`.gitignore`):
 
