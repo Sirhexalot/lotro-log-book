@@ -17,7 +17,6 @@ itself has no ID (the resource spawn table), and then only as a hint.
 import json
 import os
 import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from itemnamen import sauberer_name
@@ -37,66 +36,66 @@ VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VOLL = KATALOG / 'items.json'
 ITEM_META = Path('/Users/adrian/Developer/Lotro/lotro-data/items-meta.json')
-# Was man an einem Tauschhändler bekommt. Die Liste steht im Companion-Repo und
-# ist der einzige Beleg dafür, dass ein Gegenstand gezielt erreichbar ist.
-BARTERS = Path('/Users/adrian/Developer/Lotro/companion/lotro-data/lore/barters.xml')
+# Der neutrale Händlerkatalog (llb.catalogue.vendors) trägt die Tauschhändler,
+# ihre Profile und Angebote; die Tauschzeilen der Gegenstände kommen von dort.
+VENDORS = KATALOG / 'vendors.json'
+
+
+def ohne_marken(text: str) -> str:
+    """Drop the client's gender/number marks (`[m]`, `[f]`, `[mv]`, …)."""
+    vorher = None
+    while vorher != text:
+        vorher = text
+        text = re.sub(r'\[[^\]]*\]', '', text)
+    return re.sub(r'\s+', ' ', text).strip()
 
 
 def tausch_quellen() -> dict:
-    """Gegenstand → Tauschhändler, aus `barters.xml`.
+    """Gegenstand → Tauschhändler, aus dem neutralen Händlerkatalog.
 
     Das Empfangene ist der Gegenstand, das Gegebene die Währung. Ein Profil
     sammelt mehrere Einträge und wird von mehreren Händlern genutzt; deshalb
-    zwei Durchgänge. Ohne Profilnamen bleibt der Händler allein stehen.
+    wird pro (Titel, Profilname) eine Zeile behalten. Händler ohne eigene Seite
+    (reine Tauschhändler) tragen Name und Titel aus `vendor_texts`.
     """
-    if not BARTERS.is_file():
+    if not VENDORS.is_file():
         return {}
-    profile, haendler = {}, {}
-    for _, knoten in ET.iterparse(BARTERS):
-        if knoten.tag == 'barterProfile':
-            # Ein Profil kommt zweimal vor: als leere Referenz im Händler und
-            # als Definition mit Namen und Einträgen. Nur die Definition zählt;
-            # die Referenz bleibt im Baum, damit der Händler sie noch nennt.
-            if not knoten.get('name'):
-                continue
-            empfangen = []
-            for eintrag in knoten.iter('receive'):
-                ident = str(eintrag.get('id') or '')
-                if ident.isdigit():
-                    empfangen.append('%08X' % (int(ident) & 0xffffffff))
-            profile[knoten.get('profileId')] = {'name': knoten.get('name'),
-                                                'empfangen': empfangen}
-            knoten.clear()
-        elif knoten.tag == 'barterer' and knoten.get('id'):
-            haendler['%08X' % (int(knoten.get('id')) & 0xffffffff)] = {
-                'name': knoten.get('name') or '',
-                'title': knoten.get('title') or '',
-                'profile': [p.get('profileId') for p in knoten.iter('barterProfile')
-                            if p.get('profileId')],
-            }
-            knoten.clear()
+    daten = json.loads(VENDORS.read_text(encoding='utf-8'))
+    haendler = daten.get('vendors') or {}
+    barter = daten.get('barter') or {}
+    profile = barter.get('profiles') or {}
+    texte = barter.get('vendor_texts') or {}
+
+    def name_of(ident, field):
+        row = haendler.get(ident) or {}
+        fallback = texte.get(ident) or {}
+        namen = row.get(field) or fallback.get(field) or {}
+        return ohne_marken(namen.get('en') or namen.get('de') or '')
+
     quellen = {}
-    for händler_id, daten in haendler.items():
-        for profil_id in daten['profile']:
+    for haendler_id, profil_ids in (barter.get('vendors') or {}).items():
+        name = name_of(haendler_id, 'name') or haendler_id
+        title = name_of(haendler_id, 'title')
+        for profil_id in profil_ids:
             profil = profile.get(profil_id) or {}
-            for iid in profil.get('empfangen') or []:
-                # Ein Profil hängt oft an vielen Händlern desselben Berufs (alle
-                # Jägertrainer führen dieselbe Tauschliste). Für die Seite zählt
-                # die Tauschliste und ein belegter Händler, nicht 20 gleiche
-                # Zeilen; die Anzahl bleibt als Hinweis erhalten.
-                schluessel = (daten['title'], profil.get('name') or '')
-                eintrag = quellen.setdefault(iid, {})
-                if schluessel in eintrag:
-                    eintrag[schluessel]['weitere'] = eintrag[schluessel].get('weitere', 1) + 1
-                    continue
-                eintrag[schluessel] = {
-                    # Die Kennung bleibt dezimal, wie in barters.xml: der
-                    # Händlerbau erwartet sie so, die Seiten rechnen sie um.
-                    'id': str(int(händler_id, 16)),
-                    'name': daten['name'] or händler_id,
-                    'title': daten['title'],
-                    'area': profil.get('name') or '',
-                }
+            pname = ohne_marken((profil.get('name') or {}).get('en')
+                                or (profil.get('name') or {}).get('de') or '')
+            for angebot in profil.get('offers') or []:
+                for teil in angebot.get('receive') or []:
+                    iid = str(teil[0] if isinstance(teil, list) else teil).upper()
+                    schluessel = (title, pname)
+                    eintrag = quellen.setdefault(iid, {})
+                    if schluessel in eintrag:
+                        eintrag[schluessel]['weitere'] = eintrag[schluessel].get('weitere', 1) + 1
+                        continue
+                    eintrag[schluessel] = {
+                        # Die Kennung bleibt dezimal, wie in den Tauschzeilen
+                        # bisher: der Händlerbau erwartet sie so.
+                        'id': str(int(haendler_id, 16)),
+                        'name': name,
+                        'title': title,
+                        'area': pname,
+                    }
     return {iid: list(rows.values()) for iid, rows in quellen.items()}
 
 

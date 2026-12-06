@@ -329,6 +329,19 @@ set and the remaining consumers.
    „Teakbrett“, ein optionales Rezept-Zutat entfällt, ein Gegenstand wird
    Uncommon/570). Neuer Test `tests/test_rezeptvarianten.py`.
 
+22. **Tausch (1.22)**: done 06.12.2026. `build_items.tausch_quellen()` liest die
+   Tauschzeilen aus dem neutralen Händlerkatalog (`vendors.json`: `barter`
+   vendors/profiles/offers, Namen und Titel je Sprache, `vendor_texts` für
+   Händler ohne eigene Seite) statt aus `barters.xml`. Die Titel der
+   Tauschhändler kommen jetzt aus dem Barter-Export (`OccupationTitle`), auch
+   wenn der NPC-Export den Händler nicht führt; `[m]`-Marken und doppelte
+   Leerzeichen werden entfernt. Folge: 928 neue Tauschwaren, 6 PvMP-Saison-
+   Rahmen/Titel entfallen (der Client führt ihre Angebote nicht mehr), 969
+   Gegenstände mit geänderten Tauschzeilen; Finder 80.727, Ratwerte 64.595,
+   `daten/tauschwaren.json` 3.445 Listen. Tests: `test_item_model`,
+   `test_tauschwaren`, `test_vendor_viewmodel`, `test_gegenstandssuche` grün;
+   Exporter-Test für `vendor_texts` in `tests/test_vendors.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
@@ -342,6 +355,7 @@ advisor's stat values, the reforge curve and the recognition base are neutral
 since 06.12.2026. Remaining `items.xml`
 readers are `build_vorkommen.py` (`resources.xml`, `geoAreas.xml` and the
 marker files — the marker block) and the audit scripts under `docs/datenraum/`.
+Barter is neutral since 06.12.2026 (site build reads `vendors.json`).
 `build_gegenstand_erkennung.py` and the recipe variants are neutral since
 06.12.2026. Barter moved to the client export on 06.12.2026
 (`exporters/export_barter.py`); `barters.xml` stays only as the parity fallback
