@@ -224,9 +224,16 @@ set and the remaining consumers.
    and chains from it — `zonen()` is field-identical for all 1,995 zones.
    Still open in this block: the landblock **rooms and cells** (dungeon per
    block and per cell) from the LandblockInfo records; the client stores them in
-   `client_cell_<region>.dat` (`0x80200000 + …`) but the record mixes a variable
-   entity/weenie section with the properties, so the parser needs its own pass.
-   The landblock **areas** are already neutral (`landblock-areas.json`).
+   `client_cell_<region>.dat` (`0x80200000 + …`). The block room (`Dungeon_DID`)
+   is solved (1,302 blocks via the property signature), the cells are not: in
+   blocks with `flags=3` (links + cells) the cell list does not follow where the
+   format predicts.
+   Two findings keep `zonen.bloecke()` on `landblocks.xml`:
+   (a) the block map's `Area_DID` is **stale** for 553 blocks — block 1/1/204
+   says "Hobbiton-Bywater" where the game shows "Ephel Angren" — so the neutral
+   area table would put 26 vendor places under a wrong area name;
+   (b) the cell rooms are missing. The neutral `geo-areas.json` names and chains
+   are in use; the block linkage waits for a reliable area and cell source.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
