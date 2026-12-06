@@ -215,6 +215,19 @@ set and the remaining consumers.
    reads the neutral file; `daten/zerlegung.json` differs only in those 23
    rows (26,364 instead of 26,341).
 
+14. **Karten-Block, Teil 1 (1.14)**: the area hierarchy is neutral.
+   `llb.catalogue.geo_areas` writes `geo-areas.json` from the client's area
+   records (regions class 180, territories 692, areas 690, rooms 691): 5
+   regions, 86 territories, 679 areas, 1,324 rooms. Territories and areas match
+   `geoAreas.xml` in id, parent and name; the rooms match `dungeons.xml` in
+   name. `tools/zonen.py` and `llb/catalogue/places.py` take their zone names
+   and chains from it — `zonen()` is field-identical for all 1,995 zones.
+   Still open in this block: the landblock **rooms and cells** (dungeon per
+   block and per cell) from the LandblockInfo records; the client stores them in
+   `client_cell_<region>.dat` (`0x80200000 + …`) but the record mixes a variable
+   entity/weenie section with the properties, so the parser needs its own pass.
+   The landblock **areas** are already neutral (`landblock-areas.json`).
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

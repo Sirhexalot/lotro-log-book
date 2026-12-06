@@ -143,48 +143,23 @@ def zonen(lore: Path = LORE) -> dict[int, dict]:
     areas of the world; a dungeon has no ancestors in the client's data, so its
     chain stays empty and the page falls back to the recorded region.
     """
+    daten = json.loads((Path('/Users/adrian/Developer/Lotro/lotro-data')
+                        / 'geo-areas.json').read_text(encoding='utf-8'))
     arten: dict[int, str] = {}
-    roh: dict[int, str] = {}
-    eltern: dict[int, int | None] = {}
-    art_je_id: dict[int, str] = {}
-    for treffer in re.finditer(r'<(region|territory|area)\b([^>]*)>',
-                               (lore / 'geoAreas.xml').read_text(encoding='utf-8')):
-        felder = dict(re.findall(r'(\w+)="([^"]*)"', treffer.group(2)))
-        if 'id' not in felder:
-            continue
-        ident = int(felder['id'])
-        art_je_id[ident] = treffer.group(1)
-        eltern[ident] = int(felder['parentId']) if felder.get('parentId') else None
-        roh.setdefault(ident, felder.get('name', ''))
-        if treffer.group(1) != 'area':
-            continue
-        arten[ident] = 'area'
-        roh[ident] = felder.get('name', '')
-    for treffer in re.finditer(
-            r'<dungeon id="(\d+)" name="([^"]*)"',
-            (lore / 'dungeons.xml').read_text(encoding='utf-8')):
-        ident = int(treffer.group(1))
-        arten.setdefault(ident, 'dungeon')
-        roh.setdefault(ident, treffer.group(2))
-
-    # All names, so the ancestors of an area can be named as well.
     alle: dict[int, dict[str, str]] = {}
-    for sprache in LANGS:
-        for datei in ('geoAreas', 'dungeons'):
-            pfad = lore / 'labels' / sprache / (datei + '.xml')
-            if not pfad.is_file():
-                continue
-            for treffer in re.finditer(r'<label key="(\d+)" value="([^"]*)"',
-                                       pfad.read_text(encoding='utf-8')):
-                ident = int(treffer.group(1))
-                if ident in art_je_id or ident in arten:
-                    alle.setdefault(ident, {})[sprache] = treffer.group(2)
-    namen: dict[int, dict[str, str]] = {}
-    for ident in arten:
-        eintrag = namen.setdefault(ident, {})
-        quellen = (alle.get(ident) or {},)
-        for sprache in LANGS:
-            eintrag[sprache] = (quellen[0].get(sprache) or roh.get(ident, ''))
+    eltern: dict[int, int | None] = {}
+    for bucket, art in (('regions', None), ('territories', None),
+                        ('areas', 'area'), ('dungeons', 'dungeon')):
+        for ident, eintrag in daten[bucket].items():
+            if art:
+                arten[int(ident)] = art
+            alle[int(ident)] = eintrag['name']
+    for bucket in ('areas', 'territories'):
+        for ident, eintrag in daten[bucket].items():
+            eltern[int(ident)] = int(eintrag.get('territory')) if eintrag.get('territory') else None
+    for ident, eintrag in daten['territories'].items():
+        eltern[int(ident)] = int(eintrag.get('region')) if eintrag.get('region') else None
+    namen: dict[int, dict[str, str]] = {ident: dict(texte) for ident, texte in alle.items()}
 
     karten = karten_infos()
     ergebnis: dict[int, dict] = {}
