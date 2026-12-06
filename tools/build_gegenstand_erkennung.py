@@ -8,9 +8,9 @@ when it has no source of its own: account-bound gear, quest props, generic loot.
 It is **not** loaded as a whole. `web/erkennung/` holds 256 shards by id, about
 70 kB each; the advisor fetches only the shards it needs.
 
-Sources: the client catalogue (`items.xml`) for category, slot, quality, levels,
-damage type and requirements; the full item export for localised names, icons
-and descriptions. Nothing personal is read.
+Sources: the neutral item catalogue (`lotro-data/items-meta.json`) for
+category, slot, quality, levels, damage type and requirements; the full item
+export for localised names, icons and descriptions. Nothing personal is read.
 
     python3 tools/build_gegenstand_erkennung.py
     python3 tools/build_gegenstand_erkennung.py --pruefen
@@ -19,7 +19,6 @@ import argparse
 import json
 import os
 import sys
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
@@ -31,7 +30,8 @@ WEB = HIER / 'web'
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 
-CLIENT_ITEMS = Path('/Users/adrian/Developer/Lotro/companion/lotro-items-db/items.xml')
+LOTRO_DATA = Path(os.environ.get('MQL_DATA', Path.home() / 'Developer' / 'Lotro' / 'lotro-data'))
+ITEM_META = LOTRO_DATA / 'items-meta.json'
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VOLL = KATALOG / 'items.json'
 FINDER = WEB / 'gegenstaende-de.js'
@@ -65,31 +65,25 @@ def finder_ids() -> set:
 
 def client_fakten() -> dict:
     """Kategorie, Platz, Qualität, Stufen, Schadensart, Voraussetzungen."""
-    if not CLIENT_ITEMS.is_file():
-        raise SystemExit('MISSING %s' % CLIENT_ITEMS)
+    if not ITEM_META.is_file():
+        raise SystemExit('MISSING %s' % ITEM_META)
     fakten = {}
-    for _, eintrag in ElementTree.iterparse(CLIENT_ITEMS):
-        if eintrag.tag != 'item':
-            continue
-        ident = kennung(eintrag.get('key'))
-        if not ident:
-            eintrag.clear()
-            continue
+    for eintrag in json.loads(ITEM_META.read_text(encoding='utf-8')).get('items') or []:
+        ident = '%08X' % eintrag['id']
         fakten[ident] = {
-            'name': eintrag.get('name') or '',
+            'name': (eintrag.get('name') or {}).get('en') or '',
             'kat': eintrag.get('category') or '',
             'slot': eintrag.get('slot') or '',
             'q': eintrag.get('quality') or '',
-            'l': int(eintrag.get('level') or 0),
-            'ml': int(eintrag.get('minLevel') or 0),
-            'dt': eintrag.get('damageType') or '',
-            'sc': bool((eintrag.get('scaling') or '').strip()),
-            'rk': eintrag.get('requiredClass') or '',
-            'rr': eintrag.get('requiredRace') or '',
-            'at': eintrag.get('armourType') or '',
-            'wt': eintrag.get('weaponType') or '',
+            'l': int(eintrag.get('item_level') or 0),
+            'ml': int(eintrag.get('min_level') or 0),
+            'dt': eintrag.get('damage_type') or '',
+            'sc': bool(eintrag.get('scaling')),
+            'rk': eintrag.get('required_class') or '',
+            'rr': eintrag.get('required_race') or '',
+            'at': eintrag.get('armour_type') or '',
+            'wt': eintrag.get('weapon_type') or '',
         }
-        eintrag.clear()
     return fakten
 
 

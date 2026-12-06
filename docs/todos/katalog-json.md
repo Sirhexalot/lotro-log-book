@@ -284,6 +284,26 @@ set and the remaining consumers.
    description overrides and non-linear curves stay out, a later block can add
    them deliberately.
 
+18. **Umschmieden (1.18)**: done 06.12.2026. `tools/build_umschmieden.py` reads
+   the reforge curve (progression 1879422471) from `lotro-data/progressions.json`
+   instead of `progressions.xml`; the highest legendary item level stays the
+   named constant 570, because Companion builds its `game.xml` from a hard-coded
+   value (no client record identified). `web/umschmieden.js` is byte-identical
+   (26 steps, [1, 1] … [156, 570], level 126 → 449); new test
+   `tests/test_umschmieden.py`.
+
+19. **Erkennungsbasis (1.19)**: done 06.12.2026.
+   `tools/build_gegenstand_erkennung.py` takes category, slot, quality, levels,
+   damage type and requirements from `lotro-data/items-meta.json` instead of
+   Companion's `lotro-items-db/items.xml`. 152.087 Gegenstände mit deutschem
+   Namen, alle 77.061 Finder-IDs abgedeckt; die Teilladungen (4.096 je Sprache)
+   sind byte-gleich bis auf vier katalog-eigene Rahmen, die vorher am
+   namenlosen Datenbank-Eintrag hingen und jetzt über die Katalog-Ergänzung
+   einen Namen bekommen. Die 39 Gegenstände, die nur die Companion-Datenbank
+   kannte (Reittier-Bücher, ein Rezept), hatten nie einen lokalisierten Namen
+   und standen deshalb in keiner Teilladung; sie entfallen aus der großen
+   JSON-Datei. Neuer Test in `tests/test_gegenstand_erkennung.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
@@ -292,12 +312,12 @@ names -> traits.
 Companion XML still read today (orientation from the other session, 06.12.2026):
 `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
 `landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
-`disenchantments.xml`; the item search, the landmark detections and the
-advisor's stat values are neutral since 06.12.2026. Remaining `items.xml`
-readers are `build_gegenstand_erkennung.py` (its own `lotro-items-db` copy),
-the name/label fallbacks in `build_items.py`/`build_belohnungen.py`/
-`build_vorkommen.py` and `build_umschmieden.py` (`progressions.xml`) — separate
-blocks. Barter moved to the client export on 06.12.2026
+`disenchantments.xml`; the item search, the landmark detections, the
+advisor's stat values, the reforge curve and the recognition base are neutral
+since 06.12.2026. Remaining `items.xml`
+readers are the name/label fallbacks in `build_items.py`/`build_belohnungen.py`/
+`build_vorkommen.py` — separate blocks. `build_gegenstand_erkennung.py` is
+neutral since 06.12.2026. Barter moved to the client export on 06.12.2026
 (`exporters/export_barter.py`); `barters.xml` stays only as the parity fallback
 in `llb.catalogue.barter.build`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel

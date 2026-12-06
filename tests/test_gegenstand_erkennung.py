@@ -58,6 +58,27 @@ class ErkennungTests(unittest.TestCase):
                                '%s: zu wenige Namen (%d von %d)'
                                % (sprache, mit, len(self.daten)))
 
+    def test_builder_reads_the_neutral_item_catalogue(self):
+        """No Companion items-db since 06.12.2026.
+
+        Category, slot, quality, levels, damage type and requirements come from
+        `lotro-data/items-meta.json`; the `lotro-items-db` copy of Companion is
+        no longer read.
+        """
+        import sys
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import build_gegenstand_erkennung as bau
+        quelltext = (ROOT / 'tools' / 'build_gegenstand_erkennung.py').read_text(
+            encoding='utf-8')
+        self.assertNotIn('lotro-items-db', quelltext)
+        self.assertTrue(bau.ITEM_META.is_file(), bau.ITEM_META)
+        fakten = bau.client_fakten()
+        self.assertGreater(len(fakten), 150000)
+        helm = fakten['70000411']
+        self.assertEqual(helm['kat'], 'ARMOUR')
+        self.assertEqual(helm['slot'], 'HAND')
+        self.assertEqual(helm['q'], 'UNCOMMON')
+
     def test_shards_are_small_and_reach_a_known_item(self):
         for sprache in SPRACHEN:
             ordner = SCHARDEN / sprache
