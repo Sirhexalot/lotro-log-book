@@ -315,6 +315,20 @@ set and the remaining consumers.
    Bindung jetzt gegen `items-meta.json`. Offen in `build_items.py` bleiben nur
    die Rezept-Ergebnisvarianten (`recipes.xml`, eigener Block).
 
+21. **Rezept-Ergebnisvarianten (1.21)**: done 06.12.2026.
+   `export_recipes.py` liest `CraftRecipe_MultiOutputArray` und schreibt die
+   Ergebnispaare als `mo`; `llb.catalogue.recipes` gibt sie als `outputs` weiter.
+   `build_rezepte.result_variants()` nimmt jetzt die Rezeptdaten statt
+   `recipes.xml`, und `build_items.py`/`build_rezepte.py` lesen keine
+   Companion-Rezeptdatei mehr. Für alle 7.925 exportierten Rezepte stimmen
+   Ergebnis-IDs und normal/kritisch-Marken mit der alten XML-Quelle überein.
+   Zwei Folgen: die Ergebnisgegenstände der Mehrfachrezepte liegen jetzt im
+   Rezept-Export (3.323 zusätzliche Gegenstände in `daten/items.json`, damit
+   80.384 im Finder statt 77.061 und 64.587 mit Ratwerten), und der Client hat
+   seit dem 6.11. einzelne Rezepte/Gegenstände geändert (z. B. „Teak-Brett“ →
+   „Teakbrett“, ein optionales Rezept-Zutat entfällt, ein Gegenstand wird
+   Uncommon/570). Neuer Test `tests/test_rezeptvarianten.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
@@ -326,10 +340,9 @@ Companion XML still read today (orientation from the other session, 06.12.2026):
 `disenchantments.xml`; the item search, the landmark detections, the
 advisor's stat values, the reforge curve and the recognition base are neutral
 since 06.12.2026. Remaining `items.xml`
-readers are the recipe result variants in `build_items.py`
-(`recipes.xml`, multi-output list still missing from `export_recipes.py`), and
-`build_vorkommen.py` (`resources.xml`, `geoAreas.xml` and the marker files —
-the marker block). `build_gegenstand_erkennung.py` is neutral since
+readers are `build_vorkommen.py` (`resources.xml`, `geoAreas.xml` and the
+marker files — the marker block) and the audit scripts under `docs/datenraum/`.
+`build_gegenstand_erkennung.py` and the recipe variants are neutral since
 06.12.2026. Barter moved to the client export on 06.12.2026
 (`exporters/export_barter.py`); `barters.xml` stays only as the parity fallback
 in `llb.catalogue.barter.build`. Two are wiring rather than porting:

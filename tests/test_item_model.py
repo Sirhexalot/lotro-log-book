@@ -127,7 +127,7 @@ class ItemModelTests(unittest.TestCase):
         # The search-data test above is the loss-sensitive check for parity.
         self.assertEqual(len(search_data('de')['e']) - len(ITEMS),
                          len(truhen_ids(lade_beute()) - set(ITEMS)))
-        self.assertEqual(sum(bool(item.get('haendler')) for item in ITEMS.values()), 2693)
+        self.assertEqual(sum(bool(item.get('haendler')) for item in ITEMS.values()), 2891)
         vendor = ITEMS['70000D75']['haendler'][0]
         self.assertEqual(vendor['name']['de'], 'Karlo Schwarzhain')
         shard = __import__('hashlib').md5(b'70000D75').hexdigest()[:2]

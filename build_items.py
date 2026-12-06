@@ -36,10 +36,6 @@ VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
 # slot, quality and the minimum level for every item.
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VOLL = KATALOG / 'items.json'
-# Companion lore folder: only the recipe result variants (`recipes.xml`, see
-# `build_rezepte.result_variants`) still come from here.
-ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LOTRO Companion'
-                 '/app/data/lore/items.xml')
 ITEM_META = Path('/Users/adrian/Developer/Lotro/lotro-data/items-meta.json')
 # Was man an einem Tauschhändler bekommt. Die Liste steht im Companion-Repo und
 # ist der einzige Beleg dafür, dass ein Gegenstand gezielt erreichbar ist.
@@ -274,7 +270,7 @@ def baue():
     item_stufen = {}
     if REZEPTE.is_file():
         rezepte = json.loads(REZEPTE.read_text(encoding='utf-8'))
-        variants = result_variants(ITEM_LORE.parent)
+        variants = result_variants(rezepte)
         for rezept_id, zeile in rezepte['items'].items():
             e = eintrag(rezept_id)
             namen = zeile.get('name') if isinstance(zeile, dict) else None

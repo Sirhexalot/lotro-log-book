@@ -25,7 +25,6 @@ import os
 import json
 import re
 import sys
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 from tools.rezeptkategorien import REST, anzeigename, baum, basis, unbekannt
@@ -33,48 +32,35 @@ from tools.rezeptkategorien import REST, anzeigename, baum, basis, unbekannt
 HIER = Path(__file__).resolve().parent
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 STANDARD = KATALOG / 'recipes.json'
-CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 
 
-def result_variants(lore: Path) -> dict:
-    """All result item ids per recipe, from the client's recipe list.
+def result_variants(data: dict) -> dict:
+    """All result items per recipe, from the neutral export's multi-output list.
 
-    The recipe export carries only the first normal and critical result. The
-    client lists every variant of a recipe (the same recipe can yield several
-    differently named items); the item page needs all of them to answer
-    "where from".
+    A recipe with several outcomes (heraldry, essences) carries `outputs` as
+    `[[result, critical], …]`; the single `result`/`critical_result` pair is the
+    first entry. Recipes without that list fall back to their single pair where
+    the variants are used.
     """
-    path = lore / 'recipes.xml'
-    if not path.is_file():
-        return {}
     variants = {}
-    for recipe in ElementTree.parse(path).getroot().iter('recipe'):
-        raw_id = recipe.get('id')
-        if not raw_id:
-            continue
-        recipe_id = '%08X' % (int(raw_id) & 0xffffffff)
-        found = {}
-        for result in recipe.iter('result'):
-            critical = (result.get('critical') or '').lower() == 'true'
-            level = result.get('itemLevel')
-            for item in result.findall('resultItem'):
-                raw_item = item.get('itemId')
-                if not raw_item:
+    for recipe in data.get('recipes') or []:
+        pairs = recipe.get('outputs') or []
+        if not pairs:
+            # A single outcome: the normal result and, if the client names a
+            # different one, the critical result. Both may be the same item.
+            normal = (recipe.get('result') or [None])[0]
+            critical = (recipe.get('critical_result') or [None])[0]
+            pairs = [[normal, critical]]
+        rows = {}
+        for result, critical in pairs:
+            for item_id, flag in ((result, 'normal'), (critical, 'critical')):
+                if not item_id:
                     continue
-                item_id = '%08X' % (int(raw_item) & 0xffffffff)
-                entry = found.setdefault(item_id, {
-                    'id': item_id, 'name': item.get('name') or '',
-                    'level': 0, 'normal': False, 'critical': False,
-                })
-                entry['normal'] = entry['normal'] or not critical
-                entry['critical'] = entry['critical'] or critical
-                if level and not entry['level']:
-                    try:
-                        entry['level'] = int(level)
-                    except (TypeError, ValueError):
-                        pass
-        if found:
-            variants[recipe_id] = list(found.values())
+                row = rows.setdefault(item_id, {'id': item_id, 'normal': False,
+                                                'critical': False})
+                row[flag] = True
+        if rows:
+            variants[recipe['id']] = list(rows.values())
     return variants
 
 
@@ -104,7 +90,7 @@ def name(record, sprache):
 def baue(quelle, sprache, variants=None):
     data = json.loads(quelle.read_text(encoding='utf-8'))
     items = data.get('items') or {}
-    variants = variants if variants is not None else result_variants(CLIENT_LORE)
+    variants = variants if variants is not None else result_variants(data)
     # Symbol per item, from the shared item model. The recipe data then carries
     # the file name directly and no page needs a second lookup.
     seite = json.loads((HIER / 'daten' / 'items.json').read_text(encoding='utf-8')).get('items') or {}
@@ -214,7 +200,7 @@ def main():
     if not args.quelle.is_file():
         raise SystemExit('Rezeptexport fehlt: %s' % args.quelle)
     zeilen, buendel, kategorie_baum, kategorie_hinweise = baue(
-        args.quelle, args.sprache, result_variants(CLIENT_LORE))
+        args.quelle, args.sprache)
     text = json.dumps({'r': zeilen, 'b': buendel, 'k': kategorie_baum},
                       ensure_ascii=False, separators=(',', ':'))
     ziel = args.ziel / ('rezepte-%s.js' % args.sprache)
