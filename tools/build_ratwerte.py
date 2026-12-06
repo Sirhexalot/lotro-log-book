@@ -212,7 +212,8 @@ def baue(quelle: Path, items: dict, progressions_path: Path = PROGRESSIONS,
     return {
         'schema': 1,
         'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
-        'source': 'items-stats.json (%s), DPS aus daten/items.json' % roh.get('manifest', {}).get('created_utc', '?'),
+        'source': 'item-stats.json (%s), DPS aus daten/items.json'
+                  % (roh.get('created_utc') or roh.get('manifest', {}).get('created_utc', '?')),
         'note': ('Werte je Gegenstand: [Gegenstandsstufe der Werte, [[Schlüssel-Index, Wert], …]]. '
                  'Stat-Progressionen werden auf der wirksamen Gegenstandsstufe ausgewertet.'),
         'keys': schluessel,
