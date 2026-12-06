@@ -268,6 +268,31 @@ class GegenstandssucheTests(unittest.TestCase):
         self.assertIn("gegenstaende-' + sprache", lader)
         self.assertIn('gegenstaende', (ROOT / 'baue_website.py').read_text(encoding='utf-8'))
 
+    def test_builder_reads_the_neutral_item_sources(self):
+        """No Companion file feeds the item search since 06.12.2026.
+
+        Class, equipment category, requirements, damage type and the scaling
+        specification come from `items-meta.json`, the labels from the client
+        enum export and the level curves from `progressions.json`.
+        """
+        import build_gegenstandssuche as bau
+        quelltext = (ROOT / 'build_gegenstandssuche.py').read_text(encoding='utf-8')
+        self.assertNotIn('LOTRO-Companion', quelltext)
+        self.assertNotIn("'items.xml'", quelltext)
+        for datei in (bau.ITEM_META, bau.ENUMS, bau.PROGRESSIONS):
+            self.assertTrue(datei.is_file(), datei)
+        # The client writes `[m]`/`[f]` marks into enum labels; the page shows
+        # the bare word.
+        namen = bau.enum_namen('EquipmentCategory')
+        self.assertTrue(all('[' not in text for names in namen.values()
+                            for text in names.values()))
+        # The six socketable classes are Companion's; the client table lacks them.
+        klassen = bau.enum_namen('ItemClass')
+        self.assertEqual([code for code, _ in bau.ZUSATZ_KLASSEN],
+                         ['2350700', '2350100', '2350200', '2350300',
+                          '2350400', '2350500'])
+        self.assertEqual(list(klassen)[-6:], [code for code, _ in bau.ZUSATZ_KLASSEN])
+
 
 if __name__ == '__main__':
     unittest.main()

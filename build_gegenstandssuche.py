@@ -15,11 +15,9 @@ groups by the game's words instead of inventing buckets.
 
     python3 build_gegenstandssuche.py
 """
-import html
 import json
 import os
 import re
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from tools.sortierung import schluessel
 
@@ -107,11 +105,27 @@ def buendel_von(klasse_englisch: str) -> str:
 # Gegenstands; die Ausrüstungsdatei nur Rüstung, Waffe und den Rest.
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 EXPORT_ITEMS = KATALOG / 'items.json'
-# Die Gegenstandsklassen und Ausrüstungskategorien des Clients, samt ihren
-# übersetzten Namen. Dieselbe Quelle wie der Export, nur ungekürzt.
-CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
-                   '/app/data/lore')
+# Der neutrale Item-Katalog (lotro-dat-exporter) trägt Klasse, Gattung,
+# Voraussetzungen, Schadensart und Skalierung; die Enums und Kurven liegen
+# daneben, damit für die Suche keine Companion-Datei mehr nötig ist.
+LOTRO_DATA = Path(os.environ.get('MQL_DATA', Path.home() / 'Developer' / 'Lotro' / 'lotro-data'))
+ITEM_META = LOTRO_DATA / 'items-meta.json'
+ENUMS = LOTRO_DATA / 'enums' / 'enum-names.json'
+PROGRESSIONS = LOTRO_DATA / 'progressions.json'
 SCHMUCK_KLASSE = '49'
+
+# Die sechs Item-Klassen der Essenzen-Schrift (Worte der Macht, der Meisterschaft,
+# des Handwerks, Schriftrollen, Boxen), die der Client nicht in seiner
+# ItemClass-Tabelle führt: LOTRO Companion vergibt sie selbst und gibt ihnen
+# diese Namen. Reihenfolge wie dort, damit die Filter-Indizes stabil bleiben.
+ZUSATZ_KLASSEN = (
+    ('2350700', {'de': 'Box of Essences', 'en': 'Box of Essences', 'fr': "Boîte d'essences"}),
+    ('2350100', {'de': 'Enhancement Rune', 'en': 'Enhancement Rune', 'fr': "Rune d'amélioration"}),
+    ('2350200', {'de': 'Heraldric Tracery', 'en': 'Heraldric Tracery', 'fr': 'Gravure héraldique'}),
+    ('2350300', {'de': 'Word of Power', 'en': 'Word of Power', 'fr': 'Gravure de pouvoir'}),
+    ('2350400', {'de': 'Word of Mastery', 'en': 'Word of Mastery', 'fr': 'Gravure de maîtrise'}),
+    ('2350500', {'de': 'Word of Craft', 'en': 'Word of Craft', 'fr': "Gravure d'artisanat"}),
+)
 
 
 def roh_export() -> dict:
@@ -122,96 +136,96 @@ def roh_export() -> dict:
 
 
 def roh_klassen() -> dict:
-    """id -> ItemClass-Code und EquipmentCategory-Code aus dem Client-Katalog."""
-    pfad = CLIENT_LORE / 'items.xml'
-    if not pfad.is_file():
+    """id -> ItemClass-Code, Gattung und Voraussetzungen aus dem neutralen Katalog."""
+    if not ITEM_META.is_file():
         return {}
     ergebnis = {}
-    for eintrag in ElementTree.parse(pfad).getroot().iter('item'):
-        schluessel = eintrag.get('key')
-        if not schluessel:
-            continue
-        ergebnis['%08X' % (int(schluessel) & 0xffffffff)] = {
-            'klasse': eintrag.get('class') or '',
-            'gattung': eintrag.get('equipmentCategory') or '',
-            'requiredClass': eintrag.get('requiredClass') or '',
-            'requiredRace': eintrag.get('requiredRace') or '',
-            'armourType': eintrag.get('armourType') or '',
-            'weaponType': eintrag.get('weaponType') or '',
-            'minLevel': eintrag.get('minLevel') or '',
-            # Die Schadensart steht nur bei Waffen im Client-Katalog. Sie ist ein
-            # belegtes Merkmal, kein aus dem Namen geratener Wert.
-            'damageType': eintrag.get('damageType') or '',
-            'scalable': bool((eintrag.get('scaling') or '').strip()),
-            # Die Kurve hinter der Skalierung: Angabe steckt in `scaling`.
-            'scaling': eintrag.get('scaling') or '',
+    for eintrag in json.loads(ITEM_META.read_text(encoding='utf-8')).get('items') or []:
+        ident = '%08X' % eintrag['id']
+        ergebnis[ident] = {
+            'klasse': '' if eintrag.get('class') is None else str(eintrag['class']),
+            'gattung': '' if eintrag.get('equipment_category') is None
+            else str(eintrag['equipment_category']),
+            'requiredClass': eintrag.get('required_class') or '',
+            'requiredRace': eintrag.get('required_race') or '',
+            'armourType': eintrag.get('armour_type') or '',
+            'weaponType': eintrag.get('weapon_type') or '',
+            'minLevel': '' if eintrag.get('min_level') is None else str(eintrag['min_level']),
+            # Die Schadensart steht nur bei Waffen. Sie ist ein belegtes
+            # Merkmal, kein aus dem Namen geratener Wert.
+            'damageType': eintrag.get('damage_type') or '',
+            'damageTypeCode': '' if eintrag.get('damage_type_code') is None
+            else str(eintrag['damage_type_code']),
+            'scalable': bool(eintrag.get('scaling')),
+            # Die Kurve hinter der Skalierung: Angabe steht in `scaling_spec`.
+            'scaling': eintrag.get('scaling_spec') or '',
             'hasExtraRequirement': any(eintrag.get(name) for name in (
-                'requiredEffect', 'requiredFaction', 'requiredGloryRank',
-                'requiredProfession', 'requiredTrait')),
+                'required_effect', 'required_faction', 'required_glory_rank',
+                'required_profession', 'required_trait')),
         }
     return ergebnis
 
 
+def ohne_marken(text: str) -> str:
+    """Drop the client's gender/number marks (`[m]`, `[f]`, `[mv]`, …)."""
+    vorher = None
+    while vorher != text:
+        vorher = text
+        text = re.sub(r'\[[^\]]*\]', '', text)
+    return text.strip()
+
+
 def enum_namen(name: str) -> dict:
-    """Code -> {Sprache: Name} aus einem Client-Enum samt seinen Labeldateien."""
+    """Code -> {Sprache: Name} aus dem neutralen Enum-Export.
+
+    Der Client führt in jedem Enum den Code 0 als „Undef“; nur die
+    ItemClass-Tabelle braucht ihn, weil Gegenstände die Klasse 0 tragen.
+    Die sechs Essenzen-Schrift-Klassen fehlen in der Client-Tabelle und
+    kommen aus `ZUSATZ_KLASSEN`.
+    """
+    if not ENUMS.is_file():
+        return {}
+    alle = json.loads(ENUMS.read_text(encoding='utf-8'))
     codes = {}
-    pfad = CLIENT_LORE / 'enums' / ('%s.xml' % name)
-    if not pfad.is_file():
-        return codes
-    for eintrag in ElementTree.parse(pfad).getroot().iter('entry'):
-        code = eintrag.get('code')
-        if code is not None:
-            codes[code] = {}
-    for sprache in SPRACHEN:
-        label_pfad = CLIENT_LORE / 'labels' / sprache / ('enum-%s.xml' % name)
-        if not label_pfad.is_file():
+    for code, namen in (alle.get(name) or {}).items():
+        if code == '0' and name != 'ItemClass':
             continue
-        labels = {k.get('key'): html.unescape(k.get('value') or '')
-                  for k in ElementTree.parse(label_pfad).getroot().iter('label')}
-        for eintrag in ElementTree.parse(pfad).getroot().iter('entry'):
-            code = eintrag.get('code')
-            if code is None:
-                continue
-            wert = labels.get(eintrag.get('name') or '')
-            if wert:
-                codes[code][sprache] = wert.strip()
+        codes[code] = {sprache: ohne_marken(wert)
+                       for sprache, wert in (namen or {}).items() if wert}
+    if name == 'ItemClass':
+        for code, namen in ZUSATZ_KLASSEN:
+            codes[code] = dict(namen)
     return codes
 
 
-def schadensarten() -> dict:
+def schadensarten(klassen: dict) -> dict:
     """Schadensart-Schlüssel (z. B. ``WESTERNESSE``) → übersetzter Name.
 
-    Der Client nennt die Schadensart als Schlüssel, die Übersetzung steht in
-    ``labels/<sprache>/enum-DamageType.xml``. Nur Arten mit einem Namen werden
-    angeboten; eine rohe Kennung ist kein Filterwert für Spieler.
+    Der Katalog nennt die Schadensart als Schlüssel und ihren Code; die
+    Übersetzung steht im DamageType-Enum des Clients. Nur Arten mit einem Namen
+    werden angeboten; eine rohe Kennung ist kein Filterwert für Spieler.
     """
-    pfad = CLIENT_LORE / 'enums' / 'DamageType.xml'
-    if not pfad.is_file():
+    if not ENUMS.is_file():
         return {}
-    namensschluessel = {}
-    for eintrag in ElementTree.parse(pfad).getroot().iter('entry'):
-        schluessel = eintrag.get('key')
-        if schluessel:
-            namensschluessel[schluessel] = eintrag.get('name') or ''
-    if not namensschluessel:
-        return {}
+    namen = json.loads(ENUMS.read_text(encoding='utf-8')).get('DamageType') or {}
+    codes = {}
+    for eintrag in klassen.values():
+        schluessel = eintrag.get('damageType')
+        code = eintrag.get('damageTypeCode')
+        if schluessel and code:
+            codes[schluessel] = code
     ergebnis = {}
-    for sprache in SPRACHEN:
-        label_pfad = CLIENT_LORE / 'labels' / sprache / ('enum-DamageType.xml')
-        if not label_pfad.is_file():
-            continue
-        labels = {k.get('key'): html.unescape(k.get('value') or '')
-                  for k in ElementTree.parse(label_pfad).getroot().iter('label')}
-        for schluessel, name in namensschluessel.items():
-            wert = labels.get(name)
-            if wert:
-                ergebnis.setdefault(schluessel, {})[sprache] = wert.strip()
+    for schluessel, code in codes.items():
+        wert = namen.get(code) or {}
+        for sprache in SPRACHEN:
+            name = wert.get(sprache)
+            if name:
+                ergebnis.setdefault(schluessel, {})[sprache] = name.strip()
     return {k: v for k, v in ergebnis.items() if v.get('de') or v.get('en')}
 
 
 SKALIERUNG = HIER / 'web' / 'skalierung.js'
 SKALIERUNG_INDEX = HIER / 'daten' / 'skalierung-index.json'
-PROGRESSIONS = CLIENT_LORE / 'progressions.xml'
 
 
 def progressions_id(spec: str) -> str:
@@ -229,7 +243,9 @@ def skalierung_kurven(specs) -> dict:
 
     Der Client schreibt die Kurve als Progression; nur die Stellen, an denen die
     Gegenstandsstufe steigt, werden gebraucht. Ohne Kurve gilt die
-    Gegenstandsstufe aus dem Katalog (etwa `Item_Level#120-`).
+    Gegenstandsstufe aus dem Katalog (etwa `Item_Level#120-`). Nur die
+    Array-Progressionen (eine Stufe, ein Wert) tragen eine solche Kurve; lineare
+    Progressions mit Stützpunkten bleiben wie bisher ohne.
     """
     benoetigt = {}
     for spec in specs:
@@ -238,22 +254,20 @@ def skalierung_kurven(specs) -> dict:
             benoetigt[kennung] = None
     if not benoetigt or not PROGRESSIONS.is_file():
         return {}
-    for _, knoten in ElementTree.iterparse(PROGRESSIONS):
-        ident = knoten.get('identifier')
-        if knoten.tag == 'arrayProgression' and ident in benoetigt and benoetigt[ident] is None:
-            startstufe = int(knoten.get('minX') or 1)
-            werte = []
-            for punkt in knoten.iter('point'):
-                wert = int(float(punkt.get('y')))
-                werte.extend([wert] * int(punkt.get('count') or 1))
-            steigend, letzte = [], None
-            for nummer, gegenstand in enumerate(werte):
-                if gegenstand != letzte:
-                    steigend.append([startstufe + nummer, gegenstand])
-                    letzte = gegenstand
-            benoetigt[ident] = steigend
-        if knoten.tag in ('arrayProgression', 'parameterProgression'):
-            knoten.clear()
+    daten = json.loads(PROGRESSIONS.read_text(encoding='utf-8'))
+    schaetze = daten.get('progressions') or {}
+    arten = daten.get('kinds') or {}
+    for ident in benoetigt:
+        key = '%08X' % int(ident)
+        if arten.get(key) != 'array':
+            continue
+        steigend, letzte = [], None
+        for stufe, gegenstand in schaetze.get(key) or []:
+            gegenstand = int(gegenstand)
+            if gegenstand != letzte:
+                steigend.append([int(stufe), gegenstand])
+                letzte = gegenstand
+        benoetigt[ident] = steigend
     ergebnis = {}
     for spec in specs:
         kennung = progressions_id(spec)
@@ -470,12 +484,12 @@ def main():
     klassen = roh_klassen()
     klasse_namen = enum_namen('ItemClass')
     gattung_namen = enum_namen('EquipmentCategory')
-    schadensart_namen = schadensarten()
-    # Ohne die Klassen aus dem Client fiele Schmuck zurück in "Sonstiges" und
+    schadensart_namen = schadensarten(klassen)
+    # Ohne die Klassen aus dem Katalog fiele Schmuck zurück in "Sonstiges" und
     # die Gruppen wären still falsch. Lieber abbrechen als das ausliefern.
     if roh and not (klassen and klasse_namen and gattung_namen):
-        raise SystemExit('Client-Katalog unvollständig: items.xml, enums/ItemClass.xml und '
-                         'enums/EquipmentCategory.xml unter %s erwartet.' % CLIENT_LORE)
+        raise SystemExit('Item-Katalog unvollständig: %s und %s mit ItemClass und '
+                         'EquipmentCategory erwartet.' % (ITEM_META, ENUMS))
 
     # Skalierung: je Angabe eine Kurve, jede Kurve nur einmal in der Datei.
     specs = {(klassen.get(i) or {}).get('scaling') or '' for i in items}

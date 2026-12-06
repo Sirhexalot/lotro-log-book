@@ -249,6 +249,25 @@ set and the remaining consumers.
    because the client's condition order shifts there, and the goal position now
    comes from the same catalogue.
 
+16. **Gegenstandssuche (1.16)**: done 06.12.2026. `build_gegenstandssuche.py`
+   reads `lotro-data/items-meta.json` (class, equipment category, requirements,
+   damage type and the full scaling specification), `lotro-data/enums/enum-names.json`
+   (ItemClass, EquipmentCategory, DamageType) and `lotro-data/progressions.json`
+   instead of `items.xml`, `enums/*.xml`, `labels/*/enum-*.xml` and
+   `progressions.xml`. `llb/catalogue/item_meta.py` now writes `scaling_spec`
+   (the exact Companion string `[property]#[min]-[max][:progression][;limit:chance]`)
+   and `damage_type_code`, and `export_progressions.py` records `kinds`
+   (`linear`/`array`) so only array progressions feed the level curve. Against
+   the same data the generated files differ only where the client is newer: 82
+   essence recipes carry the client's profession-specific class (296…302 instead
+   of 300), 4 items a minimum level of 160 instead of 151, and the ItemClass
+   filter names code 0 with the client's word „Undef“ instead of an empty label.
+   The six socketable classes `2350100`…`2350700` are Companion's own; their
+   names live in `ZUSATZ_KLASSEN`. `web/skalierung.js` and
+   `daten/skalierung-index.json` are unchanged. Still open in this area:
+   `build_ratwerte.py` (stat curves) and `build_gegenstand_erkennung.py` read
+   `items.xml`; those are separate blocks.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
@@ -257,7 +276,9 @@ names -> traits.
 Companion XML still read today (orientation from the other session, 06.12.2026):
 `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
 `landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
-`disenchantments.xml`. Barter moved to the client export on 06.12.2026
+`disenchantments.xml`; the item search and the landmark detections are neutral
+since 06.12.2026, its remaining `items.xml` readers are `build_ratwerte.py` and
+`build_gegenstand_erkennung.py` (separate blocks). Barter moved to the client export on 06.12.2026
 (`exporters/export_barter.py`); `barters.xml` stays only as the parity fallback
 in `llb.catalogue.barter.build`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
