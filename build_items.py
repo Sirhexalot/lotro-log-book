@@ -36,8 +36,9 @@ VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
 # slot, quality and the minimum level for every item.
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VOLL = KATALOG / 'items.json'
-ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
+ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LOTRO Companion'
                  '/app/data/lore/items.xml')
+ITEM_META = Path('/Users/adrian/Developer/Lotro/lotro-data/items-meta.json')
 # Was man an einem Tauschhändler bekommt. Die Liste steht im Companion-Repo und
 # ist der einzige Beleg dafür, dass ein Gegenstand gezielt erreichbar ist.
 BARTERS = Path('/Users/adrian/Developer/Lotro/companion/lotro-data/lore/barters.xml')
@@ -438,7 +439,7 @@ def baue():
     # 6. Trage-Voraussetzungen. Die Eignungsfarbe im Browser hängt an der
     # Mindeststufe, nicht an der Gegenstandsstufe: ein Stufe-123-Charakter trägt
     # einen Gegenstand mit Mindeststufe 120 und Gegenstandsstufe 388.
-    for iid, req in lade(ITEM_LORE).items():
+    for iid, req in lade(ITEM_META).items():
         if iid in items and req:
             items[iid].update(req)
 

@@ -23,6 +23,7 @@ STANDARD_REWARDS = Path.home() / 'Developer/Lotro/lotro-data/rewards-stats-2026-
 # Trage-Voraussetzungen (Mindeststufe, Klasse, Rüstungsart …) für die Eignungsfarbe.
 ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/Lotro Companion'
                  '/app/data/lore/items.xml')
+ITEM_META = Path('/Users/adrian/Developer/Lotro/lotro-data/items-meta.json')
 
 # The deed's own category, from the export. Codes checked against their names:
 # 20 slayer, 1 explorer, 11 quest deeds, 33/34 lore. Everything else (class,
@@ -163,7 +164,7 @@ def baue(katalog_dir, sprache, ziel, export_dir, rewards_dir):
     tugend_ids = reward_ids(sprache, 'tugenden.json')
     titel_ids = reward_ids(sprache, 'titel.json')
     statistik = item_stats(rewards_dir, sprache)
-    anforderungen = lade(ITEM_LORE)
+    anforderungen = lade(ITEM_META)
     tugenden, titel, gegenstaende = {}, {}, {}
     for art, kind in (('taten', 'd'), ('aufgaben', 'q')):
         for record in sammle(katalog_dir, sprache, art):
