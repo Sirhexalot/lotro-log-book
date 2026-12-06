@@ -1,4 +1,8 @@
-"""The set foundation preserves source IDs, missing pieces and bonus semantics."""
+"""The set foundation preserves source IDs, missing pieces and bonus semantics.
+
+Sets, stats and effects come from the neutral catalogue; only the class and
+armour-type labels are still read from the Companion lore directory.
+"""
 import json
 import tempfile
 import unittest
@@ -13,47 +17,68 @@ def xml_labels(values):
                                 for k, v in values.items()) + '</labels>'
 
 
+def texts(value):
+    return {lang: value for lang in LANGS}
+
+
 class SetsTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.lore = Path(self.temp.name)
-        (self.lore / 'sets.xml').write_text('''<sets>
-          <set id="1879481188" name="Technical name" level="515" maxLevel="154">
-            <item id="1879480885"/><item id="1879481097"/>
-            <bonus nbItems="2">
-              <stat name="DURATION" constant="5" operator="SUBSTRACT"/>
-              <stat name="VITALITY" scaling="1234"/>
-              <specialEffect label="key:description"/>
-              <effect id="42" name="DNT - effect"/>
-              <unrecognised value="secret-code"/>
-            </bonus>
-          </set>
-          <set id="1879481189"><item id="1879480885"/><item id="1879480885"/></set>
-          <set id="1879481190"/>
-        </sets>''', encoding='utf-8')
-        (self.lore / 'stats.xml').write_text('<stats><stat id="1" key="DURATION"/>'
-                                           '<stat id="2" key="Vitality" legacyKey="VITALITY"/></stats>')
         (self.lore / 'classes.xml').write_text('<classes><class id="3" key="Hunter"/></classes>')
         for lang in LANGS:
             folder = self.lore / 'labels' / lang
             folder.mkdir(parents=True)
-            for filename, values in {
-                'itemsSets.xml': {'1879481188': 'Same name\n(Max Level: 154)',
-                                 '1879481189': 'Same name', '1879481190': 'Empty set',
-                                 'key:description': 'A recorded effect.'},
-                'stats.xml': {'1': 'Duration', '2': 'Vitality'},
-                'classes.xml': {'3': 'Hunter'}, 'effects.xml': {'42': 'DNT - effect'},
-            }.items():
-                (folder / filename).write_text(xml_labels(values), encoding='utf-8')
+            (folder / 'classes.xml').write_text(xml_labels({'3': 'Hunter'}), encoding='utf-8')
+
         self.item = identifier('1879480885')
+        self.missing = identifier('1879481097')
+        self.items_meta = {
+            'schema': 1, 'kind': 'item-meta', 'items': [
+                {'id': int(self.item, 16), 'name': texts('Helm'), 'class': 5},
+                {'id': int(self.missing, 16), 'name': texts('Source name'), 'class': 5},
+            ]}
+        self.stats = {'schema': 1, 'kind': 'stats', 'stats': [
+            {'id': 1, 'key': 'DURATION', 'type': None, 'percentage': False,
+             'names': texts('Duration')},
+            {'id': 2, 'key': 'Vitality', 'legacy_key': 'VITALITY', 'type': 'INTEGER',
+             'percentage': False, 'names': texts('Vitality')},
+        ]}
+        self.effects = {'schema': 1, 'kind': 'effects', 'effects': [
+            {'id': 42, 'name': texts('DNT - effect'), 'icon': 1}]}
+        self.item_sets = {'schema': 1, 'kind': 'item-sets', 'sets': [
+            {'id': identifier('1879481188'), 'name': texts('Same name\n(Max Level: 154)'),
+             'level': 515, 'required_level': None, 'max_level': 154,
+             'members': [self.item, self.missing], 'bonuses': [{
+                 'count': 2,
+                 'mods': [
+                     {'kind': 'stat', 'stat': 'DURATION', 'operation': 6, 'constant': 5.0},
+                     {'kind': 'stat', 'stat': 'VITALITY', 'operation': 7,
+                      'progression': '%08X' % 1234},
+                     {'kind': 'special_effect', 'label_key': 'key:description',
+                      'label': texts('A recorded effect.')},
+                 ],
+                 'effects': [{'id': 42, 'spellcraft': -1.0}], 'scripts': []}]},
+            {'id': identifier('1879481189'), 'name': texts('Same name'), 'level': None,
+             'required_level': None, 'max_level': None,
+             'members': [self.item, self.item], 'bonuses': []},
+            {'id': identifier('1879481190'), 'name': texts('Empty set'), 'level': None,
+             'required_level': None, 'max_level': None, 'members': [], 'bonuses': []},
+        ]}
+        self.neutral = {}
+        for key, value in (('item_sets', self.item_sets), ('effects', self.effects),
+                           ('stats', self.stats), ('items_meta', self.items_meta)):
+            path = Path(self.temp.name) / (key + '.json')
+            path.write_text(json.dumps(value, ensure_ascii=False), encoding='utf-8')
+            self.neutral[key] = path
         self.items = {self.item: {'n': {lang: 'Helm' for lang in LANGS}, 'ic': 123}}
         self.details = {self.item: {'set': '1879481188', 'category': 'ARMOUR',
                                    'subtype': 'MEDIUM', 'minLevel': 150, 'level': 523,
                                    'requiredClass': 'Hunter'}}
 
     def test_stable_ids_and_missing_members(self):
-        catalogue, report, indexes = build(self.lore, self.items, self.details)
+        catalogue, report, indexes = build(self.neutral, self.lore, self.items, self.details)
         self.assertEqual(len(catalogue['sets']), 3, 'Same names must not merge sets')
         first = catalogue['sets'][identifier('1879481188')]
         self.assertEqual(first['name']['de'], 'Same name')
@@ -74,7 +99,7 @@ class SetsTest(unittest.TestCase):
             self.assertEqual(witness['min_level'], 150)
 
     def test_bonus_definitions_not_guessed(self):
-        catalogue, report, _ = build(self.lore, self.items, self.details)
+        catalogue, report, _ = build(self.neutral, self.lore, self.items, self.details)
         entries = catalogue['sets'][identifier('1879481188')]['bonuses'][0]['entries']
         self.assertEqual(entries[0]['source']['operator'], 'SUBSTRACT')
         self.assertFalse(entries[0]['display_ready'], 'No invented unit or evaluated value')
@@ -83,20 +108,21 @@ class SetsTest(unittest.TestCase):
         self.assertTrue(entries[2]['display_ready'])
         self.assertFalse(entries[3]['display_ready'], 'DNT must not become player text')
         self.assertEqual(entries[3]['labels']['de'], '')
-        self.assertEqual(report['counts']['problems']['unknown_bonus_type'], 1)
 
     def test_deterministic_and_no_account_data(self):
-        a = json.dumps(build(self.lore, self.items, self.details), sort_keys=True)
-        self.assertEqual(a, json.dumps(build(self.lore, self.items, self.details), sort_keys=True))
+        a = json.dumps(build(self.neutral, self.lore, self.items, self.details), sort_keys=True)
+        self.assertEqual(a, json.dumps(build(self.neutral, self.lore, self.items, self.details),
+                                       sort_keys=True))
         self.assertNotIn(str(self.lore), a)
 
     def test_invalid_and_duplicate_ids_fail(self):
         for value in ['0', '-1', '4294967296']:
             with self.assertRaises(ValueError):
                 identifier(value)
-        (self.lore / 'sets.xml').write_text('<sets><set id="1"/><set id="1"/></sets>')
+        self.item_sets['sets'].append(dict(self.item_sets['sets'][0]))
+        (self.neutral['item_sets']).write_text(json.dumps(self.item_sets), encoding='utf-8')
         with self.assertRaises(ValueError):
-            build(self.lore, self.items, self.details)
+            build(self.neutral, self.lore, self.items, self.details)
 
     def test_typed_constants_and_operators(self):
         translated = {lang: 'Stat' for lang in LANGS}
@@ -124,7 +150,7 @@ class SetsTest(unittest.TestCase):
         for lang in LANGS:
             (self.lore / 'labels' / lang / 'classes.xml').write_text(xml_labels({'3': 'Hunter', '4': 'Burglar'}))
         self.details[self.item]['requiredClass'] = 'Hunter;Burglar'
-        catalogue, report, indexes = build(self.lore, self.items, self.details)
+        catalogue, report, indexes = build(self.neutral, self.lore, self.items, self.details)
         member = catalogue['sets'][identifier('1879481188')]['members'][0]
         self.assertTrue(member['class_known'])
         self.assertEqual(member['classes'], ['Hunter', 'Burglar'])
@@ -132,10 +158,7 @@ class SetsTest(unittest.TestCase):
         self.assertNotIn('unknown_class', report['counts']['problems'])
 
     def test_missing_piece_can_still_have_a_source_name(self):
-        missing = '1879481097'
-        for lang in LANGS:
-            (self.lore / 'labels' / lang / 'items.xml').write_text(xml_labels({missing: 'Source name'}))
-        catalogue, _, _ = build(self.lore, self.items, self.details)
+        catalogue, _, _ = build(self.neutral, self.lore, self.items, self.details)
         member = catalogue['sets'][identifier('1879481188')]['members'][1]
         self.assertEqual(member['name']['de'], 'Source name')
         self.assertFalse(member['available'], 'A translated name does not create an item page')

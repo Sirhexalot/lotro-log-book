@@ -89,6 +89,17 @@ set and the remaining consumers.
    now also carries the tracery members (`Item_PropertySet`) and constant
    bonuses with their description overrides for the set entity.
 
+6. **Set entity (1.7)**: done 06.12.2026 for the data and the catalogue.
+   `item-sets.json` now carries names, members (including tracerys through
+   `Item_PropertySet`), levels and the full bonus semantics of the client's stat
+   provider (operators, percentage/regeneration scaling, bit-field values,
+   special effects, effects, description-override keys and texts). All 2,223
+   sets match `sets.xml` except six description-override markers whose display
+   text is empty either way. `build_sets.py` reads `item-sets.json`,
+   `effects.json`, `stats.json` and `items-meta.json`; the only lore input left
+   there is `classes.xml` and the armour-type enum. Its output differs from the
+   lore-driven run in those six markers only.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

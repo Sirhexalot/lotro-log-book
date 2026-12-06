@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build an ID-based set catalogue and audit from the local client export.
+"""Build an ID-based set catalogue and audit from the neutral catalogue.
+
+Sets, stats and effects come from `lotro-data` (`item-sets.json`,
+`stats.json`, `effects.json`, `items-meta.json`). Only the class and
+armour-type labels are still read from the Companion lore directory until the
+class entity is ported.
 
 Reads dependencies only. Does not alter the old set export or publish anything.
 Numeric bonus definitions are preserved, not evaluated without scaling/units.
@@ -8,12 +13,16 @@ import argparse
 import json
 import re
 import math
+import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
 from itemnamen import sauberer_name, sauberer_setname
 from tools.sortierung import schluessel
+
+sys.path.insert(0, str(Path.home() / 'Developer/Lotro/lotro-dat-exporter'))
+from lotro_dat_exporter.catalogue.item_meta import java_float  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
@@ -98,45 +107,78 @@ def filter_labels(lore, words):
     return result
 
 
-def build(lore, items, details):
-    """Pure build except for reading the supplied client directory."""
-    words = {lang: {kind: labels(lore, lang, filename) for kind, filename in (
-        ('sets', 'itemsSets.xml'), ('stats', 'stats.xml'), ('classes', 'classes.xml'),
-        ('effects', 'effects.xml'))} for lang in LANGS}
-    stat_defs = {}
-    for row in ET.parse(lore / 'stats.xml').getroot():
-        for key in (row.get('key'), row.get('legacyKey')):
-            if key:
-                stat_defs[key] = dict(row.attrib)
-    class_ids = {row.get('key'): row.get('id') for row in ET.parse(lore / 'classes.xml').getroot()}
-    item_names = {lang: labels(lore, lang, 'items.xml')
-                  if (lore / 'labels' / lang / 'items.xml').is_file() else {} for lang in LANGS}
+OPS = {5: 'SET', 6: 'SUBSTRACT', 8: 'MULTIPLY'}
+STANDARD_DATA = Path.home() / 'Developer/Lotro/lotro-data'
+
+
+class Row:
+    """XML-like view of a neutral bonus entry (tag + attributes)."""
+
+    def __init__(self, tag, attrs):
+        self.tag = tag
+        self.attrib = attrs
+
+    def get(self, key, default=None):
+        return self.attrib.get(key, default)
+
+
+def load_json(path):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def build(neutral, lore, items, details):
+    """Sets, stats and effects come from the neutral catalogue; only the class
+    and armour-type labels still come from the Companion lore directory."""
+    stats = load_json(neutral['stats'])['stats']
+    effects = {str(entry['id']): entry
+               for entry in load_json(neutral['effects'])['effects']}
+    item_meta = {'%08X' % entry['id']: entry
+                 for entry in load_json(neutral['items_meta'])['items']}
+    set_source = load_json(neutral['item_sets'])['sets']
+
+    class_ids = {row.get('key'): row.get('id')
+                 for row in ET.parse(lore / 'classes.xml').getroot()}
+    words = {lang: {'classes': labels(lore, lang, 'classes.xml')} for lang in LANGS}
+    stat_defs, stat_labels = {}, {lang: {} for lang in LANGS}
+    for entry in stats:
+        definition = {'id': str(entry['id']), 'key': entry['key'],
+                      'legacyKey': entry.get('legacy_key'), 'type': entry['type'],
+                      'isPercentage': 'true' if entry.get('percentage') else None}
+        for name in (entry['key'], entry.get('legacy_key')):
+            if name:
+                stat_defs[name] = definition
+        for lang in LANGS:
+            name = (entry.get('names') or {}).get(lang)
+            if name:
+                stat_labels[lang][definition['id']] = name
+    item_names = {lang: {} for lang in LANGS}
+    for iid, entry in item_meta.items():
+        for lang in LANGS:
+            name = (entry.get('name') or {}).get(lang)
+            if name:
+                item_names[lang][iid] = name
+    jewellery = {iid for iid, entry in item_meta.items() if entry.get('class') == 49}
+
     catalogue, problems = {}, []
     facet_labels = filter_labels(lore, words)
-    jewellery = set()
-    if (lore / 'items.xml').is_file():
-        for _event, row in ET.iterparse(lore / 'items.xml', events=('end',)):
-            if row.tag == 'item' and row.get('class') == '49' and row.get('key'):
-                jewellery.add(identifier(row.get('key')))
-            row.clear()
 
     def problem(kind, sid, **extra):
         problems.append({'kind': kind, 'set': sid, **extra})
 
-    for source in ET.parse(lore / 'sets.xml').getroot():
-        sid = identifier(source.attrib['id'])
+    for source in set_source:
+        sid = source['id']
         if sid in catalogue:
             raise ValueError('Duplicate set ID: ' + sid)
         names = {}
         for lang in LANGS:
             # The second line carries unrelated max-level metadata, not a name.
-            name = words[lang]['sets'].get(source.get('id'), '').split('\n')[0]
+            name = ((source.get('name') or {}).get(lang) or '').split('\n')[0]
             names[lang] = sauberer_setname(name, lang)
             if not names[lang]:
-                problem('unusable_set_name' if name else 'missing_set_translation', sid, lang=lang)
+                problem('unusable_set_name' if name else 'missing_set_translation',
+                        sid, lang=lang)
         members, seen = [], set()
-        for row in source.findall('item'):
-            iid = identifier(row.attrib['id'])
+        for iid in source.get('members') or []:
             if iid in seen:
                 problem('duplicate_member', sid, item=iid)
                 continue
@@ -151,8 +193,7 @@ def build(lore, items, details):
                 problem('conflicting_membership', sid, item=iid, reverse=identifier(reverse))
             member_names = {lang: readable(((item or {}).get('n') or {}).get(lang)
                                           or (detail.get('name') or {}).get(lang)
-                                          or item_names[lang].get(row.get('id'))
-                                          or (row.get('name') if lang == 'en' else ''), lang)
+                                          or item_names[lang].get(iid), lang)
                             for lang in LANGS}
             if not all(member_names.values()):
                 problem('missing_item_translation', sid, item=iid)
@@ -181,48 +222,82 @@ def build(lore, items, details):
         if not members:
             problem('empty_set', sid)
         bonuses = []
-        for bonus in source.findall('bonus'):
-            count = int(bonus.get('nbItems', '0'))
+        for bonus in source.get('bonuses') or []:
+            count = int(bonus.get('count') or 0)
             if count < 1 or count > len(members):
                 problem('invalid_bonus_threshold', sid, count=count)
             entries = []
-            for row in bonus:
-                raw = dict(row.attrib)
-                translated = {}
-                for lang in LANGS:
-                    if row.tag == 'stat':
-                        key = (stat_defs.get(row.get('name')) or {}).get('id')
-                        label = words[lang]['stats'].get(key, '')
-                        override = row.get('descriptionOverride')
-                        if override:
-                            label = words[lang]['sets'].get(override, '')
-                    elif row.tag == 'specialEffect':
-                        label = words[lang]['sets'].get(row.get('label'), '')
-                    elif row.tag == 'effect':
-                        label = words[lang]['effects'].get(row.get('id'), '')
-                    else:
-                        label = ''
-                    translated[lang] = readable(label, lang)
-                mode = ('scaling' if row.get('scaling') else
-                        'constant' if row.get('constant') is not None else
-                        'value' if row.get('value') is not None else 'description')
-                # A stat name is not a complete value/effect description. Keep
-                # operators and units untouched until their semantics are known.
-                display = bonus_text(row, translated, stat_defs.get(row.get('name')) or {})
+            for mod in bonus.get('mods') or []:
+                if mod.get('kind') == 'special_effect':
+                    tag = 'specialEffect'
+                    raw = {'label': mod.get('label_key')}
+                    definition = {}
+                    translated = {lang: readable((mod.get('label') or {}).get(lang), lang)
+                                  for lang in LANGS}
+                else:
+                    tag = 'stat'
+                    raw = {'name': mod['stat']}
+                    operation = OPS.get(mod.get('operation'))
+                    if operation:
+                        raw['operator'] = operation
+                    if mod.get('description_override_key'):
+                        raw['descriptionOverride'] = mod['description_override_key']
+                    if mod.get('constant') is not None:
+                        raw['constant'] = java_float(mod['constant'])
+                    if mod.get('value') is not None:
+                        raw['value'] = mod['value']
+                    if mod.get('progression'):
+                        raw['scaling'] = str(int(mod['progression'], 16))
+                    definition = stat_defs.get(mod['stat']) or {}
+                    override = mod.get('description_override') or {}
+                    translated = {}
+                    for lang in LANGS:
+                        if mod.get('description_override_key'):
+                            label = override.get(lang) or override.get('en') or ''
+                        else:
+                            label = stat_labels[lang].get(definition.get('id'))
+                        translated[lang] = readable(label, lang)
+                mode = ('scaling' if raw.get('scaling') else
+                        'constant' if raw.get('constant') is not None else
+                        'value' if 'value' in raw else 'description')
+                display = bonus_text(Row(tag, raw), translated, definition)
                 ready = display is not None
-                entry = {'kind': row.tag, 'mode': mode, 'source': raw,
+                entry = {'kind': tag, 'mode': mode, 'source': raw,
                          'labels': translated, 'display_ready': ready, 'display': display}
                 entries.append(entry)
                 if not all(translated.values()):
-                    problem('unresolved_bonus_label', sid, count=count, type=row.tag, source=raw)
-                if row.tag == 'stat' and not ready:
+                    problem('unresolved_bonus_label', sid, count=count, type=tag, source=raw)
+                if tag == 'stat' and not ready:
                     problem('unevaluated_bonus_stat', sid, count=count, mode=mode, source=raw)
-                elif row.tag not in ('stat', 'effect', 'specialEffect'):
-                    problem('unknown_bonus_type', sid, count=count, type=row.tag)
-            bonuses.append({'pieces': count, 'valid_threshold': 1 <= count <= len(members), 'entries': entries})
+                elif tag not in ('stat', 'effect', 'specialEffect'):
+                    problem('unknown_bonus_type', sid, count=count, type=tag)
+            for effect in bonus.get('effects') or []:
+                ident = str(effect['id'])
+                effect_entry = effects.get(ident) or {}
+                name_en = (effect_entry.get('name') or {}).get('en') or ''
+                raw = {'id': ident}
+                if name_en:
+                    raw['name'] = name_en
+                translated = {lang: readable((effect_entry.get('name') or {}).get(lang), lang)
+                              for lang in LANGS}
+                display = bonus_text(Row('effect', raw), translated, {})
+                entry = {'kind': 'effect', 'mode': 'description', 'source': raw,
+                         'labels': translated, 'display_ready': display is not None,
+                         'display': display}
+                entries.append(entry)
+                if not all(translated.values()):
+                    problem('unresolved_bonus_label', sid, count=count, type='effect', source=raw)
+            bonuses.append({'pieces': count, 'valid_threshold': 1 <= count <= len(members),
+                            'entries': entries})
+        level = source.get('level')
+        max_level = source.get('max_level')
         catalogue[sid] = {
-            'id': sid, 'source_id': source.get('id'), 'name': names,
-            'source_metadata': {key: source.get(key) for key in ('level', 'maxLevel')},
+            'id': sid, 'source_id': str(int(sid, 16)),
+            'name': names,
+            'source_metadata': {
+                'level': str(level) if level is not None else None,
+                'maxLevel': str(max_level) if max_level is not None else None,
+            },
             'listable': bool(members) and all(names.values()),
             'members': members, 'bonuses': bonuses,
         }
@@ -255,12 +330,19 @@ def build(lore, items, details):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--quelle', type=Path, default=LORE)
+    parser.add_argument('--quelle', type=Path, default=LORE,
+                        help='Companion lore, only for class and armour-type labels')
+    parser.add_argument('--item-sets', type=Path, default=STANDARD_DATA / 'item-sets.json')
+    parser.add_argument('--effects', type=Path, default=STANDARD_DATA / 'effects.json')
+    parser.add_argument('--stats', type=Path, default=STANDARD_DATA / 'stats.json')
+    parser.add_argument('--items-meta', type=Path, default=STANDARD_DATA / 'items-meta.json')
     parser.add_argument('--items', type=Path, default=ROOT / 'daten/items.json')
     parser.add_argument('--details', type=Path, default=ROOT / 'daten/gegenstand-details.json')
     parser.add_argument('--ziel', type=Path, default=ROOT / 'daten')
     args = parser.parse_args()
-    result, report, indexes = build(args.quelle,
+    neutral = {'item_sets': args.item_sets, 'effects': args.effects,
+               'stats': args.stats, 'items_meta': args.items_meta}
+    result, report, indexes = build(neutral, args.quelle,
         json.loads(args.items.read_text(encoding='utf-8'))['items'],
         json.loads(args.details.read_text(encoding='utf-8'))['items'])
     args.ziel.mkdir(parents=True, exist_ok=True)
