@@ -73,15 +73,21 @@ set and the remaining consumers.
    only lore input left for them is `classes.xml` plus its labels.
    Skill/effect/stat details of a trait stay with the trait entity.
 
-5. **Item metadata (1.6a)**: in progress 06.12.2026. `export_item_meta.py`
-   dumps the 17 item classes (152,100 items); `catalogue/item_meta.py` rebuilds
-   the flat fields of `items.xml` from the client. All ids, names, quality,
-   slot, equipment category, weapon/armour/damage type, durability, sturdiness,
-   unique, level range, profession and scaling match exactly. Open: tracery
-   class requirements (11,416, needs the tracery entity), DPS/damage of imbued
-   legendaries (574, needs the quality/level DPS tables), icons of 252 resource
-   fields, and 151 items where the current client differs from the lore file.
-   `export_items.py` still reads `items.xml`.
+5. **Item metadata (1.6a)**: done 06.12.2026. `export_item_meta.py` dumps the
+   17 item classes (152,100 items); `catalogue/item_meta.py` rebuilds the
+   `items.xml` fields from the client, including the tracery class requirement,
+   DPS from the quality/level tables, the field icons of the recipes and the
+   usage requirements. All ids and every field match except 197 items where the
+   current client differs from the shipped lore file.
+   `export_items.py` reads only neutral files now (`items-meta.json`,
+   `item-sets.json`, `progressions.json`, `stats.json`); `items.xml`,
+   `sets.xml`, `stats.xml`, `progressions.xml` and the label folder are gone
+   from that path, and `--lore` is removed. The payload differs from the old
+   run in four explained places: 11 item categories, 1,607 stat rows from
+   curves the lore `progressions.xml` lacked, 176 sets with a bonus stat the old
+   regex missed, and 15 stat labels that lose XML escapes. The set catalogue
+   now also carries the tracery members (`Item_PropertySet`) and constant
+   bonuses with their description overrides for the set entity.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
@@ -89,7 +95,7 @@ The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
 names -> traits.
 
 Companion XML still read today (orientation from the other session, 06.12.2026):
-`vendors.xml`, `barters.xml`, `items.xml`, `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
+`vendors.xml`, `barters.xml`, `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
 `landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`, `containers.xml`,
 `instanceLoots.xml`+`disenchantments.xml`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
