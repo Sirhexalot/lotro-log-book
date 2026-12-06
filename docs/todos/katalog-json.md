@@ -34,6 +34,29 @@ Still duplicated on purpose: `MagicQuestLog/tools/game_maps.py` (the website's
 map tree imports it until the class/area/region stage). A test in the exporter
 (`tests/test_game_maps_sync.py`) fails if the two copies drift.
 
+## Phase 1.5: reference tables (before the next entity)
+
+Corrected 06.12.2026: labels, stats/progressions, set names and traits are not
+afterwork after the four DAT areas; they are prerequisites for the next entity
+stage. Item, recipe and vendor/barter are already green, so 1.5 now gates the
+set and the remaining consumers.
+
+1. **Labels** (enum, virtue, set, recipe-tier names) from the client. Proof that
+   it works: `enums/enum-names.json` is already read from the client.
+2. **Stats + progressions**: LC `MainStatsLoader` and the progression loader
+   (`stats.xml`, `progressions.xml`).
+3. **Item set names**: LC `MainDatItemsSetsLoader` (`itemsSets.xml`).
+4. **Traits + trait trees**: LC `MainTraitDataLoader`.
+
+Then the entity order continues unchanged: set → instance/boss/loot → landmark →
+title/virtue → faction → resource → travel → class/area/region. The four DAT
+areas (travel, vendors, landblocks, map) remain their own track; travel is at
+the raw dump (433 nodes, 790 destinations, 5,319 routes, 2,379 actions, 449
+travel NPCs) and waits for the labels/skill names.
+
+If the adapter needs another table, it becomes its own entry in 1.5; do not pull
+it from lore as a workaround.
+
 ## Then: full coverage, relation density first
 
 item → recipe → vendor/barter → set → instance/boss/loot → landmark →
