@@ -123,6 +123,18 @@ set and the remaining consumers.
    skill/effect names are joined from it; the travel skills follow with the
    travel adapter.
 
+9. **Instanz/Beute (1.9)**: in progress 06.12.2026. Step 1: the loot graph.
+   `export_loot.py` reads the ten loot classes (25,007 records) with property
+   names on array elements; `catalogue/loot.py` writes `loot-tables.json` with
+   the same kinds and attributes as `loots.xml`, the drop-frequency table from
+   the client (`LootGenControl`, 56 codes) and the class/race/level filters.
+   All 21,816 lore tables are covered and match entry by entry except 13 the
+   client edited afterwards. Next: containers (class 794), instance loots and
+   mobs, then switch `tools/lootgraph.py`, `build_behaelter`, `build_truhen`
+   and `build_instanz_beute` to the neutral files.
+   Note: some newer housing loot tables reference item class 85, which the item
+   catalogue does not export yet.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
