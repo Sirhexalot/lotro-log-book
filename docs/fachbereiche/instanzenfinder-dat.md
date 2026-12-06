@@ -150,7 +150,7 @@ exports the proven client icons from the existing icon archive for
 preview and release.
 
 **Not derivable: boss loot.** The chest tables are skirmish and
-scaling loot. Creature pools hang on the species (`mobs.xml` →
+scaling loot. Creature pools hang on the species (`mobs.json` of the neutral export →
 `mobLoots.xml`, 73 species, 11.680 level rows); a boss shares his pool with
 normal creatures of the same species. Markers (`parentZoneId` = dungeon) name
 those of a dungeon. Not all markers are creatures: only hostile
@@ -158,10 +158,13 @@ markers count (category 71), and the dungeon must be assigned unambiguously
 to exactly one finder instance via the instance blocks. In addition the own
 quest DAT export provides direct fight targets (`QuestEvent_ID=22`, `QuestEvent_MonsterDID`,
 without role condition) from unambiguously linked quests. The mob labels
-provide the names per language. Do not guess names from quest texts.
+provide the names per language. Since 06.12.2026 both come from the client's
+own records (`lotro-data/mobs.json`, `enums/enum-names.json`); genus and
+species names carry display marks in the client and are cleaned like the
+Companion labels. Do not guess names from quest texts.
 
 **Bosses proven only via chests (21.11.2026).** The client knows no boss rank:
-`mobs.xml` carries genus, kind, disposition and class, but neither difficulty
+`mobs.json` carries genus, kind, disposition and class, but neither difficulty
 nor morale; `lore/` and the repos `LotroCompanion/lotro-data` and
 `lotro-data-extractor` provide nothing for that. Reliable is the position:
 chest markers (category 72) stand exactly on the creature that drops them,

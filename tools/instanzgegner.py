@@ -20,8 +20,8 @@ else:
     from build_instanz_beute import block_referenzen
 
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
-QUESTS = (Path.home() / 'Developer/Lotro/lotro-data'
-          / 'full-dat-en-de-fr-2026-11-03/raw.jsonl')
+DATEN = Path('/Users/adrian/Developer/Lotro/lotro-data')
+QUESTS = DATEN / 'full-dat-en-de-fr-2026-11-03/raw.jsonl'
 # A chest and the enemy that drops it share one position in the map data.
 BOSS_DISTANZ = 0.05
 SPRACHEN = ('de', 'en', 'fr')
@@ -141,27 +141,34 @@ def boss_dids(feinde, kisten, namen):
     return ergebnis
 
 
-def _labels(datei: Path, schluessel):
-    werte = {}
-    if not datei.is_file() or not schluessel:
-        return werte
-    for _, row in ET.iterparse(datei, events=('end',)):
-        if row.tag == 'label' and row.get('key') in schluessel and row.get('value'):
-            werte[row.get('key')] = row.get('value').strip()
-        row.clear()
-    return werte
+def lade_mobs() -> dict:
+    """Every mob by the client's decimal id, with genus/species as code strings."""
+    pfad = DATEN / 'mobs.json'
+    if not pfad.is_file():
+        raise SystemExit('MISSING: %s (neutral mob export)' % pfad)
+    ergebnis = {}
+    for ident, eintrag in json.loads(pfad.read_text(encoding='utf-8'))['mobs'].items():
+        ergebnis[str(eintrag['id'])] = {
+            'name': eintrag['name'],
+            'genus': ','.join(str(code) for code in eintrag['genus']),
+            'species': str(eintrag['species']) if eintrag.get('species') is not None else '',
+        }
+    return ergebnis
 
 
-def _enum(datei: Path):
-    return {entry.get('code'): entry.get('name')
-            for entry in ET.parse(datei).getroot()} if datei.is_file() else {}
+def lade_enum_namen(name: str) -> dict:
+    """Enum code to localized label, from the neutral enum export.
 
-
-def _enum_namen(lore: Path, lang: str, name: str):
-    """Enum code to localized label, reading each label file once."""
-    codes = _enum(lore / 'enums' / (name + '.xml'))
-    labels = _labels(lore / 'labels' / lang / ('enum-%s.xml' % name), set(codes.values()))
-    return {code: labels.get(key) or key for code, key in codes.items()}
+    The client texts carry display marks (`Man[U]`, `Dwarf[D]`); the labels
+    Companion writes strip them, so they are stripped here too.
+    """
+    pfad = DATEN / 'enums' / 'enum-names.json'
+    if not pfad.is_file():
+        raise SystemExit('MISSING: %s (neutral enum export)' % pfad)
+    tabelle = json.loads(pfad.read_text(encoding='utf-8')).get(name) or {}
+    return {lang: {code: re.sub(r'\[[^\]]*\]', '', texte.get(lang) or '').strip()
+                   for code, texte in tabelle.items()}
+            for lang in SPRACHEN}
 
 
 def _quest_ziele(instanzen, quests: Path):
@@ -215,21 +222,19 @@ def instanzdaten(instanzen, roh: Path, lore: Path = LORE, quests: Path = QUESTS)
         bekannt = {did for did, _ in feinde[ident]}
         feinde[ident].extend((did, None) for did in dids if did not in bekannt)
 
-    mobs_datei = lore / 'mobs.xml'
-    mobs = ({mob.get('id'): mob.attrib for mob in ET.parse(mobs_datei).getroot()}
-            if mobs_datei.is_file() else {})
-
-    namen = {lang: _labels(lore / 'labels' / lang / 'mobs.xml',
-                           {did for rows in feinde.values() for did, _ in rows})
+    mobs = lade_mobs()
+    namen = {lang: {did: eintrag['name'].get(lang) or ''
+                    for did, eintrag in mobs.items()}
              for lang in SPRACHEN}
     namen_en = namen['en']
     boss_ids = boss_dids({ident: [(did, pos) for did, pos in rows if pos is not None]
                           for ident, rows in feinde.items()}, kisten, namen_en)
 
+    enum_namen = {name: lade_enum_namen(name) for name in ('Genus', 'Species')}
     ergebnis = {'gegner': {}, 'gruppen': {}, 'bosse': {}, 'bosse_details': {}}
     for lang in SPRACHEN:
-        genus_namen = _enum_namen(lore, lang, 'Genus')
-        species_namen = _enum_namen(lore, lang, 'Species')
+        genus_namen = enum_namen['Genus'][lang]
+        species_namen = enum_namen['Species'][lang]
         je_sprache = namen[lang]
         ergebnis['gegner'][lang] = {
             ident: sorted({je_sprache[did] for did, _ in rows if je_sprache.get(did)},

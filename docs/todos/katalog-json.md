@@ -24,10 +24,10 @@ all entities.
 
 ## Done: package (Phase 3)
 
-`lotro-dat-exporter` is a package (`lotro_dat_exporter`, `pyproject.toml`). The
+`lotro-dat-exporter` is a package (`llb`, `pyproject.toml`). The
 builder, `game_maps`, `deed_locations`, `overrides.json` and the Lua writer moved
 there; the plugin and website call the module as a CLI
-(`python3 -m lotro_dat_exporter.catalogue`, with the repository as working
+(`python3 -m llb.catalogue`, with the repository as working
 directory) and exchange only files. The plugin's old builder files are deleted.
 
 Still duplicated on purpose: `MagicQuestLog/tools/game_maps.py` (the website's
@@ -149,7 +149,15 @@ set and the remaining consumers.
    parameter sets; `catalogue/instance_loots.py` writes `instance-loots.json`
    for the five tables a container references (63 instances, 5,099 rows).
    `build_instanz_beute` reads it; its output differs only in the source list.
-   Still open in this block: the mobs (`mobs.xml`, `instanzgegner`).
+   Step 5: the mobs. `exporters/export_mobs.py` reads the 20,835 records of the
+   client's mob class; `llb.catalogue.mobs` writes `mobs.json` with the
+   classification, the genus code list, the cleaned names and the checked loot
+   lists. The creature enums (Genus, Species, SubSpecies, Alignment,
+   ClassificationFilter) joined `enum-names.json`. `instanzgegner` reads
+   `mobs.json` and the neutral enums; its output (enemies, groups, bosses,
+   boss details, DE/EN/FR) is identical to the lore run. 39 mobs differ from
+   `mobs.xml` because the client re-classified them (listed in the test).
+   Block 1.9 is therefore complete except for the item class 85 noted below.
    Note: some newer housing loot tables reference item class 85, which the item
    catalogue does not export yet.
 
@@ -160,7 +168,7 @@ names -> traits.
 
 Companion XML still read today (orientation from the other session, 06.12.2026):
 `vendors.xml`, `barters.xml`, `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
-`landblocks.xml`, `mobs.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
+`landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
 `disenchantments.xml`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
 (`export_travels.py` stands, `travel_export.py` still reads `travels.xml`).
