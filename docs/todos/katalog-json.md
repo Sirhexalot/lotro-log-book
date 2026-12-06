@@ -194,8 +194,11 @@ set and the remaining consumers.
    two gaps remain before `tools/travel_export.py` can switch:
    `tools/travel_export.py` is switched: it reads `travel.json`,
    `skills.json` with `skill-effects.json` and `areas.json` (the area names);
-   only the counter's zone still comes from Companion's `travelNPCs.xml`,
-   because the client resolves it through its landblocks. Result: 390 stations
+   the counter's zone comes from the new `landblock-areas.json`
+   (`exporters/export_landblocks.py`: the block maps in `client_map_<region>.dat`
+   and their per-region `Area_DID` descriptor; 455,175 blocks, 98.9 % of the
+   lore table's areas identical). No Companion XML is read for the travel
+   planner any more. Result: 390 stations
    (as before), 385 with an area, 289 travel skills unchanged, 5.259 routes
    instead of 5.220 — an earlier version assigned a route that several counters
    sell to the last counter only. Open: the route duration (the client stores

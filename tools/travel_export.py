@@ -152,28 +152,14 @@ def strecken(daten, ziel_map):
     return ergebnis
 
 
-def orte(daten, lore=None):
+def orte(daten):
     """Where every travel NPC stands: node -> list of places.
 
     A counter is not bound to one spot. The neighbourhood stable-master, for
     example, is registered at the housing entrances of several regions, so a
-    node keeps every position, not just the first one.
-
-    The positions come from the neutral export. Only the zone of a position is
-    still read from Companion's `travelNPCs.xml`: the client resolves it from
-    the counter's position through its landblocks, which the neutral layer does
-    not carry yet.
+    node keeps every position, not just the first one. The zone of a position
+    comes from the client's landblock table, as the game resolves it.
     """
-    zonen = {}
-    if lore:
-        datei = Path(lore) / 'travelNPCs.xml'
-        if datei.is_file():
-            for block in re.finditer(r'<travelNPC\b([^>]*)>(.*?)</travelNPC>',
-                                     datei.read_text(encoding='utf-8'), re.S):
-                attrs = dict(re.findall(r'(\w+)="([^"]*)"', block.group(1)))
-                pos = re.search(r'zoneID="(\d+)"', block.group(2))
-                if attrs.get('id') and pos:
-                    zonen[attrs['id']] = pos.group(1)
     aus = {}
     for ident, npc in daten['npcs'].items():
         kid = str(npc.get('node'))
@@ -187,7 +173,7 @@ def orte(daten, lore=None):
                 'lon': float(position['longitude']),
                 'lat': float(position['latitude']),
                 'region': str(position.get('region')),
-                'zone': position.get('zone') or zonen.get(ident),
+                'zone': str(position.get('zone')) if position.get('zone') else None,
                 'npc': {'id': ident, 'en': (npc['name'] or {}).get('en') or '',
                         'namen': {sprache: ((npc['name'] or {}).get(sprache) or '')
                                   for sprache in SPRACHEN}},
@@ -270,7 +256,7 @@ def baue(lore, ziel_ordner):
     ziel_map = ziele(daten)
     knoten_map = knoten(daten, ziel_map)
     strecken_map = strecken(daten, ziel_map)
-    orte_map = orte(daten, lore)
+    orte_map = orte(daten)
     netz = netzknoten(orte_map)
     positionen = haefen(orte_map)
     gebiete = {str(int(str(eintrag['id']), 16)):
@@ -410,11 +396,10 @@ def baue(lore, ziel_ordner):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--lore', default=None,
-                        help='…/LOTRO Companion/app/data/lore (zone of a counter)')
+
     parser.add_argument('--ziel', required=True, help='folder for reise-<lang>.json')
     args = parser.parse_args()
-    for sprache, zahlen in baue(args.lore, args.ziel).items():
+    for sprache, zahlen in baue(None, args.ziel).items():
         print(sprache, zahlen)
     return 0
 
