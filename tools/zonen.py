@@ -7,13 +7,12 @@ block Y) and a cell. The client's landblock data names the area of every block
 and a dungeon for some blocks and cells, so a position resolves to a room
 ("Thorin's Hall") or to a world area ("Hobbiton-Bywater") without guessing:
 
-- ``landblocks.xml``: area and dungeon per block, dungeon per cell. The newest
-  file wins - the repository checkout of LOTRO Companion is ahead of the copy in
-  its application folder.
-- ``geoAreas.xml`` + ``labels/<language>/geoAreas.xml``: region → territory →
-  area, the way the client groups the world.
-- ``dungeons.xml`` + ``labels/<language>/dungeons.xml``: interiors with their own
-  name and their map picture ("Thorin's Hall", "Die Verlassene Herberge").
+- ``lotro-data/landblock-areas.json`` + ``landblock-rooms.json``: area and
+  dungeon per block, dungeon per cell.
+- ``lotro-data/geo-areas.json``: region → territory → area, the way the client
+  groups the world, plus the interiors with their names ("Thorin's Hall",
+  "Die Verlassene Herberge").
+- ``lotro-data/map-definitions.json``: each interior's picture and frame.
 
 Placeholder names such as "Unexplored Territory" are dropped - they name nothing.
 """
@@ -50,8 +49,8 @@ PLATZHALTER = {
 STELLEN = 5
 
 # Places the client ships in every installation but only the Bullroarer test
-# server opens (geoAreas.xml / dungeons.xml; the names are identical in
-# DE/EN/FR). Their NPCs and objects are developer and test content: the Eyes
+# server opens (area and room ids from the neutral tables; the names are
+# identical in DE/EN/FR). Their NPCs and objects are developer and test content: the Eyes
 # and Guard Tavern hands out endgame gear for test currencies. A catalogue of
 # the live servers must not present them, so `anreichern()` marks every place
 # that resolves to one of these ids and the builders drop it. The tavern has

@@ -2,9 +2,9 @@
 """Interior maps for pages that name a room instead of a landscape.
 
 A vendor in a hall, an inn or a cave has no landscape frame. The client still
-has a picture of that room: `dungeons.xml` names its basemap, `maps/maps/maps.xml`
-holds the image id and the frame, and the position lies inside that frame. This
-tool exports exactly those maps - and only those - in every client language.
+has a picture of that room: the neutral map definitions carry its image id and
+frame, and the position lies inside that frame. This tool exports exactly those
+maps - and only those - in every client language.
 
 The client's interior pictures carry wide empty borders: the floor plan often
 uses 10-30 % of the canvas. The tool therefore crops every picture to the drawn
@@ -27,7 +27,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +38,8 @@ from zonen import LORE, enthaelt, innenkarten, orte, zonen  # noqa: E402
 SPRACHEN = ('de', 'en', 'fr')
 ZIEL = {'de': ROOT / 'Karten', 'en': ROOT / 'Karten_en', 'fr': ROOT / 'Karten_fr'}
 ROHDATEN = ROOT / 'daten' / 'innenkarten.json'
+KARTENDATEN = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
+               / 'map-definitions.json')
 # Original pictures straight from the client stay here, so a re-run crops the
 # same source instead of cropping what was already cropped.
 ZWISCHEN = Path.home() / '.cache' / 'llb-innenkarten'
@@ -74,14 +75,11 @@ def gebrauchte_karten(lore: Path = LORE) -> dict[int, dict]:
     # A transition is useful only if its destination picture ships too. These
     # map targets are independent of the interiors currently used by catalogue
     # entities, so add every explicit client basemap destination.
-    for _, node in ET.iterparse(lore / 'maps' / 'links.xml', events=('end',)):
-        if node.tag == 'link' and node.get('type') == 'TO_DUNGEON':
-            target = node.get('target', '')
-            if target.isdigit():
-                karte = ortsbilder.get(int(target))
-                if karte:
-                    gebraucht[karte['map']] = karte
-        node.clear()
+    for _zone, target, _lon, _lat in json.loads(
+            KARTENDATEN.read_text(encoding='utf-8'))['doors']:
+        karte = ortsbilder.get(target)
+        if karte:
+            gebraucht[karte['map']] = karte
     return gebraucht
 
 
