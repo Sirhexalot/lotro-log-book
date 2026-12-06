@@ -6,7 +6,7 @@ search and MCP).
 A raw material is a node kind from the client's resource table ("Eichenzweige",
 "Silbererz", "Wüstenartefakt"). The catalogue carries **158 kinds with recorded
 spots** on **158 map sheets** — **1.221 kind–map pairs**, **666.032 spots** and
-**365 areas** (364 in French). 22 further kinds of the resource table have no
+**365 areas** in every language. 22 further kinds of the resource table have no
 recorded placement; they stay out of the list, the pages and the MCP, because
 there is nothing to show.
 
