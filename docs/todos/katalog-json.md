@@ -119,8 +119,9 @@ set and the remaining consumers.
    action duration and travel link. Names, icons and categories match
    `skills.xml`; descriptions match the labels except one German text. Two
    skills were dropped by the client, one is newer. The full skill entity
-   (details, attacks, effects) stays open; consumers use it next (class skill
-   names, trait skills, travel skills).
+   (details, attacks, effects) stays open. Class skill names and trait
+   skill/effect names are joined from it; the travel skills follow with the
+   travel adapter.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
