@@ -100,6 +100,16 @@ set and the remaining consumers.
    there is `classes.xml` and the armour-type enum. Its output differs from the
    lore-driven run in those six markers only.
 
+7. **Class entity (1.7)**: done 06.12.2026. `export_classes.py` reads the class
+   directory and the 12 records; `catalogue/classes.py` writes `classes.json`
+   (code, key, names, tag, icons, description, tactical DPS name, trait tree,
+   mitigation armour, dual-wield level, weapon/armour proficiencies with levels,
+   class traits and skills) and `class-enums.json` (ArmourType, WeaponType,
+   DamageType with DE/EN/FR names). All 12 classes match `classes.xml` in
+   attributes, texts, proficiencies and list order; the enums match their lore
+   files. Consumers (`build_sets`, class guides, item/class labels) still read
+   `classes.xml` and will switch next.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
