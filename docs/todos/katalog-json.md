@@ -228,14 +228,15 @@ set and the remaining consumers.
    is solved (1,302 blocks via the property signature), the cells are not: in
    blocks with `flags=3` (links + cells) the cell list does not follow where the
    format predicts.
-   Two findings keep `zonen.bloecke()` on `landblocks.xml`:
-   (a) the block map's `Area_DID` differs from the lore file for 553 blocks
-   (block 1/1/204: "Hobbiton-Bywater" vs "Ephel Angren") — the block map names
-   descriptor index 6, the lore area sits at index 262, so the index semantics
-   are not the simple list position; until that is clear the neutral table would
-   put 26 vendor places under another area name;
-   (b) the cell rooms are missing. The neutral `geo-areas.json` names and chains
-   are in use; the block linkage waits for a reliable area and cell source.
+   The block map index is **16 bits**, not 8: with a one-byte read every
+   following pair shifted and the areas at high descriptor indices were lost
+   (553 blocks). With the fix **all 51,020 blocks of `landblocks.xml` carry the
+   same area**. `zonen.bloecke()` and `places.blocks()` now read
+   `landblock-areas.json` + `landblock-rooms.json`; vendors, quest givers and
+   landmarks build **byte-identically** (4,290 + 5,620 + 2,809 places), and
+   `test_zonen` passes. Still open: the per-cell rooms (1,456 blocks in the lore
+   file carry a cell dungeon); they change no vendor/giver/landmark place, but
+   rooms inside a block would keep the block's area name.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
