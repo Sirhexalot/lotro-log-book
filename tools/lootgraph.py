@@ -39,8 +39,6 @@ import os
 import re
 from pathlib import Path
 
-from zonen import LORE
-
 # Client tables that carry loot rows.
 TABELLEN = ('itemsTable', 'trophyList', 'treasureList', 'weightedTreasureTable',
             'filteredTrophyTable', 'relicsList', 'relicsTreasureGroup')
@@ -53,21 +51,7 @@ CONTAINERS = DATEN / 'containers.json'
 ITEMS = DATEN / 'items-meta.json'
 INSTANZ_BEUTE = DATEN / 'instance-loots.json'
 
-# The application folder's own dump is newer than the Companion-Test copy the
-# other builders read. Use whichever file is newer, like `zonen.landdatei()`.
-WEITERE = Path('/Users/adrian/Applications/LotRO Companion/app/data/lore')
-
 ARTEN = ('de', 'en', 'fr')
-
-
-def quelle(name: str, verzeichnis: Path | None = None) -> Path:
-    """The newer of the known copies of one lore file."""
-    if verzeichnis is not None:
-        return Path(verzeichnis) / name
-    kandidaten = [pfad for pfad in (LORE / name, WEITERE / name) if pfad.is_file()]
-    if not kandidaten:
-        raise SystemExit('MISSING: %s (Companion lore dump)' % name)
-    return max(kandidaten, key=lambda pfad: pfad.stat().st_mtime)
 
 
 class Eintrag:
