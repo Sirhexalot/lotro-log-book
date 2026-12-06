@@ -3,14 +3,13 @@
 
 Reads dependencies only; nothing is written into the game or the plugin.
 
-Sources, all from the client export and the game definitions:
+Sources, all from the neutral client export and the game definitions:
 
-* ``lore/quests.xml`` – every quest's ``<bestower npcId>``; one quest can name
-  several, and a quest that names none keeps no giver here.
-* ``lore/NPCs.xml`` – id, gender and the title key of each NPC.
-* ``lore/labels/<language>/npc.xml`` – names and titles per language.
-* the NPC export (``npcs-*/raw.jsonl``) – greeting, description and the entity
-  class that tells a person from a creature or a quest item.
+* ``full-dat-*/quests.json`` – every quest's ``Quest_BestowalRoles``; one quest
+  can name several givers, and a quest that names none keeps no giver here.
+* the NPC export (``npcs-*/raw.jsonl``) – name per language, gender (from the
+  name's `[m]`/`[f]` tag), occupation title, greeting, description and the
+  entity class that tells a person from a creature or a quest item.
 * ``did-positions`` – where a placed entity stands in the client's geo state.
 
 Every position keeps its region; a map id is only attached when the game's own
@@ -27,7 +26,6 @@ import argparse
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 from tools.sortierung import schluessel
@@ -38,6 +36,7 @@ ROOT = Path(__file__).resolve().parent
 LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
 NPC_RAW = EXPORT / 'npcs-2026-11-03/raw.jsonl'
+GIVER_NAMES = EXPORT / 'quest-giver-names.json'
 POSITIONS = EXPORT / 'did-positions-2026-11-03/positions.jsonl'
 FULL_QUESTS = EXPORT / 'full-dat-en-de-fr-2026-11-03/quests.json'
 DATEN = ROOT / 'daten'
@@ -56,11 +55,6 @@ def identifier(value) -> str:
     if not 0 < number <= 0xffffffff:
         raise ValueError('Invalid game ID: %s' % value)
     return '%08X' % number
-
-
-def labels(lang: str, filename: str) -> dict:
-    path = LORE / 'labels' / lang / filename
-    return {row.get('key'): row.get('value', '') for row in ET.parse(path).getroot()}
 
 
 def clean(value, lang: str) -> str:
@@ -87,44 +81,64 @@ def quest_links(catalogue: set[str]) -> tuple[dict, dict, Counter]:
     """Quest → all bestowing entities, and quest → first one (its map point)."""
     links: dict[str, list[str]] = {}
     stats = Counter()
-    for quest in ET.parse(LORE / 'quests.xml').getroot():
-        ident = identifier(quest.get('id'))
+    for quest in json.loads(FULL_QUESTS.read_text(encoding='utf-8')):
+        ident = quest.get('id')
         if ident not in catalogue:
             stats['quest_not_in_catalogue'] += 1
             continue
-        ids = [identifier(row.get('npcId')) for row in quest.findall('bestower')
-               if row.get('npcId')]
+        properties = quest.get('properties') or {}
+        # A bestower is the dispenser role at objective 0 with action 6 ("Bestow").
+        ids = [identifier(role['QuestDispenser_NPC'])
+               for role in properties.get('Quest_RoleArray') or []
+               if isinstance(role, dict)
+               and role.get('Quest_ObjectiveIndex') == 0
+               and role.get('QuestDispenser_Action') == 6
+               and role.get('QuestDispenser_NPC')]
+        if not ids:
+            ids = [identifier(role['QuestDispenser_NPC'])
+                   for role in properties.get('Quest_BestowalRoles') or []
+                   if isinstance(role, dict) and role.get('QuestDispenser_NPC')]
         if ids:
             links[ident] = list(dict.fromkeys(ids))
-        elif quest.find('bestower') is not None:
-            stats['bestower_without_id'] += 1
-    # A few quests carry the dispenser only in the DAT's bestowal roles.
-    if FULL_QUESTS.is_file():
-        for quest in json.loads(FULL_QUESTS.read_text(encoding='utf-8')):
-            ident = quest.get('id')
-            if ident not in catalogue or ident in links:
-                continue
-            ids = [identifier(role['QuestDispenser_NPC'])
-                   for role in (quest.get('properties') or {}).get('Quest_BestowalRoles') or []
-                   if isinstance(role, dict) and role.get('QuestDispenser_NPC')]
-            if ids:
-                links[ident] = list(dict.fromkeys(ids))
-                stats['giver_from_roles_only'] += 1
     primary = {quest: ids[0] for quest, ids in links.items()}
     return links, primary, stats
 
 
-def npc_records() -> tuple[dict, dict]:
-    """NPC definitions and the raw export, both keyed by the hex identifier."""
-    defined = {identifier(row.get('id')): dict(row.attrib)
-               for row in ET.parse(LORE / 'NPCs.xml').getroot()}
+def giver_records() -> dict[str, dict]:
+    """Names, class, title and gender of every bestowing entity."""
+    if not GIVER_NAMES.is_file():
+        return {}
+    return json.loads(GIVER_NAMES.read_text(encoding='utf-8'))['givers']
+
+
+def npc_records() -> dict:
+    """The raw NPC export, keyed by the hex identifier."""
     raw = {}
     if NPC_RAW.is_file():
         with NPC_RAW.open(encoding='utf-8') as handle:
             for line in handle:
                 row = json.loads(line)
                 raw[row['id']] = row
-    return defined, raw
+    return raw
+
+
+def gender_of(record: dict) -> str | None:
+    """The client marks a gender in the name tag (`Carlo Blagrove[mn]`).
+
+    Only NPC records carry one; a creature or object keeps none.
+    """
+    if record.get('class_index') != 1724:
+        return None
+    value = (((record.get('properties') or {}).get('Name') or {}).get('value')) or ''
+    match = re.search(r'\[([^\]]*)\]', str(value))
+    if not match:
+        return None
+    tag = match.group(1).lower()
+    if 'm' in tag:
+        return 'MALE'
+    if 'f' in tag:
+        return 'FEMALE'
+    return None
 
 
 def places_of(did: str, points: dict, maps) -> tuple[list[dict], Counter]:
@@ -163,10 +177,11 @@ def places_of(did: str, points: dict, maps) -> tuple[list[dict], Counter]:
 
 
 def build(catalogue: set[str], maps, known_maps: set[int],
-          quest_points: dict[str, list]) -> tuple[dict, dict]:
+          quest_points: dict[str, list],
+          quest_names: dict[str, dict[str, str]]) -> tuple[dict, dict]:
     links, primary, count = quest_links(catalogue)
-    defined, raw = npc_records()
-    names = {lang: labels(lang, 'npc.xml') for lang in LANGS}
+    raw = npc_records()
+    known_givers = giver_records()
 
     giver_quests: dict[str, list[str]] = defaultdict(list)
     for quest, ids in links.items():
@@ -192,11 +207,24 @@ def build(catalogue: set[str], maps, known_maps: set[int],
         decimal = str(int(entity, 16))
         record = raw.get(entity, {})
         props = record.get('properties') or {}
-        # The NPC label file carries most names; the raw export is the source
-        # for entities the labels do not list (quest objects in particular).
+        fallback = known_givers.get(entity) or {}
         raw_name = (props.get('Name') or {}).get('texts') or {}
-        translated = {lang: clean(names[lang].get(decimal) or raw_name.get(lang), lang)
-                      for lang in LANGS}
+        if not raw_name:
+            # Only a real NPC record may stand in for the old NPC label file;
+            # quest objects and creatures without a record stay unnamed.
+            if fallback.get('class') in (1724, 5785):
+                raw_name = fallback.get('name') or {}
+        translated = {}
+        for lang in LANGS:
+            value = clean(raw_name.get(lang), lang)
+            if not value:
+                # A quest object without a record name still appears on its
+                # quests, and those carry the giver's name in every language.
+                for quest in giver_quests[entity]:
+                    value = clean((quest_names.get(lang) or {}).get(quest), lang)
+                    if value:
+                        break
+            translated[lang] = value
         missing = [lang for lang, value in translated.items() if not value]
         if missing:
             count['without_name'] += 1
@@ -210,14 +238,14 @@ def build(catalogue: set[str], maps, known_maps: set[int],
                              'detail': translated['de']})
             continue
 
-        definition = defined.get(entity, {})
-        title = {}
-        title_key = definition.get('title')
-        if title_key:
-            title = {lang: clean(names[lang].get(title_key), lang) for lang in LANGS}
-            if not all(title.values()):
+        title_texts = (props.get('OccupationTitle') or {}).get('texts') or {}
+        if not title_texts:
+            title_texts = fallback.get('title') or {}
+        title = {lang: clean(title_texts.get(lang), lang) for lang in LANGS}
+        if not all(title.values()):
+            if any(title.values()):
                 count['title_incomplete'] += 1
-                title = {}
+            title = {}
 
         greeting, description = {}, {}
         if isinstance(props.get('NPC_ActionPicker_GreetingString'), dict):
@@ -231,6 +259,7 @@ def build(catalogue: set[str], maps, known_maps: set[int],
             if not all(description.values()) or len(description['de']) > 700:
                 description = {}
 
+        gender = gender_of(record) or fallback.get('gender')
         spots, spot_stats = places_of(entity, points, maps)
         count.update(spot_stats)
         for spot in spots:
@@ -241,31 +270,37 @@ def build(catalogue: set[str], maps, known_maps: set[int],
                 spot['map'] = None
 
         quests = sorted(set(giver_quests[entity]))
-        # A map link can name a quest only when that quest's own giver point is
-        # this entity and sits in the same place.
         for spot in spots:
             spot['quest'] = None
-            if spot['map'] is None:
-                continue
-            for quest in quests:
-                point = quest_points.get(quest)
-                if not point or primary.get(quest) != entity or point[0] != spot['map']:
-                    continue
-                if abs(point[1] - spot['lat']) <= 0.25 and abs(point[2] - spot['lon']) <= 0.25:
-                    spot['quest'] = quest
-                    break
 
         givers[entity] = {
             'id': entity,
             'name': translated,
             **({'title': title} if title else {}),
             'kind': kind_of(record),
-            **({'gender': definition['gender']} if definition.get('gender') else {}),
+            **({'gender': gender} if gender else {}),
             **({'greeting': greeting} if greeting else {}),
             **({'description': description} if description else {}),
             'places': spots,
             'quests': quests,
         }
+
+    # A map link can name a quest only when that quest's own giver point is
+    # this entity and sits in the same place. An unnamed bestower cannot carry
+    # the link, so the first named one stands in.
+    named = {quest: next((ident for ident in ids if ident in givers), None)
+             for quest, ids in links.items()}
+    for entity, row in givers.items():
+        for spot in row['places']:
+            if spot['map'] is None:
+                continue
+            for quest in row['quests']:
+                point = quest_points.get(quest)
+                if not point or named.get(quest) != entity or point[0] != spot['map']:
+                    continue
+                if abs(point[1] - spot['lat']) <= 0.25 and abs(point[2] - spot['lon']) <= 0.25:
+                    spot['quest'] = quest
+                    break
 
     count['quests_with_giver'] = len(links)
     count['quest_links'] = sum(len(ids) for ids in links.values())
@@ -292,7 +327,7 @@ def build(catalogue: set[str], maps, known_maps: set[int],
     count['kinds'] = dict(Counter(row['kind'] for row in givers.values()))
     # A quest page links to the giver the game names first, and only when that
     # entity has a page of its own.
-    quest_giver = {quest: ids[0] for quest, ids in links.items() if ids[0] in givers}
+    quest_giver = {quest: ident for quest, ident in named.items() if ident is not None}
     return ({'schema': 1, 'givers': givers, 'quest_giver': quest_giver},
             {'schema': 1, 'counts': dict(count),
              'problems': sorted(problems, key=lambda row: (row['kind'], row['id']))})
@@ -341,7 +376,11 @@ def main() -> int:
     quest_points = {ident: quest.get('gt') for ident, quest in quests['de'].items()
                     if quest.get('gt')}
 
-    source, audit = build(catalogue, GameMaps(LORE), known_maps, quest_points)
+    quest_names = {lang: {ident: quest.get('g') for ident, quest in rows.items()
+                          if quest.get('g')}
+                   for lang, rows in quests.items()}
+    source, audit = build(catalogue, GameMaps(LORE), known_maps, quest_points,
+                          quest_names)
     (DATEN / 'auftraggeber.json').write_text(
         json.dumps(source, ensure_ascii=False, separators=(',', ':'), sort_keys=True),
         encoding='utf-8')

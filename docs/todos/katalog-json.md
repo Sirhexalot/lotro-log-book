@@ -429,6 +429,17 @@ set and the remaining consumers.
    Dungeons und Landblöcke aus `map-definitions.json` und `landblock-rooms.json`;
    `instanz-beute.json` ist bis auf den Quellenhinweis gleich.
 
+29. **Quest-Geber (1.29)**: 06.12.2026. `build_auftraggeber.py` liest die
+   Bestower-Rollen aus dem neutralen Quest-Export (`Quest_ObjectiveIndex` 0,
+   `QuestDispenser_Action` 6), Namen und Berufsbezeichnungen aus dem
+   NPC-Rohexport sowie `lotro-data/quest-giver-names.json`
+   (`exporters/export_quest_givers.py`, 5.321 Geber in DE/EN/FR). Gegenüber
+   vorher: **5.114 statt 5.067 Geber** (47 echte NPC-Datensätze, die die
+   Label-Datei nicht hatte), 13.245 statt 13.076 Quest-Links; vier Zeilen
+   unterscheiden sich (zwei neue Berufstitel, ein zusätzlicher Quest, ein
+   fehlender Karten-Link), der Quest→Geber-Verweis bei 76 von 11.389 Quests.
+   Kein Companion-XML mehr in diesem Bau.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

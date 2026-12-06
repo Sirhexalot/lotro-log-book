@@ -11,15 +11,22 @@ added from names, wiki or guesses.
 
 | Item | Source |
 | --- | --- |
-| Who gives a quest | `lore/quests.xml`, `<bestower npcId>`; gap from `Quest_BestowalRoles` of the DAT export |
-| Name in DE/EN/FR | `lore/labels/<sprache>/npc.xml`; fallback to `Name.texts` of the NPC raw export |
-| Activity | `lore/NPCs.xml` `title` → the same label set |
+| Who gives a quest | `full-dat-*/quests.json`, bestower role (`Quest_ObjectiveIndex` 0, `QuestDispenser_Action` 6); fallback `Quest_BestowalRoles` |
+| Name in DE/EN/FR | `Name.texts` of the NPC raw export; `lotro-data/quest-giver-names.json` for NPCs the export does not list |
+| Activity | `OccupationTitle.texts` of the same records |
 | Greeting, description | `npcs-*/raw.jsonl` (`NPC_ActionPicker_GreetingString`, `Description`) |
 | Kind (person/creature/item) | `class_index` of the raw export; `NPC_IsInanimate` makes an object out of it |
-| Location | `did-positions-*/positions.jsonl` (instance-free), map via `game_maps.GameMaps.attribute`, room/area via `tools/zonen.py` and the newest client `landblocks.xml` |
+| Location | `did-positions-*/positions.jsonl` (instance-free), map via `game_maps.GameMaps.attribute`, room/area via `tools/zonen.py` and the neutral landblock tables |
 | Quests, level, features | existing web catalogue `daten/quests-<sprache>.json` |
 
 A location gets a map only if the game map lies in the own map stock.
+
+Since 06.12.2026 the builder reads no Companion XML any more. Against the old
+output it carries **5.114 instead of 5.067 givers** (47 real NPC records the
+label file missed), 13.245 instead of 13.076 quest links, and four rows differ:
+two givers gain a client occupation title, one gains a quest, one loses a spot
+link because an unnamed bestower now yields to the named one. The quest→giver
+link of 11.389 quests differs for 76 quests for the same reason.
 Coordinates remain even without a map; they are neither shifted nor averaged
 to „fit the map“.
 
