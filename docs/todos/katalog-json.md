@@ -356,6 +356,18 @@ set and the remaining consumers.
    für die Kartenmarker (Landblock-Generatoren), den nächsten Schritt für
    Vorkommen und Kartenebenen. Neuer Test in `tests/test_landblocks.py`.
 
+24. **Vorkommen / Marker (1.24, Teil 1)**: 06.12.2026. `llb.dat.landblock` liest
+   den Landblock-Info-Datensatz vollständig; `export_resource_markers.py` löst
+   GeneratorPoint → PositionSet-Link → Weenie → Generator-Profil (rekursiv,
+   Gewichte, PositionSet-Grenzen) auf und klassifiziert Ressourcenknoten
+   (`WeenieType` 259, `Craft_Resource_Type`) und Felder (Kategorie 77). Stand:
+   **179 Kinds** (Companion: 180) und **641.422 von 670.158** Kategorie-50-
+   Positionen aus `markers-*.xml` (95,3 %; 2.450 zusätzliche). Offen: die
+   fehlenden ~4,7 % liegen als einzelne Positionen in Blöcken, die wir lesen,
+   und `parentZoneId` braucht noch die Dungeon-Höhenregel. `build_vorkommen.py`
+   bleibt deshalb vorerst auf den Lore-Markern; neue Tests
+   `tests/test_resource_markers.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
