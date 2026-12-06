@@ -184,6 +184,19 @@ set and the remaining consumers.
    keeps the 108 known factions unchanged. Names and descriptions still come
    from the reputation dump (`raw.jsonl`) in `build_fraktionen.py`.
 
+12. **Reise (1.12)**, data done 06.12.2026. `exporters/export_travels.py` (three
+   passes, no Java) writes `travel-raw.json`: 433 nodes, 790 destinations,
+   5,319 routes, 2,379 actions, 449 travel NPCs, 0 errors.
+   `llb.catalogue.travel` writes `travel.json` with destinations (name, swift),
+   nodes (home, places, the routes they sell with their price), routes
+   (destination, mode, segments, min level, quest with status, faction with
+   tier) and NPCs with their positions. Everything matches `travels.xml`;
+   two gaps remain before `tools/travel_export.py` can switch:
+   (a) the route duration — the client stores it on hop actions and only one
+   record carries it; (b) the travel skills' effect name ("Travel to X"),
+   which the website uses to bind a skill to a station, plus the localized area
+   names (`geoAreas`) for the station's area. Both are their own small blocks.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
