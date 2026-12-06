@@ -1,7 +1,7 @@
 """Consistency of the crafting-resource layer (build_vorkommen.py output).
 
-The generator needs the game's lore data, so these checks run against the files
-it wrote into web/. They fail loudly on a half-written or mismatched export:
+The generator reads the neutral resource markers, so these checks run against
+the files it wrote into web/. They fail loudly on a half-written or mismatched export:
 a map without its point file, a type without a trade, counts that do not match
 the points, or languages that drifted apart.
 """

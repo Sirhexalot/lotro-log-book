@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Crafting resources (ore, wood, scholar finds) as map points.
 
-Source: the game's own placements, category 50 ("Crafting Resource") in the
-DAT-derived lore data from LOTRO Companion — the same door `game_maps.py` and
-the travel planner already use. One marker per possible node at one spot; a
-spot carries two to six variants (normal/rich, sometimes two professions), so
-the same place shows up several times.
+Sources: the neutral resource markers (`lotro-data/resource-markers.json`, the
+client's own resource node records and placements, category 50) and the neutral
+geography (`lotro-data/geo-areas.json`). One marker per possible node at one
+spot; a spot carries two to six variants (normal/rich, sometimes two
+professions), so the same place shows up several times.
 
 Writes one small file per language and one file per map:
 
@@ -19,19 +19,19 @@ standing there right now.
 
 Usage:
     python3 build_vorkommen.py                 # all three languages, web/
-    python3 build_vorkommen.py --lore /path/to/lore
+    python3 build_vorkommen.py --marker /path/to/resource-markers.json
 """
 import argparse
 import json
-import re
 import sys
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 BASIS = Path.home() / 'Developer/Lotro'
 STANDARD_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
+STANDARD_MARKER = BASIS / 'lotro-data' / 'resource-markers.json'
+STANDARD_GEBIETE = BASIS / 'lotro-data' / 'geo-areas.json'
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
 from game_maps import GameMaps  # noqa: E402
 from build_daten import STANDARD_KARTEN  # noqa: E402
@@ -41,41 +41,38 @@ SPRACHEN = ('de', 'en', 'fr')
 ITEMS = HIER / 'daten' / 'items.json'
 # Which map filter the spot belongs to: the profession that gathers it.
 BERUFE = {'PROSPECTOR': 'erz', 'FORESTER': 'holz', 'SCHOLAR': 'gelehrte', 'COOK': 'anbau'}
-MARKE = re.compile(r'\[[a-z]{1,3}\]')
-MARKER = re.compile(r'label="([^"]*)" category="50" did="(\d+)" parentZoneId="(\d+)" '
-                    r'longitude="([-\d.]+)" latitude="([-\d.]+)"')
 
 
-def sauber(text):
-    return MARKE.sub('', text or '').replace('\\q', '"').strip()
+def berufe(marker):
+    """Node id -> profession, tier and English name.
 
-
-def berufe(lore):
-    """Node id -> profession and tier, from the game's resource table."""
-    datei = lore / 'resources.xml'
+    The marker export classifies each resource node from the client's own
+    record; the profession is a record id that `professions` resolves.
+    """
+    berufsnamen = marker['professions']
     aus = {}
-    for block in re.finditer(r'<resourcesMap profession="([A-Z_]+)" tier="(\d+)">(.*?)</resourcesMap>',
-                             datei.read_text(encoding='utf-8'), re.S):
-        beruf, stufe = block.group(1), int(block.group(2))
-        for kennung, name in re.findall(r'<item id="(\d+)" name="([^"]*)"', block.group(3)):
-            aus[kennung] = (beruf, stufe, sauber(name))
+    for kennung, eintrag in marker['kinds'].items():
+        beruf = ((berufsnamen.get('%08X' % eintrag['profession']) or {}).get('en') or '').upper()
+        aus[str(int(kennung, 16))] = (beruf, eintrag['tier'],
+                                      eintrag['name'].get('en', ''))
     return aus
 
 
-def namen(lore, sprache):
-    """Node id -> localised name from the game's label table."""
-    datei = lore / 'labels' / sprache / 'items.xml'
-    if not datei.is_file():
-        return {}
-    return {k: sauber(v) for k, v in
-            re.findall(r'<label key="(\d+)" value="([^"]*)"', datei.read_text(encoding='utf-8'))}
+def namen(marker, sprache):
+    """Node id -> localised name, as the client prints it."""
+    aus = {}
+    for kennung, eintrag in marker['kinds'].items():
+        name = eintrag['name'].get(sprache) or eintrag['name'].get('en')
+        if name:
+            aus[str(int(kennung, 16))] = name
+    return aus
 
 
-def zonen(lore):
-    """Zone id -> its (English) name, from the game's geography table."""
-    baum = ET.parse(lore / 'geoAreas.xml').getroot()
-    return {element.attrib['id']: element.attrib.get('name', '')
-            for element in baum.iter() if 'id' in element.attrib}
+def zonen(gebiete):
+    """Zone id -> its English name, areas and rooms alike."""
+    aus = {k: (v['name'].get('en') or '') for k, v in gebiete['areas'].items()}
+    aus.update({k: (v['name'].get('en') or '') for k, v in gebiete['dungeons'].items()})
+    return aus
 
 
 def berufsnamen(sprache):
@@ -93,25 +90,26 @@ def berufsnamen(sprache):
     return aus
 
 
-def zonen_namen(lore, sprache):
-    """Zone id -> localised name, from the game's label table."""
-    datei = lore / 'labels' / sprache / 'geoAreas.xml'
-    if not datei.is_file():
-        return {}
-    return {k: sauber(v) for k, v in
-            re.findall(r'<label key="(\d+)" value="([^"]*)"', datei.read_text(encoding='utf-8'))}
+def zonen_namen(gebiete, sprache):
+    """Zone id -> localised name, areas and rooms alike."""
+    aus = {}
+    for teil in ('areas', 'dungeons'):
+        for kennung, eintrag in gebiete[teil].items():
+            name = (eintrag['name'] or {}).get(sprache) or (eintrag['name'] or {}).get('en')
+            if name:
+                aus[kennung] = name
+    return aus
 
 
-def punkte(lore, spiel, bekannt):
+def punkte(marker, spiel, bekannt, names):
     """Every placement: zone, map, position, node id.
 
-    The region is the first number in the marker file name: the game files its
-    placements per region, and two regions share the same coordinates, so the
-    region cannot be guessed from the numbers alone. Frames of neighbouring maps
-    overlap (Pelennor / South Ithilien), so a zone whose name matches a map wins
-    when that map holds the point — that is where the game draws the zone.
+    Every marker carries its region: the game files its placements per region,
+    and two regions share the same coordinates, so the region cannot be guessed
+    from the numbers alone. Frames of neighbouring maps overlap (Pelennor /
+    South Ithilien), so a zone whose name matches a map wins when that map holds
+    the point — that is where the game draws the zone.
     """
-    names = zonen(lore)
     gleich = defaultdict(list)
     for kennung, karte in spiel.maps.items():
         name = (karte['name'] or '').strip().lower()
@@ -119,39 +117,41 @@ def punkte(lore, spiel, bekannt):
             gleich[name].append(kennung)
     aus = []
     verloren = defaultdict(int)
-    for datei in sorted((lore / 'maps' / 'markers').glob('markers-*.xml')):
-        region = int(datei.name.split('-')[1])
-        for zeile in datei.open(encoding='utf-8'):
-            treffer = MARKER.search(zeile)
-            if not treffer:
-                continue
-            lat, lon = round(float(treffer.group(5)), 3), round(float(treffer.group(4)), 3)
-            karte = spiel.attribute(lat, lon, region)
-            eigen = (names.get(treffer.group(3)) or '').strip().lower()
-            for kandidat in (gleich.get(eigen, []) if eigen else []):
-                if spiel.contains(spiel.maps[kandidat], lat, lon):
-                    karte = kandidat
-                    break
-            if karte is None or karte not in bekannt:
-                verloren[region] += 1
-                continue
-            aus.append((treffer.group(3), karte, lat, lon, treffer.group(2)))
+    for region, _block_x, _block_y, lon, lat, did, category, zone in marker['markers']:
+        if category != 50:
+            continue
+        lat, lon = round(lat, 3), round(lon, 3)
+        karte = spiel.attribute(lat, lon, region)
+        eigen = (names.get(str(zone)) or '').strip().lower()
+        for kandidat in (gleich.get(eigen, []) if eigen else []):
+            if spiel.contains(spiel.maps[kandidat], lat, lon):
+                karte = kandidat
+                break
+        if karte is None or karte not in bekannt:
+            verloren[region] += 1
+            continue
+        aus.append((str(zone), karte, lat, lon, str(did)))
     return aus, verloren
 
 
 def main():
     optionen = argparse.ArgumentParser(description=__doc__,
                                        formatter_class=argparse.RawDescriptionHelpFormatter)
-    optionen.add_argument('--lore', type=Path, default=STANDARD_LORE)
+    optionen.add_argument('--marker', type=Path, default=STANDARD_MARKER)
+    optionen.add_argument('--gebiete', type=Path, default=STANDARD_GEBIETE)
+    optionen.add_argument('--lore', type=Path, default=STANDARD_LORE,
+                          help='map definitions, still read from the Companion data')
     optionen.add_argument('--ziel', type=Path, default=HIER / 'web')
     optionen.add_argument('--karten', type=Path, default=Path(STANDARD_KARTEN))
     args = optionen.parse_args()
 
+    marker = json.loads(args.marker.read_text(encoding='utf-8'))
+    geo = json.loads(args.gebiete.read_text(encoding='utf-8'))
     spiel = GameMaps(args.lore)
     bekannt = {int(karte['idx']) for karte in json.loads(args.karten.read_text(encoding='utf-8'))}
 
-    tabelle = berufe(args.lore)
-    orte, verloren = punkte(args.lore, spiel, bekannt)
+    tabelle = berufe(marker)
+    orte, verloren = punkte(marker, spiel, bekannt, zonen(geo))
 
     # One index per node id, shared by every language and every map file. The
     # game's resource table also lists kinds our placements never show (the
@@ -196,10 +196,10 @@ def main():
         (rohdaten / ('%s.json' % karte)).write_text(text, encoding='utf-8')
 
     mit_stellen = {nummer for zaehlungen in pro_zone.values() for nummer in zaehlungen}
-    zonen_englisch = zonen(args.lore)
+    zonen_englisch = zonen(geo)
     for sprache in SPRACHEN:
-        texte = namen(args.lore, sprache)
-        gegenden = zonen_namen(args.lore, sprache)
+        texte = namen(marker, sprache)
+        gegenden = zonen_namen(geo, sprache)
         kopf = []
         for kennung in ids:
             beruf, stufe, englisch = tabelle.get(kennung, ('', 0, kennung))

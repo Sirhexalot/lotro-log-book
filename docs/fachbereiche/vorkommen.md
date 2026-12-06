@@ -5,8 +5,8 @@ search and MCP).
 
 A raw material is a node kind from the client's resource table ("Eichenzweige",
 "Silbererz", "Wüstenartefakt"). The catalogue carries **158 kinds with recorded
-spots** on **158 map sheets** — **1.221 kind–map pairs**, **665.968 spots** and
-**362 areas** (361 in French). 22 further kinds of the resource table have no
+spots** on **158 map sheets** — **1.221 kind–map pairs**, **666.032 spots** and
+**365 areas** (364 in French). 22 further kinds of the resource table have no
 recorded placement; they stay out of the list, the pages and the MCP, because
 there is nothing to show.
 
@@ -41,8 +41,8 @@ the area list stay readable; the map tool link works.
 
 | Source | Use |
 |---|---|
-| `resources.xml` | node kind, profession and crafting tier |
-| `labels/<language>/items.xml` | localized names |
+| `lotro-data/resource-markers.json` | node kind, profession, crafting tier, localized names and the placements (category 50) |
+| `lotro-data/geo-areas.json` | area and room names per language, area → map |
 | `daten/vorkommen/<map>.json` | positions per map and type index |
 | `web/vorkommen-<language>.js` | area counts, area → map, names |
 | `~/.cache/llb-terrain/public/<version>` | game/terrain pictures and tiles |
@@ -56,6 +56,16 @@ detail page carries only map id, type index and frame; the points stay in
 The frame is the same for game and terrain picture, so a pin keeps its place
 when the view switches. Position and frame are the client's own values, never
 an estimate.
+
+Since 06.12.2026 the generator reads no Companion XML any more: the markers come
+from `export_resource_markers.py`, which resolves the client's generator chains,
+quest target positions and map notes and classifies every node from its own
+record. Against Companion's `markers-*.xml` the placements match except for 83
+extra markers (client nodes Companion filters out) and 19 missing ones; the
+parent zone matches for every comparable marker, so area and map are identical.
+The map definitions themselves (`parchmentMaps.xml`, `maps/maps/maps.xml`,
+`maps/links.xml`) still come from the Companion data — that is the separate map
+layers stage.
 
 ## Search and MCP
 
