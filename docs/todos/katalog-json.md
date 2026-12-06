@@ -229,9 +229,11 @@ set and the remaining consumers.
    blocks with `flags=3` (links + cells) the cell list does not follow where the
    format predicts.
    Two findings keep `zonen.bloecke()` on `landblocks.xml`:
-   (a) the block map's `Area_DID` is **stale** for 553 blocks — block 1/1/204
-   says "Hobbiton-Bywater" where the game shows "Ephel Angren" — so the neutral
-   area table would put 26 vendor places under a wrong area name;
+   (a) the block map's `Area_DID` differs from the lore file for 553 blocks
+   (block 1/1/204: "Hobbiton-Bywater" vs "Ephel Angren") — the block map names
+   descriptor index 6, the lore area sits at index 262, so the index semantics
+   are not the simple list position; until that is clear the neutral table would
+   put 26 vendor places under another area name;
    (b) the cell rooms are missing. The neutral `geo-areas.json` names and chains
    are in use; the block linkage waits for a reliable area and cell source.
 
