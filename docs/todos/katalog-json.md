@@ -107,8 +107,11 @@ set and the remaining consumers.
    class traits and skills) and `class-enums.json` (ArmourType, WeaponType,
    DamageType with DE/EN/FR names). All 12 classes match `classes.xml` in
    attributes, texts, proficiencies and list order; the enums match their lore
-   files. Consumers (`build_sets`, class guides, item/class labels) still read
-   `classes.xml` and will switch next.
+   files. Consumers are switched: `build_sets`, `build_class_data`,
+   `build_klassen_guides`, `build_php_data` (damage types) and `lootgraph` read
+   the neutral files. Sets, class profiles and proficiency tables are unchanged;
+   the guides lost the client's `[m]` marks in German branch names, because the
+   neutral tree data keeps the raw label and the guide reads it directly.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
