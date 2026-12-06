@@ -47,13 +47,14 @@ set and the remaining consumers.
    labels are not one client table; each loader registers names into its own set
    (`LabelsStorage`), so `enum-*`, `stats`, `skills`, `sets` are by-products of
    their loaders. The enum set is the only standalone one.
-2. **Stats + progressions**: progressions are done (06.12.2026):
-   `export_progressions.py` reads class 3918; all 1,590 curves of the old
-   `progressions.xml` match point by point, 158 additional client curves are
-   kept. Stats are still open: LC `MainStatsLoader` has 5,302 entries plus
-   property-registry types, legacy-key mappings (`StatMappings`), custom stats,
-   premium indexes and the percentage fix; porting it needs those tables, not
-   just the DAT dump.
+2. **Stats + progressions**: done 06.12.2026. Progressions:
+   `export_progressions.py`, class 3918, all 1,590 old curves match point by
+   point (158 additional client curves). Stats: `StatsExport.java` +
+   `catalogue/stats.py`, 5,303 entries; all 5,302 lore stats match in id, key,
+   legacy key/name, name, type, index and percentage. The small Companion tables
+   (mappings, premium order, percentage list, legacy labels, custom stats) live
+   in `stats_tables.json` with Apache 2.0 provenance. EN/FR labels match; two
+   German texts are newer in the client (`268466306`, `268466338`).
 3. **Item set names**: LC `MainDatItemsSetsLoader`; produces `itemsSets.xml` and
    the set labels.
 4. **Traits + trait trees**: LC `MainTraitDataLoader`, with their labels.
