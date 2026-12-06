@@ -48,8 +48,9 @@ set and the remaining consumers.
    (`LabelsStorage`), so `enum-*`, `stats`, `skills`, `sets` are by-products of
    their loaders. The enum set is the only standalone one.
 2. **Stats + progressions**: done 06.12.2026. Progressions:
-   `export_progressions.py`, class 3918, all 1,590 old curves match point by
-   point (158 additional client curves). Stats: `StatsExport.java` +
+   `export_progressions.py`, classes 3918 (linear) and 1389 (array), all 1,590
+   old curves match point by point (158 additional linear curves, 4,369 array
+   progressions for item munging). Stats: `StatsExport.java` +
    `catalogue/stats.py`, 5,303 entries; all 5,302 lore stats match in id, key,
    legacy key/name, name, type, index and percentage. The small Companion tables
    (mappings, premium order, percentage list, legacy labels, custom stats) live
@@ -71,6 +72,16 @@ set and the remaining consumers.
    guides now read the neutral files; their output is byte-identical, and the
    only lore input left for them is `classes.xml` plus its labels.
    Skill/effect/stat details of a trait stay with the trait entity.
+
+5. **Item metadata (1.6a)**: in progress 06.12.2026. `export_item_meta.py`
+   dumps the 17 item classes (152,100 items); `catalogue/item_meta.py` rebuilds
+   the flat fields of `items.xml` from the client. All ids, names, quality,
+   slot, equipment category, weapon/armour/damage type, durability, sturdiness,
+   unique, level range, profession and scaling match exactly. Open: tracery
+   class requirements (11,416, needs the tracery entity), DPS/damage of imbued
+   legendaries (574, needs the quality/level DPS tables), icons of 252 resource
+   fields, and 151 items where the current client differs from the lore file.
+   `export_items.py` still reads `items.xml`.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
