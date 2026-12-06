@@ -2,6 +2,7 @@
 """Build the website's vendor entities from the neutral vendor catalogue.
 
 The derivation lives in the exporter:
+`python3 exporters/export_barter.py --output ~/.cache/llb-catalogue/barter-raw.json`
 `python3 -m llb.catalogue.vendors --output ~/.cache/llb-catalogue`
 resolves names, stock, places (landblock room or area, chain, room picture) and
 the barter offers into `vendors.json`. This script only formats them for the

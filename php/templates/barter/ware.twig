@@ -15,7 +15,7 @@
 {% for offer in page.offers %}
 <tr>
 <td>{% for row in offer.receive %}{% if not loop.first %}<br>{% endif %}{% if row.url %}<a href="{{ row.url }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}{% if row.qty > 1 %} × {{ row.qty }}{% endif %}{% endfor %}</td>
-<td>{% for row in offer.give %}{% if not loop.first %}<br>{% endif %}{{ row.qty }} × {% if row.url %}<a href="{{ row.url }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}{% endfor %}</td>
+<td>{% for row in offer.give %}{% if not loop.first %}<br>{% endif %}{% if row.curve %}{% if row.url %}<a href="{{ row.url }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %} ({{ row.scales }}){% else %}{{ row.qty }} × {% if row.url %}<a href="{{ row.url }}">{{ row.text }}</a>{% else %}{{ row.text }}{% endif %}{% endif %}{% endfor %}</td>
 <td><a href="{{ offer.profile_url }}">{{ offer.profile_name }}</a>{% if offer.vendor %}<br><a href="{{ offer.vendor_url }}">{{ offer.vendor }}</a>{% endif %}</td>
 </tr>
 {% endfor %}

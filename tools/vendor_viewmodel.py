@@ -10,8 +10,17 @@ try:
     from .sortierung import schluessel
 except ImportError:
     from sortierung import schluessel
+try:
+    import texte_i18n
+except ImportError:
+    from . import texte_i18n
 from build_katalogseiten import route
 from giver_viewmodel import _place_view, area_of, chain_of, place_label, region_of
+
+
+def preiswort(lang: str) -> str:
+    """The word a price gets that has no single number: it rises with a level."""
+    return texte_i18n.texte(lang, 'vendors')['price_scales']
 
 SEGMENT = {'de': 'haendler', 'en': 'vendor', 'fr': 'marchand'}
 
@@ -91,10 +100,17 @@ def angebote(vendor: dict, lang: str, items: dict, source: dict) -> list:
         if not ware:
             continue
         preis = []
-        for item_id, menge in eintrag.get('give') or []:
+        wort = preiswort(lang)
+        for row in eintrag.get('give') or []:
+            item_id = row[0]
+            menge = row[1] if len(row) > 1 else None
             texte = namen.get(item_id) or {}
             preis.append({'text': texte.get(lang) or texte.get('en') or item_id,
                           'qty': menge,
+                          # A curve price carries no single number: the page
+                          # says that it rises with the level instead.
+                          'curve': len(row) > 2 and menge is None,
+                          'scales': wort,
                           'url': route(lang, 'i', item_id) if item_id in items else None})
         name = (profile.get(eintrag.get('profile')) or {}).get(lang) or ''
         gruppe = gruppen.setdefault(name, {'profile': name, 'rows': []})
@@ -111,15 +127,21 @@ def tauschdaten(offers: list) -> dict:
 
     Eine Zeile ist [Ware, Listennummer, Preis, Menge]. Name, Stufe, Qualität
     und Icon holt der Browser aus dem Gegenstandsindex, den die Seite ohnehin
-    lädt; damit bleibt die Nutzlast klein (1.188 Angebote ≈ 40 KB).
+    lädt; damit bleibt die Nutzlast klein (1.188 Angebote ≈ 40 KB). Ein Preis,
+    der mit der Stufe steigt, steht als Text da statt als erfundene Zahl.
     """
     listen, waren = [], []
     for gruppe in offers:
         nummer = len(listen)
         listen.append(gruppe['profile'])
         for row in gruppe['rows']:
-            preis = ' + '.join('%d %s' % (teil['qty'], teil['text'])
-                               for teil in row['give'])
+            teile = []
+            for teil in row['give']:
+                if teil.get('curve'):
+                    teile.append('%s (%s)' % (teil['text'], teil.get('scales') or ''))
+                else:
+                    teile.append('%d %s' % (teil['qty'], teil['text']))
+            preis = ' + '.join(teile)
             for ware in row['receive']:
                 waren.append([ware['id'], nummer, preis, ware['qty']])
     return {'listen': listen, 'waren': waren}

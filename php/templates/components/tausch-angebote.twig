@@ -7,7 +7,7 @@
         {% if offer.costs %}
         <span>{{ offer.label }}:
             {% for cost in offer.costs %}{% if not loop.first %} + {% endif %}
-                {% if cost.url %}<a href="{{ cost.url }}">{{ cost.name }}</a>{% else %}{{ cost.name }}{% endif %} × {{ cost.quantity }}
+                {% if cost.url %}<a href="{{ cost.url }}">{{ cost.name }}</a>{% else %}{{ cost.name }}{% endif %}{% if cost.curve|default(false) %} ({{ cost.scales|default('') }}){% else %} × {{ cost.quantity }}{% endif %}
             {% endfor %}
         </span>
         {% endif %}

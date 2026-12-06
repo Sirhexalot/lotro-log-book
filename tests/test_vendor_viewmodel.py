@@ -272,7 +272,8 @@ class VendorBarterOfferTest(unittest.TestCase):
                          ['Ruf', ''])
         self.assertEqual(page['offer_total'], 3)
         ruf = page['offers'][0]['rows'][0]
-        self.assertEqual(ruf['give'], [{'text': 'Zeichen', 'qty': 400, 'url': None}])
+        self.assertEqual(ruf['give'], [{'text': 'Zeichen', 'qty': 400, 'curve': False,
+                                        'scales': 'Preis steigt mit Stufe', 'url': None}])
         self.assertEqual(ruf['receive'][0]['name'], 'Starre Drachenschuppe')
         self.assertEqual(ruf['receive'][0]['url'], '/de/gegenstand/70000F2C/')
         self.assertEqual(ruf['receive'][0]['qty'], 5)
@@ -306,6 +307,25 @@ class VendorBarterOfferTest(unittest.TestCase):
         self.assertEqual(tausch['listen'], ['Ruf', ''])
         self.assertEqual(tausch['waren'][0], ['70000F2C', 0, '400 Zeichen', 5])
         self.assertIn(['70000F2D', 1, '250 Zeichen + 10 Medaillon', 1], tausch['waren'])
+
+    def test_curve_price_has_no_number_and_says_it_rises(self):
+        kurve = {
+            'vendors': {'7001F02F': {
+                'id': '7001F02F', 'name': {'de': 'Celeblas'}, 'type': 'barter',
+                'places': [], 'items': ['70000F2C'],
+                'offers': [{'profile': '7001F113',
+                            'give': [['7002B017', None, '7002AFE8']],
+                            'receive': [['70000F2C', 1]]}],
+            }},
+            'barterProfiles': {'7001F113': {'de': 'Ruf'}},
+            'barterNames': {'7002B017': {'de': 'Zeichen', 'en': 'Mark', 'fr': 'Marque'}},
+        }
+        page = vendor_pages(kurve, 'de', ITEMS, MAPS, app_url, coords, {})['7001F02F']
+        preis = page['offers'][0]['rows'][0]['give'][0]
+        self.assertIsNone(preis['qty'])
+        self.assertTrue(preis['curve'])
+        self.assertEqual(page['tausch']['waren'][0][2],
+                         'Zeichen (Preis steigt mit Stufe)')
 
     def test_both_vendor_counts_in_both_filter_groups(self):
         index = vendor_index(TAUSCH, 'de', MAPS)

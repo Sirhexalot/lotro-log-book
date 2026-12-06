@@ -80,6 +80,16 @@ class TauschwarenTest(unittest.TestCase):
         self.assertTrue(ware['7005A002']['offers'][0]['profile_name'])
         self.assertTrue(ware['7005A002']['chests'])
 
+    def test_curve_prices_keep_no_number(self):
+        pages = barter_pages(self.daten, 'de', self.haendler, self.maps,
+                             set(self.items), {})
+        kurven = [row for page in pages.values() for offer in page['offers']
+                  for row in offer['give'] if row['curve']]
+        self.assertTrue(kurven)
+        for row in kurven:
+            self.assertIsNone(row['qty'])
+            self.assertTrue(row['scales'])
+
 
 if __name__ == '__main__':
     unittest.main()

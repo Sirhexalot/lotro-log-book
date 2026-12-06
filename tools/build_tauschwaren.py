@@ -2,7 +2,8 @@
 """Barter lists (profiles) with their vendors, costs and rewarded goods.
 
 Source is the neutral vendor catalogue
-(`python3 -m llb.catalogue.vendors`): the `vendors` map for the
+(`python3 exporters/export_barter.py`, then
+`python3 -m llb.catalogue.vendors`): the `vendors` map for the
 vendor rows and places, the `barter` section for the profiles, their offers and
 the price-item names. The same file builds the "what for" of a cost item: the
 offers in which it is spent, plus the evidenced sources of that cost (quests,
@@ -64,6 +65,15 @@ def baue() -> dict:
         return {sprache: ((e.get('name') or {}).get(sprache) or iid)
                 for sprache in ('de', 'en', 'fr')}
 
+    def preiszeile(row: list) -> dict:
+        """One price row: a fixed quantity, or a curve with no single number.
+
+        A curve price is ``[item, null, table]`` in the neutral catalogue; the
+        page says "price rises with level" instead of a guessed quantity.
+        """
+        iid = row[0]
+        return {'i': iid, 'qty': row[1] if len(row) > 1 else None, 'name': name(iid)}
+
     # profile -> vendors that offer it. A vendor shows a profile only when at
     # least one of its offers gives an item the site can present; that is the
     # same filter the vendor pages use.
@@ -83,11 +93,10 @@ def baue() -> dict:
     cost_offers = defaultdict(list)
     for pid, profile in profile_daten.items():
         for offer in profile.get('offers') or []:
-            for cid, _menge in offer.get('give') or []:
-                cost_offers[cid].append({
+            for row in offer.get('give') or []:
+                cost_offers[row[0]].append({
                     'profile': pid,
-                    'give': [{'i': iid, 'qty': int(qty), 'name': name(iid)}
-                             for iid, qty in offer.get('give') or []],
+                    'give': [preiszeile(preis) for preis in offer.get('give') or []],
                     'receive': [{'i': iid, 'qty': int(qty), 'name': name(iid)}
                                 for iid, qty in offer.get('receive') or []],
                 })
@@ -114,8 +123,7 @@ def baue() -> dict:
         offers = []
         goods, levels = [], []
         for offer in profile.get('offers') or []:
-            give = [{'i': cid, 'qty': int(qty), 'name': name(cid)}
-                    for cid, qty in offer.get('give') or []]
+            give = [preiszeile(preis) for preis in offer.get('give') or []]
             receive = []
             for iid, qty in offer.get('receive') or []:
                 eintrag = items.get(iid) or {}

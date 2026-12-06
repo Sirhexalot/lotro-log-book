@@ -234,9 +234,11 @@ The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
 names -> traits.
 
 Companion XML still read today (orientation from the other session, 06.12.2026):
-`vendors.xml`, `barters.xml`, `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
+`classes.xml`, `geoAreas.xml`+`dungeons.xml`,
 `landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
-`disenchantments.xml`. Two are wiring rather than porting:
+`disenchantments.xml`. Barter moved to the client export on 06.12.2026
+(`exporters/export_barter.py`); `barters.xml` stays only as the parity fallback
+in `llb.catalogue.barter.build`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
 (`export_travels.py` stands, `travel_export.py` still reads `travels.xml`).
 

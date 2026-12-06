@@ -23,6 +23,10 @@ from giver_viewmodel import giver_url  # noqa: E402
 from vendor_viewmodel import vendor_url  # noqa: E402
 import seo  # noqa: E402
 from tools.sortierung import schluessel  # noqa: E402
+try:
+    import texte_i18n  # noqa: E402
+except ImportError:
+    from tools import texte_i18n  # noqa: E402
 
 
 def klarer_name(text) -> str:
@@ -1075,35 +1079,26 @@ QUALITY_NUMBER = {'COMMON': 1, 'UNCOMMON': 2, 'RARE': 3, 'INCOMPARABLE': 4, 'LEG
 def tausch_index(daten: dict | None) -> dict:
     """Ware → ihre Tauschzeilen (Händler, Liste, Preis).
 
-    Dieselbe Ware kann bei mehreren Händlern und in mehreren Listen stehen;
-    jede Zeile bleibt deshalb erhalten.
+    Liest `daten/tauschwaren.json`: ein Profil nennt seine Händler, die
+    Angebote tragen den Preis als Zeilen mit Name und Menge. Ein Kurvenpreis
+    hat keine Menge (`qty: null`); die Seite schreibt dann „steigt mit Stufe“.
     """
     if not daten:
         return {}
     index = {}
-    profile = daten.get('profiles') or {}
-    for vendor_id, vendor in (daten.get('vendors') or {}).items():
-        for pid in vendor.get('profiles') or []:
-            for angebot in (profile.get(pid) or {}).get('offers') or []:
-                give = angebot.get('give') or []
-                for item_id, menge in angebot.get('receive') or []:
-                    index.setdefault(item_id, []).append({
+    for pid, profile in (daten.get('profiles') or {}).items():
+        vendors = [row.get('id') for row in profile.get('vendors') or [] if row.get('id')]
+        for angebot in profile.get('offers') or []:
+            give = angebot.get('give') or []
+            for ware in angebot.get('receive') or []:
+                for vendor_id in vendors:
+                    index.setdefault(ware.get('i'), []).append({
                         'vendor': str(vendor_id).upper(),
                         'profile': pid,
                         'give': give,
-                        'menge': menge,
+                        'menge': ware.get('qty'),
                     })
     return index
-
-
-def tausch_preis(give: list, namen: dict, lang: str) -> str:
-    """Der Preis einer Tauschzeile in der Seitensprache."""
-    teile = []
-    for ident, menge in give or []:
-        texte = namen.get(ident) or {}
-        name = texte.get(lang) or texte.get('en') or ident
-        teile.append('%d %s' % (menge, name))
-    return ' + '.join(teile)
 
 
 class ItemContext:
@@ -1129,8 +1124,8 @@ class ItemContext:
         # Only an id with a vendor page may become a link on an item page.
         self.vendor_ids = {str(v).upper() for v in (vendor_ids or ())}
         self.vendor_names = {str(k).upper(): v for k, v in (vendor_names or {}).items()}
-        # Tauschpreise stehen in daten/tausch.json; sie gehören zur Ware, nicht
-        # zur Liste, deshalb ein Index Ware → Zeilen.
+        # Tauschpreise stehen in daten/tauschwaren.json; sie gehören zur Ware,
+        # nicht zur Liste, deshalb ein Index Ware → Zeilen.
         self.tausch = tausch_index(tausch)
         self.barter = barter or {}
         # Resource kinds with a recorded spot get a detail page.
@@ -1141,7 +1136,6 @@ class ItemContext:
                     gesehen.add(str(vorkommen['k'][int(nummer)][0]))
         self.vorkommen_ids = {'%08X' % (int(art) & 0xffffffff) for art in gesehen}
         self.tausch_profiles = (tausch or {}).get('profiles') or {}
-        self.tausch_names = (tausch or {}).get('names') or {}
         # Für den Vergleich auf der Gegenstandsseite: die Skalierungskurve des
         # Stücks (Charakterstufe → Gegenstandsstufe) und die Wertekurven.
         self.skalierung = {str(k): v for k, v in (skalierung or {}).items()}
@@ -1588,20 +1582,23 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         # beta test hub has none (see `nur_spielwelt` in build_haendler.py).
         if ctx.vendor_ids and haendler not in ctx.vendor_ids:
             continue
-        # Der Preis steht in daten/tausch.json; die Zeile in items.json kennt
-        # nur den Händler. Ohne Preisdaten bleibt der englische Listenname.
+        # Der Preis steht in daten/tauschwaren.json; die Zeile in items.json
+        # kennt nur den Händler. Ohne Preisdaten bleibt der englische Listenname.
         zeilen = [row for row in (ctx.tausch.get(ident) or [])
                   if row['vendor'] == haendler]
         offers = []
+        wort = texte_i18n.texte(lang, 'barter')['price_scales']
         for row in zeilen:
             profile = (ctx.tausch_profiles.get(row['profile']) or {}).get('name') or {}
             costs = []
-            for cost_id, quantity in row['give']:
-                cost_name = (ctx.tausch_names.get(cost_id) or {}).get(lang) or cost_id
+            for teil in row['give']:
+                cost_id = teil.get('i')
                 costs.append({
                     'id': cost_id,
-                    'name': cost_name,
-                    'quantity': quantity,
+                    'name': (teil.get('name') or {}).get(lang) or cost_id,
+                    'quantity': teil.get('qty'),
+                    'curve': teil.get('qty') is None,
+                    'scales': wort,
                     'url': route(lang, 'i', cost_id) if cost_id in builder.items else '',
                 })
             offers.append({

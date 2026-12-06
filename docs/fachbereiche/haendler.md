@@ -5,13 +5,15 @@ entries, and both belong in the same catalogue:
 
 | Kind | Source | Count |
 |---|---|---|
-| Vendor (sells) | `vendor-items-2026-11-08/vendor-items.json` | 1.166 |
-| Vendor and barter vendor | the same file, additionally in `barters.xml` | 259 |
-| Barter vendor (barter only) | `barters.xml`, no entry in the vendor export | 804 |
+| Vendor (sells) | `vendor-items-2026-11-08/vendor-items.json` | 1.199 |
+| Vendor and barter vendor | the same file, additionally in the client barter export | 269 |
+| Barter vendor (barter only) | the client barter export, no entry in the vendor export | 817 |
 
-Together 2.229 entries in `daten/haendler.json`. Their offers (price → goods)
-come from `daten/tausch.json` (`tools/tausch.py`): 42.612 offers at 3.470
-profiles, with prices named in DE/EN/FR from the client labels. `build_haendler.py` writes
+Together 2.285 entries in `daten/haendler.json`. Their offers (price → goods)
+come from the neutral barter export (`barters.xml` only as a fallback): 42.635
+offers at 3.468 profiles, with prices named in DE/EN/FR from the client. A price
+that rises with the level keeps its curve and is shown as "price rises with
+level" instead of a wrong number. `build_haendler.py` writes
 them, `tools/vendor_viewmodel.py` and `php/src/Vendors.php` make pages out of
 them under `/de/haendler/<ID>/`, `/en/vendor/`, `/fr/marchand/`.
 

@@ -5,6 +5,16 @@ from build_katalogseiten import route
 from giver_viewmodel import area_of, region_of
 from itemnamen import sauberer_name
 
+try:
+    import texte_i18n
+except ImportError:
+    from . import texte_i18n
+
+
+def preiswort(lang: str) -> str:
+    """The word a price gets that has no single number: it rises with a level."""
+    return texte_i18n.texte(lang, 'barter')['price_scales']
+
 
 SEGMENT = {'de': 'tausch', 'en': 'barter', 'fr': 'troc'}
 WARE_SEGMENT = {'de': 'tauschware', 'en': 'barter-good', 'fr': 'marchandise-troc'}
@@ -122,7 +132,9 @@ def barter_pages(daten: dict, lang: str, haendler: dict, maps: dict,
                 give.append({
                     'id': row['i'],
                     'text': sauberer_name((row.get('name') or {}).get(lang) or row['i'], lang),
-                    'qty': row.get('qty') or 1,
+                    'qty': row.get('qty'),
+                    'curve': row.get('qty') is None,
+                    'scales': preiswort(lang),
                     'url': _link(lang, row['i'], catalogue),
                 })
                 costs[row['i']] = give[-1]
@@ -170,7 +182,9 @@ def ware_pages(daten: dict, lang: str, catalogue: set[str], words: dict) -> dict
             give = []
             for row in offer.get('give') or []:
                 iid = row['i']
-                give.append({'id': iid, 'qty': row.get('qty') or 1,
+                give.append({'id': iid, 'qty': row.get('qty'),
+                             'curve': row.get('qty') is None,
+                             'scales': preiswort(lang),
                              'text': sauberer_name((row.get('name') or {}).get(lang) or iid, lang),
                              'url': _link(lang, iid, catalogue)})
             offers.append({'profile': offer.get('profile'),

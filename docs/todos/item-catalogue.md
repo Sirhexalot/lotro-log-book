@@ -149,7 +149,8 @@ against the finder catalogue:
       against the finder (see above).
 - [ ] Decide whether barter goods beyond armour and weapons need a page of their
       own; today they all have one, with name, quality, description and source.
-- [x] Vendor page and barter prices: `tools/tausch.py` writes
-      `daten/tausch.json`, the vendor page shows offers as price → goods, and
-      the item page names the price and the translated barter list
-      („kostet 500 Zeichen · Geringe Klassen-Gegenstände“).
+- [x] Vendor page and barter prices: `tools/build_tauschwaren.py` writes
+      `daten/tauschwaren.json`, the vendor page shows offers as price → goods,
+      and the item page names the price and the translated barter list
+      („kostet 500 Zeichen · Geringe Klassen-Gegenstände“). A price that rises
+      with the level is shown as such, not as a number.

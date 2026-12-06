@@ -90,32 +90,35 @@ only their inclusion in the catalogue is missing.
 - A record from this file creates **no** catalogue page. An item
   without a page is named with client name and icon, but not linked.
 
-### 4.2 Barter `daten/tausch.json`
+### 4.2 Barter `daten/tauschwaren.json`
 
-**Built 22.11.2026.** `tools/tausch.py` reads `barters.xml` and writes
-`daten/tausch.json` (3.6 MiB): 1,097 vendors, 3,470 profiles, 42,612 offers,
-36,114 goods and 3,063 prices. It is the source for both the vendor page and the
-item page; `daten/items.json` carries only the link (`tausch`: vendor plus
-profile), no prices.
+**Since 06.12.2026.** `tools/build_tauschwaren.py` reads the neutral vendor
+catalogue (`vendors.json`, `barter` section from the client export) and writes
+`daten/tauschwaren.json`: 3,468 profiles with their offers, plus the cost items
+with their sources. It is the source for the barter pages and for the item
+page's "where from" rows; `daten/items.json` carries only the link (`tausch`:
+vendor plus profile), no prices. The old `daten/tausch.json` (`tools/tausch.py`,
+`barters.xml`) is gone.
 
 A profile is one barter list: costs and goods. The same profile hangs on several
 vendors of one profession, so the offers sit on the profile and the reference on
-the vendor.
+the vendor. A price that rises with the level has no single quantity: it keeps
+`qty: null` and the page says "price rises with level".
 
 ```json
 {"schema": 1,
- "vendors": {
-   "7001F02F": {"name": "Celeblas", "title": "Curiosities", "class": "",
-                "profiles": ["7001F113", "7001F114"]}
- },
  "profiles": {
    "7001F114": {"name": {"de": "Kleinere Klassengegenstände", "en": "Minor Class Items", "fr": "…"},
+                "vendors": [{"id": "7001F02F", "name": {"de": "Celeblas"},
+                             "places": 1, "area": {"de": "…"}}],
                 "offers": [
-                  {"give": [["7002B017", 250], ["7002B018", 10]],
-                   "receive": [["70000F2C", 5]]}
+                  {"give": [{"i": "7002B017", "qty": 250, "name": {"de": "Zeichen"}},
+                            {"i": "7002B018", "qty": 10, "name": {"de": "Medaillon"}}],
+                   "receive": [{"i": "70000F2C", "qty": 5, "name": {"de": "…"}}]}
                 ]}
  },
- "names": {"7002B017": {"de": "Zeichen", "en": "Mark", "fr": "Marque"}}}
+ "costs": {"7002B017": {"id": "7002B017", "name": {"de": "Zeichen"},
+                        "offers": ["…"], "sources": {"quests": [], "chests": []}}}}
 ```
 
 Rules:
@@ -238,8 +241,8 @@ Rules that apply here as well:
 
 1. A generator for the slim item set reads the own
    full export and writes only missing, referenced IDs.
-2. `tools/build_tausch.py` → `daten/tausch.json`; positions from the
-   did-positions export, map via `game_maps` as with quest givers.
+2. `tools/build_tauschwaren.py` → `daten/tauschwaren.json` (done 06.12.2026);
+   positions from the did-positions export, map via `game_maps` as with quest givers.
 3. `tools/build_behaelter.py` → `daten/behaelter.json` via `lootgraph`.
 4. `tools/build_zerlegung.py` → `daten/zerlegung.json`.
 5. `tools/php_viewmodel.py` adds the groups; `build_php_data.py` writes

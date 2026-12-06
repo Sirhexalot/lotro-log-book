@@ -51,7 +51,7 @@
 <div class="gs-ergebnis" data-filter-results><ul class="gs-ergebnis">
 {# Without JavaScript the note below promises the first 50 entries: the list
    is replaced by the filter as soon as the script runs. #}
-{% set gezeigt = 0 %}{% for group in vendor.offers %}{% for offer in group.rows %}{% if gezeigt < 50 %}{% set gezeigt = gezeigt + 1 %}<li><a class="gs-zeile" href="{{ offer.receive[0].url }}"><span class="gs-name">{{ offer.receive[0].name }}</span><span class="gs-meta">{% for part in offer.give %}{% if not loop.first %} + {% endif %}{{ part.qty }} {{ part.text }}{% endfor %}</span></a></li>{% endif %}{% endfor %}{% endfor %}
+{% set gezeigt = 0 %}{% for group in vendor.offers %}{% for offer in group.rows %}{% if gezeigt < 50 %}{% set gezeigt = gezeigt + 1 %}<li><a class="gs-zeile" href="{{ offer.receive[0].url }}"><span class="gs-name">{{ offer.receive[0].name }}</span><span class="gs-meta">{% for part in offer.give %}{% if not loop.first %} + {% endif %}{% if part.curve %}{{ part.text }} ({{ part.scales }}){% else %}{{ part.qty }} {{ part.text }}{% endif %}{% endfor %}</span></a></li>{% endif %}{% endfor %}{% endfor %}
 </ul></div>
 <noscript><p class="llb-hinweis">{{ gw.barter_noscript }}</p></noscript>
 <script type="application/json" id="tausch-daten">{{ vendor.tausch|json_encode|raw }}</script>

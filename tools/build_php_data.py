@@ -63,7 +63,6 @@ SITEMAP_KINDS = ('q', 'd', 'i', 'area', 'region', 'recipe', 'title', 'virtue', '
 GIVER_SOURCE: dict | None = None
 QUEST_GIVERS: dict = {}
 VENDOR_SOURCE: dict | None = None
-TAUSCH_SOURCE: dict | None = None
 TAUSCHWAREN_SOURCE: dict | None = None
 RECIPE_SOURCE: dict | None = None
 
@@ -1128,7 +1127,7 @@ def load_item_context(builder, model, lang):
     return ItemContext(builder, ITEM_DETAILS, ITEM_SETS, ITEM_LABELS, ITEM_TYPEN,
                        vorkommen, boni, boni_labels, referenz, ITEM_FULL, DAMAGE_TYPES.get(lang, {}),
                        vendor_ids=set((VENDOR_SOURCE or {}).get('vendors') or {}),
-                       tausch=TAUSCH_SOURCE,
+                       tausch=TAUSCHWAREN_SOURCE,
                        barter=TAUSCHWAREN_SOURCE,
                        vendor_names={vid: (v.get('name') or {})
                                      for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()},
@@ -1551,7 +1550,7 @@ def main() -> int:
     truhen = Truhen() if (DATEN / 'beute-truhen.json').is_file() else None
     from set_viewmodel import set_pages, link_items
 
-    global GIVER_SOURCE, QUEST_GIVERS, VENDOR_SOURCE, RECIPE_SOURCE, TAUSCH_SOURCE, TAUSCHWAREN_SOURCE
+    global GIVER_SOURCE, QUEST_GIVERS, VENDOR_SOURCE, RECIPE_SOURCE, TAUSCHWAREN_SOURCE
     if not (DATEN / 'auftraggeber.json').is_file():
         raise SystemExit('MISSING: daten/auftraggeber.json (run python3 build_auftraggeber.py first)')
     GIVER_SOURCE = json.loads((DATEN / 'auftraggeber.json').read_text(encoding='utf-8'))
@@ -1560,10 +1559,8 @@ def main() -> int:
     if not (DATEN / 'haendler.json').is_file():
         raise SystemExit('MISSING: daten/haendler.json (run python3 build_haendler.py first)')
     VENDOR_SOURCE = json.loads((DATEN / 'haendler.json').read_text(encoding='utf-8'))
-    # Preise und Tauschlisten (tools/tausch.py); fehlt die Datei, bleibt die
-    # Gegenstandsseite beim Händler ohne Preis.
-    TAUSCH_SOURCE = (json.loads((DATEN / 'tausch.json').read_text(encoding='utf-8'))
-                     if (DATEN / 'tausch.json').is_file() else None)
+    # Tauschpreise und Tauschlisten (tools/build_tauschwaren.py); fehlt die
+    # Datei, bleibt die Gegenstandsseite beim Händler ohne Preis.
     TAUSCHWAREN_SOURCE = (json.loads((DATEN / 'tauschwaren.json').read_text(encoding='utf-8'))
                           if (DATEN / 'tauschwaren.json').is_file() else {'profiles': {}, 'costs': {}})
     RECIPE_SOURCE = (json.loads(RECIPE_SOURCE_DATEI.read_text(encoding='utf-8'))
