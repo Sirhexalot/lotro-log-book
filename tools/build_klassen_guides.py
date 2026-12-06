@@ -45,20 +45,20 @@ def lines_of(text: str) -> list[str]:
     return out
 
 
-def build(lore: Path, ziel: Path, sprachen: tuple) -> int:
+def load_catalogue(path: Path) -> dict:
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def build(lore: Path, ziel: Path, sprachen: tuple, traits_path: Path,
+          trees_path: Path) -> int:
     classes = ET.parse(lore / 'classes.xml').getroot()
-    trees = ET.parse(lore / 'traitTrees.xml').getroot()
-    traits = {entry.get('identifier'): entry
-              for entry in ET.parse(lore / 'traits.xml').getroot()}
-    branch_codes = {entry.get('code'): entry.get('name')
-                    for entry in ET.parse(lore / 'enums' / 'TraitTreeBranchType.xml').getroot()}
+    trees = load_catalogue(trees_path)['trees']
+    traits = {str(entry['id']): entry
+              for entry in load_catalogue(traits_path)['traits']}
     counts = 0
     for lang in sprachen:
         base = lore / 'labels' / lang
         class_labels = labels(base / 'classes.xml')
-        tree_labels = labels(base / 'traitTrees.xml')
-        trait_labels = labels(base / 'traits.xml')
-        branch_labels = labels(base / 'enum-TraitTreeBranchType.xml')
         out = {}
         for entry in classes:
             key = entry.get('key')
@@ -66,28 +66,23 @@ def build(lore: Path, ziel: Path, sprachen: tuple) -> int:
                 continue
             description = lines_of(class_labels.get(entry.get('description') or '', ''))
             tree = next((node for node in trees
-                         if node.get('id') == entry.get('traitTreeID')), None)
+                         if str(node['id']) == entry.get('traitTreeID')), None)
             specs = []
-            for branch in (tree if tree is not None else []):
-                code = branch.get('code') or ''
-                name_key = branch_codes.get(code) or ''
-                name = branch_labels.get(name_key) or branch.get('name') or ''
+            for branch in (tree['branches'] if tree is not None else []):
                 spec = {
-                    'code': code,
-                    'name': name,
-                    'description': ' '.join(lines_of(tree_labels.get(branch.get('description') or '', ''))),
+                    'code': str(branch['code']),
+                    'name': (branch.get('name') or {}).get(lang) or '',
+                    'description': ' '.join(lines_of((branch.get('description') or {}).get(lang))),
                     'traits': [],
                 }
-                cells = branch.find('cells')
-                for cell in (cells if cells is not None else []):
-                    trait = traits.get(cell.get('traitId') or '')
+                for cell in branch.get('cells') or []:
+                    trait = traits.get(str(cell.get('trait')))
                     if trait is None:
                         continue
-                    trait_name = trait_labels.get(trait.get('identifier') or '') or trait.get('name') or ''
                     spec['traits'].append({
-                        'id': trait.get('identifier') or '',
-                        'name': trait_name,
-                        'description': ' '.join(lines_of(trait_labels.get(trait.get('description') or '', ''))),
+                        'id': str(cell.get('trait')),
+                        'name': (trait.get('name') or {}).get(lang) or '',
+                        'description': ' '.join(lines_of((trait.get('description') or {}).get(lang))),
                     })
                 specs.append(spec)
             out[key] = {'name': key, 'description': description, 'specs': specs}
@@ -115,12 +110,16 @@ def main() -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--lore', type=Path, default=STANDARD_LORE)
     parser.add_argument('--ziel', type=Path, default=HIER / 'daten')
+    parser.add_argument('--traits', type=Path,
+                        default=Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'traits.json')
+    parser.add_argument('--trees', type=Path,
+                        default=Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'trait-trees.json')
     parser.add_argument('--sprache', choices=(*SPRACHEN, 'alle'), default='alle')
     options = parser.parse_args()
     if not (options.lore / 'classes.xml').is_file():
         raise SystemExit('Klassendaten fehlen: %s' % options.lore)
     sprachen = SPRACHEN if options.sprache == 'alle' else (options.sprache,)
-    total = build(options.lore, options.ziel, sprachen)
+    total = build(options.lore, options.ziel, sprachen, options.traits, options.trees)
     print('%d Klassen in %s' % (total, ', '.join(sprachen)))
     return 0
 

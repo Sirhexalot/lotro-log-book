@@ -60,7 +60,17 @@ set and the remaining consumers.
    (2,223 after the TBD/PVP filters). The base names match the localised labels
    in DE/EN/FR. Bonus/effect details and the 22 tracery-member sets stay with
    the set entity.
-4. **Traits + trait trees**: LC `MainTraitDataLoader`, with their labels.
+4. **Traits + trait trees**: done 06.12.2026. `export_traits.py` dumps the
+   3,929 trait records (7 client classes), the trait control record, the 17
+   trait trees and their progressions; `catalogue/traits.py` writes
+   `traits.json` and `trait-trees.json`. All attributes, group/skill/effect
+   lists and DE/EN names match `traits.xml`; descriptions and tooltips match
+   the localised labels. All 17 trees match `traitTrees.xml` in branches,
+   main traits, progressions, cells and dependencies in DE/EN/FR. The trait
+   keys and branch rules live in `trait_tables.json` (Apache 2.0). The class
+   guides now read the neutral files; their output is byte-identical, and the
+   only lore input left for them is `classes.xml` plus its labels.
+   Skill/effect/stat details of a trait stay with the trait entity.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
@@ -68,8 +78,7 @@ The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
 names -> traits.
 
 Companion XML still read today (orientation from the other session, 06.12.2026):
-`vendors.xml`, `barters.xml`, `stats.xml`+`progressions.xml`, `itemsSets.xml`,
-`classes.xml`+`traits.xml`+`traitTrees.xml`, `geoAreas.xml`+`dungeons.xml`,
+`vendors.xml`, `barters.xml`, `items.xml`, `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
 `landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`, `containers.xml`,
 `instanceLoots.xml`+`disenchantments.xml`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
