@@ -304,6 +304,17 @@ set and the remaining consumers.
    und standen deshalb in keiner Teilladung; sie entfallen aus der großen
    JSON-Datei. Neuer Test in `tests/test_gegenstand_erkennung.py`.
 
+20. **Item-Namen und Tragebindung (1.20)**: done 06.12.2026.
+   `build_items.py` nimmt die explizite Tragebindung (`bm`) und fehlende
+   Sprachfassungen der Namen aus `lotro-data/items-meta.json` statt aus
+   `items.xml`/`labels/<sprache>/items.xml`; `build_belohnungen.py` verliert den
+   unbenutzten Lore-Pfad. `daten/items.json` bleibt bis auf 15 Gegenstände
+   gleich, deren Bindung der Client inzwischen auf `BIND_ON_EQUIP` geändert hat
+   (Lore: `BOUND_TO_ACCOUNT_ON_ACQUIRE`); die Namenslücken waren durch den
+   neutralen Export bereits geschlossen. `tests/test_item_model.py` prüft die
+   Bindung jetzt gegen `items-meta.json`. Offen in `build_items.py` bleiben nur
+   die Rezept-Ergebnisvarianten (`recipes.xml`, eigener Block).
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
@@ -315,9 +326,11 @@ Companion XML still read today (orientation from the other session, 06.12.2026):
 `disenchantments.xml`; the item search, the landmark detections, the
 advisor's stat values, the reforge curve and the recognition base are neutral
 since 06.12.2026. Remaining `items.xml`
-readers are the name/label fallbacks in `build_items.py`/`build_belohnungen.py`/
-`build_vorkommen.py` — separate blocks. `build_gegenstand_erkennung.py` is
-neutral since 06.12.2026. Barter moved to the client export on 06.12.2026
+readers are the recipe result variants in `build_items.py`
+(`recipes.xml`, multi-output list still missing from `export_recipes.py`), and
+`build_vorkommen.py` (`resources.xml`, `geoAreas.xml` and the marker files —
+the marker block). `build_gegenstand_erkennung.py` is neutral since
+06.12.2026. Barter moved to the client export on 06.12.2026
 (`exporters/export_barter.py`); `barters.xml` stays only as the parity fallback
 in `llb.catalogue.barter.build`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel

@@ -36,6 +36,8 @@ VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
 # slot, quality and the minimum level for every item.
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VOLL = KATALOG / 'items.json'
+# Companion lore folder: only the recipe result variants (`recipes.xml`, see
+# `build_rezepte.result_variants`) still come from here.
 ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LOTRO Companion'
                  '/app/data/lore/items.xml')
 ITEM_META = Path('/Users/adrian/Developer/Lotro/lotro-data/items-meta.json')
@@ -130,16 +132,22 @@ def leeres_item():
             'zutat': [], 'verwendung': [], 'vor': [], 'haendler': [], 'tausch': []}
 
 
+_META = None
+
+
+def item_meta() -> dict:
+    """The neutral item catalogue by id, parsed once."""
+    global _META
+    if _META is None:
+        eintraege = json.loads(ITEM_META.read_text(encoding='utf-8')).get('items') or []
+        _META = {'%08X' % entry['id']: entry for entry in eintraege}
+    return _META
+
+
 def binding_modes():
     """Read the client's explicit binding enum without changing legacy `b`."""
-    if not ITEM_LORE.is_file():
-        return {}
-    modes = {}
-    for entry in ET.parse(ITEM_LORE).getroot().iter('item'):
-        key, mode = entry.get('key'), entry.get('binding')
-        if key and mode:
-            modes['%08X' % (int(key) & 0xffffffff)] = mode
-    return modes
+    return {ident: entry['binding'] for ident, entry in item_meta().items()
+            if entry.get('binding')}
 
 
 def rohstoff_schluessel(text):
@@ -443,30 +451,18 @@ def baue():
         if iid in items and req:
             items[iid].update(req)
 
-    # 5b. Fehlende Übersetzungen aus den Client-Labels. Manche Gegenstände
-    # kommen nur über eine deutsch benannte Quelle herein, obwohl die Labels den
-    # englischen und französischen Namen längst kennen. Nur Lücken füllen, nie
-    # überschreiben: der Export bleibt die erste Quelle.
-    # Prefer the repository checkout: its labels are newer than the copies in
-    # the Companion application folder.
-    label_ordner = ITEM_LORE.parent / 'labels'
-    aktuell = Path('/Users/adrian/Developer/Lotro/companion/lotro-data/lore/labels')
-    if (aktuell / 'de' / 'items.xml').is_file():
-        label_ordner = aktuell
-    for sprache in SPRACHEN:
-        label_datei = label_ordner / sprache / 'items.xml'
-        if not label_datei.is_file():
+    # 5b. Fehlende Übersetzungen aus dem neutralen Item-Katalog. Manche
+    # Gegenstände kommen nur über eine deutsch benannte Quelle herein, obwohl der
+    # Katalog den englischen und französischen Namen längst kennt. Nur Lücken
+    # füllen, nie überschreiben: der Export bleibt die erste Quelle.
+    for iid, e in items.items():
+        if all(e['n'].get(sprache) for sprache in SPRACHEN):
             continue
-        namen = {eintrag.get('key'): eintrag.get('value') or ''
-                 for eintrag in ET.parse(label_datei).getroot()}
-        for iid, e in items.items():
+        namen = (item_meta().get(iid) or {}).get('name') or {}
+        for sprache in SPRACHEN:
             if e['n'].get(sprache) or not e['n'].get('de'):
                 continue
-            try:
-                key = str(int(iid, 16))
-            except ValueError:
-                continue
-            text = sauberer_name(namen.get(key) or '', sprache)
+            text = sauberer_name(namen.get(sprache) or '', sprache)
             if text:
                 e['n'][sprache] = text
 

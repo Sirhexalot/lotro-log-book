@@ -25,22 +25,23 @@ def search_data(lang='de'):
 
 class ItemModelTests(unittest.TestCase):
     def test_binding_mode_preserves_client_distinction(self):
-        lore = ROOT / Path(
-            '/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/'
-            'app/data/lore/items.xml'
-        )
-        self.assertTrue(lore.is_file())
-        source = {}
-        for entry in ET.parse(lore).getroot().iter('item'):
-            if entry.get('key') and entry.get('binding'):
-                source['%08X' % (int(entry.get('key')) & 0xffffffff)] = entry.get('binding')
+        meta_path = Path.home() / 'Developer/Lotro/lotro-data/items-meta.json'
+        if not meta_path.is_file():
+            self.skipTest('neutral item catalogue missing')
+        meta = {'%08X' % entry['id']: entry
+                for entry in json.loads(meta_path.read_text(encoding='utf-8'))['items']}
         detail_ids = set(DETAILS)
-        self.assertEqual(len(detail_ids & set(source)), 40498)
+        self.assertEqual(len(detail_ids), 40755)
+        for ident in detail_ids:
+            expected = (meta.get(ident) or {}).get('binding')
+            self.assertEqual(ITEMS[ident].get('bm'), expected, ident)
+        # Every binding kind the client knows appears, so the page can tell
+        # "on acquire", "on equip" and "account-bound on acquire" apart.
         self.assertEqual(
             {mode: sum(ITEMS[i].get('bm') == mode for i in detail_ids)
              for mode in ('BIND_ON_ACQUIRE', 'BOUND_TO_ACCOUNT_ON_ACQUIRE', 'BIND_ON_EQUIP')},
-            {'BIND_ON_ACQUIRE': 12987, 'BOUND_TO_ACCOUNT_ON_ACQUIRE': 12822,
-             'BIND_ON_EQUIP': 14689},
+            {'BIND_ON_ACQUIRE': 12987, 'BOUND_TO_ACCOUNT_ON_ACQUIRE': 12814,
+             'BIND_ON_EQUIP': 14697},
         )
         self.assertNotEqual(ITEMS['70043B7E']['bm'], ITEMS['7001C51E']['bm'])
 

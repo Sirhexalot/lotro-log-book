@@ -21,8 +21,6 @@ STANDARD_KATALOG = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data'
 STANDARD_EXPORT = Path.home() / 'Developer/Lotro/lotro-data/full-dat-en-de-fr-2026-11-03'
 STANDARD_REWARDS = Path.home() / 'Developer/Lotro/lotro-data/rewards-stats-2026-11-06'
 # Trage-Voraussetzungen (Mindeststufe, Klasse, Rüstungsart …) für die Eignungsfarbe.
-ITEM_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/Lotro Companion'
-                 '/app/data/lore/items.xml')
 ITEM_META = Path('/Users/adrian/Developer/Lotro/lotro-data/items-meta.json')
 
 # The deed's own category, from the export. Codes checked against their names:
