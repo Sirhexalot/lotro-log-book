@@ -359,14 +359,16 @@ set and the remaining consumers.
 24. **Vorkommen / Marker (1.24, Teil 1)**: 06.12.2026. `llb.dat.landblock` liest
    den Landblock-Info-Datensatz vollständig; `export_resource_markers.py` löst
    GeneratorPoint → PositionSet-Link → Weenie → Generator-Profil (rekursiv,
-   Gewichte, PositionSet-Grenzen) auf und klassifiziert Ressourcenknoten
-   (`WeenieType` 259, `Craft_Resource_Type`) und Felder (Kategorie 77). Stand:
-   **179 Kinds** (Companion: 180) und **641.422 von 670.158** Kategorie-50-
-   Positionen aus `markers-*.xml` (95,3 %; 2.450 zusätzliche). Offen: die
-   fehlenden ~4,7 % liegen als einzelne Positionen in Blöcken, die wir lesen,
-   und `parentZoneId` braucht noch die Dungeon-Höhenregel. `build_vorkommen.py`
-   bleibt deshalb vorerst auf den Lore-Markern; neue Tests
-   `tests/test_resource_markers.py`.
+   Gewichte, PositionSet-Grenzen) auf, liest zusätzlich die Quest-Zielpositionen
+   (Welt- und Inhalts-Layer plus erreichbare Einträge) und die Map-Notes und
+   klassifiziert Ressourcenknoten (`WeenieType` 259, `Craft_Resource_Type`) und
+   Felder (Kategorie 77). Stand: **180 Kinds** (Companion: 180). Kategorie 50:
+   **667.719 von 670.158** Positionen exakt, 2.420 weitere nur durch
+   Float-Rundung (< 0,001) verschieden, **19 fehlen**. Kategorie 77: 766.507 von
+   769.434 exakt, 2.920 Rundung, 7 fehlen. Offen: `parentZoneId` stimmt für
+   664.135 von 667.741 (99,46 %); der Rest liegt auf Dungeon-/Gebietsgrenzen
+   (Höhenregel). `build_vorkommen.py` bleibt deshalb vorerst auf den
+   Lore-Markern. Neue Tests: `tests/test_resource_markers.py`.
 
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
