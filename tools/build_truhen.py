@@ -8,10 +8,10 @@ Source is the client's own data:
   trophy, treasure or weighted table. Its name comes from ``items-meta.json``
   because a chest is shipped as an item.
 - ``loot-tables.json`` - the tables behind those ids (``tools/lootgraph.py``).
-- ``maps/markers/markers-<region>-<x>-<y>.xml`` - marker category 72 carries
-  the container id in its ``did`` field, so every chest has a place. Its
-  ``parentZoneId`` names the room, and that room is one of the contained
-  landblocks of exactly the instances named below.
+- ``lotro-data/map-markers.json`` - marker category 72 carries the container
+  id in its ``did`` field, so every chest has a place. Its parent zone names
+  the room, and that room is one of the contained landblocks of exactly the
+  instances named below.
 - ``daten/instanzen.json`` + ``daten/instanzen-roh.jsonl`` - the instance and
   the landblocks it contains; ``landblocks.xml`` names the area of a block.
 
@@ -45,6 +45,7 @@ from zonen import LORE, bloecke  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATEN = ROOT / 'daten'
+MARKER = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'map-markers.json'
 ZIEL = DATEN / 'beute-truhen.json'
 
 
@@ -70,29 +71,22 @@ def zahl(roh) -> int:
         return 0
 
 
-def marker_ordner(verzeichnis: Path | None = None) -> Path:
-    """The newest of the exported marker folders."""
-    if verzeichnis is not None:
-        return Path(verzeichnis) / 'maps' / 'markers'
-    kandidaten = [pfad for pfad in (LORE / 'maps' / 'markers', WEITERE / 'maps' / 'markers')
-                  if pfad.is_dir()]
-    if not kandidaten:
-        raise SystemExit('MISSING: maps/markers (Companion lore dump)')
-    return max(kandidaten, key=lambda pfad: pfad.stat().st_mtime)
+def marker_zonen() -> dict[str, str]:
+    """Container id -> parent zone of its first chest marker (category 72).
 
-
-def marker_zonen(verzeichnis: Path | None = None) -> dict[str, str]:
-    """Container id -> parent zone of its chest marker (category 72)."""
+    A chest can stand in several rooms. The first marker wins, ordered like the
+    marker files the site used before: region, then the block nibbles as text
+    (``markers-1-10-3`` sorts before ``markers-1-9-4``).
+    """
+    daten = json.loads(MARKER.read_text(encoding='utf-8'))
     zonen = {}
-    for datei in sorted(marker_ordner(verzeichnis).glob('markers-*.xml')):
-        for row in ET.parse(datei).getroot():
-            if row.get('category') != '72':
-                continue
-            did = row.get('did') or ''
-            zone = row.get('parentZoneId') or ''
-            if did and zone:
-                zonen.setdefault(did, zone)
-    return zonen
+    for region, x, y, _lon, _lat, did, category, zone in daten['markers']:
+        if category != 72:
+            continue
+        key = (region, '%d-%d' % (x >> 4, y >> 4))
+        if did not in zonen or key < zonen[did][0]:
+            zonen[did] = (key, str(zone))
+    return {str(did): zone for did, (_key, zone) in zonen.items()}
 
 
 def instanz_zonen() -> dict[str, set[str]]:
@@ -159,7 +153,7 @@ def baue(verzeichnis: Path | None = None) -> dict:
              if m.get('category') in ('ARMOUR', 'WEAPON', 'JEWELLERY')}
     namen = {art: lade_namen(art) for art in ARTEN}
 
-    orte = marker_zonen(verzeichnis)
+    orte = marker_zonen()
     zone_instanz = {}
     for ident, ids in instanz_zonen().items():
         for zone in ids:

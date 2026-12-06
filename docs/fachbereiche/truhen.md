@@ -14,7 +14,7 @@ drops where, for my class, at which difficulty?*
 |---|---|
 | `lotro-data/containers.json` (6,263 containers) | the chest and up to four loot tables; its name comes from `items-meta.json` because a chest is shipped as an item |
 | `lotro-data/loot-tables.json` (25,007 tables, 21,816 with a lore counterpart) | the tables: items, weighted pools, and **filtered** tables whose entries name a class, a difficulty, a race or a level cap |
-| `maps/markers/markers-<region>-<x>-<y>.xml` | marker category 72 carries the container id in `did` (253,849 of 253,852 markers resolve); `parentZoneId` names the room the chest stands in |
+| `lotro-data/map-markers.json` | marker category 72 carries the container id in `did` (253,832 of 253,850 markers resolve); the parent zone names the room the chest stands in |
 | `daten/instanzen.json`, `daten/instanzen-roh.jsonl`, `landblocks.xml` | the instance and the landblocks it contains; their `areaId`/`dungeonId` is that room |
 | `daten/sets.json` | which items form a set |
 

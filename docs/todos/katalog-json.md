@@ -376,6 +376,21 @@ set and the remaining consumers.
    byte-gleich. Neue Tests: `tests/test_resource_markers.py`,
    `tests/test_heightmap.py`.
 
+25. **Allgemeine Marker (1.25)**: 06.12.2026. `exporters/export_map_markers.py`
+   sammelt alle vier Positionsquellen (Map-Notes, Quest-Map-Notes, Quest-Ziele,
+   Landblock-Generatoren), filtert mit Companions `MarkerUtils.accept`, leitet die
+   Kategorie aus dem Class-Index ab (70–78), erkennt Critter und führt
+   Dubletten nach `MarkerDuplicatesRemover` zusammen. Ergebnis: **4.657.092
+   Marker**, 48.536 Arten, 257 MB. Abgleich mit `markers-*.xml`: Kategorie 77
+   vollständig, 72 bis auf 20 Zeilen, 70/73/74/78 bis auf je 41, 71 zu 99,9 %
+   (fehlende Stellen löst die installierte Companion-Datenbasis über ein
+   größeres Generatorprofil auf als der heutige Client — Altbestand). Die
+   Website-Generatoren `tools/build_kartenebenen.py`, `tools/build_truhen.py`,
+   `tools/instanzgegner.py` und `build_reise.py` (Zone → Region) lesen jetzt
+   `map-markers.json`; Kartenebenen und Truhen sind byte-gleich bis auf 290 von
+   3,8 Mio. Punkten, die Reisedaten unverändert. Neuer Test
+   `tests/test_map_markers.py`.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set

@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import math
 import re
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -19,8 +18,9 @@ if __package__:
 else:
     from build_instanz_beute import block_referenzen
 
-LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 DATEN = Path('/Users/adrian/Developer/Lotro/lotro-data')
+LAND = DATEN / 'landblock-rooms.json'
+MARKER = DATEN / 'map-markers.json'
 QUESTS = DATEN / 'full-dat-en-de-fr-2026-11-03/raw.jsonl'
 # A chest and the enemy that drops it share one position in the map data.
 BOSS_DISTANZ = 0.05
@@ -51,48 +51,33 @@ def eindeutige_dungeons(bloecke, landblocks):
             if len(owners) == 1 for ident in owners if je_instanz[ident] == {dungeon}}
 
 
-def _position(marker):
-    try:
-        return float(marker.get('longitude')), float(marker.get('latitude'))
-    except (TypeError, ValueError):
-        return None
-
-
-def marker_daten(instanzen, roh: Path, lore: Path = LORE):
+def marker_daten(instanzen, roh: Path):
     """Enemy and chest markers per instance, joined over unique dungeon blocks."""
     feinde = defaultdict(list)
     kisten = defaultdict(list)
-    land = lore / 'landblocks.xml'
-    if not (roh.is_file() and land.is_file()):
+    if not (roh.is_file() and LAND.is_file() and MARKER.is_file()):
         return feinde, kisten
-    landblocks = {(x.get('region'), int(x.get('blockX')), int(x.get('blockY'))): x.get('dungeonId')
-                  for x in ET.parse(land).getroot() if x.get('dungeonId') not in (None, '0')}
+    rooms = json.loads(LAND.read_text(encoding='utf-8'))['regions']
+    landblocks = {}
+    for region, bloecke_ in rooms.items():
+        for kennung, eintrag in bloecke_.items():
+            if eintrag.get('dungeon'):
+                x, y = (int(teil) for teil in kennung.split(','))
+                landblocks[(region, x, y)] = str(eintrag['dungeon'])
     dungeon_instanz = eindeutige_dungeons(block_referenzen(roh, set(instanzen)), landblocks)
-    zone = re.compile(r'\bparentZoneId="(\d+)"')
-    for datei in (lore / 'maps' / 'markers').glob('markers-*.xml'):
-        with datei.open(encoding='utf-8') as stream:
-            for line in stream:
-                zeile = line.lstrip()
-                if not zeile.startswith('<marker '):
-                    continue
-                if 'category="71"' in line:
-                    art = 'gegner'
-                elif 'category="72"' in line:
-                    art = 'truhe'
-                else:
-                    continue
-                match = zone.search(line)
-                ident = dungeon_instanz.get(match[1]) if match else None
-                if not ident:
-                    continue
-                marker = ET.fromstring(zeile.strip())
-                position = _position(marker)
-                if position is None:
-                    continue
-                if art == 'truhe':
-                    kisten[ident].append((marker.get('label') or '', position))
-                elif marker.get('did'):
-                    feinde[ident].append((marker.get('did'), position))
+    daten = json.loads(MARKER.read_text(encoding='utf-8'))
+    kinds = daten['kinds']
+    for _region, _x, _y, lon, lat, did, category, zone in daten['markers']:
+        if category not in (71, 72):
+            continue
+        ident = dungeon_instanz.get(str(zone))
+        if not ident:
+            continue
+        if category == 72:
+            names = (kinds.get('%08X' % did) or {}).get('name') or {}
+            kisten[ident].append((names.get('en') or '', (lon, lat)))
+        else:
+            feinde[ident].append((str(did), (lon, lat)))
     return feinde, kisten
 
 
@@ -215,9 +200,9 @@ def _gruppen(dids, mobs, genus_namen, species_namen, namen):
     return ergebnis
 
 
-def instanzdaten(instanzen, roh: Path, lore: Path = LORE, quests: Path = QUESTS):
+def instanzdaten(instanzen, roh: Path, quests: Path = QUESTS):
     """Enemies, their genus/species groups and proven bosses, per language."""
-    feinde, kisten = marker_daten(instanzen, roh, lore)
+    feinde, kisten = marker_daten(instanzen, roh)
     for ident, dids in _quest_ziele(instanzen, quests).items():
         bekannt = {did for did, _ in feinde[ident]}
         feinde[ident].extend((did, None) for did in dids if did not in bekannt)
@@ -271,6 +256,6 @@ def instanzdaten(instanzen, roh: Path, lore: Path = LORE, quests: Path = QUESTS)
     return ergebnis
 
 
-def instanzgegner(instanzen, roh: Path, lore: Path = LORE, quests: Path = QUESTS):
+def instanzgegner(instanzen, roh: Path, quests: Path = QUESTS):
     """Localized enemy names only; kept for callers that need nothing else."""
-    return instanzdaten(instanzen, roh, lore, quests)['gegner']
+    return instanzdaten(instanzen, roh, quests)['gegner']

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Wild plants, animals, enemies, finds and interior entrances as map layers.
 
-Source: the client's own map markers (`maps/markers/markers-<region>-<x>-<y>.xml`)
-with their localised names from `maps/labels/<lang>/markers.xml`. Only the
-categories a player can use as a map layer are read:
+Source: the neutral marker table (`lotro-data/map-markers.json`, built by
+`export_map_markers.py` from the client's own placements) with the client's
+localised names. Only the categories a player can use as a map layer are read:
 
     77  wild plants        -> pflanzen
     78  animals            -> tiere
@@ -31,7 +31,7 @@ enemy marker is not a spawn timer, a chest marker is not a guarantee of loot.
 
 Usage:
     python3 tools/build_kartenebenen.py
-    python3 tools/build_kartenebenen.py --lore /path/to/lore
+    python3 tools/build_kartenebenen.py --marker /path/to/map-markers.json
 """
 from __future__ import annotations
 
@@ -50,6 +50,8 @@ STANDARD_LORE = Path(
     'LotRO Companion/app/data/lore'
 )
 SPRACHEN = ('de', 'en', 'fr')
+STANDARD_MARKER = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
+                   / 'map-markers.json')
 # Marker category -> layer id. Order is the order in the filter panel.
 # Category 73 ("interactive props": supplies, memories, checkpoints, barrels)
 # is deliberately absent: it is a grab bag of quest props, not a layer a player
@@ -123,46 +125,31 @@ def truhen_art(did: int, beschriftung: dict[str, dict[int, str]]) -> bool:
     )
 
 
-def namen(lore: Path, sprache: str) -> dict[int, str]:
-    datei = lore / 'maps' / 'labels' / sprache / 'markers.xml'
-    if not datei.is_file():
-        return {}
-    aus = {}
-    for _, knoten in ET.iterparse(datei, events=('end',)):
-        if knoten.tag == 'label' and knoten.get('key', '').isdigit():
-            aus[int(knoten.get('key'))] = sauber(knoten.get('value') or '')
-        knoten.clear()
+def beschriftungen(daten: dict) -> dict[str, dict[int, str]]:
+    """Language -> DID -> the client's name for that marker kind."""
+    aus: dict[str, dict[int, str]] = {sprache: {} for sprache in SPRACHEN}
+    for kennung, eintrag in daten['kinds'].items():
+        did = int(kennung, 16)
+        for sprache in SPRACHEN:
+            name = eintrag['name'].get(sprache) or eintrag['name'].get('en')
+            if name:
+                aus[sprache][did] = sauber(name)
     return aus
 
 
-def marker(lore: Path):
-    """Every usable marker of the selected categories, one row per source entry."""
-    for datei in sorted((lore / 'maps' / 'markers').glob('markers-*.xml')):
-        teile = datei.name.split('-')
-        if len(teile) < 4 or not teile[1].isdigit():
+def marker(daten: dict):
+    """Every usable marker of the selected categories, one row per spot."""
+    for region, _block_x, _block_y, lon, lat, did, category, zone in daten['markers']:
+        if category not in RAUM_KATEGORIEN:
             continue
-        region = int(teile[1])
-        with datei.open(encoding='utf-8') as quelle:
-            for zeile in quelle:
-                if 'category="' not in zeile:
-                    continue
-                treffer = re.search(
-                    r'label="([^"]*)" category="(\d+)" did="(\d+)" parentZoneId="(\d+)" '
-                    r'longitude="([-\d.]+)" latitude="([-\d.]+)"', zeile)
-                if not treffer:
-                    continue
-                kategorie = int(treffer.group(2))
-                if kategorie not in RAUM_KATEGORIEN:
-                    continue
-                yield {
-                    'region': region,
-                    'category': kategorie,
-                    'did': int(treffer.group(3)),
-                    'zone': int(treffer.group(4)),
-                    'lon': float(treffer.group(5)),
-                    'lat': float(treffer.group(6)),
-                    'label': sauber(treffer.group(1)),
-                }
+        yield {
+            'region': region,
+            'category': category,
+            'did': did,
+            'zone': zone,
+            'lon': lon,
+            'lat': lat,
+        }
 
 
 def vorkommen_stellen(ziel: Path) -> dict[int, set[tuple[float, float]]]:
@@ -219,12 +206,14 @@ def innenkarten_uebergaenge(lore: Path, spiel: GameMaps):
 def main() -> int:
     optionen = argparse.ArgumentParser(description=__doc__,
                                        formatter_class=argparse.RawDescriptionHelpFormatter)
+    optionen.add_argument('--marker', type=Path, default=STANDARD_MARKER)
     optionen.add_argument('--lore', type=Path, default=STANDARD_LORE)
     optionen.add_argument('--ziel', type=Path, default=REPO / 'web')
     args = optionen.parse_args()
 
+    marker_daten = json.loads(args.marker.read_text(encoding='utf-8'))
     spiel = GameMaps(args.lore)
-    beschriftung = {sprache: namen(args.lore, sprache) for sprache in SPRACHEN}
+    beschriftung = beschriftungen(marker_daten)
     bekannt = set(spiel.maps)
     vork = vorkommen_stellen(args.ziel)
     raeume = innenraeume(args.lore)
@@ -235,7 +224,7 @@ def main() -> int:
     roh = []
     raum_roh = []
     verworfen = defaultdict(int)
-    for eintrag in marker(args.lore):
+    for eintrag in marker(marker_daten):
         raum = raeume.get(eintrag['zone'])
         if raum:
             if not raum_enthaelt(raum, eintrag['lat'], eintrag['lon']):
@@ -255,7 +244,8 @@ def main() -> int:
             verworfen['ist_vorkommen'] += 1
             continue
         did = eintrag['did']
-        deutsch = beschriftung['de'].get(did) or eintrag['label']
+        deutsch = (beschriftung['de'].get(did) or beschriftung['en'].get(did)
+                   or beschriftung['fr'].get(did))
         if not deutsch or PLATZHALTER.match(deutsch):
             verworfen['ohne_namen'] += 1
             continue

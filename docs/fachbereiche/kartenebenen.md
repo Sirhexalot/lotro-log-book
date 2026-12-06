@@ -99,12 +99,13 @@ cropped picture (1.682 on 26.11.2026) are dropped instead of being moved.
 
 ## Data
 
-Generator: `tools/build_kartenebenen.py` (client lore data, no DAT export of
-its own). It reads the client's map markers and their localised names:
+Generator: `tools/build_kartenebenen.py`. It reads the neutral marker table
+and the client's own map definitions:
 
-- `maps/markers/markers-<region>-<x>-<y>.xml` — position, category, DID,
-  `parentZoneId`; the region comes from the file name, not from the numbers.
-- `maps/labels/<language>/markers.xml` — name per DID.
+- `lotro-data/map-markers.json` — position, region, category, DID and parent
+  zone of every client marker, with the localised name per kind
+  (`export_map_markers.py`). The region travels with the marker; it cannot be
+  guessed from the numbers because two regions share the coordinate space.
 - `maps/links.xml` — `TO_DUNGEON` endpoints and destination interior-map IDs;
   destination names come from the client's basemap labels.
 - `maps/maps/maps.xml` + `parchmentMaps.xml` through
@@ -126,12 +127,18 @@ a dot is opened, and a layer's points only when that layer is switched on for
 the current map. So a visitor who wants animals never downloads the enemies of a
 landscape. Room counts stay in the language file the interior view already
 loads, so the landscape overview does not grow with 1.020 rooms. Measured on
-26.11.2026: 1.225 maps (205 landscapes, 1.020 rooms), 3.824.962 points, 22.266
+06.12.2026: 1.225 maps (205 landscapes, 1.020 rooms), 3.824.672 points, 22.266
 kinds; the largest single file is 1,6 MB (`268454004-gegner.js`, 209 KB gzip),
 the overview 10 KB.
 
-The category-72 split contains 49.940 chest/container points and 202.317 other
+The category-72 split contains 50.736 chest/container points and 202.769 other
 find points. The interior layer adds 1.278 entrances.
+
+Since 06.12.2026 the marker and name sources are the neutral table. Against the
+previous XML output the deck differs by 290 of 3.8 million points: 298 enemy
+markers fewer (the client's current profile resolution), 6 animals and 2 chest
+or find points more, one pin shifted by 0.3 % in a room. Everything else is
+byte-identical.
 
 ### Plants are not a second resource layer
 

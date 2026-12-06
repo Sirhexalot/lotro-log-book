@@ -24,6 +24,7 @@ HIER = Path(__file__).resolve().parent
 SPRACHEN = ('de', 'en', 'fr')
 BASIS = Path.home() / 'Developer/Lotro'
 LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
+DATEN = BASIS / 'lotro-data'
 # Middle-earth itself: the image behind the planner before a route exists.
 WELTKARTE = 268437554
 
@@ -40,21 +41,21 @@ def kartenname(ident, sprache):
 
 
 def zone_regionen():
-    """Zone id -> region number, read from the game's map markers.
+    """Zone id -> region number, read from the neutral marker table.
 
-    The marker files are named `markers-<region>-<x>-<y>.xml`; every marker
-    carries the zone it belongs to. A zone can appear in several cells, so the
-    most frequent region wins.
+    Every marker carries the zone it belongs to, and the client files its
+    markers per region. A zone can appear in several regions (Gondor repeats),
+    so the region of the most marker blocks wins.
     """
+    daten = json.loads((DATEN / 'map-markers.json').read_text(encoding='utf-8'))
     zonen = collections.defaultdict(collections.Counter)
-    for pfad in (LORE / 'maps' / 'markers').glob('markers-*.xml'):
-        teile = pfad.stem.split('-')
-        if len(teile) < 2 or not teile[1].isdigit():
+    seen = set()
+    for region, block_x, block_y, _lon, _lat, _did, _category, zone in daten['markers']:
+        key = (zone, region, block_x >> 4, block_y >> 4)
+        if key in seen:
             continue
-        region = int(teile[1])
-        text = pfad.read_text(encoding='utf-8', errors='ignore')
-        for zone in set(re.findall(r'parentZoneId="(\d+)"', text)):
-            zonen[zone][region] += 1
+        seen.add(key)
+        zonen[str(zone)][region] += 1
     return {zone: zaehler.most_common(1)[0][0] for zone, zaehler in zonen.items()
             if zaehler}
 
