@@ -1373,7 +1373,7 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     armour, dps, damage, speed, damage_type = (values[key] for key in
         ('armour', 'dps', 'damage', 'speed', 'damageType'))
     boni_paare = [(str(schluessel), wert)
-                  for schluessel, wert in ((ctx.boni.get(ident) or {}).get('s') or [])
+                  for schluessel, wert in ((ctx.boni.get(ident) or {}).get('stats') or [])
                   if isinstance(wert, (int, float)) and wert]
     # Die Rüstung folgt der Companion-Auswertung: Import, Ratgeber und der
     # Vergleich auf dieser Seite zeigen dann dieselbe Zahl. Die ältere
@@ -1771,7 +1771,7 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
             vergleich = {
                 'slot': slot,
                 # Die Werte gelten für die Stufe, die der Export nennt.
-                'stufe': ((ctx.boni.get(ident) or {}).get('l')
+                'stufe': ((ctx.boni.get(ident) or {}).get('item_level')
                           or item_level or item.get('l') or 0),
                 'skaliert': 1 if (item.get('sc') or (details or {}).get('scalable')) else 0,
                 'skalierung': ctx.skalierung_index(ident),

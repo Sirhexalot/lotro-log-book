@@ -37,6 +37,7 @@ Generated files never enter the repository (see .gitignore).
 """
 import argparse
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,8 +50,8 @@ SPRACHEN = ('de', 'en', 'fr')
 
 # The exporter's stat export; like build_gegenstaende.py it lives in the iCloud
 # archive and is only read, never written.
-QUELLE = Path('/Users/adrian/Developer/Lotro/lotro-data'
-              '/items-stats-2026-11-08/items-stats.json')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+QUELLE = KATALOG / 'item-stats.json'
 LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 
 # The client's own label for ARMOUR is untranslated in the export (“Armour”).
@@ -156,13 +157,13 @@ def baue(quelle: Path, items: dict, lore: Path | None = None) -> dict:
         item = items.get(ident)
         if item is None:
             continue
-        roh_werte = (export.get(ident) or {}).get('s') or []
+        roh_werte = (export.get(ident) or {}).get('stats') or []
         werte = [(str(key), wert) for key, wert in roh_werte
                  if isinstance(wert, (int, float)) and wert]
         dps = dps_wert(item)
         if not werte and not dps:
             continue
-        behalten[ident] = (werte, dps, (export.get(ident) or {}).get('l'))
+        behalten[ident] = (werte, dps, (export.get(ident) or {}).get('item_level'))
 
     schluessel = sorted({key for werte, _, _ in behalten.values() for key, _ in werte})
     if any(dps for _, dps, _ in behalten.values()):
@@ -211,7 +212,7 @@ def baue(quelle: Path, items: dict, lore: Path | None = None) -> dict:
     return {
         'schema': 1,
         'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
-        'source': '%s (%s), DPS aus daten/items.json' % (quelle.name, roh.get('manifest', {}).get('created_utc', '?')),
+        'source': 'items-stats.json (%s), DPS aus daten/items.json' % roh.get('manifest', {}).get('created_utc', '?'),
         'note': ('Werte je Gegenstand: [Gegenstandsstufe der Werte, [[Schlüssel-Index, Wert], …]]. '
                  'Stat-Progressionen werden auf der wirksamen Gegenstandsstufe ausgewertet.'),
         'keys': schluessel,

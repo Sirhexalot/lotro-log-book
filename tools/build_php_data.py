@@ -1057,12 +1057,11 @@ ITEM_SKALIERUNG: dict | None = None
 ITEM_WERTE: dict | None = None
 
 
-BONI_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
-                  '/items-stats-2026-11-08/items-stats.json')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+BONI_DATEI = KATALOG / 'item-stats.json'
 RECIPE_SOURCE_DATEI = Path('/Users/adrian/Developer/Lotro/lotro-data'
                            '/recipe-sources-2026-11-06/recipe-sources.json')
 # Der vollständige Gegenstands-Export: Symbol, Art und ein sauberer Name.
-KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VOLL_DATEI = KATALOG / 'items.json'
 ITEM_FULL: dict = {}
 DAMAGE_TYPES: dict = {}
