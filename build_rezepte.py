@@ -21,6 +21,7 @@ filter group the flat client categories into bucket → base type → category.
 """
 import argparse
 import html
+import os
 import json
 import re
 import sys
@@ -30,7 +31,8 @@ from pathlib import Path
 from tools.rezeptkategorien import REST, anzeigename, baum, basis, unbekannt
 
 HIER = Path(__file__).resolve().parent
-STANDARD = Path('/Users/adrian/Developer/Lotro/lotro-data/rezepte-2026-11-06/recipes.json')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+STANDARD = KATALOG / 'recipes.json'
 CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 
 
@@ -95,7 +97,7 @@ STUFEN_KORREKTUR = {'de': {'Minis Ithil': 'Minas Ithil'}}
 def name(record, sprache):
     if not record:
         return ''
-    texte = record.get('n') or {}
+    texte = record.get('n') or record.get('name') or {}
     return sauber(texte.get(sprache) or texte.get('en') or '')
 
 
@@ -125,34 +127,35 @@ def baue(quelle, sprache, variants=None):
                                   % (REST, ', '.join(fehlend)))
     zeilen = []
     for recipe in data.get('recipes') or []:
-        result = items.get(recipe['r'][0])
+        result = items.get(recipe['result'][0])
         result_name = name(result, sprache)
         if not result_name:
             continue
-        profession = (professions.get(recipe.get('p', '')) or {})
-        tier = (tiers.get(str(recipe.get('t', ''))) or {})
-        category = (categories.get(str(recipe.get('c', ''))) or {})
+        profession = (professions.get(recipe.get('profession', '')) or {})
+        tier = (tiers.get(str(recipe.get('tier', ''))) or {})
+        category = (categories.get(str(recipe.get('category', ''))) or {})
         zutaten = []
-        for item, quantity in recipe.get('i') or []:
-            zutaten.append([name(items.get(item), sprache), quantity, symbol(item), item])
+        for part in recipe.get('ingredients') or []:
+            zutaten.append([name(items.get(part['item_id']), sprache), part['quantity'],
+                            symbol(part['item_id']), part['item_id']])
         optional = []
-        for part in recipe.get('o') or []:
-            optional.append([name(items.get(part[0]), sprache), part[1],
-                             part[2] if len(part) > 2 else 0, symbol(part[0]), part[0]])
+        for part in recipe.get('optional_ingredients') or []:
+            optional.append([name(items.get(part['item_id']), sprache), part['quantity'],
+                             part.get('chance', 0), symbol(part['item_id']), part['item_id']])
         critical = ''
-        if recipe.get('cr'):
-            critical = name(items.get(recipe['cr'][0]), sprache)
+        if recipe.get('critical_result'):
+            critical = name(items.get(recipe['critical_result'][0]), sprache)
         # The client's profession key ("WOODWORKER") lets the page match the
         # character's professions from Companion, which are stored as keys.
         key = re.sub(r'[^A-Za-z]', '', profession.get('en') or '').upper()
         variant_rows = variants.get(recipe['id']) or []
         if not variant_rows:
             variant_rows = []
-            if recipe.get('r') and recipe['r'][0]:
-                variant_rows.append({'id': recipe['r'][0], 'name': '',
+            if recipe.get('result') and recipe['result'][0]:
+                variant_rows.append({'id': recipe['result'][0], 'name': '',
                                      'level': 0, 'normal': True, 'critical': False})
-            if recipe.get('cr') and recipe['cr'][0]:
-                variant_rows.append({'id': recipe['cr'][0], 'name': '',
+            if recipe.get('critical_result') and recipe['critical_result'][0]:
+                variant_rows.append({'id': recipe['critical_result'][0], 'name': '',
                                      'level': 0, 'normal': False, 'critical': True})
         result_rows = []
         seen = set()
@@ -173,8 +176,8 @@ def baue(quelle, sprache, variants=None):
                                 anforderungen(item_id)])
         zeilen.append([
             result_name,
-            int(result.get('q') or 0),
-            int(result.get('l') or 0),
+            int(result.get('q') or result.get('quality') or 0),
+            int(result.get('l') or result.get('item_level') or 0),
             profession.get(sprache) or profession.get('en') or '',
             STUFEN_KORREKTUR.get(sprache, {}).get(tier.get(sprache) or '', tier.get(sprache) or tier.get('en') or ''),
             anzeigename(category, sprache),
@@ -183,20 +186,20 @@ def baue(quelle, sprache, variants=None):
             critical,
             key,
             recipe['id'],
-            int(recipe.get('t') or 0),
-            round(float(recipe.get('ch') or 0) * 100, 1),
-            round(float(recipe.get('ti') or 0), 1),
-            round(float(recipe.get('ch') or 0) * 100, 1),
-            round(float(recipe.get('ti') or 0), 1),
+            int(recipe.get('tier') or 0),
+            round(float(recipe.get('critical_chance') or 0) * 100, 1),
+            round(float(recipe.get('duration') or 0), 1),
+            round(float(recipe.get('critical_chance') or 0) * 100, 1),
+            round(float(recipe.get('duration') or 0), 1),
             # Symbol file names for result and critical result, so the page
             # shows the icon without a second lookup.
-            symbol(recipe['r'][0]),
-            symbol((recipe.get('cr') or [''])[0]),
-            recipe['r'][0],
-            (recipe.get('cr') or [''])[0],
+            symbol(recipe['result'][0]),
+            symbol((recipe.get('critical_result') or [''])[0]),
+            recipe['result'][0],
+            (recipe.get('critical_result') or [''])[0],
             result_rows,
             # Trage-Voraussetzungen des Ergebnisses für die Eignungsfarbe.
-            anforderungen(recipe['r'][0]),
+            anforderungen(recipe['result'][0]),
         ])
     zeilen.sort(key=lambda row: (row[0].lower(), row[3], row[1]))
     return zeilen, buendel, kategorie_baum, kategorie_hinweise

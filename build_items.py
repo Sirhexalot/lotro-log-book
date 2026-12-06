@@ -28,10 +28,8 @@ HIER = Path(__file__).resolve().parent
 WEB = HIER / 'web'
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
-REZEPTE = Path(os.environ.get(
-    'LLB_REZEPTE_EXPORT',
-    '/Users/adrian/Developer/Lotro/lotro-data'
-    '/rezepte-2026-11-06/recipes.json'))
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+REZEPTE = KATALOG / 'recipes.json'
 VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
                     '/vendor-items-2026-11-08/vendor-items.json')
 # Neutral item catalogue from lotro-dat-exporter: names, icon, category,
@@ -270,21 +268,21 @@ def baue():
         variants = result_variants(ITEM_LORE.parent)
         for rezept_id, zeile in rezepte['items'].items():
             e = eintrag(rezept_id)
-            namen = zeile.get('n') if isinstance(zeile, dict) else None
+            namen = zeile.get('name') if isinstance(zeile, dict) else None
             if isinstance(namen, dict):
                 for sprache in SPRACHEN:
                     if namen.get(sprache):
                         e['n'].setdefault(sprache, namen[sprache])
         for rezept in rezepte['recipes']:
             recipe_id = str(rezept['id']).upper()
-            stufe = int(rezept.get('t') or 0)
+            stufe = int(rezept.get('tier') or 0)
             variant_rows = variants.get(recipe_id) or []
             if not variant_rows:
                 variant_rows = []
-                if rezept.get('r') and rezept['r'][0]:
-                    variant_rows.append({'id': rezept['r'][0], 'normal': True, 'critical': False})
-                if rezept.get('cr') and rezept['cr'][0]:
-                    variant_rows.append({'id': rezept['cr'][0], 'normal': False, 'critical': True})
+                if rezept.get('result') and rezept['result'][0]:
+                    variant_rows.append({'id': rezept['result'][0], 'normal': True, 'critical': False})
+                if rezept.get('critical_result') and rezept['critical_result'][0]:
+                    variant_rows.append({'id': rezept['critical_result'][0], 'normal': False, 'critical': True})
             seen = set()
             for variant in variant_rows:
                 result_id = str(variant.get('id') or '').upper()
@@ -302,25 +300,25 @@ def baue():
                     if entry not in result['herstellung']:
                         result['herstellung'].append(entry)
 
-            for teil in rezept.get('i') or []:
-                if teil and teil[0]:
-                    ingredient = eintrag(teil[0])
+            for teil in rezept.get('ingredients') or []:
+                if teil and teil.get('item_id'):
+                    ingredient = eintrag(teil['item_id'])
                     ingredient['zutat'].append(recipe_id)
                     ingredient['verwendung'].append({
                         'recipe': recipe_id, 'role': 'ingredient',
-                        'quantity': teil[1] if len(teil) > 1 else None,
+                        'quantity': teil.get('quantity'),
                     })
-                    item_stufen.setdefault(str(teil[0]).upper(), set()).add(stufe)
-            for teil in rezept.get('o') or []:
-                if teil and teil[0]:
-                    ingredient = eintrag(teil[0])
+                    item_stufen.setdefault(str(teil['item_id']).upper(), set()).add(stufe)
+            for teil in rezept.get('optional_ingredients') or []:
+                if teil and teil.get('item_id'):
+                    ingredient = eintrag(teil['item_id'])
                     ingredient['zutat'].append(recipe_id)
                     ingredient['verwendung'].append({
                         'recipe': recipe_id, 'role': 'optional_ingredient',
-                        'quantity': teil[1] if len(teil) > 1 else None,
-                        'criticalBonus': teil[2] if len(teil) > 2 else None,
+                        'quantity': teil.get('quantity'),
+                        'criticalBonus': teil.get('chance'),
                     })
-                    item_stufen.setdefault(str(teil[0]).upper(), set()).add(stufe)
+                    item_stufen.setdefault(str(teil['item_id']).upper(), set()).add(stufe)
 
     # 3b. Concrete vendor sources from the Companion exports.
     if VENDOR_ITEMS.is_file():
