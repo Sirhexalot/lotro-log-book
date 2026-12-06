@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Barter lists (profiles) with their vendors, costs and rewarded goods.
 
-Source is `daten/tausch.json` (from `barters.xml`), joined with the vendor
-places of `daten/haendler.json`. The same file builds the "what for" of a cost
-item: the offers in which it is spent, plus the evidenced sources of that cost
-(quests, disenchanting, chests, other barter).
+Source is the neutral vendor catalogue
+(`python3 -m lotro_dat_exporter.catalogue.vendors`): the `vendors` map for the
+vendor rows and places, the `barter` section for the profiles, their offers and
+the price-item names. The same file builds the "what for" of a cost item: the
+offers in which it is spent, plus the evidenced sources of that cost (quests,
+disenchanting, chests, other barter).
+
+One input stays the website's own: `daten/items.json` is the site's item
+namespace. It decides which item has a page (the `in_catalogue` routing), which
+cleaned name and level a row shows, and which quests or deeds hand the cost item
+out. The neutral `items.json` has no page notion and no reward sources yet, so
+it is used only where the item export itself is needed (the raw name fallback).
 
 Writes `daten/tauschwaren.json`.
 """
@@ -16,10 +24,9 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TAUSCH = ROOT / 'daten/tausch.json'
-HAENDLER = ROOT / 'daten/haendler.json'
-ITEMS = ROOT / 'daten/items.json'
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
+VENDORS = KATALOG / 'vendors.json'
+ITEMS = ROOT / 'daten/items.json'
 VOLL = KATALOG / 'items.json'
 ZERLEGUNG = ROOT / 'daten/zerlegung.json'
 BEHAELTER = ROOT / 'daten/behaelter.json'
@@ -33,15 +40,18 @@ def lade(pfad: Path, default=None):
 
 
 def baue() -> dict:
-    tausch = lade(TAUSCH, {})
-    haendler = lade(HAENDLER, {}).get('vendors') or {}
+    neutral = lade(VENDORS, {}) or {}
+    haendler = neutral.get('vendors') or {}
+    barter = neutral.get('barter') or {}
+    profile_daten = barter.get('profiles') or {}
+    barter_haendler = barter.get('vendors') or {}
     items = (lade(ITEMS, {}) or {}).get('items') or {}
     voll = lade(VOLL, {}) or {}
     voll = voll.get('items') or voll
     zerlegung = (lade(ZERLEGUNG, {}) or {}).get('results') or {}
     behaelter = (lade(BEHAELTER, {}) or {}).get('behaelter') or {}
 
-    namen = dict(tausch.get('names') or {})
+    namen = dict(barter.get('names') or {})
     for vid, eintrag in items.items():
         namen.setdefault(vid, eintrag.get('n') or {})
 
@@ -54,19 +64,24 @@ def baue() -> dict:
         return {sprache: ((e.get('name') or {}).get(sprache) or iid)
                 for sprache in ('de', 'en', 'fr')}
 
-    # profile -> vendors that offer it
+    # profile -> vendors that offer it. A vendor shows a profile only when at
+    # least one of its offers gives an item the site can present; that is the
+    # same filter the vendor pages use.
     profile_vendors = defaultdict(list)
-    for vid, vendor in haendler.items():
+    for vid in sorted(set(barter_haendler) & set(haendler)):
         gesehen = set()
-        for offer in vendor.get('offers') or []:
-            pid = offer.get('profile')
-            if pid and pid not in gesehen:
-                gesehen.add(pid)
-                profile_vendors[pid].append(vid)
+        for pid in barter_haendler[vid]:
+            if pid in gesehen:
+                continue
+            offers_ = (profile_daten.get(pid) or {}).get('offers') or []
+            if not any(iid in items for offer in offers_ for iid, _menge in offer.get('receive') or []):
+                continue
+            gesehen.add(pid)
+            profile_vendors[pid].append(vid)
 
     # cost item -> offers in which it is spent
     cost_offers = defaultdict(list)
-    for pid, profile in (tausch.get('profiles') or {}).items():
+    for pid, profile in profile_daten.items():
         for offer in profile.get('offers') or []:
             for cid, _menge in offer.get('give') or []:
                 cost_offers[cid].append({
@@ -92,7 +107,7 @@ def baue() -> dict:
                 })
 
     profiles = {}
-    for pid, profile in (tausch.get('profiles') or {}).items():
+    for pid, profile in profile_daten.items():
         vendors = profile_vendors.get(pid) or []
         if not vendors:
             continue
@@ -114,11 +129,12 @@ def baue() -> dict:
         vendor_rows = []
         for vid in vendors:
             vendor = haendler.get(vid) or {}
+            places = vendor.get('places') or []
             vendor_rows.append({
                 'id': vid,
                 'name': (vendor.get('name') or {}),
-                'places': len(vendor.get('places') or []),
-                'area': ((vendor.get('places') or [{}])[0].get('ort') or {}),
+                'places': len(places),
+                'area': ((places[0].get('place') if places else None) or {}),
             })
         profiles[pid] = {
             'id': pid,

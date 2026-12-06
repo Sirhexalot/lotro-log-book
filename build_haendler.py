@@ -78,10 +78,20 @@ def main() -> int:
     neutral = json.loads(VENDORS.read_text(encoding='utf-8'))
     public_items = set(json.loads(ITEMS.read_text(encoding='utf-8'))['items'])
     barter = neutral.get('barter') or {}
-    barter_vendors = barter.get('offers') or {}
+    barter_vendors = barter.get('vendors') or {}
+    profiles = barter.get('profiles') or {}
+
+    def profile_offers(profile_id):
+        return [{'profile': profile_id,
+                 'give': offer.get('give') or [],
+                 'receive': offer.get('receive') or []}
+                for offer in (profiles.get(profile_id) or {}).get('offers') or []]
+
     # The offers belong to the barter source, not to a vendor page: a barterer
     # without a page still names the profile its goods are shown under.
-    all_offers = {ident: offers(rows, public_items) for ident, rows in barter_vendors.items()}
+    all_offers = {ident: offers([row for profile_id in profile_ids
+                                 for row in profile_offers(profile_id)], public_items)
+                  for ident, profile_ids in barter_vendors.items()}
     used_profiles = {offer['profile'] for rows in all_offers.values() for offer in rows}
 
     output = {}
@@ -123,9 +133,8 @@ def main() -> int:
             output[ident]['type'] = 'both'
 
     payload = {'schema': 1, 'vendors': output}
-    if barter.get('source') == 'tausch.json':
-        profiles = barter.get('profiles') or {}
-        payload['barterProfiles'] = {ident: profiles.get(ident) or {}
+    if profiles or barter.get('names'):
+        payload['barterProfiles'] = {ident: (profiles.get(ident) or {}).get('name') or {}
                                      for ident in used_profiles}
         payload['barterNames'] = barter.get('names') or {}
     ziel = getattr(args, 'ziel', None) or (ROOT / 'daten/haendler.json')
