@@ -3,11 +3,11 @@
 
 Source is the client's own data:
 
-- ``containers.xml`` - the chest. It names up to four loot tables: the main
+- ``containers.json`` - the chest. It names up to four loot tables: the main
   filtered table (one entry per class), two further filtered tables and a
-  trophy, treasure or weighted table. Its name is localized from
-  ``labels/<lang>/items.xml`` because a chest is shipped as an item.
-- ``loots.xml`` - the tables behind those ids (``tools/lootgraph.py``).
+  trophy, treasure or weighted table. Its name comes from ``items-meta.json``
+  because a chest is shipped as an item.
+- ``loot-tables.json`` - the tables behind those ids (``tools/lootgraph.py``).
 - ``maps/markers/markers-<region>-<x>-<y>.xml`` - marker category 72 carries
   the container id in its ``did`` field, so every chest has a place. Its
   ``parentZoneId`` names the room, and that room is one of the contained
@@ -39,8 +39,8 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lootgraph import (ARTEN, WEITERE, kennung, klassen, lade_graph,  # noqa: E402
-                       lade_namen, loese, quelle, stufe)
+from lootgraph import (ARTEN, WEITERE, kennung, klassen,  # noqa: E402
+                       lade_behaelter, lade_graph, lade_namen, loese, stufe)
 from zonen import LORE, bloecke  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,7 +148,7 @@ def pool_rows(graph: dict, kind: str, tabelle: str, tier: str,
 
 
 def baue(verzeichnis: Path | None = None) -> dict:
-    graph = lade_graph(quelle('loots.xml', verzeichnis))
+    graph = lade_graph()
     klassen_daten = klassen(verzeichnis)
     spielbar = sorted(klassen_daten)
     sets = json.loads((DATEN / 'sets.json').read_text(encoding='utf-8'))['sets']
@@ -157,8 +157,7 @@ def baue(verzeichnis: Path | None = None) -> dict:
     # player farms the instance for.
     teile = {m['id'] for s in sets.values() for m in s['members']
              if m.get('category') in ('ARMOUR', 'WEAPON', 'JEWELLERY')}
-    namen = {art: lade_namen(quelle('labels/%s/items.xml' % art, verzeichnis), art)
-             for art in ARTEN}
+    namen = {art: lade_namen(art) for art in ARTEN}
 
     orte = marker_zonen(verzeichnis)
     zone_instanz = {}
@@ -168,7 +167,7 @@ def baue(verzeichnis: Path | None = None) -> dict:
 
     truhen = {}
     seiten = defaultdict(list)
-    for c in ET.parse(quelle('containers.xml', verzeichnis)).getroot().iter('container'):
+    for c in lade_behaelter():
         ident = kennung(c.get('id'))
         zone = orte.get(str(zahl(c.get('id'))))
         if not zone or zone not in zone_instanz:

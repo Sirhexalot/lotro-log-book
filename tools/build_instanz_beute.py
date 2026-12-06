@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""Chest loot and interior map per instance, from the client-derived lore dump.
+"""Chest loot and interior map per instance, from the client-derived data.
 
-Source is the LotroCompanion data dump (`lore/instanceLoots.xml`, `loots.xml`,
-`lore/labels/<sprache>/items.xml`, `dungeons.xml`, `landblocks.xml`). It is a
-direct dump of the client DAT; the trophy graph itself is also readable from our
-own client (see docs/fachbereiche/instanzenfinder-dat.md). The dump is cached
-outside the repository; nothing of it is copied into the site.
+Source are the neutral files of our own DAT export
+(`lotro-data/loot-tables.json`, `items-meta.json`), the LotroCompanion dump of
+`instanceLoots.xml` and the client's `dungeons.xml` and `landblocks.xml`. The
+dump is cached outside the repository; nothing of it is copied into the site.
 
 What is resolved:
 
 - `instanceLoots.xml`: one row per instance, difficulty tier, group size and
   level band, each naming a trophy list.
-- `loots.xml`: the trophy graph - trophy list, weighted table, filtered table,
-  treasure list, item table. Weights become probabilities inside their pool,
-  `dropFrequency` stays a chance per chest.
-- `labels/<sprache>/items.xml`: names for items our own catalogue filters out
-  (bounties, stat tomes). Our catalogue keeps only four of the chest items.
+- `loot-tables.json`: the trophy graph - trophy list, weighted table, filtered
+  table, treasure list, item table. Weights become probabilities inside their
+  pool, `dropFrequency` stays a chance per chest.
+- `items-meta.json`: names for items our own catalogue filters out (bounties,
+  stat tomes). Our catalogue keeps only four of the chest items.
 - `landblocks.xml` + `dungeons.xml`: the instance's land blocks name a dungeon;
   its basemap id is the interior map image, exported like any other map.
 
@@ -47,10 +46,10 @@ CACHE = Path.home() / '.cache' / 'llb-instanz-beute'
 BASIS = 'https://raw.githubusercontent.com/LotroCompanion/lotro-data/master/lore/'
 SPRACHEN = ('de', 'en', 'fr')
 QUELLEN = (('instanceLoots.xml', 'instanceLoots.xml'),
-           ('loots.xml', 'loots.xml'),
+           ('loot-tables.json', None),
+           ('items-meta.json', None),
            ('dungeons.xml', 'dungeons.xml'),
-           ('landblocks.xml', 'landblocks.xml'),
-           *(('labels/%s/items.xml' % s, 'items-%s.xml' % s) for s in SPRACHEN))
+           ('landblocks.xml', 'landblocks.xml'))
 
 
 def hole(relativ: str, name: str, verzeichnis: Path | None) -> Path:
@@ -74,14 +73,14 @@ def hole(relativ: str, name: str, verzeichnis: Path | None) -> Path:
     return ziel
 
 
-def lade_namen(pfad: Path, sprache: str) -> dict:
+def lade_namen(sprache: str) -> dict:
     """Item id -> name in one language; the loader lives in `lootgraph`."""
-    return lootgraph.lade_namen(pfad, sprache)
+    return lootgraph.lade_namen(sprache)
 
 
-def lade_graph(pfad: Path) -> dict:
-    """Every loot element by (kind, id); the loader lives in `lootgraph`."""
-    return lootgraph.lade_graph(pfad)
+def lade_graph() -> dict:
+    """Every loot table by (kind, id); the loader lives in `lootgraph`."""
+    return lootgraph.lade_graph()
 
 
 def gewicht(eintrag) -> float:
@@ -140,12 +139,8 @@ def baue(verzeichnis: Path | None) -> dict:
     if not roh.is_file():
         raise SystemExit('MISSING: %s (DatSourceReader export of the templates)' % roh)
 
-    namen = {}
-    for sprache in SPRACHEN:
-        namen[sprache] = lade_namen(
-            hole('labels/%s/items.xml' % sprache, 'items-%s.xml' % sprache, verzeichnis),
-            sprache)
-    graph = lade_graph(hole('loots.xml', 'loots.xml', verzeichnis))
+    namen = {sprache: lade_namen(sprache) for sprache in SPRACHEN}
+    graph = lade_graph()
 
     dungeon = {}
     for eintrag in ET.parse(hole('dungeons.xml', 'dungeons.xml', verzeichnis)).getroot():

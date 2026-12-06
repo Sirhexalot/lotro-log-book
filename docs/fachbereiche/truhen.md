@@ -4,16 +4,16 @@
 
 A chest is a client object with its own loot tables. The site used a fraction of
 that: `instanceLoots.xml` (five tables, 63 instances, mostly bounties and stat
-scrolls). The chest tables behind `containers.xml` hold the gear, and every
-chest has a place. Both together answer the question a player asks: *which set
+scrolls). The chest tables in the client's container records hold the gear, and
+every chest has a place. Both together answer the question a player asks: *which set
 drops where, for my class, at which difficulty?*
 
 ## 1. Sources
 
 | Source | What it gives |
 |---|---|
-| `containers.xml` (6,264 containers) | the chest and up to four loot tables; its name is localized in `labels/<lang>/items.xml` because a chest is shipped as an item |
-| `loots.xml` (21,818 nodes) | the tables: items, weighted pools, and **filtered** tables whose entries name a class, a difficulty, a race or a level cap |
+| `lotro-data/containers.json` (6,263 containers) | the chest and up to four loot tables; its name comes from `items-meta.json` because a chest is shipped as an item |
+| `lotro-data/loot-tables.json` (25,007 tables, 21,816 with a lore counterpart) | the tables: items, weighted pools, and **filtered** tables whose entries name a class, a difficulty, a race or a level cap |
 | `maps/markers/markers-<region>-<x>-<y>.xml` | marker category 72 carries the container id in `did` (253,849 of 253,852 markers resolve); `parentZoneId` names the room the chest stands in |
 | `daten/instanzen.json`, `daten/instanzen-roh.jsonl`, `landblocks.xml` | the instance and the landblocks it contains; their `areaId`/`dungeonId` is that room |
 | `daten/sets.json` | which items form a set |
@@ -84,8 +84,8 @@ a chest source (235 of them at item level 400 or higher).
 
 - **Boss loot is not derived.** A chest name quotes the client ("Bratha Tasakhs
   Truhe"); no loot is concluded from an enemy's species.
-- **World containers stay out** (fields, crates, the remaining chests of
-  `containers.xml`). They hold generic tables; the barter currencies' chest
+- **World containers stay out** (fields, crates, the remaining chests of the
+  container records). They hold generic tables; the barter currencies' chest
   sources are a separate build (`tools/build_behaelter.py`).
 - **Non-set gear is not listed** on the instance page. Chests whose gear belongs
   to no set (the Anvil of Winterstith, for example) keep the older flat loot

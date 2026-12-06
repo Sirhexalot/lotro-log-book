@@ -118,7 +118,8 @@ and shows no interior maps in the landscape tree.
 
 ## Chest loot (20.11.2026)
 
-`lore/loots.xml` contains the complete loot graph, not only item tables:
+The neutral loot graph (`lotro-data/loot-tables.json`, read from the client;
+`lootgraph.py`) contains the complete loot graph, not only item tables:
 14.268 `trophyList`, 5.094 `itemsTable`, 779 `treasureList`, 739
 `weightedTreasureTable`, 807 `filteredTrophyTable`, 115 `relicsList`. All 3.801
 trophy IDs from instance and creature loot are resolvable in it.
@@ -175,7 +176,7 @@ derivable.
 
 ## Chest sets (02.12.2026)
 
-The chests' own tables (`containers.xml`, `loots.xml`) hold the gear that
+The chests' own tables (`containers.json`, `loot-tables.json`) hold the gear that
 `instanceLoots.xml` lacks: one filtered table per class, and every chest stands
 in exactly one instance's rooms. `tools/build_truhen.py` joins chest → marker
 (`did`) → room (`parentZoneId`) → instance and keeps the set pieces; rules,

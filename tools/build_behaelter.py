@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Chests and their loot, tied to the place where they stand.
 
-Source is the client's ``containers.xml`` (the chest itself), ``loots.xml``
-(the trophy and filtered tables behind it) and the position export. A chest is
-shipped as an item, so its name is localized from ``labels/<lang>/items.xml``;
-its position resolves through the same landblocks as vendors and quest givers.
+Source is the client's ``containers.json`` (the chest itself),
+``loot-tables.json`` (the trophy and filtered tables behind it) and the
+position export. A chest is shipped as an item, so its name comes from
+``items-meta.json``; its position resolves through the same landblocks as
+vendors and quest givers.
 
 The site uses this for the "where from" of barter currencies: the Token of
 Resolution sits in the chests of Agoroth and Woe of the Willow, not in the
@@ -17,7 +18,6 @@ from __future__ import annotations
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from zonen import LORE, bloecke, ort, zonen  # noqa: E402
 from build_instanz_beute import gewicht, lade_graph, lade_namen  # noqa: E402
+from lootgraph import lade_behaelter  # noqa: E402
 
 ZIEL = ROOT / 'daten/behaelter.json'
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
@@ -110,10 +111,9 @@ def positions(ids: set[str]) -> dict[str, dict]:
 
 
 def baue() -> dict:
-    graph = lade_graph(LORE / 'loots.xml')
-    namen = {sprache: lade_namen(LORE / 'labels' / sprache / 'items.xml', sprache)
-             for sprache in SPRACHEN}
-    container = list(ET.parse(LORE / 'containers.xml').getroot().iter('container'))
+    graph = lade_graph()
+    namen = {sprache: lade_namen(sprache) for sprache in SPRACHEN}
+    container = lade_behaelter()
     ids = {kennung(c.get('id')) for c in container}
     orte_roh = positions(ids)
     karte = bloecke(LORE)

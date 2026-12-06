@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """The client's loot graph: which table yields which item, and for whom.
 
-`loots.xml` holds five kinds of table that reference each other:
+The graph is read from the neutral export of the client DAT
+(``lotro-data/loot-tables.json``, written by ``export_loot.py`` and
+``catalogue/loot.py`` in ``lotro-dat-exporter``); containers come from
+``containers.json`` and item names from ``items-meta.json``. The loaders keep
+the attribute names of the former Companion XML, so the builders below did not
+change.
+
+Five kinds of table reference each other:
 
 - `itemsTable` - the items themselves, each with a weight.
 - `trophyList`, `treasureList`, `weightedTreasureTable` - weighted pools.
@@ -28,8 +35,8 @@ Instance chests and world containers use the same resolver (`build_truhen.py`,
 from __future__ import annotations
 
 import json
+import os
 import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from zonen import LORE
@@ -37,6 +44,13 @@ from zonen import LORE
 # Client tables that carry loot rows.
 TABELLEN = ('itemsTable', 'trophyList', 'treasureList', 'weightedTreasureTable',
             'filteredTrophyTable', 'relicsList', 'relicsTreasureGroup')
+
+# Neutral client export; `MQL_DATA` names another download folder.
+DATEN = Path(os.environ.get('MQL_DATA')
+             or Path.home() / 'Developer' / 'Lotro' / 'lotro-data')
+LOOTS = DATEN / 'loot-tables.json'
+CONTAINERS = DATEN / 'containers.json'
+ITEMS = DATEN / 'items-meta.json'
 
 # The application folder's own dump is newer than the Companion-Test copy the
 # other builders read. Use whichever file is newer, like `zonen.landdatei()`.
@@ -55,25 +69,84 @@ def quelle(name: str, verzeichnis: Path | None = None) -> Path:
     return max(kandidaten, key=lambda pfad: pfad.stat().st_mtime)
 
 
-def lade_graph(pfad: Path) -> dict:
-    """Every loot element by (kind, id). The raw ids stay as the client writes them."""
+class Eintrag:
+    """One row of a neutral file, read like an XML element's attributes."""
+
+    def __init__(self, werte: dict):
+        self._werte = werte
+
+    def get(self, name: str, default=None):
+        return self._werte.get(name, default)
+
+
+class Tabelle:
+    """One loot table: a kind and its rows, read like an XML element."""
+
+    def __init__(self, tag: str, rows: list[dict]):
+        self.tag = tag
+        # The former XML wrote every attribute as text; keep that spelling.
+        self.rows = [Eintrag({name: (None if value is None else str(value))
+                              for name, value in row.items()})
+                     for row in rows]
+
+    def __iter__(self):
+        return iter(self.rows)
+
+    def __len__(self):
+        return len(self.rows)
+
+
+def laden(pfad: Path) -> dict:
+    """The parsed neutral file, with a hint when the export is missing."""
+    if not Path(pfad).is_file():
+        raise SystemExit('MISSING: %s (neutral client export, run export_loot.py '
+                         'and catalogue/loot.py in lotro-dat-exporter)' % pfad)
+    return json.loads(Path(pfad).read_text(encoding='utf-8'))
+
+
+def lade_graph() -> dict:
+    """Every loot table by (kind, id). The ids keep the client's decimal spelling."""
     graph = {}
-    for _, element in ET.iterparse(pfad, events=('end',)):
-        if element.tag in TABELLEN:
-            graph[(element.tag, element.get('id'))] = element
+    for ident, table in laden(LOOTS)['tables'].items():
+        graph[(table['kind'], str(int(ident, 16)))] = Tabelle(table['kind'],
+                                                              table['entries'])
     return graph
 
 
-def lade_namen(pfad: Path, sprache: str) -> dict:
-    """Item id -> name in one language, from the label files."""
-    namen = {}
-    for _, element in ET.iterparse(pfad, events=('end',)):
-        if element.tag != 'label':
+def lade_behaelter(art: str = 'container') -> list[Eintrag]:
+    """Containers as the attribute map of the former ``containers.xml``.
+
+    ``art`` selects ``container`` (loot) or ``relicsContainer`` (a relic), the
+    two element names the builders iterated.
+    """
+    kind = 'relics' if art == 'relicsContainer' else 'items'
+    wanted = ('trophyListId', 'treasureListId', 'filteredTrophyTableId',
+              'filteredTrophyTableId2', 'filteredTrophyTableId3',
+              'barterTrophyListId', 'weightedTreasureTableId',
+              'customSkirmishLootTableId', 'openPolicy', 'bindingPolicy',
+              'relicId', 'relicsListId')
+    ergebnis = []
+    for ident, eintrag in laden(CONTAINERS)['containers'].items():
+        if eintrag['kind'] != kind:
             continue
-        wert = (element.get('value') or '').strip()
-        if wert:
-            namen[element.get('key')] = wert
-        element.clear()
+        werte = {'id': str(int(ident, 16)),
+                 'name': (eintrag.get('name') or {}).get('en') or ''}
+        for feld in wanted:
+            if feld in eintrag:
+                werte[feld] = str(eintrag[feld])
+        if eintrag.get('useCharacterForScaling'):
+            werte['useCharacterForScaling'] = 'true'
+        ergebnis.append(Eintrag(werte))
+    return ergebnis
+
+
+def lade_namen(sprache: str) -> dict:
+    """Item id as the client writes it (decimal) -> name in one language."""
+    namen = {}
+    for eintrag in laden(ITEMS)['items']:
+        name = (eintrag.get('name') or {}).get(sprache)
+        if name:
+            namen[str(eintrag['id'])] = name
     return namen
 
 

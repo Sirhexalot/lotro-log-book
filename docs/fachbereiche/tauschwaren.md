@@ -46,7 +46,7 @@ and `page-barterware/`.
 
 ## Chests and tiers
 
-A chest is a container in `containers.xml`. Its position resolves through the
+A chest is a container in `containers.json`. Its position resolves through the
 client's landblocks to the instance or landscape where it stands. The Token of
 Resolution is a useful proof:
 

@@ -129,9 +129,22 @@ set and the remaining consumers.
    the same kinds and attributes as `loots.xml`, the drop-frequency table from
    the client (`LootGenControl`, 56 codes) and the class/race/level filters.
    All 21,816 lore tables are covered and match entry by entry except 13 the
-   client edited afterwards. Next: containers (class 794), instance loots and
-   mobs, then switch `tools/lootgraph.py`, `build_behaelter`, `build_truhen`
-   and `build_instanz_beute` to the neutral files.
+   client edited afterwards (plus the newer filtered-table level bands up to
+   160, which the lore file predates).
+   Step 2: containers. `export_containers.py` reads the 13,354 records of the
+   container classes 794/796/2814 and their 2,872 usage effects;
+   `catalogue/containers.py` writes `containers.json` (6,263 containers, 527
+   relic containers) with the same attributes as `containers.xml` — names from
+   `items-meta.json`, tables checked against `loot-tables.json`. All 6,262 lore
+   containers are covered with equal kind, name and every attribute; one extra
+   entry is a newer discovery treasure list. Step 3: the builders read the
+   neutral files: `tools/lootgraph.py` loads `loot-tables.json`,
+   `containers.json` and `items-meta.json` and keeps the attribute names, so
+   `build_truhen`, `build_behaelter` and `build_instanz_beute` only changed
+   their loaders. `beute-truhen.json` is byte-identical; `behaelter.json` gains
+   rows from the newer level bands (only two chests lose rows, both on a
+   client-edited table); `instanz-beute.json` differs only in its source list.
+   Still open in this block: instance loots (`instanceLoots.xml`) and mobs.
    Note: some newer housing loot tables reference item class 85, which the item
    catalogue does not export yet.
 
@@ -142,7 +155,7 @@ names -> traits.
 
 Companion XML still read today (orientation from the other session, 06.12.2026):
 `vendors.xml`, `barters.xml`, `classes.xml`, `geoAreas.xml`+`dungeons.xml`,
-`landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`, `containers.xml`,
+`landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`,
 `instanceLoots.xml`+`disenchantments.xml`. Two are wiring rather than porting:
 areas/dungeons (classes 690/691/692 are already exported) and travel
 (`export_travels.py` stands, `travel_export.py` still reads `travels.xml`).
