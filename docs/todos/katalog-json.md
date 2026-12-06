@@ -41,12 +41,35 @@ afterwork after the four DAT areas; they are prerequisites for the next entity
 stage. Item, recipe and vendor/barter are already green, so 1.5 now gates the
 set and the remaining consumers.
 
-1. **Labels** (enum, virtue, set, recipe-tier names) from the client. Proof that
-   it works: `enums/enum-names.json` is already read from the client.
-2. **Stats + progressions**: LC `MainStatsLoader` and the progression loader
-   (`stats.xml`, `progressions.xml`).
-3. **Item set names**: LC `MainDatItemsSetsLoader` (`itemsSets.xml`).
-4. **Traits + trait trees**: LC `MainTraitDataLoader`.
+1. **Enum labels**: LC `MainDatEnumsLoader`. Finding 06.12.2026: the labels are
+   not one client table. Each loader registers names into its own set
+   (`LabelsStorage`), so `enum-*`, `stats`, `skills`, `sets` are by-products of
+   their loaders. The enum set is the only standalone one. `enums/enum-names.json`
+   is currently an artefact without a generator in either repository; that
+   generator is the first proof to build.
+2. **Stats + progressions**: LC `MainStatsLoader` and the progression loader;
+   produces `stats.xml`, `progressions.xml` and the stat/virtue labels.
+3. **Item set names**: LC `MainDatItemsSetsLoader`; produces `itemsSets.xml` and
+   the set labels.
+4. **Traits + trait trees**: LC `MainTraitDataLoader`, with their labels.
+
+Because of that mechanism, virtue names arrive with stats, set names with sets
+and recipe-tier names with the enum/recipe path — not as a separate first step.
+The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
+names -> traits.
+
+Companion XML still read today (orientation from the other session, 06.12.2026):
+`vendors.xml`, `barters.xml`, `stats.xml`+`progressions.xml`, `itemsSets.xml`,
+`classes.xml`+`traits.xml`+`traitTrees.xml`, `geoAreas.xml`+`dungeons.xml`,
+`landblocks.xml`, `parchmentMaps.xml`+`maps.xml`+`links.xml`, `containers.xml`,
+`instanceLoots.xml`+`disenchantments.xml`. Two are wiring rather than porting:
+areas/dungeons (classes 690/691/692 are already exported) and travel
+(`export_travels.py` stands, `travel_export.py` still reads `travels.xml`).
+
+Gate for "XML-free": a build with an empty `LOTRO_LORE` must produce identical
+output, per migrated area, as a test in both repositories. It fails as long as
+any migrated script still reads lore; unmigrated generators stay outside the
+gate until their stage.
 
 Then the entity order continues unchanged: set → instance/boss/loot → landmark →
 title/virtue → faction → resource → travel → class/area/region. The four DAT
