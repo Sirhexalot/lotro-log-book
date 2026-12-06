@@ -19,13 +19,21 @@ Below the class and race selection the page carries a **Leitfaden** section
 (EN "Guide", FR "Guide"). It quotes the client's own strings: the class text
 (difficulty, role, playstyle, lore) and the three specializations with their
 description and trait names. The data come from
-`tools/build_klassen_guides.py`, which reads `classes.xml`, `traitTrees.xml`,
-`traits.xml`, the `TraitTreeBranchType` enum and the de/en/fr labels from the
-Companion lore, strips HTML and the `${NUM}` rank lines, and writes
+`tools/build_klassen_guides.py`, which reads the neutral class export
+(`classes.json`, `trait-trees.json`, `traits.json` with the client's de/en/fr
+texts), strips HTML and the `${NUM}` rank lines, and writes
 `web/klassen-guide-<lang>.js` plus `daten/klassen-guide-<lang>.json`. The
 section hides itself when the script is missing; `tools/build_release.py` renews
 it with the class data. No prose is invented: what the client does not say
 (rotations, builds) stays out.
+
+The class and race requirements of the catalogues come from the neutral
+exports too (`quests.json`/`deeds.json` for quests and the client's class and
+race directories `deed-requirements.json` for deeds). Two small differences to
+the former Companion files remain: 129 quests whose level resolves through a
+client override property show level 1 instead of 0, and 154 legacy class deeds
+(old Burglar line) are no longer in any class directory and lose their class
+mark.
 
 ## What the lists show
 

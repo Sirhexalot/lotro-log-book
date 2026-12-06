@@ -32,8 +32,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import urllib.request
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -42,35 +40,30 @@ import lootgraph  # noqa: E402
 
 HIER = Path(__file__).resolve().parents[1]
 DATEN = HIER / 'daten'
-CACHE = Path.home() / '.cache' / 'llb-instanz-beute'
-BASIS = 'https://raw.githubusercontent.com/LotroCompanion/lotro-data/master/lore/'
+NEUTRAL = Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
 SPRACHEN = ('de', 'en', 'fr')
-QUELLEN = (('instance-loots.json', None),
-           ('loot-tables.json', None),
-           ('items-meta.json', None),
-           ('dungeons.xml', 'dungeons.xml'),
-           ('landblocks.xml', 'landblocks.xml'))
+QUELLEN = ('instance-loots.json', 'loot-tables.json', 'items-meta.json')
 
 
-def hole(relativ: str, name: str, verzeichnis: Path | None) -> Path:
-    """Local dump if given, otherwise a cached download."""
-    if verzeichnis is not None:
-        pfad = Path(verzeichnis) / relativ
-        if not pfad.is_file():
-            raise SystemExit('MISSING: %s' % pfad)
-        return pfad
-    CACHE.mkdir(parents=True, exist_ok=True)
-    ziel = CACHE / name
-    if ziel.is_file() and ziel.stat().st_size > 0:
-        return ziel
-    print('  lade %s …' % relativ)
-    with urllib.request.urlopen(BASIS + relativ) as antwort, ziel.open('wb') as strom:
-        while True:
-            block = antwort.read(1 << 20)
-            if not block:
-                break
-            strom.write(block)
-    return ziel
+def lade_dungeons() -> dict:
+    """Dungeon id -> English name and basemap image, from the neutral maps."""
+    daten = json.loads((NEUTRAL / 'map-definitions.json').read_text(encoding='utf-8'))
+    return {eintrag['id']: {
+        'name': (eintrag.get('name') or {}).get('en') or '',
+        'bild': eintrag.get('image') or None,
+    } for eintrag in daten['interiors']}
+
+
+def lade_landblocks() -> dict:
+    """(region, blockX, blockY) -> dungeon id, from the neutral room table."""
+    rooms = json.loads((NEUTRAL / 'landblock-rooms.json').read_text(encoding='utf-8'))['regions']
+    ergebnis = {}
+    for region, bloecke in rooms.items():
+        for kennung, eintrag in bloecke.items():
+            if eintrag.get('dungeon'):
+                x, y = (int(teil) for teil in kennung.split(','))
+                ergebnis[(region, x, y)] = int(eintrag['dungeon'])
+    return ergebnis
 
 
 def lade_namen(sprache: str) -> dict:
@@ -147,19 +140,8 @@ def baue(verzeichnis: Path | None) -> dict:
     namen = {sprache: lade_namen(sprache) for sprache in SPRACHEN}
     graph = lade_graph()
 
-    dungeon = {}
-    for eintrag in ET.parse(hole('dungeons.xml', 'dungeons.xml', verzeichnis)).getroot():
-        dungeon[int(eintrag.get('id'))] = {
-            'name': eintrag.get('name') or '',
-            'bild': int(eintrag.get('basemapId') or 0) or None,
-        }
-    landblock = {}
-    for eintrag in ET.parse(hole('landblocks.xml', 'landblocks.xml', verzeichnis)).getroot():
-        schluessel = (eintrag.get('region'), int(eintrag.get('blockX')),
-                      int(eintrag.get('blockY')))
-        wert = eintrag.get('dungeonId')
-        if wert and wert != '0':
-            landblock[schluessel] = int(wert)
+    dungeon = lade_dungeons()
+    landblock = lade_landblocks()
 
     bloecke = block_referenzen(roh, set(instanzen))
 
@@ -227,8 +209,7 @@ def baue(verzeichnis: Path | None) -> dict:
 
     return {
         'schema': 1,
-        'quelle': {'dump': 'LotroCompanion/lotro-data master',
-                   'dateien': [relativ for relativ, _ in QUELLEN]},
+        'quelle': {'dump': 'neutral client export', 'dateien': list(QUELLEN)},
         'pools': [json.loads(text) for text, _ in
                   sorted(gesehen.items(), key=lambda x: x[1])],
         'instanzen': seiten,

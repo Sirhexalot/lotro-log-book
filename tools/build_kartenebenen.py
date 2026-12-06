@@ -12,8 +12,8 @@ localised names. Only the categories a player can use as a map layer are read:
     70  NPCs               -> personen (inside rooms only)
     TO_DUNGEON map links   -> innenkarten
 
-Markers inside a room use the room's own coordinate frame (`dungeons.xml` names
-its basemap) and are stored as pin percentages, so they land on the exported
+Markers inside a room use the room's own coordinate frame (the neutral map
+definitions name its basemap) and are stored as pin percentages, so they land on the exported
 room picture. They never appear on a world map: interior coordinates share no
 space with a landscape frame.
 

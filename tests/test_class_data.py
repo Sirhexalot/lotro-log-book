@@ -6,7 +6,8 @@ from pathlib import Path
 from tools import build_class_data
 
 
-@unittest.skipUnless(build_class_data.LORE.is_dir(), 'LOTRO client lore is not installed')
+@unittest.skipUnless((build_class_data.DATA / 'classes.json').is_file(),
+                     'neutral class export is not installed')
 class ClassDataTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -416,6 +416,19 @@ set and the remaining consumers.
    der Companion-Export). Test `tests/test_kartenebenen.py` an die neuen Zahlen
    angepasst.
 
+28. **Klassen- und Beutedaten (1.28)**: 06.12.2026. `exporters/export_deed_requirements.py`
+   liest die Klassen- und Volksverzeichnisse des Clients (`0x7900020E`/`0x7900020F`)
+   und schreibt `deed-requirements.json` (529 Taten mit Klassen- oder
+   Volkszuordnung). `tools/build_class_data.py` nimmt Klassen, Völker
+   (`races-raw.json` + `Species`-Enum), Quest-Anforderungen (`quests.json`) und
+   Taten-Anforderungen (`deed-requirements.json`) aus den neutralen Exporten;
+   Klassenprofile und Proficiency sind byte-gleich. Zwei Abweichungen bleiben:
+   **129 Quests** mit Level-Override-Property zeigen Stufe 1 statt 0, und
+   **154 alte Klassen-Taten** (Burglar-Reihe) stehen in keinem Klassenverzeichnis
+   mehr und verlieren ihre Klassenmarke. `tools/build_instanz_beute.py` liest
+   Dungeons und Landblöcke aus `map-definitions.json` und `landblock-rooms.json`;
+   `instanz-beute.json` ist bis auf den Quellenhinweis gleich.
+
 Because of that mechanism, virtue names arrive with stats, set names with sets
 and recipe-tier names with the enum/recipe path — not as a separate first step.
 The order inside 1.5 is therefore: enum labels -> stats/progressions -> set
