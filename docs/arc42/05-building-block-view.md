@@ -61,8 +61,8 @@ The following paths are separate generator runs; not every one is executed autom
 
 | Data area | Evidenced main path | Handover to PHP / browser |
 |---|---|---|
-| Quests | DAT/MagicQuestLog quest catalogue and detail files → `build_daten.py` → `web/daten-<sprache>.js`; additional features via `tools/build_questmerkmale.py` | Quest catalogue as PHP page model, map/finder data and search/filter rows |
-| Deeds | DAT export → `tools/build_taten_daten.py` (shared external MagicQuestLog generator) → `build_daten.py --art taten` → `web/daten-taten-<sprache>.js` | Deed pages, deed index, map/filter data; duplicate mapping separately as `ersetzt`/redirect data |
+| Quests | DAT export → `llb.catalogue` (lotro-dat-exporter) → `build_daten.py` → `web/daten-<sprache>.js`; additional features via `tools/build_questmerkmale.py` | Quest catalogue as PHP page model, map/finder data and search/filter rows |
+| Deeds | DAT export → `tools/build_taten_daten.py` (`llb.catalogue` in lotro-dat-exporter) → `build_daten.py --art taten` → `web/daten-taten-<sprache>.js` | Deed pages, deed index, map/filter data; duplicate mapping separately as `ersetzt`/redirect data |
 | Maps/geography | Game map and geography data, including the game map rules used from the plugin repo → map table and `web/daten-<sprache>.js` | `maps.json`, map tree, names, frames, `fk` path and view model map links |
 | Items | Client items → `build_items.py` → `daten/items.json`; supplementary details/types/sets and complete name export → `build_gegenstaende.py`, `build_gegenstandssuche.py`, `itemnamen.py` | Item entities, item pages, filter labels and localised search files |
 | Rewards | Quest/deed rewards plus title/virtue/item inventory → `build_belohnungen.py` | Browser reward files and source/filter information; PHP builds its relation from the catalogue data |

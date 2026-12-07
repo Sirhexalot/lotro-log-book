@@ -8,7 +8,7 @@
 | Browser | Runs map, search and filter surfaces; holds language selection, filter memory and character data locally | `web/*.js`, among others `speicher.js`, `filtergedaechtnis.js`, `companion.js` |
 | LOTRO Companion | Supplies files that the browser import processes | `web/companion.js`, `web/spielstand.js` |
 | Game/DAT data | Is exported outside the HTTP request and processed into website data | Generators such as `build_daten.py`, `build_items.py`, `tools/build_php_data.py` |
-| MagicQuestLog | Shared generator for deed data; external repository | Invocation in `tools/build_taten_daten.py` |
+| lotro-dat-exporter | Builds the neutral catalogue (quests, deeds, maps, items) from the client export; external repository | Invocation in `tools/build_taten_daten.py`, `python3 -m llb.catalogue` |
 | Web server / PHP | Routes public pages to the front controller; serves static files | `deploy/index.php`, `php/public/index.php`; rewrite rules are not part of the release folder |
 | FTPS target server | Receives built release files | `upload.py` |
 

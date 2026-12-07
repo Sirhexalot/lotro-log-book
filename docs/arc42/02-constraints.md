@@ -14,7 +14,7 @@ Evidence: `composer.json`, `php/public/index.php`, `php/src/Data.php`, `tools/bu
 
 - The supported application languages are fixed to `de`, `en`, `fr` in `Catalogue::LANGS`.
 - Quest/deed and item data is not extracted from the game client during the request; PHP reads prepared files.
-- For the deed data, the website build explicitly invokes a shared generator from the separate `MagicQuestLog` repository (`tools/build_taten_daten.py`).
+- For the deed data, the website build explicitly invokes the catalogue builder of the separate `lotro-dat-exporter` repository (`tools/build_taten_daten.py` → `llb.catalogue`).
 - `tools/build_release.py` produces a PHP release without `.htaccess`; the switchover or web server configuration is a separate operational step.
 
 Evidence: `php/src/Catalogue.php`, `tools/build_taten_daten.py`, `tools/build_release.py`.
