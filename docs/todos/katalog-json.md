@@ -437,7 +437,8 @@ set and the remaining consumers.
    vorher: **5.114 statt 5.067 Geber** (47 echte NPC-Datensätze, die die
    Label-Datei nicht hatte), 13.245 statt 13.076 Quest-Links; vier Zeilen
    unterscheiden sich (zwei neue Berufstitel, ein zusätzlicher Quest, ein
-   fehlender Karten-Link), der Quest→Geber-Verweis bei 76 von 11.389 Quests.
+   fehlender Karten-Link), der Quest→Geber-Verweis bei 76 von 11.389 Quests; 81 Quests nennen jetzt
+   Ona Kay (`700467EE`), die die alte Geberdatei nicht kannte.
    Kein Companion-XML mehr in diesem Bau.
 
 30. **Katalog-Bauer neutral (1.30)**: 06.12.2026. `llb.catalogue` liest keine

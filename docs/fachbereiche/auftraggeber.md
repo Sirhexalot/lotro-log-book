@@ -26,7 +26,8 @@ output it carries **5.114 instead of 5.067 givers** (47 real NPC records the
 label file missed), 13.245 instead of 13.076 quest links, and four rows differ:
 two givers gain a client occupation title, one gains a quest, one loses a spot
 link because an unnamed bestower now yields to the named one. The quest→giver
-link of 11.389 quests differs for 76 quests for the same reason.
+link of 11.389 quests differs for 76 quests for the same reason. 81 quests now
+name Ona Kay (`700467EE`), an NPC record the old giver file did not know.
 Coordinates remain even without a map; they are neither shifted nor averaged
 to „fit the map“.
 

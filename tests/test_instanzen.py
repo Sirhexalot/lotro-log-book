@@ -17,10 +17,11 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-from tools.instanzgegner import LORE, boss_dids, eindeutige_dungeons, kampfziele
+from tools.instanzgegner import boss_dids, eindeutige_dungeons, kampfziele
 from tools.instanzkarten import instanzkarten, zuschnitt
 
 ROOT = Path(__file__).resolve().parents[1]
+MARKER = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'map-markers.json'
 DATEN = Path(os.environ.get('LLB_DATA') or Path.home() / '.cache' / 'llb-php' / 'phpdata')
 SPRACHEN = ('de', 'en', 'fr')
 ARTEN = {'instanz', 'scharmuetzel', 'schlachtzug', 'schlacht', 'team', 'sonst'}
@@ -149,7 +150,7 @@ class InstanceIndexTest(unittest.TestCase):
                 self.assertTrue({q['quest_id'] for q in entry['quest_rewards']} <=
                                 {q['id'] for q in entry['tasks']})
 
-    @unittest.skipUnless((LORE / 'maps' / 'markers').is_dir(), 'local enemy markers not present')
+    @unittest.skipUnless(MARKER.is_file(), 'neutral marker export not present')
     def test_glinghant_has_localized_enemies_but_no_doors_or_allies(self):
         expected = {'de': 'Angmarim-Späher', 'en': 'Angmarim Look-out', 'fr': 'Vigie angmarim'}
         for lang, name in expected.items():
@@ -161,7 +162,7 @@ class InstanceIndexTest(unittest.TestCase):
             self.assertNotIn('Door', names)
             self.assertEqual(len(names), len(set(names)))
 
-    @unittest.skipUnless((LORE / 'maps' / 'markers').is_dir(), 'local enemy markers not present')
+    @unittest.skipUnless(MARKER.is_file(), 'neutral marker export not present')
     def test_chest_bosses_are_localized_and_part_of_the_enemy_list(self):
         erwartet = {'de': 'Dolguzigir, der Dunkle Archivar',
                     'en': 'Dolguzigir, the Dark Archivist',
