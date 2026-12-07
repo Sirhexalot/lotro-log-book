@@ -25,9 +25,13 @@ $dir = getenv('LLB_DATA');
 $c = new \\Llb\\Catalogue($dir . '/labels.json', 'https://llb.sirhexalot.de');
 $d = new \\Llb\\Data($dir);
 $fall = json_decode($argv[1], true);
-$out = ['accept' => [], 'router' => [], 'legacy' => []];
+$out = ['accept' => [], 'root' => [], 'router' => [], 'legacy' => []];
 foreach ($fall['accept'] as $kopf) {
-    $out['accept'][$kopf] = \\Llb\\Sprache::ausAcceptLanguage($kopf);
+    $sprache = \\Llb\\Sprache::ausRequest([], $kopf);
+    $out['accept'][$kopf] = $sprache;
+    $r = new \\Llb\\Router($c, $d, $sprache);
+    $a = $r->resolve('/');
+    $out['root'][$kopf] = [$a['status'], $a['redirect']];
 }
 foreach ($fall['router'] as $sprache => $pfade) {
     $r = new \\Llb\\Router($c, $d, $sprache);
@@ -57,7 +61,7 @@ class SpracheTest(unittest.TestCase):
             'accept': ['de-DE,de;q=0.9,en;q=0.8', 'fr-FR,fr;q=0.9', 'en-US,en;q=0.9',
                        'nl-NL,nl;q=0.9,en;q=0.8', 'fr-CA', 'de', 'en-GB,de;q=0.7',
                        'it-IT,fr;q=0.5', '*', '', 'de;q=0.2,fr;q=0.8'],
-            'router': {'fr': ['/'], 'de': ['/'], 'en': ['/', '/en/karte/']},
+            'router': {'en': ['/en/karte/']},
             'legacy': {'fr': {'/start.html': [], '/gegenstaende.html': []},
                        'en': {'/spielstand.html': []},
                        'de': {'/gegenstaende.html': {'lang': 'de'}}},
@@ -87,13 +91,15 @@ class SpracheTest(unittest.TestCase):
         self.assertEqual(self.antworten['accept'], erwartet)
 
     def test_root_follows_the_visitor(self):
-        for sprache in ('de', 'fr', 'en'):
-            self.assertEqual(self.antworten['router'][sprache + ' /'],
-                             [302, {
-                                 'de': '/de/karte/',
-                                 'fr': '/fr/carte/',
-                                 'en': '/en/map/',
-                             }[sprache]])
+        for header, ziel in [
+            ('de-DE,de;q=0.9,en;q=0.8', '/de/'),
+            ('fr-FR,fr;q=0.9', '/fr/'),
+            ('en-US,en;q=0.9', '/en/'),
+            ('nl-NL,nl;q=0.9,en;q=0.8', '/en/'),
+            ('', '/en/'),
+        ]:
+            with self.subTest(header=header):
+                self.assertEqual(self.antworten['root'][header], [302, ziel])
 
     def test_old_english_map_segment_redirects_to_canonical_path(self):
         self.assertEqual(self.antworten['router']['en /en/karte/'],

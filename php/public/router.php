@@ -53,16 +53,6 @@ if (str_starts_with($path, '/chattest/')) {
     return false;
 }
 
-// Apache serves the map application at "/" through its directory index.
-if ($path === '/') {
-    $index = $webRoot . '/index.html';
-    if (is_file($index)) {
-        header('Content-Type: text/html; charset=utf-8');
-        readfile($index);
-        return true;
-    }
-}
-
 // Application pages are rendered by PHP now; their old .html files must not
 // be served as files, so a bookmark still lands on the 301.
 $alt = '~^/(start(-(en|fr))?|index|gegenstaende|handwerk|reise|ruf|belohnungen|spielstand|companion|plugin|suche|gegenstand)\.html$~';

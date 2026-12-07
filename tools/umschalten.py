@@ -33,7 +33,7 @@ PHP_BLOCK = '''# Catalog, application pages and sitemaps are rendered by PHP. Th
 # files stay on disk as a rollback and are never served again.
 # Code, data and cache live in the document root but are not web content.
 RewriteRule ^(phpdata|php|vendor|phptmp)(/|$) - [F]
-# The root keeps the map application, as before, one redirect further.
+# PHP redirects the root to the visitor's localized home page.
 RewriteRule ^$ /index.php [END]
 RewriteRule ^(start(-(en|fr))?|index|gegenstaende|handwerk|reise|ruf|belohnungen|spielstand|companion|plugin|suche|gegenstand)\\.html$ /index.php [END]
 RewriteRule ^api/statistik$ /index.php [END]

@@ -36,12 +36,11 @@ final class Router
         if ($path === '/sitemap-seiten.xml') {
             return ['status' => 200, 'sitemap' => $path];
         }
-        // The root keeps the map application, but in the visitor's language:
-        // a 302, because the target depends on the browser and must not be
-        // cached as the one canonical answer.
+        // The root leads to the home page in the visitor's language.
+        // Use a temporary redirect because the destination varies by visitor.
         if ($path === '/') {
             return ['status' => 302,
-                    'redirect' => $this->catalogue->appRoute($this->sprache, 'karte')];
+                    'redirect' => $this->catalogue->appRoute($this->sprache, 'start')];
         }
         // A previous root redirect used the German segment for English. Keep
         // that leaked address recoverable instead of serving a noindex 404.

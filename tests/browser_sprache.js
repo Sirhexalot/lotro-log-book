@@ -12,7 +12,7 @@ const basis = (process.argv[2] || 'http://127.0.0.1:8817').replace(/\/$/, '');
 async function start(browser, locale) {
 	const context = await browser.newContext({ locale });
 	const page = await context.newPage();
-	await page.goto(basis + '/start.html', { waitUntil: 'networkidle' });
+	await page.goto(basis + '/', { waitUntil: 'networkidle' });
 	return { context, page };
 }
 
@@ -41,7 +41,7 @@ async function start(browser, locale) {
 		const cookie = await wahl.context.cookies();
 		assert.ok(cookie.some((c) => c.name === 'llb_sprache' && c.value === 'de'), 'Sprachcookie fehlt');
 
-		await wahl.page.goto(basis + '/start.html', { waitUntil: 'networkidle' });
+		await wahl.page.goto(basis + '/', { waitUntil: 'networkidle' });
 		assert.equal(new URL(wahl.page.url()).pathname, '/de/', 'gewählte Sprache schlägt den Browser');
 		await wahl.context.close();
 

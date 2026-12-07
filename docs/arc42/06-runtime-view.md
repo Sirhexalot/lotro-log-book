@@ -32,7 +32,7 @@ The list forms are not assumed valid from a URL pattern alone. `Router::listPage
 
 Application pages are listed per language in `Catalogue::APP`. Old flat `.html` entries are transferred to the language paths in the front controller. The language from an explicit path takes precedence; addresses without a language are resolved via language selection/cookie and `Accept-Language`.
 
-The technical priority for language-less addresses is more concrete: a valid `llb_sprache` cookie, otherwise the first supported language from `Accept-Language` by quality value, otherwise English. `de-AT`/`de_AT` are recognised as German; other unsupported languages fall back to English. A language prefix in the path bypasses this detection.
+The root `/` returns a temporary `302` to the localized home page (`/de/`, `/en/`, or `/fr/`). For language-less addresses, a valid `llb_sprache` cookie takes precedence. Otherwise PHP uses the highest-priority German or French preference in `Accept-Language`, ignoring regional variants such as `de-AT`/`de_AT`. If neither is accepted, the fallback is English. A language prefix in the path bypasses this detection.
 
 ### 6.4 Companion import
 
