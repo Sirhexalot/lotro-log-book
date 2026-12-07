@@ -1551,6 +1551,7 @@
   "word.item_intro": "Consultez les caractéristiques et découvrez où obtenir cet objet.",
   "word.item_level": "Niveau d’objet",
   "word.item_lonely": "On ne sait pas encore où obtenir cet objet ni à quoi il sert.",
+  "word.item_no_source": "Aucune source n’est indiquée ici pour cet objet.",
   "word.item_open": "Voir dans l’index des récompenses",
   "word.item_search": "Rechercher et filtrer par nom, catégorie et rareté",
   "word.kat_armour": "Armure",

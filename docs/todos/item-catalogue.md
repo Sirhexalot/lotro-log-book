@@ -71,6 +71,40 @@ The live site serves gzip.
 The rest is the group deliberately left out: generic loot tables, quest props,
 items without any evidence.
 
+## PHP item-page sources (07.12.2026)
+
+The PHP item page supplements its existing source groups from the catalogue
+edges: published vendors (`sold_by`), independently evidenced instance chests
+(`dropped_in`) and recipes (`result`). The broad container graph also includes
+general loot tables, fields and level-up packages, so only container IDs in the
+verified instance-chest catalogue are eligible. Existing rows win, so the edge
+index fills gaps without duplicating them. Vendor links are emitted only for
+vendor IDs with a published page; container names remain unlinked because there
+is no corresponding public container page.
+
+Barter edges alone are not enough to build a truthful barter row: the page needs
+the exact offer profile and cost items. Barter therefore continues to use the
+site's richer barter data and is never inferred from `bartered_for` alone.
+Quest/deed rewards continue to use their existing localized source rows.
+
+When no acquisition source is listed, the PHP page says so without claiming
+that the item is unobtainable. The message is available in DE/EN/FR.
+
+### Edge comparison
+
+Against the current localized page models (80,723 item pages in each language):
+
+| Source group | Before | After | Notes |
+| --- | ---: | ---: | --- |
+| Vendors | 2,407 published `sold_by` edges missing; 646 legacy rows had no published vendor page | 0 published edges missing; 646 unlinked legacy rows retained | Same counts in DE/EN/FR |
+| Quests and deeds | 23,201 reward edges missing: 0 | 0 missing; 0 additional | Same counts in DE/EN/FR |
+| Recipes | 10,203 `result` edges missing: 0 | 0 missing | Existing site data has 6,970 additional recipe relations beyond this edge file |
+| Verified instance chests | 295,898 eligible item→container edges not represented by source ID | 0 missing | Edges are retained under the existing chest group; duplicate displayed names share a row |
+| Barter | Not comparable from `bartered_for` alone | Unchanged | Exact offer profiles and costs continue to come from the richer site data |
+
+The no-source message is shown for 23,257 item pages per language in the rebuilt
+data. It says only that no source is listed, not that an item cannot be obtained.
+
 ## Measurements
 
 | Profile | List ready | Typing |

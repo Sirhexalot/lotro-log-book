@@ -1551,6 +1551,7 @@
   "word.item_intro": "Schlage Werte nach und finde heraus, wo du diesen Gegenstand bekommst.",
   "word.item_level": "Gegenstandsstufe",
   "word.item_lonely": "Wo du diesen Gegenstand bekommst und wofür du ihn brauchst, ist noch nicht bekannt.",
+  "word.item_no_source": "Für diesen Gegenstand ist hier keine Quelle aufgeführt.",
   "word.item_open": "In der Belohnungsübersicht öffnen",
   "word.item_search": "Suchen und filtern nach Name, Kategorie und Seltenheit",
   "word.kat_armour": "Rüstung",

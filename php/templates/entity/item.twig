@@ -77,6 +77,10 @@
 {% include 'entity/_item_group.twig' %}
 {% endfor %}
 </section>{% endif %}
+{% if not page.has_where_from|default(false) %}<section class="katalog-abschnitt katalog-beziehungen llb-flaeche">
+<h2>{{ t('word.tab_where_from') }}</h2>
+<p>{{ t('word.item_no_source') }}</p>
+</section>{% endif %}
 {% if has_tabs %}</div>{% endif %}
 </div>
 </article>

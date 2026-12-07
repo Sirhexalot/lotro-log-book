@@ -1551,6 +1551,7 @@
   "word.item_intro": "Look up stats and find out where to get this item.",
   "word.item_level": "Item level",
   "word.item_lonely": "Where to get this item and what it is used for are not yet known.",
+  "word.item_no_source": "No source is listed here for this item.",
   "word.item_open": "Open in the rewards index",
   "word.item_search": "Search and filter by name, category and quality",
   "word.kat_armour": "Armour",

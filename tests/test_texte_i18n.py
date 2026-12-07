@@ -10,6 +10,7 @@ One test per stage of the chain, in the order a change takes it:
 6. the copy PHP reads (`phpdata/i18n/`) is the same file, when the data is built.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -159,7 +160,7 @@ class NutzungTest(unittest.TestCase):
         self.assertEqual(fehlend, [])
 
     def test_php_reads_the_same_file(self):
-        phpdata = ROOT / 'phpdata' / 'i18n'
+        phpdata = Path(os.environ.get('LLB_PHP_DATA', ROOT / 'phpdata')) / 'i18n'
         if not phpdata.is_dir():
             self.skipTest('phpdata/i18n fehlt (tools/build_php_labels.py)')
         for lang in LANGS:

@@ -1109,7 +1109,8 @@ class ItemContext:
                  referenz: dict, full: dict | None = None, damage_types: dict | None = None,
                  vendor_ids: set | None = None, tausch: dict | None = None,
                  vendor_names: dict | None = None, barter: dict | None = None,
-                 skalierung: dict | None = None, werte_tabelle: dict | None = None):
+                 skalierung: dict | None = None, werte_tabelle: dict | None = None,
+                 catalog_sources: dict | None = None):
         self.builder = builder
         self.details = details
         self.sets = sets
@@ -1124,6 +1125,7 @@ class ItemContext:
         # Only an id with a vendor page may become a link on an item page.
         self.vendor_ids = {str(v).upper() for v in (vendor_ids or ())}
         self.vendor_names = {str(k).upper(): v for k, v in (vendor_names or {}).items()}
+        self.catalog_sources = catalog_sources or {}
         # Tauschpreise stehen in daten/tauschwaren.json; sie gehören zur Ware,
         # nicht zur Liste, deshalb ein Index Ware → Zeilen.
         self.tausch = tausch_index(tausch)
@@ -1521,9 +1523,29 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
                            'tier': row[4] or None,
                            'category': row[5] or None,
                            'result': critical_info if relation.get('role') == 'critical_result'
-                           else normal_info,
-                           'other_result': normal_info if relation.get('role') == 'critical_result'
-                           else critical_info})
+                            else normal_info,
+                            'other_result': normal_info if relation.get('role') == 'critical_result'
+                            else critical_info})
+    known_recipe_ids = {
+        entry['url'].rstrip('/').split('/')[-1].upper()
+        for entry in crafted_by if entry.get('url')
+    }
+    for rid in (ctx.catalog_sources.get('recipe', {}).get(ident) or {}):
+        if rid in known_recipe_ids or rid not in builder.recipes:
+            continue
+        row = builder.recipes[rid]
+        parts = [row[0], row[3], row[5]]
+        if row[2]:
+            parts.append('%s %s' % (w['level'], row[2]))
+        crafted_by.append({
+            'url': route(lang, 'recipe', rid),
+            'text': ' · '.join(str(part) for part in parts if part),
+            'role': w['regular_result'],
+            'recipe_level': row[2] or None,
+            'profession': row[3] or None,
+            'tier': row[4] or None,
+            'category': row[5] or None,
+        })
     use_links = item.get('verwendung') or []
     if not use_links:
         use_links = [{'recipe': rid, 'role': 'ingredient'}
@@ -1568,11 +1590,33 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         # decimal number silently lost the places of every vendor whose key
         # happens to contain no letter, e.g. 70000002 or 70000087.
         vendor_ident = str(vendor_id or '').strip().upper()
-        vendor_entries.append({'text': names.get(lang) or names.get('en')
+        vendor_entries.append({'id': vendor_ident,
+                               'text': names.get(lang) or names.get('en')
                                or names.get('de') or vendor_id,
-                               'url': vendor_url(lang, vendor_id),
+                               'url': vendor_url(lang, vendor_ident)
+                               if vendor_ident in ctx.vendor_ids else '',
                                'map_places': (vendor_places or {}).get(vendor_ident, [])})
     if vendor_entries:
+        where_groups.append({'label': w['source_vendors'], 'filter': None,
+                             'vendor_filter': True, 'entries': vendor_entries})
+    # The catalogue edge index supplements the legacy export without changing
+    # its rows. Only IDs absent from that source group are added.
+    known_vendor_sources = {str(entry.get('id') or '').upper()
+                            for entry in vendor_entries}
+    for vendor_id in (ctx.catalog_sources.get('vendor', {}).get(ident) or {}):
+        if vendor_id in known_vendor_sources:
+            continue
+        names = ctx.vendor_names.get(vendor_id) or {}
+        vendor_name = (names.get(lang) or names.get('en') or names.get('de')
+                       or vendor_id)
+        vendor_entries.append({
+            'id': vendor_id, 'text': vendor_name,
+            'url': vendor_url(lang, vendor_id) if vendor_id in ctx.vendor_ids else '',
+            'map_places': (vendor_places or {}).get(vendor_id, []),
+        })
+    if vendor_entries and not any(group.get('vendor_filter') and
+                                  not group.get('barter_filter')
+                                  for group in where_groups):
         where_groups.append({'label': w['source_vendors'], 'filter': None,
                              'vendor_filter': True, 'entries': vendor_entries})
     barter_entries = []
@@ -1628,6 +1672,39 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         where_groups.append({'label': w['source_barters'], 'filter': None,
                              'vendor_filter': True, 'barter_filter': True,
                              'entries': barter_entries})
+    container_sources = ctx.catalog_sources.get('container', {}).get(ident) or {}
+    if container_sources:
+        existing_names = {}
+        for group in where_groups:
+            if group.get('label') != w['source_chests']:
+                continue
+            for entry in group.get('entries') or []:
+                if entry.get('text'):
+                    existing_names.setdefault(entry['text'], entry)
+        entries = []
+        for container_id, source in container_sources.items():
+            container_name = source.get('name') or ''
+            if not container_name:
+                continue
+            if container_name in existing_names:
+                existing = existing_names[container_name]
+                existing.setdefault('source_ids', []).append(container_id)
+                continue
+            extra = (('%s %s' % (w['level'], source['tier']))
+                     if source.get('tier') else '')
+            entries.append({'id': container_id, 'source_ids': [container_id],
+                            'text': container_name,
+                            'extra': extra, 'url': ''})
+        if entries:
+            chest_group = next((group for group in where_groups
+                                if group.get('label') == w['source_chests']), None)
+            if chest_group:
+                chest_group.setdefault('entries', []).extend(entries)
+                chest_group['filter'] = 'containers'
+            else:
+                where_groups.append({'label': w['source_chests'],
+                                     'filter': 'containers',
+                                     'entries': entries})
     cost = ((ctx.barter or {}).get('costs') or {}).get(ident)
     if cost:
         src = cost.get('sources') or {}

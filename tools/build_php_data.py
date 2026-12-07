@@ -1202,6 +1202,7 @@ def load_item_context(builder, model, lang):
     global ITEM_SETS, ITEM_DETAILS, ITEM_LABELS, ITEM_TYPEN, ITEM_BONI
     global ITEM_FULL, DAMAGE_TYPES, ITEM_SKALIERUNG, ITEM_WERTE
     from php_viewmodel import ItemContext
+    from item_source_edges import item_source_edges
     if ITEM_DETAILS is None:
         ITEM_DETAILS = json.loads((DATEN / 'gegenstand-details.json').read_text(encoding='utf-8')).get('items') or {}
         # Die Ausrüstungsdatei trägt den Namen nur für einen Teil der
@@ -1246,6 +1247,12 @@ def load_item_context(builder, model, lang):
     referenz = read_assignment(WEB / 'referenz.js', 'MQL_REFERENZ')
     boni = ITEM_BONI.get('items') or {}
     boni_labels = (ITEM_BONI.get('labels') or {}).get(lang) or {}
+    catalog_sources = item_source_edges(
+        Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue')),
+        lang, set(builder.items), set((VENDOR_SOURCE or {}).get('vendors') or {}),
+        set(builder.recipes), set(builder.quests), set(builder.deeds),
+        set((json.loads((DATEN / 'beute-truhen.json').read_text(encoding='utf-8'))
+             .get('truhen') or {})) if (DATEN / 'beute-truhen.json').is_file() else set())
     return ItemContext(builder, ITEM_DETAILS, ITEM_SETS, ITEM_LABELS, ITEM_TYPEN,
                        vorkommen, boni, boni_labels, referenz, ITEM_FULL, DAMAGE_TYPES.get(lang, {}),
                        vendor_ids=set((VENDOR_SOURCE or {}).get('vendors') or {}),
@@ -1253,7 +1260,8 @@ def load_item_context(builder, model, lang):
                        barter=TAUSCHWAREN_SOURCE,
                        vendor_names={vid: (v.get('name') or {})
                                      for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()},
-                       skalierung=ITEM_SKALIERUNG, werte_tabelle=ITEM_WERTE)
+                        skalierung=ITEM_SKALIERUNG, werte_tabelle=ITEM_WERTE,
+                        catalog_sources=catalog_sources)
 
 
 DEED_CATEGORIES: dict | None = None
