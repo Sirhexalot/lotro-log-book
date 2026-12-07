@@ -80,8 +80,9 @@ only their inclusion in the catalogue is missing.
   reference and that are missing in the catalogue (27,652). Container pools stay out,
   because they never appear as a row – the container stands as a source on the
   item, not the other way round.
-- **Icons:** `ic` is the client's icon ID. 5,344 icons are needed;
-  950 already sit in `web/bild/items/`, the remaining 4,394 in `itemIcons.zip`.
+- **Icons:** `ic` is the client's icon ID. 5,344 icons are needed.
+  `build_icons.py` reads the client PNGs from `../lotro-data/item-icons/`;
+  the former Companion `itemIcons.zip` was only the historical comparison source.
 - **Not in the search.** `build_gegenstandssuche.py` stays with the curated
   catalogue, otherwise the result list would grow by 27,652 junk entries.
 - Two groups need a decision beforehand: 1,336 recipe objects

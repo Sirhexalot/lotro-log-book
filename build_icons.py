@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Collect the item symbols the site needs, one WebP file per symbol ID.
 
-The client stores an item's artwork as a 32×32 symbol. LOTRO Companion keeps
-the symbols it has already decoded in `itemIcons.zip`; this script takes the
+The client stores an item's artwork as a 32×32 symbol. Decoded PNG files live
+in `../lotro-data/item-icons/`; this script takes the
 IDs from our own item export, so only symbols the site actually shows are
 copied. One file serves every item with that symbol and all three languages.
 
@@ -18,7 +18,6 @@ import argparse
 import hashlib
 import json
 import sys
-import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from instanzbeute_items import lade_beute, truhen_ids
@@ -26,7 +25,7 @@ from instanzbeute_items import lade_beute, truhen_ids
 HIER = Path(__file__).resolve().parent
 DATEN = HIER / 'daten'
 ZIEL = HIER / 'web' / 'bild' / 'items'
-QUELLE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/lib/itemIcons.zip')
+QUELLE = HIER.parent / 'lotro-data' / 'item-icons'
 
 
 def symbole():
@@ -56,7 +55,7 @@ def main():
     except ImportError:
         print('Pillow missing: python3 -m pip install pillow', file=sys.stderr)
         return 2
-    if not args.quelle.is_file():
+    if not args.quelle.is_dir():
         print('MISSING: %s' % args.quelle, file=sys.stderr)
         return 2
 
@@ -73,32 +72,29 @@ def main():
 
     vorhanden, geschrieben, fehlend = set(), 0, []
     gesamt = 0
-    with zipfile.ZipFile(args.quelle) as archiv:
-        namen = {Path(name).stem for name in archiv.namelist()
-                 if name.startswith('items/') and name.lower().endswith('.png')}
-        for nummer, (symbol, beispiel) in enumerate(sorted(benoetigt.items()), 1):
-            datei = args.ziel / (symbol + '.webp')
-            if datei.is_file() and datei.stat().st_size:
-                vorhanden.add(symbol)
-                gesamt += datei.stat().st_size
-                continue
-            if symbol not in namen:
-                fehlend.append({'symbol': symbol, 'item': beispiel})
-                continue
-            if args.pruefen:
-                vorhanden.add(symbol)
-                continue
-            with archiv.open('items/%s.png' % symbol) as roh:
-                with Image.open(roh) as bild:
-                    bild = bild.convert('RGBA')
-                    if bild.size != (32, 32):
-                        print('  %s: unexpected size %s' % (symbol, bild.size), file=sys.stderr)
-                    bild.save(datei, 'WEBP', lossless=True, method=6)
+    for nummer, (symbol, beispiel) in enumerate(sorted(benoetigt.items()), 1):
+        quelle = args.quelle / (symbol + '.png')
+        datei = args.ziel / (symbol + '.webp')
+        if not quelle.is_file():
+            fehlend.append({'symbol': symbol, 'item': beispiel})
+            continue
+        if datei.is_file() and datei.stat().st_size:
             vorhanden.add(symbol)
-            geschrieben += 1
             gesamt += datei.stat().st_size
-            if nummer % 500 == 0:
-                print('  %d/%d' % (nummer, len(benoetigt)))
+            continue
+        if args.pruefen:
+            vorhanden.add(symbol)
+            continue
+        with Image.open(quelle) as bild:
+            bild = bild.convert('RGBA')
+            if bild.size != (32, 32):
+                print('  %s: unexpected size %s' % (symbol, bild.size), file=sys.stderr)
+            bild.save(datei, 'WEBP', lossless=True, method=6)
+        vorhanden.add(symbol)
+        geschrieben += 1
+        gesamt += datei.stat().st_size
+        if nummer % 500 == 0:
+            print('  %d/%d' % (nummer, len(benoetigt)))
 
     if fehlend:
         print('MISSING SYMBOLS: %d (first: %s)' % (len(fehlend), fehlend[:3]), file=sys.stderr)
@@ -107,8 +103,9 @@ def main():
               (len(benoetigt), len(vorhanden), len(fehlend)))
         return 1 if fehlend else 0
 
-    print('Symbols: %d needed, %d present, %d new, %d missing' %
-          (len(benoetigt), len(vorhanden), geschrieben, len(fehlend)))
+    print('Symbols: %d needed, %d present (%d new, %d skipped), %d missing' %
+          (len(benoetigt), len(vorhanden), geschrieben,
+           len(vorhanden) - geschrieben, len(fehlend)))
     print('  %.1f MB in %s' % (gesamt / 1048576, args.ziel))
     if args.nur_instanzbeute:
         return 1 if fehlend else 0
@@ -116,7 +113,9 @@ def main():
     manifest = {
         'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'source': str(args.quelle),
-        'source_sha256': hashlib.sha256(args.quelle.read_bytes()).hexdigest(),
+        'source_sha256': hashlib.sha256(b''.join(
+            p.name.encode() + b'\0' + p.read_bytes()
+            for p in sorted(args.quelle.glob('*.png')))).hexdigest(),
         'items': len(items),
         'symbols': len(benoetigt),
         'written': len(vorhanden),
