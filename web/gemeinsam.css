@@ -167,6 +167,7 @@
 	--llb-palette-e5dfd3: #e5dfd3;
 	--llb-palette-e6a94d: #e6a94d;
 	--llb-palette-e6c46d: #e6c46d;
+	--llb-palette-e8e0cf: #e8e0cf;
 	--llb-palette-e8e1d5: #e8e1d5;
 	--llb-palette-e9e4d7: #e9e4d7;
 	--llb-palette-ecd08a: #ecd08a;
@@ -186,6 +187,7 @@
 	--llb-palette-fff2d9: #fff2d9;
 	--llb-palette-fff5d6: #fff5d6;
 	--llb-palette-fffdf8: #fffdf8;
+	--llb-palette-rgba-0-0-0-p22: rgba(0, 0, 0, .22);
 	--llb-palette-rgba-0-0-0-p3: rgba(0, 0, 0, .3);
 	--llb-palette-rgba-0-0-0-p35: rgba(0, 0, 0, .35);
 	--llb-palette-rgba-0-0-0-p45: rgba(0, 0, 0, .45);

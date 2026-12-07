@@ -19,9 +19,9 @@ class ItemVariantsTest(unittest.TestCase):
                            {'COMMON': 'Allgemein'})
 
     def test_variants_distinguish_requirement_and_item_level(self):
-        ctx = self.context({'700302C5': {'ml': 85, 'l': 121},
-                            '70038376': {'ml': 95, 'l': 173},
-                            '7004056C': {'ml': 95, 'l': 196},
+        ctx = self.context({'700302C5': {'min_level': 85, 'item_level': 121},
+                            '70038376': {'min_level': 95, 'item_level': 173},
+                            '7004056C': {'min_level': 95, 'item_level': 196},
                             '7004056D': {}})
         result = ctx.variant_choices('700302C5', ctx.builder.items['700302C5'])
         self.assertEqual([row['label'] for row in result],
@@ -31,12 +31,14 @@ class ItemVariantsTest(unittest.TestCase):
         self.assertTrue(result[0]['url'].endswith('/700302C5/'))
 
     def test_identical_names_without_distinguishing_values_do_not_show_links(self):
-        ctx = self.context({'700302C5': {'ml': 85}, '70038376': {'ml': 85}})
+        ctx = self.context({'700302C5': {'min_level': 85},
+                            '70038376': {'min_level': 85}})
         self.assertEqual(ctx.variant_choices('700302C5', ctx.builder.items['700302C5']), [])
 
     def test_raw_values_are_fallback_by_id_and_do_not_replace_detail_values(self):
-        ctx = self.context({'700302C5': {'dps': 81.9419, 'dmg': 94.0, 'dt': 'COMMON'},
-                            '70038376': {'dps': 109.8982, 'dt': 'NOT_A_LABEL'}})
+        ctx = self.context({'700302C5': {'dps': 81.9419, 'max_damage': 94.0,
+                                         'damage_type': 'COMMON'},
+                            '70038376': {'dps': 109.8982, 'damage_type': 'NOT_A_LABEL'}})
         values = ctx.item_values('700302C5', {}, {'dps': 82})
         self.assertEqual((values['dps'], values['damage'], values['damageType']),
                          (82, 94.0, 'Allgemein'))

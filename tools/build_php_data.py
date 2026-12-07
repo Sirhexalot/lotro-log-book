@@ -1091,7 +1091,6 @@ def load_item_context(builder, model, lang):
         # Gegenstände und mit Export-Markup; der volle Export ist die Quelle.
         ITEM_FULL = (json.loads(VOLL_DATEI.read_text(encoding='utf-8')).get('items') or {}
                      if VOLL_DATEI.is_file() else {})
-        from build_items import ITEM_LORE
         DAMAGE_TYPES = damage_types()
         for ident, eintrag in ITEM_DETAILS.items():
             namen = eintrag.get('name')
