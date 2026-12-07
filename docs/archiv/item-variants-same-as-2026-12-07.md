@@ -17,11 +17,14 @@ or merge is visible rather than being hidden by a representative choice.
 | English | 5,905 | 33,740 | 5,577 | 33,003 | 1,752 |
 | French | 6,236 | 34,557 | 5,577 | 33,003 | 3,212 |
 
-Thus `same_as` is not at least as complete as the current calculation. It
-would omit existing name-based candidate relationships, so replacing the
-picker would be a regression. The group index and template were therefore not
-changed. This is a relation-coverage comparison, not a claim that names or
-item values establish equivalence.
+After changing the catalogue key to `(first non-empty DE, EN, FR name,
+category, slot)`, the same comparison reports 1,375 German, 663 English and
+2,066 French legacy pairs still absent from `same_as` (the previous shortfalls
+were 3,269, 1,752 and 3,212). Coverage improves, but is still below the current
+name-based calculation in every language. The website therefore remains on its
+existing calculation; switching would omit existing variant candidates. This
+is a relation-coverage comparison, not a claim that names or item values
+establish equivalence.
 
 The source contains 12,396 `same_as` groups and 60,364 directed edges; including
 the representatives, the groups contain 72,760 IDs. Its largest group has 218
