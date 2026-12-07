@@ -51,7 +51,7 @@ proposals for pages that do not exist.
 |---|---|---|:---:|---|
 | Complete item provenance | `sold_by` 91,818; `bartered_for` 103,082; `dropped_in` 1,601,101; `reward` 23,201; `result` 12,482. 150,639/152,088 items have at least one source; 1,449 have none. | See evidenced ways to obtain an item in one place, without presenting missing evidence as proof of unavailability. | L | High: duplicate paths, edge direction/semantics, and apparent completeness |
 | Item variants | `same_as` 60,364 edges / 12,396 groups | Find equivalent item forms without confusing them with sources or set membership. | M | Medium-high: group semantics and display-language coverage |
-| Full chest pages | `dropped_in` 1,601,101; 5,736 chests; `containers.json` and loot tables for class chances | Browse a chest's contents by class, with useful chance context rather than a massive flat list. | L | High: payload size, loot interpretation, class/tier ambiguity |
+| Chest evidence on item pages | `dropped_in` 1,601,101; 5,736 chests; 42,566 items in at most five chests | See the one or few chests an item comes from, linked to the instance | S–M | Medium: threshold is a display rule, not a data claim |
 | Reverse links | `grants` 3,450; `ingredient` 29,008; `result` 12,482 | Follow a title, virtue, recipe or chest reward back to the quests, recipes and containers that connect to it. | M | Medium-high: edge direction, missing target pages and grouping |
 | Instance enrichment and clusters | 167 instances; `quest`, description and duration fields; `part_of` 166 | Understand an instance's associated quest and duration, and browse coherent instance groups. | M | Medium: assignment quality and hierarchy meaning |
 | Class and level item filters | `requires_class` 32,504; `requires_level` 149,595 | Narrow items to a class and usable level range, including explicitly identified Monster Play classes. | M | High: requirement semantics, level versus item level, Monster Play |
@@ -126,46 +126,45 @@ be presented as acquisition sources, set pieces or stat-equivalent gear.
 Groups with missing localized names or no detail page need an explicit
 fallback policy; do not make a broken link.
 
-## 3. Full chest pages and class-specific contents
+## 3. Chest evidence on item pages, specific drops only
 
 ### What the player sees
 
-An item links to the chest page that contains it; a chest page names its
-instance or location when evidenced and presents contents under class tabs,
-for example **„Alle Klassen“**, **„Jäger“** and **„Wächter“**. German
-supporting labels can be **„Beute“**, **„Chance“** and **„Weitere Gegenstände“**.
-The page should show only data supported by the chest and loot records, and
-should distinguish a class-specific table from shared contents.
+An item page adds a chest row only when the item's origin is specific: at most
+five chests contain it. The row names the chest and its instance when
+evidenced, in German for example **„In Truhen: Feste Morthil – Kiste der
+Wächter"**, and links to the instance page. Items that lie in dozens of generic
+world chests get no chest row; a list of 376 chests says nothing a player can
+act on. There is no separate chest page.
+
+### Numbers behind the threshold
+
+| Items | Chests that contain them |
+|---:|---|
+| 15,554 | exactly one |
+| 42,566 | at most five |
+| 53,102 | at most twenty |
+| 3,399 | more than one hundred (up to 376) |
+
+The threshold of five keeps 42,566 items with an actionable answer and drops
+the generic tail. The class-specific chances stay where they already live: in
+the chest section of the instance page, which shows set pieces per class with
+`tools/build_truhen.py`. The item row adds the reverse link, not a second
+chance calculation.
 
 ### Data and technical connection
 
-The new graph contributes `dropped_in` edges; client `containers.json` and
-loot-table data provide chest definitions and class/chance context. The
-existing `tools/build_truhen.py` deliberately limits its output to set pieces:
-its comments explain that unfiltered loot tables would produce thousands of
-rows and bury the farm target (`tools/build_truhen.py`). Its current chest
-section on instance pages is rendered by `php/templates/instances/detail.twig`;
-it is not a full chest detail page.
+`dropped_in` (1,601,101 edges) joins the chest records of `containers.json` and
+the instance of each chest from the map markers. Build a per-item chest list at
+build time (item id -> chest ids, keeping only items with at most five),
+resolve chest and instance names and routes there, and ship only those rows in
+the item page model. No request-time scan of the 1.6 million edges, and no
+all-chest contents in an item model.
 
-Build a normalized chest view model by joining `dropped_in` with the chest
-and loot-table records. Store the result as a precomputed chest index with
-compact per-chest shards (or per-instance shards where grouping is useful).
-The page model should pass class partitions and count metadata; the template
-should render class tabs using the shared component
-`php/templates/components/reiter.twig`. Do not place all chest contents in
-every instance or item model.
-
-**Performance is a design constraint:** 1.6 million `dropped_in` edges cannot
-be rendered or scanned on demand as a flat list. A chest view needs class
-tabs, with its rows prefiltered and grouped at build time. Reverse indexes and
-per-chest row shards must be built ahead of requests, not computed for every
-request. Page-size and lazy-loading strategy must be tested against the largest
-chest, not only an average one.
-
-**Effort: L. Risk: high.** Loot tables can encode choices, quantities,
-probabilities, tiers and class conditions. Their meaning must survive
-aggregation; do not sum overlapping paths into a misleading individual drop
-chance. The graph and client container records must be joined by stable IDs.
+**Effort: S–M. Risk: medium.** The threshold is a display decision, not a data
+claim: the page states where the catalogue evidences the item, never that it
+cannot drop elsewhere. Chests without a published instance keep their name
+unlinked.
 
 ## 4. Reverse navigation for titles, virtues, recipes and chests
 
@@ -299,9 +298,9 @@ endpoint type and whether Monster Play classes use the same class namespace.
    after source semantics, missing-page handling and honest gaps are specified.
 5. **Variants (2):** reuse the existing variants block after confirming
    `same_as` group semantics and localization coverage.
-6. **Full chest pages (3):** do last because it has the largest data volume and
-   the highest performance and loot-interpretation risks; its grouped,
-   class-tabbed shard design should be established before implementation.
+6. **Chest evidence on item pages (3):** last, and narrow on purpose — one row
+   for the 42,566 items whose origin is at most five chests. No chest page, no
+   chance calculation on the item page.
 
 This order starts with the most prepared, bounded integrations, establishes
 shared indexing and relation conventions, and leaves the 1.6-million-edge
@@ -317,8 +316,6 @@ chest surface until its performance and interpretation rules are settled.
 3. For chest pages, which loot-table conditions and probabilities are safe to
    aggregate, and should the contents be grouped by class only, or by class
    and tier/difficulty?
-4. Should a chest have a canonical detail page of its own, or should the first
-   iteration remain an expanded section on its associated instance page?
 5. Does `part_of` define the same user-facing hierarchy as the instance
    builder's existing cluster/group fields, or does it describe another
    relationship?
