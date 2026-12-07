@@ -88,6 +88,10 @@ several versions. The two diagrams cover the relations that carry numbers;
 titles, virtues, factions, landmarks and instances appear here only with their
 counts and in the tables below.
 
+These diagrams are hand-drawn from the measured relations. A generated ER model
+from the catalogue schema and its closed edge vocabulary is planned separately;
+this page stays the human-readable overview with counts and evidence.
+
 ## Quantities per relation
 
 | Relation | Source field | Occurrences | Resolved | Evidence |
