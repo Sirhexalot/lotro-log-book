@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Build the profession guides from the client's own texts and our recipes.
+"""Build the profession guides from the neutral catalogue and our recipes.
 
-The client names and describes every profession (`crafting.xml` plus its
-labels); the recipe catalogue knows the tiers and the recipes. The guide
-combines both, in DE, EN and FR, without writing new game text.
+The catalogue names every profession (`professions.json`); the recipe catalogue
+knows the tiers and the recipes. The guide combines both, in DE, EN and FR,
+without writing new game text.
+
+The client's profession descriptions are not part of the neutral files yet, so
+the guide leaves the description out instead of inventing one (an older build
+took them from LOTRO Companion's lore files).
 
     python3 tools/build_berufe_guides.py --sprache alle
 """
@@ -11,12 +15,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
-STANDARD_LORE = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'lore'
+KATALOG = Path.home() / '.cache/llb-catalogue'
 SPRACHEN = ('de', 'en', 'fr')
 
 LABEL = {
@@ -26,20 +28,12 @@ LABEL = {
 }
 
 
-def labels(path: Path) -> dict:
+def profession_names(katalog: Path) -> dict:
+    path = katalog / 'professions.json'
     if not path.is_file():
-        return {}
-    return {entry.get('key'): entry.get('value') or ''
-            for entry in ET.parse(path).getroot()}
-
-
-def clean(text: str) -> str:
-    if not text:
-        return ''
-    text = re.sub(r'<[^>]+>', '', text)
-    text = text.replace('\u00a0', ' ')
-    text = re.sub(r'[ \t]+', ' ', text)
-    return ' '.join(line.strip() for line in text.split('\n') if line.strip())
+        raise SystemExit('Berufsdaten fehlen: %s' % path)
+    rows = json.loads(path.read_text(encoding='utf-8')).get('professions') or {}
+    return {ident: row.get('name') or {} for ident, row in rows.items()}
 
 
 def recipes_by_profession(web: Path, lang: str) -> dict:
@@ -56,7 +50,7 @@ def recipes_by_profession(web: Path, lang: str) -> dict:
             continue
         key = str(row[9])
         tier = int(row[11] or 0)
-        entry = out.setdefault(key, {'total': 0, 'tiers': {}})
+        entry = out.setdefault(key, {'name': str(row[3] or ''), 'total': 0, 'tiers': {}})
         entry['total'] += 1
         bucket = entry['tiers'].setdefault(tier, {'name': str(row[4] or ''), 'count': 0,
                                                    'samples': []})
@@ -66,29 +60,34 @@ def recipes_by_profession(web: Path, lang: str) -> dict:
     return out
 
 
-def build(lore: Path, web: Path, ziel: Path, sprachen: tuple) -> int:
-    craft = ET.parse(lore / 'crafting.xml').getroot()
+def descriptions(katalog: Path) -> dict:
+    """German profession name -> localized description (the catalogue id)."""
+    path = katalog / 'professions.json'
+    if not path.is_file():
+        return {}
+    rows = json.loads(path.read_text(encoding='utf-8')).get('professions') or {}
+    result = {}
+    for row in rows.values():
+        name = (row.get('name') or {}).get('de')
+        if name:
+            result[name] = row.get('description') or {}
+    return result
+
+
+def build(katalog: Path, web: Path, ziel: Path, sprachen: tuple) -> int:
+    descriptions_by_name = descriptions(katalog)
     counts = 0
     for lang in sprachen:
-        base = lore / 'labels' / lang
-        craft_labels = labels(base / 'crafting.xml')
         per = recipes_by_profession(web, lang)
         words = LABEL[lang]
         out = {}
-        for entry in craft:
-            key = entry.get('key')
-            if not key:
-                continue
-            name = (craft_labels.get(entry.get('identifier') or '')
-                    or craft_labels.get(entry.get('name') or '')
-                    or entry.get('name') or key)
-            description = clean(craft_labels.get(entry.get('description') or ''))
-            stats = per.get(key) or {'total': 0, 'tiers': {}}
+        for key, stats in per.items():
             if stats['total'] == 0:
                 continue  # vocations and retired entries have no recipes
             tiers = [{'nr': nr, **bucket}
                      for nr, bucket in sorted(stats['tiers'].items())]
-            out[key] = {'name': name, 'description': description,
+            text = (descriptions_by_name.get(stats['name']) or {}).get(lang, '')
+            out[key] = {'name': stats['name'] or key, 'description': text,
                         'recipes': stats['total'], 'tiers': tiers}
         (ziel / ('berufe-guide-%s.json' % lang)).write_text(
             json.dumps({'labels': words, 'professions': out}, ensure_ascii=False,
@@ -103,19 +102,19 @@ def build(lore: Path, web: Path, ziel: Path, sprachen: tuple) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--katalog', type=Path, default=KATALOG,
+                        help='catalogue directory with professions.json')
     parser.add_argument('--web', type=Path, default=HIER / 'web')
     parser.add_argument('--ziel', type=Path, default=HIER / 'daten')
-    parser.add_argument('--lore', type=Path, default=STANDARD_LORE,
-                        help='client-export lore directory')
-    parser.add_argument('--sprache', choices=(*SPRACHEN, 'alle'), default='alle')
+    parser.add_argument('--sprache', default=','.join(SPRACHEN))
     options = parser.parse_args()
-    if not (options.lore / 'crafting.xml').is_file():
-        raise SystemExit('Berufsdaten fehlen: %s' % options.lore)
-    sprachen = SPRACHEN if options.sprache == 'alle' else (options.sprache,)
-    total = build(options.lore, options.web, options.ziel, sprachen)
-    print('%d Berufe in %s' % (total, ', '.join(sprachen)))
+    sprachen = tuple(s.strip() for s in options.sprache.split(',') if s.strip())
+    if sprachen == ('alle',):
+        sprachen = SPRACHEN
+    total = build(options.katalog, options.web, options.ziel, sprachen)
+    print('Berufe-Guide: %d Einträge über %d Sprachen -> %s'
+          % (total, len(sprachen), options.ziel))
     return 0
 
 

@@ -222,29 +222,16 @@ def main():
             ids.write_text(''.join(f'{i}\n' for i, kind in
                                    (line.split() for line in (catalogue / 'inventory.tsv').read_text().splitlines())
                                    if kind == '2606'), encoding='utf-8')
-            run('export_sources.py', *common, '--ids', ids, '--output', output / 'instance-raw')
-            raw = output / 'instance-raw' / 'raw.jsonl'
-            enum_lines = subprocess.check_output(
-                ['java', '--class-path', str(args.libraries / '*'), str(TOOLS / 'InstanceFinderEnums.java'),
-                 str(args.client)], text=True)
+            source = Path.home() / 'Developer' / 'Lotro' / 'lotro-dat-exporter'
+            exporter = source / 'exporters' / 'export_instance_finder.py'
+            if not exporter.is_file():
+                raise ValueError('instance finder exporter missing: %s' % exporter)
+            subprocess.run([sys.executable, str(exporter),
+                            '--client', str(args.client),
+                            '--inventory', str(catalogue / 'inventory.tsv'),
+                            '--output', str(finder)], check=True)
             if stamp(args.client) != archive_stamp:
                 raise ValueError('Client DAT files changed during instance export')
-            from export_instance_finder import build, records
-            rows = records(raw)
-            controls = [row['properties'] for row in rows if row['class_index'] == 2606]
-            if len(controls) != 1:
-                raise ValueError('Exactly one WorldJoinControl required')
-            control = controls[0]
-            refs = set(control['WorldJoin_AvailablePETemplates_Array'])
-            for group in control.get('WorldJoinControl_InstanceGroups', []):
-                refs.update(group['WorldJoinControl_Grouped_Instance_List'])
-            missing = {f'{i:08X}' for i in refs} - {row['id'] for row in rows}
-            if missing:
-                extra_ids = output / 'instance-extra-ids.txt'
-                extra_ids.write_text('\n'.join(sorted(missing)) + '\n', encoding='utf-8')
-                run('export_sources.py', *common, '--ids', extra_ids, '--output', output / 'instance-extra')
-                rows.extend(records(output / 'instance-extra' / 'raw.jsonl'))
-            write(finder, build(rows, rows, enum_lines.splitlines()))
         add('instances', read(args.instances_before)['instances'], read(finder)['instances'])
     else:
         report['not_exported'].append('instances')
