@@ -177,12 +177,16 @@ entries that the inventory did not know (among them the frames `70077BDB` to
   without a place, and Mordor shows 354 instead of the 308 the published site
   counts — the difference is the 46 deeds that now have their evidenced region
   and had none before.
-- **Recipe `7007764C` (Cook, tier 16, „Luxuriöse Khemozêl-Mahlzeit") stays
-  missing until the recipe export runs again with a fresh inventory. Its
-  exporter still takes enum and profession labels from the Companion lore
-  directory; porting that last lookup to `lotro-data/enums` and
-  `catalogue/professions.json` is the open step. 7,925 of 7,926 recipes, and
-  the only remaining count difference against the published site.
+- **Recipes closed:** `exporters/export_recipes.py` no longer reads the
+  Companion lore directory. Its tier and category labels come from
+  `enums/enum-names.json` (`CraftTier`, `CraftingUICategory`, both tables added
+  to the enum export) and its profession names from
+  `professions-client.json`, cleaned of the client's grammar tags; the vocations
+  get their names from `CraftVocation_Name`. Exported as
+  `lotro-data/rezepte-2026-12-07`: 7,930 recipes, the 7,925 existing ones
+  unchanged, five new Cook recipes of tier 16 („Luxuriöse Khemozêl-Mahlzeit"
+  among them) and 15,047 items. The published site still counts 7,926 because
+  it predates those four client recipes.
 - **Reward rows closed:** the reward export from 06.11. predated the client
   update, so four quests lost the portrait frames they hand out. Re-exported as
   `lotro-data/rewards-2026-12-07` (6,905 reward items, +4) and read by the
