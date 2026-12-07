@@ -60,9 +60,11 @@ current server/season availability. Level overrides and access conditions
 can influence the stored default values. The client also contains
 test categories; do not show all enum values as active clusters.
 
-The website now uses this selection stock: `finder.json` is stored on export
-as `daten/instanzen-finder.json`, `tools/build_instanzen.py` connects
-it with the raw templates and writes `daten/instanzen.json` (schema 2).
+The website now uses this selection stock from the neutral catalogue:
+`llb.catalogue.instances` writes `instances.json` (selection, templates, quest,
+description and duration); `tools/build_instanzen.py` reads it and writes
+`daten/instanzen.json` (schema 2), adding only the site's kind classification
+and the area of the associated quest.
 `tools/build_php_data.py` prepares three language-correct indices from it.
 The 167 entries are grouped by clusters; epic battle variants and
 independent wings remain recognisable. Filters: cluster, kind, level span,

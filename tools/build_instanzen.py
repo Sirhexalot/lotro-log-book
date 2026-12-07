@@ -1,70 +1,31 @@
 #!/usr/bin/env python3
-"""Instance finder entries selected explicitly by the client DAT.
+"""Instance finder entries from the neutral catalogue.
 
-The instance definitions are the client's private encounter templates (DAT
-classes 1368 and 2651). They carry the name in three languages, how many
-players may enter. Selection, clusters, levels and group sizes come from the
-direct finder audit (tools/export_instance_finder.py). Quest geography remains
-optional ancillary data, never the source of the playable level range.
+The catalogue's `instances.json` already carries the finder selection: name in
+three languages, cluster, type, player limit, group sizes, levels, difficulty
+values, the assigned quests, the description and the duration. This builder
+only adds the site's kind classification and the area of the associated quest,
+which comes from the site's quest data.
 
-The DAT step is separate and read-only. Its JSONL is kept in
-`daten/instanzen-roh.jsonl`:
+    python3 tools/build_instanzen.py
+    python3 tools/build_instanzen.py --katalog ~/.cache/llb-catalogue/instances.json
 
-    javac -cp <dat libs> DatSourceReader.java
-    java -cp <dat libs>:. DatSourceReader "<client dir>" de,en,fr ids.txt > instanzen-roh.jsonl
-
-`ids.txt` holds the ids of the classes 1368 and 2651 from the archive
-inventory. Output is `daten/instanzen.json`.
+Output is `daten/instanzen.json`.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
-import sys
-
 sys.path.insert(0, str(HIER))
 from itemnamen import sauberer_name  # noqa: E402
+
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
-
-# The name carries the kind in front of a colon. Same kinds in every language,
-# so one key can be labelled per language later.
-VORSILBEN = {
-    'instanz': {'de': ('Instanz',), 'en': ('Instance',), 'fr': ('Instance',)},
-    'mission': {'de': ('Mission',), 'en': ('Mission',), 'fr': ('Mission',)},
-    'oeffentlich': {'de': ('Öffentliche Instanz',), 'en': ('Public Instance',),
-                    'fr': ('Instance publique',)},
-    'offen': {'de': ('Offene Instanz',), 'en': ('Open Instance',), 'fr': ('Instance ouverte',)},
-    'privat': {'de': ('Privat-Instanz', 'Privatinstanz'), 'en': ('Private Instance',),
-               'fr': ('Instance privée',)},
-    'zwischenspiel': {'de': ('Zwischenspiel',), 'en': ('Interlude',), 'fr': ('Interlude',)},
-    'schlachtzug': {'de': ('Schlachtzug',), 'en': ('Raid',), 'fr': ('Raid',)},
-    'solo': {'de': ('Solo-Instanz',), 'en': ('Solo Instance',), 'fr': ('Instance solo',)},
-}
-
-
-def texte(wert) -> dict:
-    if not isinstance(wert, dict):
-        return {sprache: '' for sprache in SPRACHEN}
-    texts = wert.get('texts') or {}
-    return {sprache: str(texts.get(sprache) or '') for sprache in SPRACHEN}
-
-
-def zerlege(name: str, sprache: str) -> tuple[str, str]:
-    """Kind and name without its prefix, e.g. "Instanz: X" -> ("instanz", "X")."""
-    if ':' in name:
-        vorsilbe = name.split(':', 1)[0].strip()
-        for art, sprachen in VORSILBEN.items():
-            if vorsilbe in sprachen.get(sprache, ()):
-                return art, name.split(':', 1)[1].strip()
-    return 'sonst', name.strip()
-
-
-def hex_id(wert) -> str | None:
-    return '%08X' % int(wert) if wert else None
+KATALOG = Path.home() / '.cache/llb-catalogue/instances.json'
 
 
 def lade_katalog() -> dict:
@@ -77,64 +38,54 @@ def lade_katalog() -> dict:
     return {eintrag['i']: eintrag for eintrag in (daten.get('quests') or daten)}
 
 
-def baue(quelle: Path, finder: Path | None = None) -> dict:
-    katalog = lade_katalog()
-    finder = finder or DATEN / 'instanzen-finder.json'
-    if not finder.is_file():
-        raise SystemExit('MISSING: %s (tools/export_instance_finder.py)' % finder)
-    auswahl = json.loads(finder.read_text(encoding='utf-8'))['instances']
-    auswahl = {row['id']: row for row in auswahl}
+def baue(katalog: Path, quest_katalog: dict | None = None) -> dict:
+    katalog = Path(katalog)
+    if not katalog.is_file():
+        raise SystemExit('MISSING: %s (llb.catalogue.instances)' % katalog)
+    quests = quest_katalog if quest_katalog is not None else lade_katalog()
     seiten = {}
-    for zeile in quelle.open(encoding='utf-8'):
-        eintrag = json.loads(zeile)
-        if eintrag['id'] not in auswahl:
+    for definition in json.loads(katalog.read_text(encoding='utf-8'))['instances']:
+        ident = definition['id']
+        name = definition.get('name') or {}
+        if not name.get('de') and not name.get('en'):
             continue
-        definition = auswahl[eintrag['id']]
-        eigenschaften = eintrag.get('properties') or {}
-        voll = texte(eigenschaften.get('PrivateEncounterTemplate_Name'))
-        if not voll['de'] and not voll['en']:
-            continue
-        # The German name decides the kind; the other languages only lose their
-        # own prefix.
-        art = ('schlacht' if definition['picker'] == 'epic_battle' else
-               {3: 'scharmuetzel', 4: 'instanz', 6: 'team'}.get(definition['type'], 'sonst'))
-        if art == 'instanz' and definition['group_sizes'] and min(definition['group_sizes']) >= 12:
+        # The finder type decides the kind; an instance for twelve or more is a
+        # raid. Same rule as before, now from the catalogue fields.
+        art = ('schlacht' if definition.get('picker') == 'epic_battle' else
+               {3: 'scharmuetzel', 4: 'instanz', 6: 'team'}.get(
+                   definition.get('type'), 'sonst'))
+        sizes = definition.get('group_sizes') or []
+        if art == 'instanz' and sizes and min(sizes) >= 12:
             art = 'schlachtzug'
-        namen = {}
-        for sprache in SPRACHEN:
-            namen[sprache] = sauberer_name(definition['name'][sprache], sprache)
-        quest = hex_id(eigenschaften.get('PrivateEncounterTemplate_InstanceQuest'))
-        bestow = eigenschaften.get('PrivateEncounterTemplate_QuestToBestow_Array') or []
-        quests = [hex_id(value) for value in bestow if value]
-        record = katalog.get(quest) if quest else None
+        namen = {sprache: sauberer_name(name.get(sprache) or '', sprache)
+                 for sprache in SPRACHEN}
+        quest = definition.get('quest')
+        record = quests.get(quest) if quest else None
         fk = (record or {}).get('fk') or []
-        duration = eigenschaften.get('PrivateEncounterTemplate_LengthDefault')
-        # Non-positive values are client sentinels, not usable durations.
-        if not isinstance(duration, (int, float)) or duration <= 0:
-            duration = None
-        seiten[eintrag['id']] = {
-            'id': eintrag['id'],
+        levels = definition.get('levels') or [None, None]
+        cluster_id = definition.get('cluster_id')
+        seiten[ident] = {
+            'id': ident,
             'name': namen,
             'type': art,
-            'players': definition['max_players'],
-            'group_sizes': definition['group_sizes'],
-            'difficulties': definition['difficulties'],
-            'cluster_id': definition['category'],
-            'cluster': definition['cluster'],
-            'group_id': definition['group'],
-            'group': definition['group_label'],
+            'players': definition.get('max_players'),
+            'group_sizes': sizes,
+            'difficulties': definition.get('difficulties') or [],
+            'cluster_id': int(cluster_id) if cluster_id is not None else None,
+            'cluster': definition.get('cluster') or {},
+            'group_id': definition.get('group'),
+            'group': definition.get('group_label') or {},
             'quest': quest,
-            'quests': quests,
-            'level': definition['level_min'],
-            'level_max': definition['level_max'],
+            'quests': definition.get('quests') or [],
+            'level': levels[0],
+            'level_max': levels[1] if len(levels) > 1 else None,
             'region': int(fk[0]) if fk else None,
             'area': int(fk[1]) if len(fk) > 1 else (int(fk[0]) if fk else None),
             'path': [str(teil) for teil in (record or {}).get('f') or []],
-            'description': texte(eigenschaften.get('PrivateEncounterTemplate_Description')),
-            'duration_minutes': int(duration) if duration is not None else None,
+            'description': definition.get('description') or {sprache: ''
+                                                             for sprache in SPRACHEN},
+            'duration_minutes': definition.get('duration_minutes'),
         }
-    if set(seiten) != set(auswahl):
-        raise ValueError('Missing selected templates: %s' % sorted(set(auswahl) - set(seiten)))
     return {'schema': 2, 'instanzen': seiten,
             'zaehler': {'gesamt': len(seiten),
                         'mit_stufe': sum(1 for s in seiten.values() if s['level']),
@@ -144,13 +95,13 @@ def baue(quelle: Path, finder: Path | None = None) -> dict:
 
 def main() -> int:
     zerleger = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    zerleger.add_argument('--quelle', type=Path, default=DATEN / 'instanzen-roh.jsonl')
+    zerleger.add_argument('--katalog', type=Path, default=KATALOG)
     zerleger.add_argument('--ziel', type=Path, default=DATEN / 'instanzen.json')
     optionen = zerleger.parse_args()
-    payload = baue(optionen.quelle)
-    optionen.ziel.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')),
+    daten = baue(optionen.katalog)
+    optionen.ziel.write_text(json.dumps(daten, ensure_ascii=False, separators=(',', ':')),
                              encoding='utf-8')
-    z = payload['zaehler']
+    z = daten['zaehler']
     print('instanzen: %d, mit Stufe %d, mit Gebiet %d, mit Spielerzahl %d'
           % (z['gesamt'], z['mit_stufe'], z['mit_gebiet'], z['mit_spielerzahl']))
     print('geschrieben: %s' % optionen.ziel)

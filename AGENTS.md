@@ -162,9 +162,12 @@ Status as of 08.11.2026. These instructions apply to the `lotro-log-book` reposi
 **Instance finder since 11.11.2026 (replaces the raw template state of 10.11. above):**
 The website shows only the explicit selection from `WorldJoinControl` (class 2606,
 `7001B7CE`): currently 153 regular entries plus 14 epic battle variants.
-`tools/InstanceFinderEnums.java` reads cluster names directly from the DATs;
-`tools/export_instance_finder.py` combines them with selection and templates into
-`daten/instanzen-finder.json`. Then run `tools/build_instanzen.py`.
+The DAT step lives in lotro-dat-exporter:
+`exporters/export_instance_finder.py` reads cluster names and templates, and
+`llb.catalogue.instances` writes `instances.json` (name, cluster, type, players,
+levels, difficulties, quest, description, duration, duration). `tools/build_instanzen.py`
+reads that catalogue file and only adds the site's kind classification and the
+quest area.
 Level ranges, group sizes and difficulties come from the explicit
 `Skirmish_Template_*` fields, not from quest levels or name prefixes.
 `Instances.php`/`instances/list.twig` show clusters with search and filters
