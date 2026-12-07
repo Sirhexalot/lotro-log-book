@@ -178,7 +178,8 @@ def places_of(did: str, points: dict, maps) -> tuple[list[dict], Counter]:
 
 def build(catalogue: set[str], maps, known_maps: set[int],
           quest_points: dict[str, list],
-          quest_names: dict[str, dict[str, str]]) -> tuple[dict, dict]:
+          quest_names: dict[str, dict[str, str]] | None = None) -> tuple[dict, dict]:
+    quest_names = quest_names or {}
     links, primary, count = quest_links(catalogue)
     raw = npc_records()
     known_givers = giver_records()
