@@ -17,14 +17,16 @@ ROOT = Path(__file__).resolve().parents[1]
 INSTANZ = '7002C452'
 
 
-def seite(chests):
+def seite(chests, siblings=None):
     """A complete page model: the template reads every key directly."""
     return {'entities': None, 'instances': {INSTANZ: {
         'id': INSTANZ, 'name': 'Muckel: Moria',
         'description': 'In den Tiefen von Moria tobt ein uralter Kampf.',
         'description_seo': 'Muckel: Moria',
-        'facts': [{'label': 'Spieler', 'value': '6'}],
-        'cluster': '', 'tasks': [], 'map': '', 'map_size': [],
+        'facts': [{'label': 'Spieler', 'value': '6'},
+                  {'label': 'Dauer', 'value': '30 Min.', 'raster': True}],
+        'cluster': 'Moria', 'siblings_label': 'Weitere Instanzen dieser Gruppe',
+        'siblings': siblings or [], 'tasks': [], 'map': '', 'map_size': [],
         'enemies': [], 'enemy_groups': [], 'bosses': [],
         'enemy_count': 0, 'species_count': 0, 'quest_rewards': [],
         'chest_loot': [], 'chest_sets': chests,
@@ -47,12 +49,12 @@ class InstanzSeiteTest(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def schreibe(self, chests):
+    def schreibe(self, chests, siblings=None):
         for lang in ('de', 'en', 'fr'):
             ordner = self.tmp / lang
             ordner.mkdir(parents=True, exist_ok=True)
             (ordner / 'instance-details.json').write_text(
-                json.dumps(seite(chests), ensure_ascii=False), encoding='utf-8')
+                json.dumps(seite(chests, siblings), ensure_ascii=False), encoding='utf-8')
 
     def render(self, url):
         env = dict(os.environ)
@@ -101,6 +103,20 @@ class InstanzSeiteTest(unittest.TestCase):
         self.schreibe([])
         html = self.render('/de/instanz/%s/' % INSTANZ)
         self.assertNotIn('Sets aus den Truhen', html)
+
+    def test_sibling_group_and_duration_are_rendered(self):
+        self.schreibe([], [{'id': '7002C453', 'name': 'Annúminas',
+                            'url': '/de/instanz/7002C453/'}])
+        html = self.render('/de/instanz/%s/' % INSTANZ)
+        self.assertIn('Weitere Instanzen dieser Gruppe · 1', html)
+        self.assertIn('href="/de/instanz/7002C453/"', html)
+        self.assertIn('<strong class="mql-row-name">Annúminas</strong>', html)
+        self.assertIn('30 Min.', html)
+
+    def test_no_sibling_group_without_siblings(self):
+        self.schreibe([])
+        html = self.render('/de/instanz/%s/' % INSTANZ)
+        self.assertNotIn('Weitere Instanzen dieser Gruppe', html)
 
 
 if __name__ == '__main__':

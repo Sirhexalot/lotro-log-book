@@ -33,6 +33,14 @@
     </ul>
     {% endif %}
     {% if geografie %}{{ fakten.liste(geografie) }}{% endif %}
+    {% if page.cluster|default('') and page.siblings|default([]) %}
+    {% set inhalt %}<ul class="mql-row-list">
+        {% for row in page.siblings %}
+            {{ result.row(lang, row.url, row.name, '', symbol('instance')) }}
+        {% endfor %}
+    </ul>{% endset %}
+    {{ flaeche.flaeche(page.siblings_label ~ ' · ' ~ (page.siblings|length), inhalt, 2, 'katalog-abschnitt', 'instanz-gruppe') }}
+    {% endif %}
     {% if page.description %}
     {% set inhalt %}<p class="katalog-text">{{ page.description|nl2br }}</p>{% endset %}
     {{ flaeche.flaeche(iw.description_label, inhalt, 2, 'katalog-abschnitt') }}

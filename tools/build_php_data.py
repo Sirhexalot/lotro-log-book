@@ -742,19 +742,33 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
     labels = {
         'de': {'level': 'Stufe', 'players': 'Spieler', 'tiers': 'Schwierigkeit',
                'duration': 'Dauer', 'all_classes': 'Alle Klassen',
+               'siblings': 'Weitere Instanzen dieser Gruppe',
                'cluster': 'Instanzgruppe'},
         'en': {'level': 'Level', 'players': 'Players', 'tiers': 'Difficulty',
                'duration': 'Duration', 'all_classes': 'All classes',
+               'siblings': 'Other instances in this group',
                'cluster': 'Instance group'},
         'fr': {'level': 'Niveau', 'players': 'Joueurs', 'tiers': 'Difficulté',
                'duration': 'Durée', 'all_classes': 'Toutes les classes',
+               'siblings': 'Autres instances de ce groupe',
                'cluster': 'Groupe d’instances'},
     }[lang]
     quest_segment = {'de': 'aufgabe', 'en': 'quest', 'fr': 'quete'}[lang]
     area_segment = {'de': 'gebiet', 'en': 'area', 'fr': 'zone'}[lang]
-    details = {}
-    item_sources: dict[str, dict[str, dict]] = {}
     instance_segment = {'de': 'instanz', 'en': 'instance', 'fr': 'instance'}[lang]
+    details = {}
+    siblings = {}
+    for sibling_id, sibling in instanzen.items():
+        cluster_id = sibling.get('cluster_id')
+        sibling_name = (sibling.get('name') or {}).get(lang) or ''
+        if cluster_id and sibling_name and (sibling.get('cluster') or {}).get(lang):
+            siblings.setdefault(cluster_id, []).append({
+                'id': sibling_id, 'name': sibling_name,
+                'url': '/%s/%s/%s/' % (lang, instance_segment, sibling_id),
+            })
+    for group in siblings.values():
+        group.sort(key=lambda row: (schluessel(row['name']), row['id']))
+    item_sources: dict[str, dict[str, dict]] = {}
     from set_viewmodel import (SEGMENT as SET_SEGMENT, WORDS as SET_WORDS,
                                chance_spanne, spanne)
 
@@ -844,6 +858,9 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
             'id': ident, 'name': name, 'description': desc,
             'description_seo': description_seo, 'facts': facts,
             'cluster': entry.get('cluster', {}).get(lang) or '',
+            'siblings_label': labels['siblings'],
+            'siblings': [row for row in siblings.get(entry.get('cluster_id'), [])
+                         if row['id'] != ident],
             'tasks': task_rows,
             'map': map_url,
             'map_size': list(preview[1:]) if preview else [],

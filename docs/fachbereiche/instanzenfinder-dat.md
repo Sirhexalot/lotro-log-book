@@ -66,6 +66,7 @@ description and duration); `tools/build_instanzen.py` reads it and writes
 `daten/instanzen.json` (schema 2), adding only the site's kind classification
 and the area of the associated quest.
 `tools/build_php_data.py` prepares three language-correct indices from it.
+`cluster_id` and the `part_of` edge use the same finder category; the instance detail's group navigation is derived from that shared category.
 The 167 entries are grouped by clusters; epic battle variants and
 independent wings remain recognisable. Filters: cluster, kind, level span,
 group size, difficulty. The level filters check range overlap,
