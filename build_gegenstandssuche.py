@@ -166,6 +166,16 @@ def roh_klassen() -> dict:
     return ergebnis
 
 
+def klassen_labels() -> dict:
+    """Localized player class names from the neutral class catalogue."""
+    datei = KATALOG / 'classes.json'
+    if not datei.is_file():
+        return {}
+    klassen = json.loads(datei.read_text(encoding='utf-8')).get('classes') or []
+    return {str(klasse.get('key')): klasse.get('name') or {}
+            for klasse in klassen if klasse.get('key')}
+
+
 def ohne_marken(text: str) -> str:
     """Drop the client's gender/number marks (`[m]`, `[f]`, `[mv]`, …)."""
     vorher = None
@@ -457,6 +467,7 @@ def sprache_datei(sprache, items, typen, roh, klassen, klasse_namen, gattung_nam
         'klasse': klasse_liste,
         'klasseKey': list(klasse_index),
         'classToolKeys': klassenwerkzeug_klassen,
+        'classNames': klassen_labels(),
         'gattung': gattung_liste,
         'gattungKey': list(gattung_index),
         # Mittlere Ebene unter „Sonstiges“; die Client-Klasse bleibt darunter.

@@ -333,6 +333,8 @@
         "seltenheit",
         "mindeststufe",
         "stufe",
+        "spielerklasse",
+        "monster-play",
         "eignung",
          "quelle",
          "schaden",

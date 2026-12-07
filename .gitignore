@@ -76,6 +76,7 @@ web/fortschritt-index-*.js
 web/fortschritt-zahlen-*.js
 web/gebiete-*.js
 web/gegenstaende-*.js
+!web/gegenstaende-filter.js
 web/karten-kurz-*.js
 web/klassen-*.js
 web/reise-*.js

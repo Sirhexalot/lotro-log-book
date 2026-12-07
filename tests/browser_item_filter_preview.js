@@ -102,6 +102,36 @@ const base=process.env.LLB_ITEM_PREVIEW || 'http://127.0.0.1:8924';
 			assert.ok(Math.abs(weitere.x - kante.x) < 1,
 				'Weitere Werte rückt ein: ' + weitere.x + ' statt ' + kante.x);
 			if(lang==='de') {
+				await page.goto(base+'/gegenstaende.html?lang=de&q=Feueröl&class=Hunter%2CWarden',{waitUntil:'domcontentloaded'});
+				await page.waitForFunction(()=>window.MQL_ITEM_FILTER&&!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+				assert.deepEqual(await page.evaluate(()=>MQL_ITEM_FILTER.getState().filters.playerClass),['Hunter','Warden']);
+				assert.ok(await page.locator('#gs-ergebnis a[href*="/7000108E/"]').count()>0,
+					'item required by both selected player classes should match');
+				await page.goto(base+'/gegenstaende.html?lang=de&monster=Blackarrow',{waitUntil:'domcontentloaded'});
+				await page.waitForFunction(()=>window.MQL_ITEM_FILTER&&!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+				assert.deepEqual(await page.evaluate(()=>MQL_ITEM_FILTER.getState().filters.monsterPlay),['Blackarrow']);
+				assert.ok(await page.evaluate(()=>Array.from(document.querySelectorAll('#gs-ergebnis a[href]')).every(a=>{
+					const id=a.getAttribute('href').split('/').filter(Boolean).pop();
+					const row=MQL_GEGENSTAENDE.e.find(item=>item[0]===id);
+					return row&&String(row[10]||'').split(';').includes('Blackarrow');
+				})),'Monster-Play filter leaked other classes');
+				await page.goto(base+'/gegenstaende.html?lang=de&mvon=130&mbis=130&qual=2',{waitUntil:'domcontentloaded'});
+				await page.waitForFunction(()=>window.MQL_ITEM_FILTER&&!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+				assert.ok(await page.locator('#gs-ergebnis a[href*="/7005FE09/"]').count()>0,
+					'minimum level range should match independently of item level');
+				await page.goto(base+'/gegenstaende.html?lang=de&mvon=456&mbis=456',{waitUntil:'domcontentloaded'});
+				await page.waitForFunction(()=>window.MQL_ITEM_FILTER&&!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+				assert.equal(await page.locator('#gs-ergebnis a[href*="/7005FE09/"]').count(),0,
+					'minimum-level range must not use item level');
+				await page.goto(base+'/gegenstaende.html?lang=de&class=Hunter&monster=Blackarrow',{waitUntil:'domcontentloaded'});
+				await page.waitForFunction(()=>window.MQL_ITEM_FILTER&&!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+				assert.ok(await page.evaluate(()=>MQL_ITEM_FILTER.getState().filters.playerClass.includes('Hunter')&&MQL_ITEM_FILTER.getState().filters.monsterPlay.includes('Blackarrow')),
+					'both class dimensions must compose');
+				await page.evaluate(()=>MQL_ITEM_FILTER.dispatch({type:'reset'}));
+				await page.waitForFunction(()=>!document.querySelector('[data-filter-results]').hasAttribute('aria-busy'));
+				assert.deepEqual(await page.evaluate(()=>MQL_ITEM_FILTER.getState().filters.playerClass),[]);
+				assert.deepEqual(await page.evaluate(()=>MQL_ITEM_FILTER.getState().filters.monsterPlay),[]);
+				assert.equal(await page.evaluate(()=>MQL_ITEM_FILTER.getState().filters.minLevel.min),null);
 				// Catalogue stats are already in game units (unlike imported
 				// character values). The level-50 bow has 14 Agility, not 0.
 				await page.goto(base+'/gegenstaende.html?lang=de&q=Fortgeschrittener+Bogen&werte=AGILITY',{waitUntil:'domcontentloaded'});

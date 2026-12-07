@@ -180,6 +180,36 @@ class GegenstandssucheTests(unittest.TestCase):
         cosmetic = next(z for z in lies('de')['e'] if z[0] == '70047CE1')
         self.assertEqual(cosmetic[14], 100)
 
+    def test_player_and_monster_play_class_facets_are_separate_and_localized(self):
+        monster = {'Blackarrow', 'Defiler', 'Reaver', 'Sorceress',
+                   'Stalker', 'Warleader', 'Weaver'}
+        for language in SPRACHEN:
+            data = lies(language)
+            classes = {value for row in data['e'] for value in (row[10] or '').split(';') if value}
+            self.assertEqual(classes & monster, monster)
+            self.assertEqual(classes - monster, set(data['classNames']))
+            self.assertEqual(len(data['classNames']), 12)
+            for key, names in data['classNames'].items():
+                self.assertTrue(names.get(language), (language, key))
+        source = (ROOT / 'web' / 'gegenstaende-filter.js').read_text(encoding='utf-8')
+        self.assertIn("id:'playerClass',kind:'multi'", source)
+        self.assertIn("id:'monsterPlay',kind:'multi'", source)
+        self.assertIn("playerClass.some(function(c){return itemClasses.includes(c);})", source)
+        self.assertIn("monsterPlay.some(function(c){return itemClasses.includes(c);})", source)
+        for language in SPRACHEN:
+            catalog = json.loads((ROOT / 'i18n' / (language + '.json')).read_text(encoding='utf-8'))
+            self.assertTrue(catalog['texte']['app.gs_spielerklasse'])
+            self.assertTrue(catalog['texte']['app.gs_monsterplay'])
+
+    def test_minimum_level_filter_excludes_unknown_and_composes_with_quality(self):
+        source = (ROOT / 'web' / 'gegenstaende-filter.js').read_text(encoding='utf-8')
+        self.assertIn('(row[14]>0)', source)
+        self.assertIn("skip==='quality'||!quality.length||quality.includes(row[4])", source)
+        self.assertIn("skip==='minLevel'", source)
+        # A required class is an independent facet from the existing category tree.
+        self.assertIn("{param:'class',id:'playerClass'}", source)
+        self.assertIn("{param:'monster',id:'monsterPlay'}", source)
+
     def test_every_category_names_its_children(self):
         """A category may never show a count its children cannot add up to."""
         for sprache in SPRACHEN:

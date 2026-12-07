@@ -17,6 +17,8 @@
 			{id: 'eignung', labelKey: 'gs_eignung'},
 			{id: 'level', labelKey: 'gs_gegenstandsstufe'},
 			{id: 'minLevel', labelKey: 'gs_mindeststufe'},
+			{id: 'playerClass', labelKey: 'gs_spielerklasse'},
+			{id: 'monsterPlay', labelKey: 'gs_monsterplay'},
 			{id: 'source', labelKey: 'gs_quelle'},
 			{id: 'schaden', labelKey: 'gs_schaden'},
 			{id: 'stats', labelKey: 'gs_werte'},
