@@ -29,7 +29,6 @@ from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 BASIS = Path.home() / 'Developer/Lotro'
-STANDARD_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 STANDARD_MARKER = BASIS / 'lotro-data' / 'resource-markers.json'
 STANDARD_GEBIETE = BASIS / 'lotro-data' / 'geo-areas.json'
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
@@ -139,15 +138,13 @@ def main():
                                        formatter_class=argparse.RawDescriptionHelpFormatter)
     optionen.add_argument('--marker', type=Path, default=STANDARD_MARKER)
     optionen.add_argument('--gebiete', type=Path, default=STANDARD_GEBIETE)
-    optionen.add_argument('--lore', type=Path, default=STANDARD_LORE,
-                          help='map definitions, still read from the Companion data')
     optionen.add_argument('--ziel', type=Path, default=HIER / 'web')
     optionen.add_argument('--karten', type=Path, default=Path(STANDARD_KARTEN))
     args = optionen.parse_args()
 
     marker = json.loads(args.marker.read_text(encoding='utf-8'))
     geo = json.loads(args.gebiete.read_text(encoding='utf-8'))
-    spiel = GameMaps(args.lore)
+    spiel = GameMaps(map_file=args.karten)
     bekannt = {int(karte['idx']) for karte in json.loads(args.karten.read_text(encoding='utf-8'))}
 
     tabelle = berufe(marker)

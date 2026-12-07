@@ -9,10 +9,12 @@ import zonen
 
 
 def vorhanden() -> bool:
-    return zonen.landdatei() is not None and (zonen.LORE / 'geoAreas.xml').is_file()
+    return all((zonen.LOTRO_DATA / name).is_file() for name in (
+        'landblock-areas.json', 'landblock-rooms.json', 'geo-areas.json',
+        'map-definitions.json'))
 
 
-@unittest.skipUnless(vorhanden(), 'Client-Daten (landblocks.xml) fehlen lokal')
+@unittest.skipUnless(vorhanden(), 'Neutral client landblock/map data are unavailable')
 class LandblockTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

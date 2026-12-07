@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Which items exist in the game but not in our catalogue — and what proves them.
+"""Diagnostic report of items missing from the public catalogue and their evidence.
+
+This diagnostic may read Companion files for comparison; it is not part of the
+website build pipeline.
 
 The website catalogue (`daten/items.json`) starts from the equipment file and
 adds rewards, recipes, vendors and instance loot. The complete client export

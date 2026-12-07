@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
 from hole_karten import STANDARD_CLIENT, STANDARD_LIB, hole_dat  # noqa: E402
-from zonen import LORE, enthaelt, innenkarten, orte, zonen  # noqa: E402
+from zonen import enthaelt, innenkarten, orte  # noqa: E402
 
 SPRACHEN = ('de', 'en', 'fr')
 ZIEL = {'de': ROOT / 'Karten', 'en': ROOT / 'Karten_en', 'fr': ROOT / 'Karten_fr'}
@@ -45,9 +45,9 @@ KARTENDATEN = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
 ZWISCHEN = Path.home() / '.cache' / 'llb-innenkarten'
 
 
-def gebrauchte_karten(lore: Path = LORE) -> dict[int, dict]:
+def gebrauchte_karten() -> dict[int, dict]:
     """Map id -> room picture used by an entity or a map entrance."""
-    ortsbilder = innenkarten(lore, ohne_zuschnitt=True)
+    ortsbilder = innenkarten(ohne_zuschnitt=True)
     stellen = {}
     quellen = (
         ('haendler.json', 'vendors', 16),
@@ -65,7 +65,7 @@ def gebrauchte_karten(lore: Path = LORE) -> dict[int, dict]:
                 if block:
                     stellen[(int(ident, basis), *block)] = place
     gebraucht: dict[int, dict] = {}
-    for schluessel, (_area, dungeon) in orte(list(stellen), lore=lore).items():
+    for schluessel, (_area, dungeon) in orte(list(stellen)).items():
         karte = ortsbilder.get(dungeon) if dungeon else None
         if not karte:
             continue
@@ -147,10 +147,9 @@ def main() -> int:
     parser.add_argument('--alle', action='store_true', help='fetch every picture again')
     parser.add_argument('--client', type=Path, default=STANDARD_CLIENT)
     parser.add_argument('--lib', type=Path, default=STANDARD_LIB)
-    parser.add_argument('--lore', type=Path, default=LORE)
     optionen = parser.parse_args()
 
-    karten = gebrauchte_karten(optionen.lore)
+    karten = gebrauchte_karten()
     print('%d Innenraumkarten werden gebraucht' % len(karten))
     sprachen = SPRACHEN if optionen.sprache == 'alle' else (optionen.sprache,)
     fehler = 0

@@ -35,11 +35,12 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 BASIS = Path.home() / 'Developer/Lotro'
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
-from game_maps import GameMaps, DEFAULT_LORE  # noqa: E402
+from game_maps import GameMaps  # noqa: E402
 BASIS_URL = ('https://raw.githubusercontent.com/LotroCompanion/lotro-maps-db/'
              'master/maps/%s.png')
 
 STANDARD_KATALOG = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data/Quests_de.lua'
+STANDARD_MAPS = BASIS / 'lotro-data/map-definitions.json'
 STANDARD_LIB = Path('/Users/adrian/Applications/LOTRO-Companion-Test'
                     '/LotRO Companion/app/lib')
 STANDARD_CLIENT = Path('/Users/adrian/Applications/The Lord of the Rings Online.app'
@@ -150,8 +151,7 @@ def main():
     parser.add_argument('--client', type=Path, default=STANDARD_CLIENT)
     parser.add_argument('--lib', type=Path, default=STANDARD_LIB)
     parser.add_argument('--katalog', type=Path, default=STANDARD_KATALOG)
-    parser.add_argument('--lore', type=Path, default=DEFAULT_LORE,
-                        help="LOTRO Companion's lore directory: the game's maps")
+    parser.add_argument('--map-definitions', type=Path, default=STANDARD_MAPS)
     parser.add_argument('--alle', action='store_true', help='fetch every image again')
     options = parser.parse_args()
 
@@ -159,7 +159,7 @@ def main():
         print('MISSING: catalogue -> %s' % options.katalog, file=sys.stderr)
         return 2
 
-    spiel = GameMaps(options.lore)
+    spiel = GameMaps(map_file=options.map_definitions)
     benutzt = set()
     for ident in benutzte_karten(options.katalog):
         # The map and every map above it: the tree shows them as its levels.

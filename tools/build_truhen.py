@@ -40,7 +40,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lootgraph import (ARTEN, kennung, klassen,  # noqa: E402
                        lade_behaelter, lade_graph, lade_namen, loese, stufe)
-from zonen import LORE, bloecke  # noqa: E402
+from zonen import bloecke  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATEN = ROOT / 'daten'
@@ -97,7 +97,7 @@ def instanz_zonen() -> dict[str, set[str]]:
         for zeile in pfad.read_text(encoding='utf-8').splitlines():
             eintrag = json.loads(zeile)
             roh[eintrag['id']] = eintrag
-    bloecke_ = bloecke(LORE)
+    bloecke_ = bloecke()
     ergebnis = {}
     for ident in seiten:
         eintrag = roh.get(ident) or {}

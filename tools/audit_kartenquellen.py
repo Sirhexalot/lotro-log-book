@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Audit map markers, map links and dungeon-map coverage from client lore.
+"""Diagnostic audit of map markers, links and dungeon-map coverage.
+
+This diagnostic may read Companion files for comparison; it is not part of the
+website build pipeline.
 
 This is an inventory tool, not a website-data builder. It never edits web data.
 By default it prints aggregate counts only; optional JSONL outputs preserve the
@@ -231,9 +234,10 @@ def main() -> int:
     except ValueError:
         parser.error('--categories must contain comma-separated integers')
 
-    maps = GameMaps(lore)
+    maps = GameMaps(map_file=Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
+                    / 'map-definitions.json')
     map_index = MapIndex(maps)
-    interiors = innenkarten(lore, ohne_zuschnitt=True)
+    interiors = innenkarten(ohne_zuschnitt=True)
     # Interior map IDs do not appear in the parchment/world-map tree.
     interior_by_zone = {
         zone: entry for zone, entry in interiors.items()

@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from zonen import LORE, bloecke, ort, zonen  # noqa: E402
+from zonen import bloecke, ort, zonen  # noqa: E402
 from build_instanz_beute import gewicht, lade_graph, lade_namen  # noqa: E402
 from lootgraph import lade_behaelter  # noqa: E402
 
@@ -116,8 +116,8 @@ def baue() -> dict:
     container = lade_behaelter()
     ids = {kennung(c.get('id')) for c in container}
     orte_roh = positions(ids)
-    karte = bloecke(LORE)
-    zonen_namen = zonen(LORE)
+    karte = bloecke()
+    zonen_namen = zonen()
     seiten = {}
     for c in container:
         ident = kennung(c.get('id'))

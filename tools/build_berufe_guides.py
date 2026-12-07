@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
-STANDARD_LORE = Path.home() / 'Developer' / 'Lotro' / 'companion' / 'lotro-data' / 'lore'
+STANDARD_LORE = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'lore'
 SPRACHEN = ('de', 'en', 'fr')
 
 LABEL = {
@@ -105,9 +105,10 @@ def build(lore: Path, web: Path, ziel: Path, sprachen: tuple) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--lore', type=Path, default=STANDARD_LORE)
     parser.add_argument('--web', type=Path, default=HIER / 'web')
     parser.add_argument('--ziel', type=Path, default=HIER / 'daten')
+    parser.add_argument('--lore', type=Path, default=STANDARD_LORE,
+                        help='client-export lore directory')
     parser.add_argument('--sprache', choices=(*SPRACHEN, 'alle'), default='alle')
     options = parser.parse_args()
     if not (options.lore / 'crafting.xml').is_file():

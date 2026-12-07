@@ -28,12 +28,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from itemnamen import sauberer_name
 
-LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
-KARTENDATEN = Path('/Users/adrian/Developer/Lotro/lotro-data/map-definitions.json')
-# Landblocks from the repository checkout of LOTRO Companion: newer than the copy
-# in the application folder. The newer of the two files is used, so a refreshed
-# checkout wins on its own.
-LAND_REPO = Path.home() / 'Developer' / 'Lotro' / 'companion' / 'lotro-data' / 'lore' / 'landblocks.xml'
+LOTRO_DATA = Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
+KARTENDATEN = LOTRO_DATA / 'map-definitions.json'
 LANGS = ('de', 'en', 'fr')
 
 # Names the client uses where it has no real place name. They say nothing about
@@ -132,7 +128,7 @@ def falten(text: str) -> str:
     return re.sub(r'[^a-z0-9]+', '', text.lower())
 
 
-def zonen(lore: Path = LORE) -> dict[int, dict]:
+def zonen() -> dict[int, dict]:
     """Zone id -> ``{"art": …, "name": {…}, "kette": [{…}]}``.
 
     Only zones with a usable name are kept. The name is the one the client
@@ -143,8 +139,7 @@ def zonen(lore: Path = LORE) -> dict[int, dict]:
     areas of the world; a dungeon has no ancestors in the client's data, so its
     chain stays empty and the page falls back to the recorded region.
     """
-    daten = json.loads((Path('/Users/adrian/Developer/Lotro/lotro-data')
-                        / 'geo-areas.json').read_text(encoding='utf-8'))
+    daten = json.loads((LOTRO_DATA / 'geo-areas.json').read_text(encoding='utf-8'))
     arten: dict[int, str] = {}
     alle: dict[int, dict[str, str]] = {}
     eltern: dict[int, int | None] = {}
@@ -196,7 +191,7 @@ def ortsname(text: str, sprache: str) -> str:
     return name
 
 
-def innenkarten(lore: Path = LORE, ohne_zuschnitt: bool = False) -> dict[int, dict]:
+def innenkarten(ohne_zuschnitt: bool = False) -> dict[int, dict]:
     """Zone id -> the room's own picture: ``{"map": id, "bild": file, "west": …}``.
 
     The neutral map definitions (`lotro-data/map-definitions.json`) name every
@@ -267,18 +262,21 @@ def pin(karte: dict, lat: float, lon: float) -> tuple[float, float]:
     return round(min(100.0, max(0.0, x)), 1), round(min(100.0, max(0.0, y)), 1)
 
 
-def landdatei(lore: Path = LORE) -> Path | None:
-    """Kept for callers that still name the lore file."""
-    kandidaten = [pfad for pfad in (LAND_REPO, lore / 'landblocks.xml') if pfad.is_file()]
-    if not kandidaten:
-        return None
-    return max(kandidaten, key=lambda pfad: pfad.stat().st_mtime)
+def landdatei() -> Path:
+    """Return the required neutral block table or name missing inputs clearly."""
+    dateien = (LOTRO_DATA / 'landblock-areas.json',
+               LOTRO_DATA / 'landblock-rooms.json')
+    fehlen = [str(datei) for datei in dateien if not datei.is_file()]
+    if fehlen:
+        raise FileNotFoundError('Required neutral landblock table(s) missing: '
+                                + ', '.join(fehlen))
+    return dateien[0]
 
 
 _BLOECKE: dict = {}
 
 
-def bloecke(lore: Path = LORE) -> dict[tuple[int, int, int], dict]:
+def bloecke() -> dict[tuple[int, int, int], dict]:
     """(region, blockX, blockY) -> area, dungeon and the dungeons of its cells.
 
     Area and block room come from the neutral landblock tables; the per-cell
@@ -286,9 +284,9 @@ def bloecke(lore: Path = LORE) -> dict[tuple[int, int, int], dict]:
     """
     if _BLOECKE:
         return _BLOECKE['map']
-    daten = Path('/Users/adrian/Developer/Lotro/lotro-data')
-    areas = json.loads((daten / 'landblock-areas.json').read_text(encoding='utf-8'))['regions']
-    rooms = json.loads((daten / 'landblock-rooms.json').read_text(encoding='utf-8'))['regions']
+    landdatei()
+    areas = json.loads((LOTRO_DATA / 'landblock-areas.json').read_text(encoding='utf-8'))['regions']
+    rooms = json.loads((LOTRO_DATA / 'landblock-rooms.json').read_text(encoding='utf-8'))['regions']
     bloecke_: dict[tuple[int, int, int], dict] = {}
     for region, blocks in areas.items():
         for key, area in blocks.items():
@@ -320,7 +318,7 @@ def ort(block: dict | None, cell: int) -> tuple[int, int]:
     return block['area'], block['zellen'].get(int(cell)) or block['dungeon'] or 0
 
 
-def anreichern(plaetze, lore: Path = LORE) -> None:
+def anreichern(plaetze) -> None:
     """Write the landblock place onto place dicts that carry a ``block``.
 
     Used by the vendor, quest giver and landmark builders: the room or area as
@@ -332,9 +330,9 @@ def anreichern(plaetze, lore: Path = LORE) -> None:
              if place.get('block') and len(place['block']) == 4]
     if not ziele:
         return
-    namen = zonen(lore)
-    treffer = orte(ziele, lore=lore)
-    bilder = innenkarten(lore)
+    namen = zonen()
+    treffer = orte(ziele)
+    bilder = innenkarten()
     for did, place in plaetze:
         block = place.get('block')
         if not block or len(block) != 4:
@@ -369,13 +367,13 @@ def anreichern(plaetze, lore: Path = LORE) -> None:
             place['pin_x'], place['pin_y'] = pin(karte, place['lat'], place['lon'])
 
 
-def orte(ziele, lore: Path = LORE) -> dict[tuple, tuple[int, int]]:
+def orte(ziele) -> dict[tuple, tuple[int, int]]:
     """Position -> (area id, dungeon id) from the landblocks.
 
     ``ziele`` holds ``(did, region, blockX, blockY, cell)``. A position whose
     landblock is missing stays out - it has no evidenced place.
     """
-    karte = bloecke(lore)
+    karte = bloecke()
     if not karte:
         return {}
     ergebnis: dict[tuple, tuple[int, int]] = {}

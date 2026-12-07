@@ -23,7 +23,6 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 SPRACHEN = ('de', 'en', 'fr')
 BASIS = Path.home() / 'Developer/Lotro'
-LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore')
 DATEN = BASIS / 'lotro-data'
 # Middle-earth itself: the image behind the planner before a route exists.
 WELTKARTE = 268437554

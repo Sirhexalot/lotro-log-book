@@ -7,7 +7,7 @@
 | Website visitor | Requests application, list and detail pages | Language paths and page resolution in `php/src/Router.php` |
 | Browser | Runs map, search and filter surfaces; holds language selection, filter memory and character data locally | `web/*.js`, among others `speicher.js`, `filtergedaechtnis.js`, `companion.js` |
 | LOTRO Companion | Supplies files that the browser import processes | `web/companion.js`, `web/spielstand.js` |
-| Game/DAT data | Is exported outside the HTTP request and processed into website data | Generators such as `build_daten.py`, `build_items.py`, `tools/build_php_data.py` |
+| Game/DAT data | Neutral client exports are processed into website data, without an installed Companion application | Generators such as `build_daten.py`, `build_items.py`, `tools/build_php_data.py`; input under `lotro-data` |
 | lotro-dat-exporter | Builds the neutral catalogue (quests, deeds, maps, items) from the client export; external repository | Invocation in `tools/build_taten_daten.py`, `python3 -m llb.catalogue` |
 | Web server / PHP | Routes public pages to the front controller; serves static files | `deploy/index.php`, `php/public/index.php`; rewrite rules are not part of the release folder |
 | FTPS target server | Receives built release files | `upload.py` |
@@ -29,7 +29,7 @@ Evidence: `web/companion.js`, `web/speicher.js`, `web/statistik.js`, `php/public
 | Interface | Purpose and evidenced format | Not determined by this checkout |
 |---|---|---|
 | HTTP to browsers | Language paths, HTML, JSON/JavaScript assets, canonical URLs and status codes | TLS endpoint, CDN/proxy, concrete server limits |
-| Companion files | Browser processes selected XML/export files locally | Completeness across all Companion versions |
+| Companion files | Browser processes selected XML/export files locally; not a website-build input | Completeness across all Companion versions |
 | DAT/game exports | Generators read XML, Lua, JSON and generated intermediate formats | Availability/versioning of external installations |
 | MagicQuestLog | Local process invocation for the shared deed generator | Complete compatibility contract of the repositories |
 | FTPS | `upload.py` transfers release files and manifest | Provider, server configuration and credentials |

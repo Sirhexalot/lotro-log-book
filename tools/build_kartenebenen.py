@@ -44,10 +44,6 @@ from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 REPO = HIER.parent
-STANDARD_LORE = Path(
-    '/Users/adrian/Applications/LOTRO-Companion-Test/'
-    'LotRO Companion/app/data/lore'
-)
 SPRACHEN = ('de', 'en', 'fr')
 STANDARD_MARKER = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
                    / 'map-markers.json')
@@ -201,17 +197,16 @@ def main() -> int:
                                        formatter_class=argparse.RawDescriptionHelpFormatter)
     optionen.add_argument('--marker', type=Path, default=STANDARD_MARKER)
     optionen.add_argument('--definitionen', type=Path, default=STANDARD_MAPDEF)
-    optionen.add_argument('--lore', type=Path, default=STANDARD_LORE)
     optionen.add_argument('--ziel', type=Path, default=REPO / 'web')
     args = optionen.parse_args()
 
     marker_daten = json.loads(args.marker.read_text(encoding='utf-8'))
     karten_daten = json.loads(args.definitionen.read_text(encoding='utf-8'))
-    spiel = GameMaps(args.lore)
+    spiel = GameMaps(map_file=args.definitionen)
     beschriftung = beschriftungen(marker_daten)
     bekannt = set(spiel.maps)
     vork = vorkommen_stellen(args.ziel)
-    raeume = innenraeume(args.lore)
+    raeume = innenraeume()
 
     # One language-neutral kind index: the DID is the stable identity, the name
     # differs per language. Sorted, so every language file lists the same order.

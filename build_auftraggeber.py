@@ -33,7 +33,6 @@ from tools.sortierung import schluessel
 from itemnamen import sauberer_name
 
 ROOT = Path(__file__).resolve().parent
-LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
 NPC_RAW = EXPORT / 'npcs-2026-11-03/raw.jsonl'
 GIVER_NAMES = EXPORT / 'quest-giver-names.json'
@@ -380,7 +379,8 @@ def main() -> int:
     quest_names = {lang: {ident: quest.get('g') for ident, quest in rows.items()
                           if quest.get('g')}
                    for lang, rows in quests.items()}
-    source, audit = build(catalogue, GameMaps(LORE), known_maps, quest_points,
+    source, audit = build(catalogue, GameMaps(map_file=EXPORT / 'map-definitions.json'),
+                          known_maps, quest_points,
                           quest_names)
     (DATEN / 'auftraggeber.json').write_text(
         json.dumps(source, ensure_ascii=False, separators=(',', ':'), sort_keys=True),

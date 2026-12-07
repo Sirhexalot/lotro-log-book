@@ -31,7 +31,6 @@ from gebietssicht import display_name, group_for
 DATEN = ROOT / 'daten'
 WEB = ROOT / 'web'
 REFERENZ = ROOT / 'referenz'
-LORE = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/data/lore'
 SPRACHEN = ('de', 'en', 'fr')
 ROOT_MAP = 268437554
 REGION_MAPS = (268437557, 268453619, 268453621, 268450901, 268453620, 268454369)
