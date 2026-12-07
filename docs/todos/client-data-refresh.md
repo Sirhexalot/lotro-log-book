@@ -146,3 +146,39 @@ Sampled export on 04.12.2026, scripts in
 - The remaining visible gap is therefore the unadopted 22.11. catalogue, not a
   new patch. No data update was run; the withheld recipes, the withheld title
   and the catalogue decision stay open.
+
+## 07.12.2026: stale inventory, items and one recipe
+
+The comparison against the published site (`tools/filter_vergleich.py`,
+`tools/filter_vergleich_finder.py`, `tools/relation_vergleich.py`) found four
+portrait frames without a page and one recipe that live still serves. Cause was
+the export's `inventory.tsv` from 03.11.: the client now holds 482 archive
+entries that the inventory did not know (among them the frames `70077BDB` to
+`70077BDE`, class 796, and the recipe `7007764C`).
+
+- **Items re-exported** from a fresh inventory
+  (`~/.cache/llb-inventory-2026-12-07.tsv`) through
+  `exporters/export_item_meta.py` → `llb.catalogue.item_meta` →
+  `exporters/export_items.py` into `lotro-data/items-2026-12-07/`: 152,196
+  items instead of 152,088, the frames among them. The frames get no page: an
+  item without a vendor, reward, recipe or resource stays out of the finder,
+  the search and the pages (see "Data sources and limits"); they are however
+  in the recognition base, so an imported frame can be identified again. Live
+  still shows them from the older pipeline.
+- **Deeds placed by the map tree:** 50 deeds and one quest sat in "Ohne Gebiet"
+  only because their category names a place the client's area records do not
+  carry (`March of the King`, `Yondershire`, `North Ithilien`, `Frostbluff`).
+  `llb.catalogue.build` now falls back to the map tree and places them under
+  their region; no entry lost a place and none moved. The 104 deeds filed under
+  `Draugardh` stay without a place: that map belongs to client region 6 (Rhûn),
+  which has no overview map, and its parent link to Mordor would file them in
+  the wrong region. A first attempt did exactly that (Mordor grew by 132) and
+  was withdrawn.
+- **Recipe `7007764C` (Cook, tier 16, „Luxuriöse Khemozêl-Mahlzeit") stays
+  missing until the recipe export runs again with a fresh inventory. Its
+  exporter still takes enum and profession labels from the Companion lore
+  directory; porting that last lookup to `lotro-data/enums` and
+  `catalogue/professions.json` is the open step. 7,925 of 7,926 recipes.
+- **Reward rows:** 6,564 against 6,568 on the published site; the difference
+  follows the items that did not exist in the export and needs a recheck after
+  the rebuild.
