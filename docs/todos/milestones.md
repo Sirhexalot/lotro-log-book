@@ -1,10 +1,20 @@
 # Milestones as their own output
 
-A list of every milestone with coordinates, its area and the stable-master it
-belongs to. Requested because a player asked for exactly that list.
+A list of every milestone with coordinates and its area. Requested because a
+player asked for exactly that list.
 
 Status: **not started**. To be built after the current strand; the analysis
 below is done and the numbers are measured.
+
+## What a milestone is
+
+A milestone is a **world object**, not a travel skill and not a part of the
+travel system. The "return to X" skill belongs to the travel system, not to the
+object. There is no evidenced relation between a milestone and a stable-master.
+
+Correction of 07.12.2026: an earlier draft proposed a `milestone → station`
+edge with a distance attribute. That was an invention, not a statement of the
+game, and is withdrawn.
 
 ## Evidence (German build 2026-12-07)
 
@@ -19,36 +29,35 @@ below is done and the numbers are measured.
 | Travel skills whose name matches a travel node exactly | 61 |
 | Remaining skill names (regions such as "Bree", "The Shire") | 228 |
 
-The spatial assignment works: 318 of 351 stones sit close enough to one
-stable-master to be assigned without guessing. The skill names mostly describe
-regions, not nodes, so only an exact match may become a relation.
+The distance figures are **proximity only**. They say that most stones stand
+near a stable-master, not that the game links the two.
 
 ## Proposal
 
 1. `milestones-<lang>.json` with one record per stone:
-   `{id, position: {lon, lat}, area, nearest_node: {id, name, distance}}`
-   for all 351 markers.
-2. Edge `milestone → station`, kind `at_station`, attributes `{distance}` —
-   only where the distance is below 2 units.
-3. Skill → station only on an exact name match; the other 228 stay listed as
-   unresolved, not guessed.
-4. LOTRO Companion has no equivalent: `Milestone` appears there only as a map
-   category in `MarkerUtils`/`MarkerClassifier`, without a link to travel.
+   `{id, position: {lon, lat}, area}` for all 351 markers of class 804.
+2. `nearest_node` is optional and only orientation for the reader: a name and a
+   distance in the record, explicitly **not** a relation and **not** an edge.
+   Leave it out entirely when a clean data file without a derived field is
+   preferred.
+3. **No `at_station` edge.** No `attributes.distance`. No milestone-to-travel
+   relation of any kind.
+4. Skill → station only on an exact name match (61 of 289); the other 228 stay
+   unresolved and are not guessed.
+
+LOTRO Companion has no equivalent: `Milestone` appears there only as a map
+category in `MarkerUtils`/`MarkerClassifier`, without a link to travel.
 
 ## Boundaries
 
-- **Spatial assignment stops at 2 units.** Beyond that the nearest
-  stable-master may belong to another settlement; the stone keeps its position
-  and area but gets no `at_station` edge.
-- **Skill names match exactly or not at all.** Region names are no evidence for
-  a node; the 228 unresolved skills remain an open, optional curation, not a
-  requirement for the milestone list.
-- The area name comes from the client's landblock tables, not from a map pin; a
-  stone without a resolvable area keeps the field empty.
+- Coordinates and area are the whole evidence. A stone without a resolvable
+  area keeps the field empty.
+- Proximity is good enough for a hint (318 of 351 within 2 units) and too weak
+  for a relation.
+- Skill names match exactly or not at all; region names are no evidence for a
+  node.
 
 ## Open questions
 
-- Does the list need the travel skill per stone at all, or only stone →
-  stable-master?
-- Should unresolved skills appear on the station page as "named after this
-  region" without a link, or stay out entirely?
+- Should `nearest_node` be part of the file as orientation, or stay out?
+- Does the list need the travel skills at all, or only position and area?

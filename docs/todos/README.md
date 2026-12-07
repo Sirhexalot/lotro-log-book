@@ -33,6 +33,5 @@ Currently open are:
 A plan under `~/.opencode/plan/` is only a working draft. As soon as a
 work order counts as a project TODO, the authoritative version lies here. Completed
 TODOs are moved to `docs/archiv/`, not deleted.
-- [`milestones.md`](milestones.md) – every milestone with coordinates, area and its
-  nearest stable-master; spatial assignment only below 2 units, skill names only
-  on an exact match.
+- [`milestones.md`](milestones.md) – every milestone with coordinates and area;
+  a world object without a travel relation, skill names only on an exact match.
