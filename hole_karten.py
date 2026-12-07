@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Fetches the map images for the maps the catalogue uses.
 
-Default source: the DAT archives of your own client (`client_map_*.dat`) via
-`MapExport.java`. This yields the maps in the client language — German labels
-with a German client. Read-only.
+Default source: the DAT archives of your own client, exported by the Python
+tool in the sibling `lotro-dat-exporter` repository. Read-only.
 
 Fallback source: `--quelle github` downloads the same maps as PNG from
 LotroCompanion/lotro-maps-db. Only needed when no client is installed; there
@@ -41,11 +40,7 @@ BASIS_URL = ('https://raw.githubusercontent.com/LotroCompanion/lotro-maps-db/'
 
 STANDARD_KATALOG = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data/Quests_de.lua'
 STANDARD_MAPS = BASIS / 'lotro-data/map-definitions.json'
-STANDARD_LIB = Path('/Users/adrian/Applications/LOTRO-Companion-Test'
-                    '/LotRO Companion/app/lib')
-STANDARD_CLIENT = Path('/Users/adrian/Applications/The Lord of the Rings Online.app'
-                       '/Contents/SharedSupport/prefix/drive_c/Program Files (x86)'
-                       '/StandingStoneGames/Der Herr der Ringe Online')
+STANDARD_CLIENT = Path.home() / 'Applications/Games/Der Herr der Ringe Online'
 
 
 def benutzte_karten(katalog):
@@ -80,52 +75,35 @@ def hole_github(karten_id, ziel):
     return datei, True
 
 
-def klassenpfad(lib):
-    namen = ('delta-lotro-dat-utils', 'delta-lotro-core', 'delta-common',
-             'delta-json', 'slf4j-api')
-    teile = []
-    for name in namen:
-        treffer = sorted(Path(lib).glob(name + '-[0-9]*.jar'))
-        if not treffer:
-            raise FileNotFoundError('missing JAR: %s in %s' % (name, lib))
-        teile.append(str(treffer[0]))
-    return ':'.join(teile)
-
-
-def hole_dat(aufgeloest, ziel, client, lib, sprache):
+def hole_dat(aufgeloest, ziel, client, sprache):
     """Pull maps from the client's DAT archives (read-only)."""
-    werkzeug = HIER / 'dat'
-    klasse = werkzeug / 'MapExport.class'
-    quelle = werkzeug / 'MapExport.java'
-    pfad = klassenpfad(lib)
-
-    if not klasse.is_file():
-        if not quelle.is_file():
-            raise FileNotFoundError('MapExport.java missing in %s' % werkzeug)
-        print('  compiling MapExport.java …')
-        subprocess.run(['javac', '--release', '8', '-cp', pfad, '-d', str(werkzeug),
-                        str(quelle)], check=True)
+    exporter = BASIS / 'lotro-dat-exporter/exporters/export_map_images.py'
+    if not exporter.is_file():
+        raise FileNotFoundError('Python map exporter missing: %s' % exporter)
 
     zwischen = ziel / '.dat'
-    if zwischen.is_dir():
-        shutil.rmtree(zwischen)
     zwischen.mkdir(parents=True)
 
     bilder = sorted({str(eintrag['bild_id']) for eintrag in aufgeloest})
-    befehl = ['java', '-cp', str(werkzeug) + ':' + pfad, 'MapExport',
-              str(client), sprache, str(zwischen)] + bilder
+    definitions_subset = zwischen / 'definitions.json'
+    definitions_subset.write_text(json.dumps({
+        'maps': [{'image': bild} for bild in bilder],
+        'interiors': [],
+    }), encoding='utf-8')
     print('  %d images from the DAT (%s) …' % (len(bilder), sprache))
-    ergebnis = subprocess.run(befehl, capture_output=True, text=True)
+    ergebnis = subprocess.run(['python3', str(exporter), '--client', str(client),
+                               '--definitions', str(definitions_subset), '--output', str(zwischen),
+                               '--language', sprache], capture_output=True, text=True)
     for zeile in ergebnis.stdout.splitlines():
         if zeile.startswith(('FEHLER', 'LEER', 'SKIP', 'fertig')):
             print('   ', zeile)
     if ergebnis.returncode != 0:
         print(ergebnis.stderr[-800:], file=sys.stderr)
-        raise RuntimeError('MapExport failed')
+        raise RuntimeError('Python map export failed')
 
     fehler = []
     for eintrag in aufgeloest:
-        quelle_datei = zwischen / (str(eintrag['bild_id']) + '.png')
+        quelle_datei = zwischen / sprache / (str(eintrag['bild_id']) + '.png')
         if not quelle_datei.is_file():
             fehler.append((eintrag['name'], eintrag['bild_id']))
             continue
@@ -149,7 +127,6 @@ def main():
                         help='dat = own game (correct language), github = fallback')
     parser.add_argument('--sprache', default='de', choices=('de', 'en', 'fr'))
     parser.add_argument('--client', type=Path, default=STANDARD_CLIENT)
-    parser.add_argument('--lib', type=Path, default=STANDARD_LIB)
     parser.add_argument('--katalog', type=Path, default=STANDARD_KATALOG)
     parser.add_argument('--map-definitions', type=Path, default=STANDARD_MAPS)
     parser.add_argument('--alle', action='store_true', help='fetch every image again')
@@ -215,7 +192,7 @@ def main():
             return 2
         try:
             gut, _, fehler = hole_dat(zu_holen, options.ziel, options.client,
-                                      options.lib, options.sprache)
+                                      options.sprache)
             print('%d images written from the DAT' % gut)
         except (FileNotFoundError, RuntimeError) as fehlschlag:
             print('DAT export not possible: %s' % fehlschlag, file=sys.stderr)

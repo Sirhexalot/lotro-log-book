@@ -60,10 +60,12 @@ whole grid. Content groups, filters and navigation are not changed.
 python3 tools/build_gelaende.py
 ```
 
-Options: `--client`, `--lib`, `--cache`, `--prepare-only`, `--skip-export`.
-The default paths point to the locally installed game and Companion
-files. The client is opened exclusively via read-only Companion APIs.
-`tools/ExportTerrain.java` uses `DatRadarImageProvider`. No
+Options: `--client`, `--cache`, `--prepare-only`, `--skip-export`.
+The default client path points to the locally installed game. The export
+delegates to `../lotro-dat-exporter/exporters/export_terrain.py`, which reads
+the client DAT archives directly through the Python DAT reader. The exporter
+resumes from `raw/tiles.jsonl`; it records unavailable tiles as unavailable.
+No
 TerrainMap web images, PSB excerpts, foreign pins or height maps are needed.
 
 All outputs lie under `~/.cache/llb-terrain/`:

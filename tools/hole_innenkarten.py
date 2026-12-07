@@ -32,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
-from hole_karten import STANDARD_CLIENT, STANDARD_LIB, hole_dat  # noqa: E402
+from hole_karten import STANDARD_CLIENT, hole_dat  # noqa: E402
 from zonen import enthaelt, innenkarten, orte  # noqa: E402
 
 SPRACHEN = ('de', 'en', 'fr')
@@ -146,7 +146,6 @@ def main() -> int:
                         help='export only the first N pictures (test run)')
     parser.add_argument('--alle', action='store_true', help='fetch every picture again')
     parser.add_argument('--client', type=Path, default=STANDARD_CLIENT)
-    parser.add_argument('--lib', type=Path, default=STANDARD_LIB)
     optionen = parser.parse_args()
 
     karten = gebrauchte_karten()
@@ -167,7 +166,7 @@ def main() -> int:
         if not Path(optionen.client).is_dir():
             print('Kein Client gefunden: %s' % optionen.client, file=sys.stderr)
             return 2
-        gut, _, probleme = hole_dat(zu_holen, roh, optionen.client, optionen.lib, sprache)
+        gut, _, probleme = hole_dat(zu_holen, roh, optionen.client, sprache)
         fehler += len(probleme)
         print('%s: %d von %d Bildern aus dem Client' % (sprache, gut, len(zu_holen)))
         for name, bild in probleme:

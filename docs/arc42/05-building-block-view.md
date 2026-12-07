@@ -79,7 +79,7 @@ The following paths are separate generator runs; not every one is executed autom
 | Resource occurrences | Client/lore resources → `build_vorkommen.py` → `tools/vorkommen_viewmodel.py` | List and detail pages per node kind (`/de/vorkommen/`), map sheets with points, browser data loadable per map, MCP type `resource`; item pages use this assignment |
 | Landmark map view | Landmarks and quest/deed detection conditions → `tools/build_php_data.py::write_landmark_map_shards()` | Per-map point and `landmarkDetection` reference shards under `web/landmarken-karte/` |
 | Map notes | `build_notizen.py` and icon preparation `build_notizsymbole.py` | Browser map layer for vendors, stable masters, mailboxes and further note types |
-| Terrain | DAT radar tiles → `tools/build_gelaende.py` | versioned manifest and tile pyramid; if missing, game maps remain the fallback level |
+| Terrain | Client DAT → `lotro-dat-exporter/exporters/export_terrain.py` → `tools/build_gelaende.py` | versioned manifest and tile pyramid; if missing, game maps remain the fallback level |
 | Translation/labels | `tools/build_php_labels.py` for the server words; `tools/build_texte.py` writes `i18n/<sprache>.json`, the catalogue of the site's own wording | `phpdata/labels.json` and `i18n/*.json`, read by `Catalogue`, `Shell`, `php/src/Texte.php` and the generated browser assets |
 | Sitemap/SEO | `tools/build_php_data.py` collects actual page URLs; `build_seo.py` creates base files and previews | `sitemaps.json`, robots.txt and sitemaps rendered as XML at request time |
 

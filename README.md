@@ -330,7 +330,8 @@ build_vorkommen.py  web/vorkommen-<lang>.js and web/vorkommen/: crafting-resourc
 baue_webp.py        webp/<language>/*.webp from the PNGs
 baue_website.py     dist-web/: the published version
 upload.py           upload dist-web/ via FTPS
-dat/MapExport.java  reads maps from the DAT archives
+lotro-dat-exporter/exporters/export_map_images.py and export_terrain.py
+                    read map images and terrain tiles from the client DATs
 web/                the site (opens without a server)
   companion.js      LOTRO Companion files -> progress and plugin files (in the browser)
   speicher.js       characters and their progress, kept in the browser

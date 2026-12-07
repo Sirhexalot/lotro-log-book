@@ -101,7 +101,8 @@ on a landscape map – the entrance, not the interior.
 `Dungeon_MapData`/`Dungeon_MiniMapData`; 1.319 different maps. The
 resolution path is `Dungeon_MapData` → properties → `UI_Map_GameMap` →
 `UI_Map_MapImage`; only this last value is the image ID in the space of the
-basemap images (`0x41…`), which `dat/MapExport.java` fetches directly from the client.
+basemap images (`0x41…`), which `../lotro-dat-exporter/exporters/export_map_images.py`
+fetches directly from the client.
 A sample with four known IDs yielded real floor plans (Glinghant, Schule und
 Bibliothek von Tham Mírdain, Wasserwerke von Nalâ-dûm, Fil Gashan); they lie
 not in the 226 landscape maps from `daten/karten.json`.

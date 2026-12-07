@@ -15,9 +15,9 @@ from pathlib import Path
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
-CLIENT = Path.home() / 'Applications/The Lord of the Rings Online.app/Contents/SharedSupport/prefix/drive_c/Program Files (x86)/StandingStoneGames/Der Herr der Ringe Online'
-LIB = Path.home() / 'Applications/LOTRO-Companion-Test/LotRO Companion/app/lib'
+CLIENT = Path.home() / 'Applications/Games/Der Herr der Ringe Online'
 CACHE = Path.home() / '.cache/llb-terrain'
+TERRAIN_EXPORTER = REPO.parent / 'lotro-dat-exporter/exporters/export_terrain.py'
 
 def maps_read(path):
     return json.JSONDecoder().raw_decode(path.read_text().split('window.MQL_KARTEN = ', 1)[1])[0]
@@ -216,7 +216,6 @@ def runs(points):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client',type=Path,default=CLIENT)
-    parser.add_argument('--lib',type=Path,default=LIB)
     parser.add_argument('--cache',type=Path,default=CACHE)
     parser.add_argument('--prepare-only',action='store_true')
     parser.add_argument('--skip-export',action='store_true')
@@ -240,9 +239,10 @@ def main():
     (work/'source.json').write_text(json.dumps(dict(client=str(args.client),files=stamps,version=version),indent=2))
     if args.prepare_only:return
     if not args.skip_export:
-        classes=work/'classes';classes.mkdir(exist_ok=True)
-        subprocess.run(['javac','--release','8','-cp',str(args.lib/'*'),'-d',str(classes),str(REPO/'tools/ExportTerrain.java')],check=True)
-        subprocess.run(['java','-Djava.awt.headless=true','-Xmx2g','-cp',str(classes)+':'+str(args.lib/'*'),'ExportTerrain',str(args.client),str(raw),str(tsv)],check=True)
+        if not TERRAIN_EXPORTER.is_file():
+            raise SystemExit('Python terrain exporter not found: ' + str(TERRAIN_EXPORTER))
+        subprocess.run(['python3',str(TERRAIN_EXPORTER),'--client',str(args.client),
+                        '--requests',str(tsv),'--output',str(raw)],check=True)
     rows=read_tiles(raw/'tiles.jsonl')
     if len(rows)!=len(requests):raise SystemExit('Export not complete')
     public=args.cache/'public';public.mkdir(exist_ok=True)
