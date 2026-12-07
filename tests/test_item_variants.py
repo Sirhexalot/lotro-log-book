@@ -9,14 +9,14 @@ from php_viewmodel import ItemContext
 
 
 class ItemVariantsTest(unittest.TestCase):
-    def context(self, full):
+    def context(self, full, variant_groups=None):
         items = {key: {'n': {'de': 'Bogen', 'en': 'Bow', 'fr': 'Arc'}}
                  for key in full}
         builder = SimpleNamespace(items=items, lang='de',
                                   w={'min_level': 'Benötigt Stufe',
                                      'item_level': 'Gegenstandsstufe'})
         return ItemContext(builder, {}, {}, {}, {}, {}, {}, {}, {}, full,
-                           {'COMMON': 'Allgemein'})
+                           {'COMMON': 'Allgemein'}, variant_groups=variant_groups)
 
     def test_variants_distinguish_requirement_and_item_level(self):
         ctx = self.context({'700302C5': {'min_level': 85, 'item_level': 121},
@@ -34,6 +34,16 @@ class ItemVariantsTest(unittest.TestCase):
         ctx = self.context({'700302C5': {'min_level': 85},
                             '70038376': {'min_level': 85}})
         self.assertEqual(ctx.variant_choices('700302C5', ctx.builder.items['700302C5']), [])
+
+    def test_display_groups_ignore_category_and_slot_and_exclude_self(self):
+        ctx = self.context(
+            {'70000001': {'min_level': 10}, '70000002': {'min_level': 20},
+             '70000003': {'min_level': 30}},
+            {'70000001': ['70000001', '70000002', '70000002', '70000003',
+                          '70000004']})
+        candidates = ctx.variants(ctx.builder.items['70000001'], '70000001')
+        self.assertEqual({ident for ident, _ in candidates},
+                         {'70000002', '70000003'})
 
     def test_raw_values_are_fallback_by_id_and_do_not_replace_detail_values(self):
         ctx = self.context({'700302C5': {'dps': 81.9419, 'max_damage': 94.0,

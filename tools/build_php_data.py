@@ -1252,16 +1252,25 @@ def load_item_context(builder, model, lang):
         lang, set(builder.items), set((VENDOR_SOURCE or {}).get('vendors') or {}),
         set(builder.recipes), set(builder.quests), set(builder.deeds),
         set((json.loads((DATEN / 'beute-truhen.json').read_text(encoding='utf-8'))
-             .get('truhen') or {})) if (DATEN / 'beute-truhen.json').is_file() else set())
+         .get('truhen') or {})) if (DATEN / 'beute-truhen.json').is_file() else set())
+    variant_path = (Path(os.environ.get('LLB_CATALOGUE',
+                                        Path.home() / '.cache/llb-catalogue'))
+                    / ('item-variants-%s.json' % lang))
+    if not variant_path.is_file():
+        raise FileNotFoundError(
+            '%s fehlt; Katalog mit python3 -m llb.catalogue.items neu bauen'
+            % variant_path)
+    variant_groups = json.loads(variant_path.read_text(encoding='utf-8')).get('groups') or {}
     return ItemContext(builder, ITEM_DETAILS, ITEM_SETS, ITEM_LABELS, ITEM_TYPEN,
                        vorkommen, boni, boni_labels, referenz, ITEM_FULL, DAMAGE_TYPES.get(lang, {}),
                        vendor_ids=set((VENDOR_SOURCE or {}).get('vendors') or {}),
                        tausch=TAUSCHWAREN_SOURCE,
                        barter=TAUSCHWAREN_SOURCE,
-                       vendor_names={vid: (v.get('name') or {})
-                                     for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()},
-                        skalierung=ITEM_SKALIERUNG, werte_tabelle=ITEM_WERTE,
-                        catalog_sources=catalog_sources)
+                         vendor_names={vid: (v.get('name') or {})
+                                      for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()},
+                         skalierung=ITEM_SKALIERUNG, werte_tabelle=ITEM_WERTE,
+                         catalog_sources=catalog_sources,
+                         variant_groups=variant_groups)
 
 
 DEED_CATEGORIES: dict | None = None
@@ -2097,6 +2106,13 @@ def main() -> int:
                 item_urls.append(url)
 
         manifest['languages'][lang] = counts
+        variant_file = (Path(os.environ.get('LLB_CATALOGUE',
+                                            Path.home() / '.cache/llb-catalogue'))
+                        / ('item-variants-%s.json' % lang))
+        manifest.setdefault('inputs', {}).setdefault('item_variants', {})[lang] = {
+            'file': variant_file.name,
+            'sha256': hashlib.sha256(variant_file.read_bytes()).hexdigest(),
+        }
         for kind in ('set', 'giver', 'vendor', 'barter', 'barterware'):
             if kind not in manifest['kinds']:
                 manifest['kinds'].append(kind)

@@ -1116,7 +1116,8 @@ class ItemContext:
                  vendor_ids: set | None = None, tausch: dict | None = None,
                  vendor_names: dict | None = None, barter: dict | None = None,
                  skalierung: dict | None = None, werte_tabelle: dict | None = None,
-                 catalog_sources: dict | None = None):
+                 catalog_sources: dict | None = None,
+                 variant_groups: dict | None = None):
         self.builder = builder
         self.details = details
         self.sets = sets
@@ -1132,6 +1133,13 @@ class ItemContext:
         self.vendor_ids = {str(v).upper() for v in (vendor_ids or ())}
         self.vendor_names = {str(k).upper(): v for k, v in (vendor_names or {}).items()}
         self.catalog_sources = catalog_sources or {}
+        self.variant_members = {}
+        for representative, members in (variant_groups or {}).items():
+            available = sorted({str(member).upper() for member in members
+                                if str(member).upper() in builder.items})
+            if len(available) > 1:
+                for member in available:
+                    self.variant_members[member] = available
         # Tauschpreise stehen in daten/tauschwaren.json; sie gehören zur Ware,
         # nicht zur Liste, deshalb ein Index Ware → Zeilen.
         self.tausch = tausch_index(tausch)
@@ -1219,8 +1227,13 @@ class ItemContext:
         return value or ''
 
     def variants(self, item, ident):
+        members = self.variant_members.get(str(ident).upper())
+        if members is not None:
+            return [(other, self.builder.items[other]) for other in members
+                    if other != str(ident).upper()]
         name = sauber(builder_name(self.builder, item))
-        return [(other, entry) for other, entry in self.by_name.get(name, []) if other != ident]
+        return [(other, entry) for other, entry in self.by_name.get(name, [])
+                if other != ident]
 
     def item_facts(self, ident, item, details):
         raw = self.full.get(ident) or {}
