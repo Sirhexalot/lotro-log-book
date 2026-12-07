@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 
 from build_php_data import build_relations, load_language
 from php_viewmodel import ViewBuilder, landmark_view, quest_view
+from catalogue_reader import record
 
 
 class ViewModelLinksTest(unittest.TestCase):
@@ -45,6 +46,34 @@ class ViewModelLinksTest(unittest.TestCase):
             map_entry = self.maps[str(quest['fk'][index])]
             kind = 'region' if map_entry.get('tier') == 1 else 'gebiet'
             self.assertEqual(crumb['url'], '/de/%s/%s/' % (kind, quest['fk'][index]))
+
+    def test_shareable_and_raid_facts_are_conditional(self):
+        quest = next(row for row in self.model['quests'])
+        page = quest_view(self.builder, dict(quest, rel=self.relations[quest['i']],
+                                             shareable=True, raid=True))
+        self.assertEqual([row['label'] for row in page['facts']], ['Teilbar', 'Schlachtzug'])
+        self.assertEqual([row['text'] for row in page['facts']], ['Ja', 'Ja'])
+        without = quest_view(self.builder, dict(quest, rel=self.relations[quest['i']]))
+        self.assertEqual(without['facts'], [])
+
+    def test_shareable_and_raid_labels_are_translated(self):
+        from texte_i18n import text
+        self.assertEqual(text('de', 'word.shareable'), 'Teilbar')
+        self.assertEqual(text('de', 'word.raid'), 'Schlachtzug')
+        self.assertEqual(text('en', 'word.shareable'), 'Shareable')
+        self.assertEqual(text('en', 'word.raid'), 'Raid')
+        self.assertEqual(text('en', 'word.yes'), 'Yes')
+        self.assertEqual(text('fr', 'word.shareable'), 'Partageable')
+        self.assertEqual(text('fr', 'word.raid'), 'Raid')
+        self.assertEqual(text('fr', 'word.yes'), 'Oui')
+
+    def test_catalogue_flags_reach_web_record(self):
+        source = {'id': '00000001', 'name': 'Example', 'level': None, 'path': [],
+                  'shareable': True, 'raid': True}
+        self.assertEqual({key: record(source)[key] for key in ('shareable', 'raid')},
+                         {'shareable': True, 'raid': True})
+        source['shareable'] = False
+        self.assertEqual(record(source).get('shareable'), None)
 
 
 if __name__ == '__main__':

@@ -1681,6 +1681,9 @@
   "word.virtuelist": "Virtues",
   "word.vorkommen": "resources",
   "word.vorkommenlist": "Resources",
-  "word.wofuer": "Rewards"
+  "word.wofuer": "Rewards",
+  "word.shareable": "Shareable",
+  "word.raid": "Raid",
+  "word.yes": "Yes"
  }
 }

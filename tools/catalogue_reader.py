@@ -95,6 +95,10 @@ def record(entry):
             out[short] = 1
         else:
             out[short] = value
+    if entry.get('shareable'):
+        out['shareable'] = True
+    if entry.get('raid'):
+        out['raid'] = True
     if 'giver_position' in entry:
         out['gt'] = point(entry['giver_position'])
     if 'reputation' in entry:

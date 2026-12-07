@@ -22,6 +22,7 @@
 {% for eintrag in giver_list %}{% set giver_items = giver_items|merge([{'text': eintrag.text, 'url': eintrag.url}]) %}{% endfor %}
 {% set herkunft_rows = herkunft_rows|merge([{'label': t('word.giver'), 'items': giver_items}]) %}
 {% endif %}
+{% if page.facts|default([]) %}{% set herkunft_rows = herkunft_rows|merge(page.facts) %}{% endif %}
 {% if page.area_trail and not page.place.map_name|default('') %}
 {% set herkunft_rows = herkunft_rows|merge([{'label': t('word.area_label'), 'items': page.area_trail}]) %}
 {% endif %}

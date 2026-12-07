@@ -744,6 +744,8 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
             # mp: monster play. Creep-side content a normal character never has
             # in its journal; visible, but never counted as attainable.
             **({'mp': 1} if field(record, 'mp', 0) == 1 else {}),
+            **({'shareable': True} if field(record, 'shareable') else {}),
+            **({'raid': True} if field(record, 'raid') else {}),
             # e: quests that rule this one out. The catalogue already carries
             # mutually exclusive pairs; the client's own "must not be completed"
             # requirements add the one-sided cases (an alternative version of the

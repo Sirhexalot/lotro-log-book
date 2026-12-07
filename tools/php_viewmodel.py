@@ -265,6 +265,11 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None) ->
                 place['occurrences_url'] = app_url(lang, 'karte', vorkarte=spot[0])
 
     requirements = {'level': quest.get('vl'), 'all': [], 'one': [], 'extra': bool(quest.get('vb'))}
+    facts = []
+    if quest.get('shareable'):
+        facts.append({'label': w['shareable'], 'text': w['yes']})
+    if quest.get('raid'):
+        facts.append({'label': w['raid'], 'text': w['yes']})
     for entry in rel.get('requires') or []:
         requirements['all'].append({'url': route(lang, 'q', entry['id']), 'text': entry['name']})
     for entry in rel.get('requires_one') or []:
@@ -377,6 +382,7 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None) ->
         'givers': (givers or []) if givers is not None else [],
         'area_trail': area_trail,
         'requirements': requirements,
+        'facts': facts,
         'reward_groups': groups,
         # The relation "Wird vorausgesetzt von" is a list in the context
         # section, never part of the rewards. Only IDs travel; the renderer
