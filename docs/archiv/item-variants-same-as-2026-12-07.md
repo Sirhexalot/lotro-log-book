@@ -25,6 +25,8 @@ item values establish equivalence.
 
 The source contains 12,396 `same_as` groups and 60,364 directed edges; including
 the representatives, the groups contain 72,760 IDs. Its largest group has 218
-members. Those source-wide counts are not page counts: some members have no
-item detail page and cannot be linked. The detail template's existing variant
-block is unchanged.
+members (representative `70010D4C`). None of those 218 IDs has an item detail
+page in `daten/items.json`, so this largest group contributes no links or
+variant block on the website. More generally, source-wide counts are not page
+counts: members without an item detail page cannot be linked. The detail
+template's existing variant block is unchanged.
