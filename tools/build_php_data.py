@@ -162,6 +162,106 @@ def build_relations(quests: list[dict]) -> dict:
     return relations
 
 
+def title_grants(lang: str, titles: dict, quests: dict, deeds: dict) -> dict:
+    """Resolve title grants onto the canonical pages selected by build_titel.
+
+    The neutral edge catalogue uses the client's title IDs, while the website
+    merges titles with the same displayed name. Existing protected page IDs
+    remain separate exactly as in build_titel.baue_titel(); other members join
+    the same page that build_titel's protected-ID rule would select.
+    """
+    catalogue = Path(os.environ.get(
+        'LLB_CATALOGUE', Path.home() / '.cache' / 'llb-catalogue'))
+    edge_file = catalogue / ('edges-%s.json' % lang)
+    if not edge_file.is_file():
+        raise SystemExit('MISSING: %s (title pages require grants edges)' % edge_file)
+
+    from build_titel import client_titles, name_key, brauchbar, geschuetzte_ids
+    client = client_titles()
+    protected = geschuetzte_ids()
+    groups: dict[str, list[str]] = defaultdict(list)
+    pages: dict[str, list[str]] = defaultdict(list)
+    for ident, entry in client.items():
+        if brauchbar(entry) or ident in protected:
+            groups[name_key(entry)].append(ident)
+    for ident, entry in titles.items():
+        pages[name_key(entry)].append(ident)
+
+    canonical = {}
+    for key, ids in groups.items():
+        existing = pages.get(key, [])
+        if not existing:
+            continue
+        protected_pages = [ident for ident in existing if ident in protected]
+        for ident in ids:
+            if ident in existing:
+                canonical[ident] = ident
+            elif len(protected_pages) > 1:
+                canonical[ident] = max(
+                    protected_pages,
+                    key=lambda page_id: (len(titles[page_id].get('q') or {}),
+                                         -int(page_id, 16)))
+            elif protected_pages:
+                canonical[ident] = protected_pages[0]
+            else:
+                canonical[ident] = existing[0]
+
+    edges = json.loads(edge_file.read_text(encoding='utf-8')).get('edges') or []
+    result: dict[str, dict[tuple[str, str], list]] = defaultdict(dict)
+    for edge in edges:
+        if edge.get('kind') != 'grants':
+            continue
+        target = edge.get('to') or {}
+        source = edge.get('from') or {}
+        if target.get('type') != 'title' or source.get('type') not in ('quest', 'deed'):
+            continue
+        kind = 'q' if source['type'] == 'quest' else 'd'
+        source_id = str(source.get('id') or '').upper()
+        record = (quests if kind == 'q' else deeds).get(source_id)
+        page_id = canonical.get(str(target.get('id') or '').upper())
+        if not page_id or page_id not in titles or not record:
+            continue
+        path = record.get('f') or []
+        extra = [
+            kind, source_id, record.get('n') or '',
+            path[-1] if path else '', path[0] if path else '', '',
+        ]
+        result[page_id][(kind, source_id)] = extra
+    return {ident: sorted(rows.values(), key=lambda row: (row[0], row[2].casefold(), row[1]))
+            for ident, rows in result.items()}
+
+
+def virtue_grants(lang: str, virtues: dict, quests: dict, deeds: dict) -> dict:
+    """Resolve virtue grants directly by stable virtue ID."""
+    catalogue = Path(os.environ.get(
+        'LLB_CATALOGUE', Path.home() / '.cache' / 'llb-catalogue'))
+    edge_file = catalogue / ('edges-%s.json' % lang)
+    if not edge_file.is_file():
+        raise SystemExit('MISSING: %s (virtue pages require grants edges)' % edge_file)
+    edges = json.loads(edge_file.read_text(encoding='utf-8')).get('edges') or []
+    result: dict[str, dict[tuple[str, str], list]] = defaultdict(dict)
+    for edge in edges:
+        if edge.get('kind') != 'grants':
+            continue
+        target = edge.get('to') or {}
+        source = edge.get('from') or {}
+        if target.get('type') != 'virtue' or source.get('type') not in ('quest', 'deed'):
+            continue
+        kind = 'q' if source['type'] == 'quest' else 'd'
+        source_id = str(source.get('id') or '').upper()
+        record = (quests if kind == 'q' else deeds).get(source_id)
+        target_id = str(target.get('id') or '').upper()
+        if target_id not in virtues or not record:
+            continue
+        path = record.get('f') or []
+        result[target_id][(kind, source_id)] = [
+            kind, source_id, record.get('n') or '', path[-1] if path else '',
+            path[0] if path else '', '',
+        ]
+    return {ident: sorted(rows.values(), key=lambda row: (row[0], row[2].casefold(), row[1]))
+            for ident, rows in result.items()}
+
+
 def write_shards(target: Path, lang: str, kind: str, records: dict) -> int:
     shards = defaultdict(dict)
     for ident, record in records.items():
@@ -1647,6 +1747,18 @@ def main() -> int:
                                    quest_view, recipe_view, vendor_source_places)
         builder = ViewBuilder(lang, model, maps)
         builder.landmarks = data['l']
+        title_sources = title_grants(lang, data['title'], data['q'], data['d'])
+        for ident, entry in data['title'].items():
+            record = dict(entry)
+            record['q'] = dict(entry.get('q') or {})
+            record['q'][lang] = title_sources.get(ident, [])
+            data['title'][ident] = record
+        virtue_sources = virtue_grants(lang, data['virtue'], data['q'], data['d'])
+        for ident, entry in data['virtue'].items():
+            record = dict(entry)
+            record['q'] = dict(entry.get('q') or {})
+            record['q'][lang] = virtue_sources.get(ident, [])
+            data['virtue'][ident] = record
         builder.terrain_root = Path.home() / '.cache' / 'llb-terrain' / 'public'
         terrain_manifest = Path.home() / '.cache' / 'llb-terrain' / 'public' / 'manifest.json'
         if terrain_manifest.is_file():

@@ -14,6 +14,7 @@
 - [Character progress dashboard](progress-dashboard.md)
 - [Readable map-selection addresses](kartenadressen.md)
 - [Sets](sets.md)
+- [Title, virtue and recipe sources](titel-tugenden-rezepte.md)
 - [Chests, their sets and where they stand](truhen.md)
 
 Dated verification and publication sections are snapshots. Cross-cutting data rules are in the [data space](../datenraum/README.md).
