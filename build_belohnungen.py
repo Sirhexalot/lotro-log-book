@@ -17,7 +17,9 @@ from tools.gegenstand_anforderungen import lade
 HIER = Path(__file__).resolve().parent
 from itemnamen import sauberer_name
 BASIS = Path.home() / 'Developer/Lotro'
-STANDARD_KATALOG = BASIS / 'MagicQuestLog/plugin/MagicQuestLog/Data'
+# The neutral catalogue, not the plugin's shipped Lua: the plugin folder
+# lags behind a catalogue rebuild and silently kept old rewards.
+STANDARD_KATALOG = Path.home() / '.cache' / 'llb-catalogue'
 STANDARD_EXPORT = Path.home() / 'Developer/Lotro/lotro-data/full-dat-en-de-fr-2026-11-03'
 STANDARD_REWARDS = Path.home() / 'Developer/Lotro/lotro-data/rewards-stats-2026-11-06'
 # Trage-Voraussetzungen (Mindeststufe, Klasse, Rüstungsart …) für die Eignungsfarbe.

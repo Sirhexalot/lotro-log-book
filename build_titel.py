@@ -43,7 +43,7 @@ WEB = HIER / 'web'
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
-              '/rewards-2026-11-06/rewards.json')
+              '/rewards-2026-12-07/rewards.json')
 # The neutral export of our own client.
 DATEN_QUELLE = Path('/Users/adrian/Developer/Lotro/lotro-data')
 # The pages that already exist. Their IDs stay, so old addresses and search

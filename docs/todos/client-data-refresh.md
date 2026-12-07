@@ -173,12 +173,23 @@ entries that the inventory did not know (among them the frames `70077BDB` to
   `Draugardh` stay without a place: that map belongs to client region 6 (Rhûn),
   which has no overview map, and its parent link to Mordor would file them in
   the wrong region. A first attempt did exactly that (Mordor grew by 132) and
-  was withdrawn.
+  was withdrawn. The deed filter therefore still shows four Draugardh deeds
+  without a place, and Mordor shows 354 instead of the 308 the published site
+  counts — the difference is the 46 deeds that now have their evidenced region
+  and had none before.
 - **Recipe `7007764C` (Cook, tier 16, „Luxuriöse Khemozêl-Mahlzeit") stays
   missing until the recipe export runs again with a fresh inventory. Its
   exporter still takes enum and profession labels from the Companion lore
   directory; porting that last lookup to `lotro-data/enums` and
-  `catalogue/professions.json` is the open step. 7,925 of 7,926 recipes.
-- **Reward rows:** 6,564 against 6,568 on the published site; the difference
-  follows the items that did not exist in the export and needs a recheck after
-  the rebuild.
+  `catalogue/professions.json` is the open step. 7,925 of 7,926 recipes, and
+  the only remaining count difference against the published site.
+- **Reward rows closed:** the reward export from 06.11. predated the client
+  update, so four quests lost the portrait frames they hand out. Re-exported as
+  `lotro-data/rewards-2026-12-07` (6,905 reward items, +4) and read by the
+  catalogue, the title build and the site's reward build; the list now shows
+  6,568 entries like the published site, and the four frames have a page again
+  because a quest hands them out. Two findings on the way: `build_belohnungen.py`
+  defaulted to the plugin's shipped Lua, so a catalogue rebuild never reached
+  the reward list (the default is the neutral catalogue now), and the catalogue
+  build runs with `--no-lua`, which left that Lua stale in the cache — a Lua
+  refresh was needed once.
