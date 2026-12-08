@@ -333,6 +333,9 @@ final class Shell
         if ($page === 'start') {
             return [];
         }
+        if (in_array($page, ['bausteine', 'bausteine-tailwind'], true)) {
+            return [['text' => $w['home'], 'url' => $this->startPage()]];
+        }
         // Titles that have no menu word come from the page's own SEO entry.
         $datei = ['karte' => 'index.html', 'taten' => 'index.html',
                   'gegenstandssuche' => 'gegenstaende.html'][$page] ?? $page . '.html';

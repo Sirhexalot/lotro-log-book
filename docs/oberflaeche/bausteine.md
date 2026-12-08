@@ -225,3 +225,34 @@ no public table entry) and `tests/browser_bausteine.js` (15 sections, tabs,
 light/dark, four widths, phone without horizontal overflow).
 
 The widths follow the shared scale in [`breakpoints.md`](breakpoints.md).
+
+## Tailwind pilot (08.12.2026)
+
+`/de/bausteine/tailwind/` renders the same blocks (surfaces, facts, buttons,
+tiles, table, chips, form) with Tailwind utilities instead of the component
+classes, and links back to the plain gallery. It is local like the gallery and
+exists only with `LLB_BAUSTEINE=1`.
+
+Build: `python3 tools/bausteine_tailwind.py`. The tool keeps a small
+installation under `~/.cache/llb-tailwind` (npm, Tailwind 4) and writes
+`web/bausteine-tailwind.css`, which git ignores. The page loads `gemeinsam.css`
+plus that file and nothing else.
+
+Three findings from the pilot:
+
+1. **The theme names collide with the tokens.** A `@theme { --text-titel:
+   var(--text-titel) }` entry redefines the site token with itself; the
+   utility then computes to 16 px. The five type sizes are `@utility` rules
+   that only read the token. Colours are safe because the theme names differ
+   (`--color-gold: var(--gold)`).
+2. **No preflight.** `@import "tailwindcss"` would reset the shell; the pilot
+   imports `theme` and `utilities` only, and the foundation from
+   `gemeinsam.css` stays.
+3. **The tokens carry the theme.** Dark/light works without a second set of
+   utilities, because every utility resolves to a CSS variable that flips with
+   `data-theme`.
+
+Size: 5.5 KB minified, 1.6 KB gzip for the whole pilot page; the real vendor
+list loads about 35 KB gzip of component CSS. The comparison is not
+like-for-like (the pilot has no filters, dialogs or map), but it shows that
+utility CSS is not the place where the site's weight sits.

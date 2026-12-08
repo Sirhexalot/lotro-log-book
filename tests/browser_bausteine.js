@@ -74,8 +74,22 @@ const SEKTIONEN = ['flaechen', 'fakten', 'knoepfe', 'kacheln', 'hinweise', 'tabe
 			() => document.documentElement.scrollWidth > window.innerWidth + 1), false,
 			'Galerie läuft mobil seitlich über');
 
+		/* Tailwind-Pilot: dieselben Bausteine, andere Umsetzung. */
+		const pilot = await page.goto(base + '/de/bausteine/tailwind/', { waitUntil: 'load' });
+		assert.equal(pilot.status(), 200, 'Tailwind-Pilot nicht erreichbar');
+		const masse = await page.evaluate(() => ({
+			ueberlauf: document.documentElement.scrollWidth - window.innerWidth,
+			h1: parseFloat(getComputedStyle(document.querySelector('main h1')).fontSize),
+			sektionen: document.querySelectorAll('main section').length,
+			css: [...document.styleSheets].some((s) => (s.href || '').includes('bausteine-tailwind.css')),
+		}));
+		assert.ok(masse.css, 'Tailwind-CSS nicht geladen');
+		assert.ok(masse.h1 >= 24, 'Tailwind-Textgröße greift nicht (h1 ' + masse.h1 + 'px)');
+		assert.ok(masse.sektionen >= 7, 'Pilot-Abschnitte fehlen: ' + masse.sektionen);
+		assert.equal(masse.ueberlauf <= 0, true, 'Pilot läuft seitlich über');
+
 		assert.deepEqual(fehler, [], 'JavaScript-Fehler: ' + fehler.join(' | '));
-		console.log('Bausteine: ' + SEKTIONEN.length + ' Abschnitte, Reiter, Darstellung, 4 Breiten, mobil ok');
+		console.log('Bausteine: ' + SEKTIONEN.length + ' Abschnitte, Reiter, Darstellung, 4 Breiten, mobil ok; Tailwind-Pilot ok');
 	} finally {
 		await browser.close();
 	}

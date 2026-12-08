@@ -4,6 +4,8 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+# Built by tools/bausteine_tailwind.py, ignored by git, never part of a release.
+GENERIERT = {'bausteine-tailwind.css'}
 COLOR_RE = re.compile(
     r'#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)|'
     r'(?<![\w-])(?:black|white|transparent)(?![\w-])',
@@ -33,6 +35,8 @@ class ThemeTest(unittest.TestCase):
         names = re.findall(r'^\s*(--llb-palette-[\w-]+)\s*:', central, re.M)
         self.assertEqual(len(names), len(set(names)), 'palette tokens must be unique')
         for path in sorted((ROOT / 'web').glob('*.css')):
+            if path.name in GENERIERT:
+                continue
             source = re.sub(r'/\*.*?\*/', '', path.read_text(encoding='utf-8'), flags=re.S)
             if path.name == 'gemeinsam.css':
                 source = re.sub(

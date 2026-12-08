@@ -74,6 +74,24 @@ class BausteineTest(unittest.TestCase):
         self.assertIn('/bausteine.css', seite)
         self.assertTrue((WEB / 'bausteine.css').is_file())
 
+    def test_pilot_route_follows_the_switch(self):
+        self.assertEqual(self.aufloesen('/de/bausteine/tailwind/', False), '404 -')
+        self.assertEqual(self.aufloesen('/de/bausteine/tailwind/', True),
+                         '200 bausteine-tailwind')
+
+    def test_pilot_page_and_build(self):
+        seite = (TEMPLATES / 'app' / 'bausteine-tailwind.twig').read_text(encoding='utf-8')
+        self.assertIn('/bausteine-tailwind.css', seite)
+        self.assertIn('Tailwind', seite)
+        self.assertIn('text-titel', seite)
+        quelle = (WEB / 'tailwind-pilot.css').read_text(encoding='utf-8')
+        self.assertIn('@import "tailwindcss/theme"', quelle)
+        self.assertNotIn('@import "tailwindcss"', quelle, 'Preflight würde den Kopf zurücksetzen')
+        self.assertIn('@utility text-titel', quelle, 'Textgrößen lesen die Tokens')
+        werkzeug = (ROOT / 'tools' / 'bausteine_tailwind.py').read_text(encoding='utf-8')
+        self.assertIn('bausteine-tailwind.css', werkzeug)
+        self.assertIn('web/bausteine-tailwind.css', (ROOT / '.gitignore').read_text(encoding='utf-8'))
+
     def test_page_is_not_in_the_public_tables(self):
         # Menu and sitemaps come from these tables; the gallery must stay out.
         katalog = (ROOT / 'php' / 'src' / 'Catalogue.php').read_text(encoding='utf-8')
@@ -87,8 +105,8 @@ class AufnahmeTest(unittest.TestCase):
         seite = (TEMPLATES / 'app' / 'bausteine.twig').read_text(encoding='utf-8')
         self.assertIn('Nur lokal', seite)
         page = (ROOT / 'php' / 'src' / 'Page.php').read_text(encoding='utf-8')
-        self.assertIn("'noindex' => $page === 'bausteine'", page)
-        self.assertIn("$page === 'bausteine' && !Feature::bausteine()", page)
+        self.assertIn("'noindex' => $istBausteine", page)
+        self.assertIn("$istBausteine && !Feature::bausteine()", page)
 
 
 if __name__ == '__main__':

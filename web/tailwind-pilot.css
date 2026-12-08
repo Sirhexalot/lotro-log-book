@@ -1,0 +1,45 @@
+/* Tailwind pilot for the component gallery.
+ *
+ * Build:  python3 tools/bausteine_tailwind.py
+ * Output: web/bausteine-tailwind.css (generated, ignored by git)
+ *
+ * No preflight on purpose: `gemeinsam.css` keeps the foundation (box model,
+ * body margin), so the pilot can be compared with the real components without
+ * resetting the shell. Only theme and utilities are imported.
+ */
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+@source "../php/templates/app/bausteine-tailwind.twig";
+
+@theme {
+	--font-sans: var(--schrift);
+	/* 4 px per step: p-6 = 24 px, p-1.5 = 6 px — the same scale as --abstand-*. */
+	--spacing: 4px;
+
+	--color-grund: var(--grund);
+	--color-flaeche: var(--fläche);
+	--color-rand: var(--rand);
+	--color-koerper: var(--text);
+	--color-schwach: var(--schwach);
+	--color-gold: var(--gold);
+	--color-offen: var(--offen);
+	--color-fertig: var(--fertig);
+	--color-laufend: var(--laufend);
+
+	--radius-base: 5px;
+}
+
+/* The site's type sizes are tokens with the same name as the utility would
+   need. A @theme entry `--text-titel: var(--text-titel)` would redefine the
+   token with itself and collapse to 16 px, so the sizes are custom utilities
+   that only read the token. */
+@utility text-titel { font-size: var(--text-titel); }
+@utility text-abschnitt { font-size: var(--text-abschnitt); }
+@utility text-normal { font-size: var(--text-normal); }
+@utility text-bedienung { font-size: var(--text-bedienung); }
+@utility text-klein { font-size: var(--text-klein); }
+
+@theme {
+
+	--radius-base: 5px;
+}

@@ -188,9 +188,11 @@ final class Page
         if ($page === 'chat' && !Feature::kiSeiten()) {
             return null;
         }
-        if ($page === 'bausteine' && !Feature::bausteine()) {
+        $istBausteine = in_array($page, ['bausteine', 'bausteine-tailwind'], true);
+        if ($istBausteine && !Feature::bausteine()) {
             return null;
         }
+        $bausteinePfad = $page === 'bausteine-tailwind' ? '/bausteine/tailwind/' : '/bausteine/';
         if ($page === 'sets') {
             return (new Sets($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
@@ -246,10 +248,13 @@ final class Page
             default => $page . '.html',
         };
         $seo = $this->catalogue->appSeo($datei, $lang) ?? ['title' => 'LOTRO Log Book', 'description' => ''];
-        if ($page === 'bausteine') {
+        if ($istBausteine) {
             $seo = [
-                'title' => ['de' => 'Bausteine', 'en' => 'Building blocks',
-                    'fr' => 'Composants'][$lang],
+                'title' => ($page === 'bausteine-tailwind'
+                    ? ['de' => 'Bausteine in Tailwind', 'en' => 'Building blocks in Tailwind',
+                        'fr' => 'Composants en Tailwind'][$lang]
+                    : ['de' => 'Bausteine', 'en' => 'Building blocks',
+                        'fr' => 'Composants'][$lang]),
                 'description' => [
                     'de' => 'Interne Übersicht der Bausteine für die Arbeit am LOTRO Log Book.',
                     'en' => 'Internal overview of the building blocks of the LOTRO Log Book.',
@@ -349,8 +354,8 @@ final class Page
             $sprachen[] = [
                 'lang' => $other,
                 'label' => strtoupper($other),
-                'url' => $page === 'bausteine'
-                    ? '/' . $other . '/bausteine/'
+                'url' => $istBausteine
+                    ? '/' . $other . $bausteinePfad
                     : $this->catalogue->appRoute($other, $page),
                 'aktiv' => $other === $lang,
             ];
@@ -360,8 +365,8 @@ final class Page
             'w' => $this->w,
             'page_seo' => $seo,
             'base' => $this->catalogue->base,
-            'canonical_url' => $page === 'bausteine'
-                ? '/' . $lang . '/bausteine/'
+            'canonical_url' => $istBausteine
+                ? '/' . $lang . $bausteinePfad
                 : $this->catalogue->appRoute($lang, $page),
             'alternates' => array_map(static fn (array $s): array => [
                 'lang' => $s['lang'], 'url' => $s['url']], $sprachen),
@@ -371,7 +376,7 @@ final class Page
             'tracking' => $this->shell->tracking(),
             'asset_stand' => $this->shell->assetStand(),
             'crumbs' => $this->shell->crumbHtml($this->shell->appCrumbs($page)),
-            'noindex' => $page === 'bausteine',
+            'noindex' => $istBausteine,
         ];
         if (in_array($page, ['questfinder', 'belohnungen'], true)) {
             $context['browser_guide'] = $this->browserGuide($page);
@@ -434,7 +439,7 @@ final class Page
             header('Cache-Control: private, no-store');
             $context['feedback_token'] = Feedback::formToken();
         }
-        if ($page === 'bausteine') {
+        if ($istBausteine) {
             // The width view embeds this page; without the flag it would embed itself.
             $context['bausteine_nur'] = isset($_GET['nur']);
             header('Cache-Control: no-store');
