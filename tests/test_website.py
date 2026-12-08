@@ -60,6 +60,9 @@ class WebsiteBuildTests(unittest.TestCase):
         self.assertEqual(text.count('GTM-TRC8BF95'), 1)
         self.assertEqual(text.count('data-goatcounter='), 1)
         self.assertIn('content="noindex"', text)
+        # insertBefore needs the first script node as its reference.
+        self.assertIn('insertBefore(j,f)', text)
+        self.assertNotIn('insertBefore(j,s)', text)
 
 
 if __name__ == '__main__':
