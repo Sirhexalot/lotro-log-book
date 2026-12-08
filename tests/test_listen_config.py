@@ -31,6 +31,8 @@ LISTEN = {
             'tree': 'kategorie', 'eignung': 'eignung', 'level': 'stufe',
             'minLevel': 'mindeststufe', 'source': 'quelle',
             'schaden': 'schaden', 'stats': 'werte', 'quality': 'seltenheit',
+            # Class and monster-play items are their own groups in the filter.
+            'playerClass': 'spielerklasse', 'monsterPlay': 'monster-play',
             # The remaining values share the `werte` group.
             'stats-mehr': 'werte',
         },

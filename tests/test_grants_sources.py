@@ -59,19 +59,31 @@ class GrantsSourceTest(unittest.TestCase):
         if not catalogue_path.is_file():
             self.skipTest('neutral recipe catalogue unavailable')
         catalogue = json.loads(catalogue_path.read_text(encoding='utf-8'))
-        expected = {}
-        for recipe in catalogue.get('recipes') or []:
-            expected[recipe['id']] = {
-                'ingredients': {part['item_id'] for part in recipe.get('ingredients') or []},
-                'optional': {part['item_id'] for part in
-                             recipe.get('optional_ingredients') or []},
-                'results': {item_id for pair in (recipe.get('outputs') or
-                                                 [[(recipe.get('result') or [None])[0],
-                                                   (recipe.get('critical_result') or [None])[0]]])
-                            for item_id in pair if item_id},
-            }
+        items = catalogue.get('items') or {}
+
+        def hat_namen(item_id, lang):
+            # build_rezepte.name(): the language first, then English. A result
+            # item without either (four German-only Sul Madásh dishes) has no
+            # page in that language, so the recipe stays out of that list.
+            eintrag = items.get(item_id) or {}
+            texte = eintrag.get('n') or eintrag.get('name') or {}
+            return bool(texte.get(lang) or texte.get('en'))
+
         for lang in ('de', 'en', 'fr'):
             with self.subTest(language=lang):
+                expected = {}
+                for recipe in catalogue.get('recipes') or []:
+                    if not hat_namen((recipe.get('result') or [None])[0], lang):
+                        continue
+                    expected[recipe['id']] = {
+                        'ingredients': {part['item_id'] for part in recipe.get('ingredients') or []},
+                        'optional': {part['item_id'] for part in
+                                     recipe.get('optional_ingredients') or []},
+                        'results': {item_id for pair in (recipe.get('outputs') or
+                                                         [[(recipe.get('result') or [None])[0],
+                                                           (recipe.get('critical_result') or [None])[0]]])
+                                    for item_id in pair if item_id},
+                    }
                 rows = assignment(ROOT / 'web' / ('rezepte-%s.js' % lang),
                                   'MQL_REZEPTE')['r']
                 actual = {}

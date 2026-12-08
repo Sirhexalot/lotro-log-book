@@ -14,6 +14,7 @@ It reads the built `web/rezepte-<sprache>.js`, so run `build_rezepte.py` first.
 """
 import collections
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -114,10 +115,13 @@ class GebauteDatenTest(unittest.TestCase):
     def test_baum_builds_the_same_keys_from_the_export(self):
         # The generated file and the module must agree: a rebuild cannot
         # silently produce another tree than the one that was tested.
-        quelle = Path('/Users/adrian/Developer/Lotro/lotro-data'
-                      '/rezepte-2026-11-06/recipes.json')
+        # The same source the build reads (build_rezepte.STANDARD), so a
+        # rebuilt file is compared against the data it was built from - not
+        # against a dated export that a client patch has since overtaken.
+        quelle = Path(os.environ.get('LLB_CATALOGUE',
+                                     Path.home() / '.cache' / 'llb-catalogue')) / 'recipes.json'
         if not quelle.is_file():
-            self.skipTest('Rezeptexport fehlt')
+            self.skipTest('Rezeptkatalog fehlt (llb.catalogue)')
         roh = json.loads(quelle.read_text(encoding='utf-8'))
         kategorien = roh.get('categories') or {}
         # A client update that adds a base type must not land in the remainder

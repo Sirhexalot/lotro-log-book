@@ -18,6 +18,7 @@ Nothing personal is read: item ids and names only, no character files.
 """
 import argparse
 import json
+import os
 import xml.etree.ElementTree as ElementTree
 from collections import Counter
 from pathlib import Path
@@ -37,8 +38,22 @@ VENDOR_ITEMS = Path('/Users/adrian/Developer/Lotro/lotro-data'
 CLIENT_LORE = Path('/Users/adrian/Applications/LOTRO-Companion-Test/LotRO Companion'
                    '/app/data/lore')
 BARTERS = Path('/Users/adrian/Developer/Lotro/companion/lotro-data/lore/barters.xml')
-# Der vollständige Bestand des Clients, unabhängig vom Website-Katalog.
+# Der vollständige Bestand des Clients, unabhängig vom Website-Katalog. Der
+# neutrale Export (`items-<datum>/items.json`) ist die aktuelle Quelle; die
+# Companion-XML bleibt als Rückfall für einen Checkout ohne Export.
+LOTRO_DATA = Path(os.environ.get('MQL_DATA',
+                                 Path.home() / 'Developer' / 'Lotro' / 'lotro-data'))
 CLIENT_ITEMS = Path('/Users/adrian/Developer/Lotro/companion/lotro-items-db/items.xml')
+
+
+def client_export() -> Path | None:
+    """Die neueste `items-<datum>/items.json` im neutralen Export."""
+    kandidaten = sorted(LOTRO_DATA.glob('items-*'), key=lambda pfad: pfad.name)
+    for ordner in reversed(kandidaten):
+        datei = ordner / 'items.json'
+        if datei.is_file():
+            return datei
+    return None
 
 
 def js_datei(pfad: Path, variable: str):
@@ -67,6 +82,27 @@ def kennung(wert) -> str:
 
 def client_daten() -> dict:
     """Aus dem Client-Katalog: Name (en), Kategorie, Platz, Mindeststufe."""
+    export = client_export()
+    if export is not None:
+        import sys
+        if str(HIER) not in sys.path:
+            sys.path.insert(0, str(HIER))
+        from itemnamen import sauberer_name
+        daten = json.loads(export.read_text(encoding='utf-8')).get('items') or {}
+        ergebnis = {}
+        for schluessel, eintrag in daten.items():
+            ident = kennung(schluessel)
+            if not ident:
+                continue
+            namen = eintrag.get('n') or {}
+            ergebnis[ident] = {
+                'name': sauberer_name(namen.get('en') or namen.get('de') or ''),
+                'category': eintrag.get('c') or '',
+                'slot': eintrag.get('s') or '',
+                'minLevel': int(eintrag.get('ml') or 0),
+                'quality': eintrag.get('q') or '',
+            }
+        return ergebnis
     if not CLIENT_ITEMS.is_file():
         return {}
     ergebnis = {}

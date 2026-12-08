@@ -49,11 +49,14 @@ class ViewModelLinksTest(unittest.TestCase):
 
     def test_shareable_and_raid_facts_are_conditional(self):
         quest = next(row for row in self.model['quests'])
-        page = quest_view(self.builder, dict(quest, rel=self.relations[quest['i']],
+        # The data may already carry these flags; the control is the function's
+        # condition, so the base row is cleared first.
+        basis = {key: value for key, value in quest.items() if key not in ('shareable', 'raid')}
+        page = quest_view(self.builder, dict(basis, rel=self.relations[quest['i']],
                                              shareable=True, raid=True))
         self.assertEqual([row['label'] for row in page['facts']], ['Teilbar', 'Schlachtzug'])
         self.assertEqual([row['text'] for row in page['facts']], ['Ja', 'Ja'])
-        without = quest_view(self.builder, dict(quest, rel=self.relations[quest['i']]))
+        without = quest_view(self.builder, dict(basis, rel=self.relations[quest['i']]))
         self.assertEqual(without['facts'], [])
 
     def test_shareable_and_raid_labels_are_translated(self):

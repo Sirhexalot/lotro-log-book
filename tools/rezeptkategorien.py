@@ -128,6 +128,10 @@ BUENDEL = (
     )),
     ('sonstiges', (
         'Obsolete Item Conversion', 'Quest', 'Tokens',
+        # Client categories that no recipe uses (ids 95, 96, 611). Deliberately
+        # in the remainder rather than a content bucket, so a future recipe does
+        # not appear under a guessed heading.
+        'Belts', 'Emblems', 'ClassItemsConsumable',
     )),
 )
 
