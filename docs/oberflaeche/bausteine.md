@@ -194,3 +194,31 @@ source.
 
 `tests/test_abstaende.py` also pins the token list to the scale, so the
 documentation and the stylesheet cannot drift apart.
+
+## Component gallery (08.12.2026)
+
+`/de/bausteine/` shows every building block on one local page: surfaces, facts,
+buttons, tiles, notes, the result table, tabs, rewards, objectives, map with
+pin, place, set card, barter offers and the suitability rows. Each section
+renders the real macro from `php/templates/components/` and the real CSS, and
+names its source above the demo.
+
+The page is a developer tool. `Feature::BAUSTEINE` is `false`, the local
+preview sets `LLB_BAUSTEINE=1` (`tools/lokalserver.py`), the route is not in
+`Catalogue::APP`, so menu, sitemap and alternates stay untouched, and the page
+carries `noindex`. Without the switch the route answers 404, and a release
+keeps the switch off; `tests/test_bausteine.py` pins both.
+
+The section **Breiten** embeds the page itself in 390/768/1000/1280 px
+iframes (`?nur=1` hides the section inside the frame). A media query follows
+the window, not a container, so this is the only way to see two breakpoints
+side by side.
+
+The gallery loads `style.css` although it renders catalogue components:
+`gemeinsam.css` relies on the global `box-sizing: border-box` from it. That is
+one more reason to move those foundation rules into `gemeinsam.css` before a
+styling framework is considered.
+
+Checks: `tests/test_bausteine.py` (route off/on, switch stays off, sections,
+no public table entry) and `tests/browser_bausteine.js` (15 sections, tabs,
+light/dark, four widths, phone without horizontal overflow).

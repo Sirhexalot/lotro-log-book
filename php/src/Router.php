@@ -93,6 +93,12 @@ final class Router
         }
 
         // Application pages: /de/, /de/karte/, /de/karte/taten/, /de/ruf/ …
+        // The component gallery is a developer page and exists only while its
+        // switch is on; a release answers 404 here.
+        if (preg_match('~^/([a-z]{2})/bausteine/$~', $path, $m)
+            && $this->catalogue->isLang($m[1]) && Feature::bausteine()) {
+            return ['status' => 200, 'app' => 'bausteine', 'lang' => $m[1]];
+        }
         if (preg_match('~^/([a-z]{2})/?$~', $path, $m) && $this->catalogue->isLang($m[1])) {
             return ['status' => 200, 'app' => 'start', 'lang' => $m[1]];
         }

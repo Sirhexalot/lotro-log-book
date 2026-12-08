@@ -66,6 +66,9 @@ def main() -> int:
         'LLB_VENDOR': str(VENDOR),
         'LLB_CACHE': str(CACHE),
         'LLB_WEB': str(ROOT / 'web'),
+        # The component gallery is a developer page; the local preview is the
+        # only place that turns it on (Feature::BAUSTEINE stays false).
+        'LLB_BAUSTEINE': '1',
         'PHP_CLI_SERVER_WORKERS': '8',
     })
     print('Lokale Vorschau: http://127.0.0.1:%d/de/karte/' % PORT)

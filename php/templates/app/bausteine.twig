@@ -1,0 +1,240 @@
+{% extends 'app/layout.twig' %}
+{# Local component gallery. Only reachable while Feature::BAUSTEINE is on
+   (LLB_BAUSTEINE=1); a release answers 404. Every section renders the real
+   macro or the real class from web/, never a copy. #}
+{% import 'components/flaeche.twig' as flaeche %}
+{% import 'components/fakten.twig' as fakten %}
+{% import 'components/karte.twig' as karte %}
+{% import 'components/ort.twig' as ort %}
+{% import 'components/reiter.twig' as reiter %}
+{% import 'components/belohnungen.twig' as belohnungen %}
+{% import 'components/ziele.twig' as ziele %}
+{% import 'components/setkarte.twig' as setkarte %}
+{% import 'components/tausch-angebote.twig' as tausch %}
+
+{% block seite_titel %}Bausteine – LOTRO Log Book{% endblock %}
+{% block koerper_attribute %} data-seite="bausteine" class="seite-text bausteine-seite"{% endblock %}
+{% block stile %}
+<link rel="stylesheet" href="/style.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/katalog.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/flaeche.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/fakten.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/kachel.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/hinweis.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/knopf.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/karte.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/ort.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/reiter.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/tabelle.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/setkarte.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/bausteine.css?v={{ asset_stand }}">
+{% endblock %}
+
+{% block haupt %}
+<main class="bausteine">
+<header class="bausteine-kopf">
+	<p class="bausteine-marke">Nur lokal · nicht veröffentlicht</p>
+	<h1>Bausteine</h1>
+	<p class="bausteine-intro">Jeder Abschnitt zeigt den echten Baustein aus <code>php/templates/components/</code> mit dem echten CSS aus <code>web/</code>. Die Quelle steht unter der Überschrift. Oben rechts schaltet der Kopf zwischen hell und dunkel.</p>
+</header>
+
+<section class="bausteine-abschnitt" id="flaechen">
+	<h2>Flächen</h2>
+	<p class="bausteine-quelle">components/flaeche.twig · flaeche.css</p>
+	{% set inhalt %}<p class="katalog-text">Eine Fläche ist die ruhige Fläche eines Abschnitts: Überschrift, Innenabstand, Abstand zum nächsten Abschnitt. Katalogseite und Karten-Detailspalte nutzen dieselbe.</p>{% endset %}
+	{{ flaeche.flaeche('Beschreibung', inhalt) }}
+	{% set hell %}<p class="katalog-text">Die helle Fläche (<code>data-ton="hell"</code>) trägt Belohnungen und Werte.</p>{% endset %}
+	{{ flaeche.flaeche('Werte', hell, 3, '', '') }}
+</section>
+
+<section class="bausteine-abschnitt" id="fakten">
+	<h2>Fakten</h2>
+	<p class="bausteine-quelle">components/fakten.twig · fakten.css</p>
+	<div class="bausteine-flaeche">
+	{{ fakten.liste([
+		{'label': 'Stufe', 'text': '7'},
+		{'label': 'Auftraggeber', 'text': 'Karlo Schwarzahain', 'url': '#'},
+		{'label': 'Gebiet', 'items': [{'text': 'Eriador', 'url': '#'}, {'text': 'Das Auenland', 'url': '#'}], 'separator': ' › '},
+		{'label': 'Gegenstandsstufe', 'text': '–'}
+	]) }}
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="knoepfe">
+	<h2>Knöpfe</h2>
+	<p class="bausteine-quelle">knopf.css · .llb-knopf</p>
+	<div class="bausteine-flaeche bausteine-reihe">
+		<a class="llb-knopf" data-art="haupt" href="#">Hauptaktion</a>
+		<a class="llb-knopf" data-art="rand" href="#">Randaktion</a>
+		<a class="llb-knopf" href="#">Flächenknopf</a>
+		<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="#">Groß</a>
+		<a class="llb-knopf" data-art="rand" data-groesse="klein" href="#">Klein</a>
+		<button type="button" class="llb-knopf" data-art="haupt" disabled>Deaktiviert</button>
+	</div>
+	<div class="bausteine-flaeche bausteine-reihe bausteine-schmal">
+		<a class="llb-knopf" data-art="haupt" data-dichte="kompakt" href="#">Kompakt</a>
+		<a class="llb-knopf" data-art="rand" data-dichte="kompakt" href="#">Kompakt</a>
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="kacheln">
+	<h2>Kacheln</h2>
+	<p class="bausteine-quelle">kachel.css · .llb-kachel / .mql-row-icon (64 px, 54 px)</p>
+	<div class="bausteine-flaeche bausteine-reihe">
+		<span class="mql-row-icon mql-row-icon-entity">{{ symbol('aufgabe')|raw }}</span>
+		<span class="llb-kachel mql-row-icon" style="--llb-kachel:54px">{{ symbol('tat')|raw }}</span>
+		<span class="mql-row-icon mql-row-icon-item"><img src="/bild/items/1091621110.webp" alt="" width="48" height="48" loading="lazy"></span>
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="hinweise">
+	<h2>Hinweise</h2>
+	<p class="bausteine-quelle">hinweis.css · .llb-hinweis</p>
+	<div class="bausteine-flaeche">
+		<p class="llb-hinweis">Ein normaler Hinweis unter einem Baustein.</p>
+		<p class="llb-hinweis" data-groesse="gross">Ein großer Hinweis für einen leeren Zustand oder eine Erklärung.</p>
+		<p class="llb-hinweis" data-groesse="klein">Ein kleiner Hinweis am Rand.</p>
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="tabelle">
+	<h2>Ergebnistabelle</h2>
+	<p class="bausteine-quelle">tabelle.css · .llb-tabelle</p>
+	<div class="bausteine-flaeche tabellen-rahmen">
+		<table class="llb-tabelle">
+			<thead><tr>
+				<th scope="col" aria-sort="ascending"><a href="#">Name <span class="llb-sort-pfeil" aria-hidden="true">↑</span></a></th>
+				<th scope="col" class="llb-zahl" aria-sort="none"><a href="#">Stufe <span class="llb-sort-pfeil" aria-hidden="true">↕</span></a></th>
+			</tr></thead>
+			<tbody>
+				<tr><td><a class="gs-zeile" href="#"><span class="mql-row-icon mql-row-icon-entity">{{ symbol('aufgabe')|raw }}</span><span class="gs-name">Gasthaus „Adler und Kind“</span><span class="gs-meta">Aufgabe · Das Auenland</span></a></td><td class="llb-zahl">7</td></tr>
+				<tr><td><a class="gs-zeile" href="#"><span class="mql-row-icon mql-row-icon-entity">{{ symbol('tat')|raw }}</span><span class="gs-name">Ein Auftrag für einen Jäger</span><span class="gs-meta">Tat · Breeland</span></a></td><td class="llb-zahl">15</td></tr>
+				<tr><td><a class="gs-zeile" href="#"><span class="mql-row-icon mql-row-icon-entity">{{ symbol('gegenstand')|raw }}</span><span class="gs-name">Schwarzahain Dunkel</span><span class="gs-meta">Gegenstand</span></a></td><td class="llb-zahl"></td></tr>
+			</tbody>
+		</table>
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="reiter">
+	<h2>Reiter</h2>
+	<p class="bausteine-quelle">components/reiter.twig · reiter.css · reiter.js</p>
+	<div class="bausteine-flaeche">
+		{{ reiter.reiter('demo', 'Bausteine', [
+			{'key': 'a', 'label': 'Erster Reiter', 'panel': 'demo-panel-a', 'zahl': 2},
+			{'key': 'b', 'label': 'Zweiter Reiter', 'panel': 'demo-panel-b'}
+		], 'a', false) }}
+		<section id="demo-panel-a" role="tabpanel" aria-labelledby="demo-a" tabindex="0"><p class="katalog-text">Inhalt des ersten Reiters, mit Zahl im Reiter.</p></section>
+		<section id="demo-panel-b" role="tabpanel" aria-labelledby="demo-b" tabindex="0" hidden><p class="katalog-text">Inhalt des zweiten Reiters.</p></section>
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="belohnungen">
+	<h2>Belohnungen</h2>
+	<p class="bausteine-quelle">components/belohnungen.twig · kachel.css</p>
+	<div class="bausteine-flaeche">
+		{{ belohnungen.gruppen([
+			{'label': 'Feste Belohnungen', 'items': [
+				{'text': 'Schwarzahain Dunkel', 'icon': '1091621110', 'url': '#'},
+				{'text': 'Titel: Meister des Auenlands', 'label': 'Titel', 'symbol': 'titel'}
+			]},
+			{'label': 'Zur Auswahl', 'items': [
+				{'text': 'Bardeninstrument', 'icon': '1091621110', 'url': '#', 'qty': 2}
+			]}
+		], 'Feste Belohnungen') }}
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="ziele">
+	<h2>Ziele und Schritte</h2>
+	<p class="bausteine-quelle">components/ziele.twig · katalog.css</p>
+	<div class="bausteine-flaeche">
+		{{ ziele.ziele('Ziele und Schritte einblenden', [
+			{'paragraphs': ['Sprich mit Karlo Schwarzahain im Gasthaus „Adler und Kind“.'], 'objectives': ['Karlo ansprechen', 'Zum Fest gehen']},
+			{'paragraphs': ['Kehre zu Karlo zurück.'], 'objectives': []}
+		]) }}
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="karte">
+	<h2>Karte mit Pin</h2>
+	<p class="bausteine-quelle">components/karte.twig · karte.css</p>
+	<div class="bausteine-flaeche bausteine-karte">
+		{{ karte.karte(lang, '268437653.webp', '', 48.5, 52.0, '', true, 'Beispielkarte', 'Beispielkarte mit Pin') }}
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="ort">
+	<h2>Ort</h2>
+	<p class="bausteine-quelle">components/ort.twig · ort.css · ort.js</p>
+	{{ ort.block(lang, {
+		'image': '268437653.webp',
+		'ort': 'Beispielort am Weg',
+		'coords': '34.3S, 75.1W',
+		'chain': [{'name': 'Eriador', 'url': '#'}, {'name': 'Breeland', 'url': '#'}],
+		'pin_x': 48.5, 'pin_y': 52.0,
+		'map_url': '/de/karte/', 'map_name': 'Breeland'
+	}, {
+		'map': 'Auf Karte zeigen',
+		'route': 'Wie komme ich hierhin?',
+		'occurrences': 'Vorkommen im Gebiet',
+		'points_count': 'Punkte'
+	}, 'Ort') }}
+</section>
+
+<section class="bausteine-abschnitt" id="setkarte">
+	<h2>Set-Karte</h2>
+	<p class="bausteine-quelle">components/setkarte.twig · setkarte.css</p>
+	<div class="bausteine-flaeche bausteine-setkarte">
+		{{ setkarte.karte({'name': 'Beispiel-Set des Auenlands', 'url': '#', 'count': 2, 'missing': false}, {'class': 'Klasse', 'armour': 'Rüstung', 'item': 'Gegenstand', 'where': 'Woher'}) }}
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="tausch">
+	<h2>Tauschangebote</h2>
+	<p class="bausteine-quelle">components/tausch-angebote.twig · filter-ui.css</p>
+	<div class="bausteine-flaeche">
+		{{ tausch.liste([
+			{'profile': 'Tauschprofil A', 'label': 'Gegen', 'costs': [
+				{'name': 'Token der Auflösung', 'url': '#', 'quantity': 3},
+				{'name': 'Silbermünze', 'quantity': 50, 'url': ''}
+			]}
+		]) }}
+	</div>
+</section>
+
+<section class="bausteine-abschnitt" id="eignung">
+	<h2>Eignung</h2>
+	<p class="bausteine-quelle">eignung.js · gemeinsam.css</p>
+	<div class="bausteine-flaeche">
+		<p class="katalog-text">Chips erscheinen nur mit importiertem Spielstand (Kopfzeile). Der Name trägt die Seltenheitsfarbe, die Stufe bleibt neutral.</p>
+		<p class="mql-row-eignung" data-eignung-min="7" data-eignung-klasse="Hunter" data-eignung-volk="RaceOfMan" data-eignung-armour="LIGHT" data-eignung-waffe="" data-eignung-extra="0" data-eignung-scalable="0">Mindeststufe 7 · Leichte Rüstung · Jäger</p>
+		<p class="mql-row-eignung" data-eignung-min="140" data-eignung-klasse="Hunter" data-eignung-volk="RaceOfMan" data-eignung-armour="LIGHT" data-eignung-waffe="" data-eignung-extra="0" data-eignung-scalable="0">Mindeststufe 140 · Leichte Rüstung · Jäger</p>
+	</div>
+</section>
+
+{% if not bausteine_nur %}
+<section class="bausteine-abschnitt" id="breiten">
+	<h2>Breiten</h2>
+	<p class="bausteine-quelle">Dieselbe Seite in vier Fensterbreiten; Media Queries greifen nur pro Fenster, deshalb iframes.</p>
+	<div class="bausteine-breiten">
+		{% for breite in [390, 768, 1000, 1280] %}
+		<figure class="bausteine-breite">
+			<figcaption>{{ breite }} px</figcaption>
+			<iframe src="{{ canonical_url }}?nur=1" width="{{ breite }}" height="1200" loading="lazy" title="Bausteine bei {{ breite }} px"></iframe>
+		</figure>
+		{% endfor %}
+	</div>
+</section>
+{% endif %}
+</main>
+{% endblock %}
+
+{% block skripte %}
+<script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
+<script src="/sprache.js?v={{ asset_stand }}" defer></script>
+<script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/menue.js?v={{ asset_stand }}" defer></script>
+<script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
+<script src="/bausteine.js?v={{ asset_stand }}" defer></script>
+{% endblock %}

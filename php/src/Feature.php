@@ -16,6 +16,21 @@ final class Feature
     /** Start-page block, guide pages, footer link and llms.txt entry. */
     public const KI_SEITEN = true;
 
+    /**
+     * Local component gallery (`/de/bausteine/`). Never on for a visitor: the
+     * release check refuses a build that would publish it.
+     */
+    public const BAUSTEINE = false;
+
+    public static function bausteine(): bool
+    {
+        $value = getenv('LLB_BAUSTEINE');
+        if ($value === '1' || strtolower((string) $value) === 'true') {
+            return true;
+        }
+        return self::BAUSTEINE;
+    }
+
     public static function kiSeiten(): bool
     {
         $value = getenv('LLB_KI_SEITEN');

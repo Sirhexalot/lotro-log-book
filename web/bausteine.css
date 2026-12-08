@@ -1,0 +1,83 @@
+/* Local component gallery. Not a published page: Feature::BAUSTEINE keeps the
+ * route off in a release. The sections only arrange the real building blocks;
+ * every look comes from the component CSS files. */
+
+.bausteine {
+	max-width: var(--huelle);
+	margin: 0 auto;
+	padding: 24px 16px 64px;
+}
+
+.bausteine-kopf { margin-bottom: 32px; }
+.bausteine-marke {
+	margin: 0 0 4px;
+	color: var(--gold);
+	font-size: var(--text-bedienung);
+	text-transform: uppercase;
+	letter-spacing: .08em;
+}
+.bausteine-kopf h1 {
+	margin: 0 0 8px;
+	font-size: var(--text-titel);
+	line-height: var(--zeile-titel);
+}
+.bausteine-intro {
+	max-width: 72ch;
+	margin: 0;
+	color: var(--schwach);
+}
+
+.bausteine-abschnitt { margin-top: 40px; }
+.bausteine-abschnitt h2 {
+	margin: 0 0 4px;
+	padding-bottom: 8px;
+	font-size: var(--text-abschnitt);
+	font-weight: var(--gewicht-normal);
+	border-bottom: 1px solid var(--rand);
+}
+.bausteine-quelle {
+	margin: 0 0 12px;
+	color: var(--schwach);
+	font-size: var(--text-klein);
+	font-family: var(--mono);
+}
+
+.bausteine-flaeche {
+	padding: 16px;
+	background: var(--fläche);
+	border: 1px solid var(--rand);
+	border-radius: 5px;
+}
+
+.bausteine-reihe {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+.bausteine-reihe + .bausteine-reihe { margin-top: 12px; }
+.bausteine-schmal { padding: 8px 12px; }
+
+.bausteine-karte { max-width: 420px; }
+.bausteine-setkarte { max-width: 560px; }
+
+.bausteine-breiten {
+	display: flex;
+	gap: 16px;
+	overflow-x: auto;
+	padding-bottom: 8px;
+}
+.bausteine-breite { margin: 0; flex: 0 0 auto; }
+.bausteine-breite figcaption {
+	margin-bottom: 4px;
+	color: var(--schwach);
+	font-size: var(--text-klein);
+	font-variant-numeric: tabular-nums;
+}
+.bausteine-breite iframe {
+	display: block;
+	max-width: none;
+	background: var(--grund);
+	border: 1px solid var(--rand);
+	border-radius: 5px;
+}

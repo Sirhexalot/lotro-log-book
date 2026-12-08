@@ -188,6 +188,9 @@ final class Page
         if ($page === 'chat' && !Feature::kiSeiten()) {
             return null;
         }
+        if ($page === 'bausteine' && !Feature::bausteine()) {
+            return null;
+        }
         if ($page === 'sets') {
             return (new Sets($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
@@ -243,6 +246,17 @@ final class Page
             default => $page . '.html',
         };
         $seo = $this->catalogue->appSeo($datei, $lang) ?? ['title' => 'LOTRO Log Book', 'description' => ''];
+        if ($page === 'bausteine') {
+            $seo = [
+                'title' => ['de' => 'Bausteine', 'en' => 'Building blocks',
+                    'fr' => 'Composants'][$lang],
+                'description' => [
+                    'de' => 'Interne Übersicht der Bausteine für die Arbeit am LOTRO Log Book.',
+                    'en' => 'Internal overview of the building blocks of the LOTRO Log Book.',
+                    'fr' => 'Aperçu interne des composants du LOTRO Log Book.',
+                ][$lang],
+            ];
+        }
         // Quests and deeds share template and file name, but not their title:
         // the static build described the map once, so the deed page brings its
         // own head. The client sets the same title in its deed mode.
@@ -335,7 +349,9 @@ final class Page
             $sprachen[] = [
                 'lang' => $other,
                 'label' => strtoupper($other),
-                'url' => $this->catalogue->appRoute($other, $page),
+                'url' => $page === 'bausteine'
+                    ? '/' . $other . '/bausteine/'
+                    : $this->catalogue->appRoute($other, $page),
                 'aktiv' => $other === $lang,
             ];
         }
@@ -344,7 +360,9 @@ final class Page
             'w' => $this->w,
             'page_seo' => $seo,
             'base' => $this->catalogue->base,
-            'canonical_url' => $this->catalogue->appRoute($lang, $page),
+            'canonical_url' => $page === 'bausteine'
+                ? '/' . $lang . '/bausteine/'
+                : $this->catalogue->appRoute($lang, $page),
             'alternates' => array_map(static fn (array $s): array => [
                 'lang' => $s['lang'], 'url' => $s['url']], $sprachen),
             'sprachen' => $sprachen,
@@ -353,6 +371,7 @@ final class Page
             'tracking' => $this->shell->tracking(),
             'asset_stand' => $this->shell->assetStand(),
             'crumbs' => $this->shell->crumbHtml($this->shell->appCrumbs($page)),
+            'noindex' => $page === 'bausteine',
         ];
         if (in_array($page, ['questfinder', 'belohnungen'], true)) {
             $context['browser_guide'] = $this->browserGuide($page);
@@ -414,6 +433,11 @@ final class Page
         if ($page === 'feedback') {
             header('Cache-Control: private, no-store');
             $context['feedback_token'] = Feedback::formToken();
+        }
+        if ($page === 'bausteine') {
+            // The width view embeds this page; without the flag it would embed itself.
+            $context['bausteine_nur'] = isset($_GET['nur']);
+            header('Cache-Control: no-store');
         }
         return $this->view->render('app/' . $template . '.twig', $context);
     }
