@@ -118,6 +118,10 @@ neutral tables the stages before it produce):
 ```sh
 python3 "$X/exporters/export_item_meta.py" --client "$C" --inventory "$D/inventory-$RUN.tsv" \
     --output "$D/items-raw.jsonl"
+# items-meta.json is the id list and the metadata the item export reads; it
+# comes from the raw dump, never from the previous patch.
+( cd "$X" && python3 -m llb.catalogue.item_meta --source "$D/items-raw.jsonl" \
+    --output "$D/items-meta.json" )
 python3 "$X/exporters/export_item_sets.py" --client "$C" --output "$D/sets-raw.jsonl"
 python3 "$X/exporters/export_stats.py" --client "$C" --output "$D/stats-raw.jsonl"
 python3 "$X/exporters/export_progressions.py" --client "$C" --inventory "$D/inventory-$RUN.tsv" \

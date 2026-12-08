@@ -222,3 +222,22 @@ Open in that sheet: the scoped `export_sources --ids` runs behind
 (deed hunting hints) have no archived id lists, so a patch keeps those fields at
 the previous state until the lists are rebuilt from the inventory. Map pictures
 and terrain stay a separate confirmed step.
+
+## 08.12.2026: the first patch through the new sheet
+
+Client patch of 08.12.2026 18:54. The run followed `docs/betrieb/datenlauf.md`
+end to end for the first time; three things came up.
+
+- `export_traits.py` still required `--libraries` (a leftover from the Java
+  reader) and stopped the sheet at that line. The flag is optional now.
+- The sheet missed `llb.catalogue.item_meta`: without it `export_items.py` reads
+  the id list of the previous patch and writes 108 items fewer, all of them
+  named in the diff as removed. The step is in the sheet now.
+- `tools/katalog_diff.py` crashed while writing its markdown report
+  (`for titel, _ in gewaehlt` on three-tuples). Fixed; the report was written.
+
+The build itself is small: one new deed (Frame: Season of Anguish Frame), six
+new titles (Nan Ogol, the Leidbringer/Benevolent lineage, the royal-court set),
+262 items with new names or descriptions, 8 vendors with new places, 11 quests
+with changed paths or daily flags. Published as `2026-12-08` in
+lotro-data-catalogue; the website follows in its own step.

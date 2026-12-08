@@ -105,12 +105,12 @@ def markdown(alt: str, neu: str, ergebnisse: dict, gewaehlt, hoechstens: int) ->
     zeilen = ['## Katalogvergleich %s → %s' % (alt, neu), '',
               '| Familie | vorher | nachher | neu | weg | geändert |',
               '|---|---:|---:|---:|---:|---:|']
-    for titel, _ in gewaehlt:
+    for titel, *_ in gewaehlt:
         e = ergebnisse[titel]
         zeilen.append('| %s | %d | %d | %d | %d | %d |'
                       % (titel, e['vorher'], e['nachher'], e['neu_anzahl'],
                          e['weg_anzahl'], e['geaendert']))
-    for titel, _ in gewaehlt:
+    for titel, *_ in gewaehlt:
         e = ergebnisse[titel]
         if e['neu']:
             zeilen += ['', '### Neu: %s (%d)' % (titel, e['neu_anzahl']), '']
