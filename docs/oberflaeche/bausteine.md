@@ -214,10 +214,11 @@ iframes (`?nur=1` hides the section inside the frame). A media query follows
 the window, not a container, so this is the only way to see two breakpoints
 side by side.
 
-The gallery loads `style.css` although it renders catalogue components:
-`gemeinsam.css` relies on the global `box-sizing: border-box` from it. That is
-one more reason to move those foundation rules into `gemeinsam.css` before a
-styling framework is considered.
+The gallery loads no `style.css`: the foundation (`box-sizing`, `html, body`
+margin, `[hidden]`) lives in `gemeinsam.css` since 08.12.2026, and catalogue
+pages no longer load the map application's stylesheet either. `.tabellen-rahmen`
+moved to `tabelle.css`. A page that is not the map therefore needs no file from
+`style.css`, which is the precondition for a styling framework beside Twig.
 
 Checks: `tests/test_bausteine.py` (route off/on, switch stays off, sections,
 no public table entry) and `tests/browser_bausteine.js` (15 sections, tabs,

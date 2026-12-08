@@ -1,4 +1,12 @@
 /* Shared by every page: logo, menu, character switch, scrollbars. */
+
+/* Foundation for every page. style.css (the map application) carried these for
+   the whole site; a page that does not load it must not lose them. The gallery
+   and any later framework page rely on this block. */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+
 :root {
 	--schrift: "Roboto", Arial, sans-serif;
 	--schrift-marke: var(--schrift);

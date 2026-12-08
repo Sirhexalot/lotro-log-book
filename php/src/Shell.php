@@ -70,7 +70,6 @@ final class Shell
     public function styles(): string
     {
         return implode('', [
-            $this->assetTag('style.css'),
             $this->assetTag('gemeinsam.css'),
             $this->assetTag('katalog.css'),
             $this->assetTag('flaeche.css'),

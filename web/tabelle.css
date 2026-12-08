@@ -1,4 +1,6 @@
 /* Result table: heading row as table head, one line per entry. */
+/* A wide table scrolls inside its frame instead of pushing the page. */
+.tabellen-rahmen { overflow-x: auto; }
 .llb-tabelle {
 	width: 100%;
 	border-collapse: collapse;
