@@ -45,13 +45,13 @@ const ANSICHTEN = [
 ];
 
 /* Ceilings per page type, from the baseline of 08.12.2026 plus a little
- * headroom. They are a ratchet: Paket 1.2 lowers them to the bundled values,
- * so this file never accepts a regression it has already measured away.
- * `anfragen` counts the document itself. */
+ * headroom. They are a ratchet: a change that lowers a page tightens its
+ * number in the same commit, so this file never accepts a regression it has
+ * already measured away. `anfragen` counts the document itself. */
 const GRENZEN = {
 	start:     { anfragen: 40,  kb: 1050 },
 	liste:     { anfragen: 80,  kb: 850 },
-	itemsuche: { anfragen: 80,  kb: 17000 },
+	itemsuche: { anfragen: 72,  kb: 11200 },
 	finder:    { anfragen: 60,  kb: 5800 },
 	karte:     { anfragen: 70,  kb: 4500 },
 	setliste:  { anfragen: 85,  kb: 2050 },

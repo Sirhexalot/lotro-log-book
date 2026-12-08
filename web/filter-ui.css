@@ -252,3 +252,25 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 .llb-tausch-angebote strong,
 .llb-tausch-angebote span { display: block; }
 .llb-tausch-angebote span { color: var(--schwach); }
+
+/* A group whose payload is large loads it only on request. The button sits on
+   the same axes as an option row: 16 px arrow column, 8 px spacing, full
+   width, and a touch height on the phone. */
+.filter-panel .filter-lazy { padding: 4px 0 8px 24px; }
+.filter-panel .filter-lazy button {
+	width: 100%;
+	min-height: 32px;
+	padding: 6px 10px;
+	font: inherit;
+	font-size: var(--text-bedienung);
+	color: var(--text);
+	background: var(--fläche, transparent);
+	border: 1px solid var(--rand, var(--llb-palette-526078));
+	border-radius: 4px;
+	cursor: pointer;
+	text-align: start;
+}
+.filter-panel .filter-lazy button:hover { border-color: var(--gold); color: var(--gold); }
+.filter-panel .filter-lazy button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.filter-panel .filter-lazy button:disabled { cursor: progress; color: var(--schwach); }
+@media (max-width: 900px) { .filter-panel .filter-lazy button { min-height: 44px; } }

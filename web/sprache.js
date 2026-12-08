@@ -205,6 +205,25 @@
 
 	var stempel = function () { return '?v=' + (window.MQL_STAND || '0'); };
 
+	/* The item search's value payload is ~1.1 MB gzipped. It is the largest data
+	   file of the site and only needed once the Werte group is used, so it loads
+	   on demand (web/filter-ui.js draws that button). A link or a remembered
+	   filter that already selects a value loads it right away. */
+	var filterwerte = null;
+	window.MQL_LADE_FILTERWERTE = function () {
+		if (window.MQL_GEGENSTAND_FILTERWERTE) { return Promise.resolve(); }
+		if (!filterwerte) {
+			filterwerte = new Promise(function (fertig, scheitern) {
+				var skript = document.createElement('script');
+				skript.src = 'gegenstand-filterwerte.js' + stempel();
+				skript.onload = function () { fertig(); };
+				skript.onerror = function () { filterwerte = null; scheitern(new Error('filterwerte')); };
+				document.body.appendChild(skript);
+			});
+		}
+		return filterwerte;
+	};
+
 	// Pages with their own data file: the reward index, the recipe browser and
 	// a single item (which reads the same reward index).
 	var seite = document.body.getAttribute('data-seite');
@@ -218,12 +237,22 @@
 	}
 	if (seite === 'gegenstaende') {
 		lade('stand.js?t=' + Date.now(), function () {
+			var werte = new URLSearchParams(location.search).has('werte');
+			try {
+				var gemerkt = !werte && window.MQL_FILTER && window.MQL_FILTER.readState('gegenstaende', sprache);
+				if (gemerkt) { werte = new URLSearchParams(gemerkt.query).has('werte'); }
+			} catch (e) { /* no storage: the group asks for the file when opened */ }
+			function zeichnen() {
+				if (window.MQL_GEGENSTAENDE_ZEICHNEN) { window.MQL_GEGENSTAENDE_ZEICHNEN(); }
+			}
 			ladeParallel([
 				'gegenstaende-' + sprache + '.js' + stempel(),
-				'gegenstand-filterwerte.js' + stempel(),
 				'gegenstand-wertarten-' + sprache + '.js' + stempel()
 			], function () {
-				if (window.MQL_GEGENSTAENDE_ZEICHNEN) { window.MQL_GEGENSTAENDE_ZEICHNEN(); }
+				if (!werte) { zeichnen(); return; }
+				/* A deep link with a selected value needs the values before the
+				   first paint, otherwise the filter would drop its selection. */
+				window.MQL_LADE_FILTERWERTE().then(zeichnen).catch(zeichnen);
 			});
 		});
 		return;

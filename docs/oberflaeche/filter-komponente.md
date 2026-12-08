@@ -348,3 +348,25 @@ categories via facets.
 `tests/browser_filter_refinements.js` checks DE/EN/FR: vanished empty
 armour type for weapon sets, kept active zero selection, nested
 find areas, landscape selection, reload and mobile view.
+
+### A group that loads its payload on request (08.12.2026)
+
+The item search's value payload (`gegenstand-filterwerte.js`, 5,8 MB raw,
+~1,1 MB gzip) was the largest script of the site and loaded on every visit,
+although the **Werte** group starts folded. A group may now carry
+`lazyLoad` and `lazyLabel`: `filter-ui.js` renders one button inside the group
+instead of options and calls the function only when a player presses it. A
+group with `lazyLoad` is not hidden for having no options.
+
+`web/gegenstaende-filter.js` fills the group in place after the file arrives:
+it sets `statData`/`statKeys`, fills the options of **Werte** and **Weitere
+Werte**, removes `lazyLoad` and calls the mounted controller's `reload()`. The
+panel (and the phone dialog) therefore stays open; the filter is not rebuilt.
+An address or a remembered state that already selects a value loads the file
+before the first paint, otherwise the selection would be dropped:
+`MQL_LADE_FILTERWERTE()` in `web/sprache.js` loads once and is shared.
+
+Measured on `/de/gegenstandssuche/`: 16.039 KB → 10.257 KB and one request
+fewer at 1280 and 390 px; the group answers 13 common and 21 further values,
+and `?werte=AGILITY` narrows 80.758 to 15.509 items. `tests/messung_assets.js`
+holds the new ceiling.

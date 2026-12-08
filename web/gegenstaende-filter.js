@@ -12,6 +12,10 @@
 		if (!data || !data.e) { return; }
 		var statData = settings.statsFilter ? window.MQL_GEGENSTAND_FILTERWERTE : null;
 		var statTypes = settings.statsFilter ? window.MQL_WERTARTEN : null;
+		/* The value payload is the largest data file of the site. Without it the
+		   Werte group still exists, but as a single load button; the file comes
+		   only when a player opens the group. */
+		var statsLaden = settings.statsFilter && !statData && !!window.MQL_LADE_FILTERWERTE;
 		var statKeys = statData && statTypes ? statData.keys.filter(function (key) {
 			return Boolean(statTypes.namen && statTypes.namen[key]);
 		}) : [];
@@ -89,13 +93,42 @@
 		var statsGruppe = statOptionen.length ? {
 			id:'stats',kind:'multi',label:beschriftung('stats',T('gs_werte')),
 			initialOpen:false, options:haeufigeStatOptionen
+		} : statsLaden ? {
+			/* No options yet: the component renders the load button instead of an
+			   empty group and calls this once. */
+			id:'stats',kind:'multi',label:beschriftung('stats',T('gs_werte')),
+			initialOpen:false, options:[], lazyLabel:T('gs_werte_laden'),
+			lazyLoad:function () { return werteNachladen(); }
 		} : null;
 		/* The remaining values are their own group but share the same filter:
 		   one state, one set of chips, one address key. */
-		var statsMehrGruppe = weitereStatOptionen.length ? {
+		var statsMehrGruppe = (settings.statsFilter && (weitereStatOptionen.length || statsLaden)) ? {
 			id:'stats-mehr',kind:'multi',label:T('gs_weitere_werte'),
 			initialOpen:false,stateGroup:'stats',options:weitereStatOptionen
 		} : null;
+		/* The payload arrives after the first paint. Filling the groups in place
+		   keeps the open filter panel (and the phone dialog) where it is; the
+		   reload recomputes facets with the values and redraws both groups. */
+		function werteNachladen() {
+			return window.MQL_LADE_FILTERWERTE().then(function () {
+				statData = window.MQL_GEGENSTAND_FILTERWERTE || null;
+				statTypes = window.MQL_WERTARTEN || statTypes;
+				statKeys.length = 0;
+				((statData && statData.keys) || []).forEach(function (key) {
+					if (!statTypes || !statTypes.namen || statTypes.namen[key]) { statKeys.push(key); }
+				});
+				var alle = statKeys.map(function (key) {
+					return {value:key,label:statTypes.namen[key],groupId:'stats'};
+				});
+				statsGruppe.options = alle.filter(function (option) { return wichtigeStats.indexOf(option.value) >= 0; });
+				if (statsMehrGruppe) {
+					statsMehrGruppe.options = alle.filter(function (option) { return wichtigeStats.indexOf(option.value) < 0; });
+				}
+				delete statsGruppe.lazyLoad; delete statsGruppe.lazyLabel;
+				var jetzt = window.MQL_ITEM_FILTER;
+				if (jetzt && jetzt.reload) { return jetzt.reload(); }
+			});
+		}
 		var schadenOptionen=[];
 		if(schadenKeys.length){
 			var vorhanden=new Set();

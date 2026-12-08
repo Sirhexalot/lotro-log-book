@@ -178,13 +178,30 @@
 			(config.groups || []).forEach(function (group) {
 				if (group.nestedOnly) { return; }
 				if (group.available && !group.available(context)) { return; }
-				if (['multi','single','tree'].includes(group.kind) && !(group.options||[]).some(function(option){return visibleOption(group,option);})) { return; }
+				/* A group whose payload is large loads it only when asked. It has no
+				   options yet, so the usual "nothing to show" guard must not hide it. */
+				if (!group.lazyLoad && ['multi','single','tree'].includes(group.kind) && !(group.options||[]).some(function(option){return visibleOption(group,option);})) { return; }
 				var details = node('details'); details.dataset.key = group.id;
 				details.className = 'filter-group filter-group-'+group.kind;
 				var gruppenZustand = state.filters[group.stateGroup || group.id];
 				details.open = openStates.has(group.id) ? openStates.get(group.id) : group.initialOpen !== false || (Array.isArray(gruppenZustand) && gruppenZustand.length > 0);
 				var groupSummary = node('summary'); groupSummary.className = 'filter-group-heading';
 				groupSummary.append(arrow(),node('span',group.label)); details.appendChild(groupSummary);
+				if (group.lazyLoad) {
+					/* The button stays inside the folded group: opening it is the
+					   decision to pay for the payload, not a page-load side effect. */
+					var lazy = node('div'); lazy.className = 'filter-lazy';
+					var laden = node('button',group.lazyLabel || group.label); laden.type = 'button';
+					laden.dataset.filterKey = group.id + ':lazy';
+					laden.addEventListener('click',function () {
+						laden.disabled = true; laden.textContent = text('loading');
+						Promise.resolve(group.lazyLoad()).catch(function () {
+							laden.disabled = false; laden.textContent = group.lazyLabel || group.label;
+						});
+					});
+					lazy.appendChild(laden); details.appendChild(lazy);
+					groups.appendChild(details); return;
+				}
 				if (group.kind === 'range') {
 					var range = node('div'); range.className = 'filter-range';
 					['min','max'].forEach(function (key) {
