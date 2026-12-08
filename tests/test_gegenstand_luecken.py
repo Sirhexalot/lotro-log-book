@@ -8,7 +8,8 @@ import json
 import unittest
 from pathlib import Path
 
-from tools.gegenstand_luecken import CLIENT_ITEMS, bericht, kennung
+from build_items import ITEM_META
+from tools.gegenstand_luecken import bericht, kennung
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
@@ -28,10 +29,10 @@ class LueckenTests(unittest.TestCase):
 
     def test_every_shown_item_exists_in_the_client(self):
         """The finder may not invent an id the game does not know."""
-        if not CLIENT_ITEMS.is_file():
+        if not ITEM_META.is_file():
             self.skipTest('Client-Katalog nicht vorhanden')
-        from tools.gegenstand_luecken import client_daten
-        client = set(client_daten())
+        records = json.loads(ITEM_META.read_text(encoding='utf-8'))['items']
+        client = {kennung(record['id']) for record in records}
         fehlend = sorted(finder_ids() - client)
         self.assertEqual(fehlend, [], 'Finder-IDs ohne Client-Eintrag: %s' % fehlend[:10])
 
