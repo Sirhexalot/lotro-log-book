@@ -66,8 +66,10 @@ class HeroTest(unittest.TestCase):
                 self.assertTrue((ROOT / 'webp' / lang / '268437554.webp').is_file(), lang)
 
     def test_map_is_only_shown_where_it_helps(self):
-        self.assertIn('@media (min-width: 1100px)', CSS)
-        self.assertIn('@media (min-width: 641px) and (max-width: 1099px)', CSS)
+        # The band follows the breakpoint scale (docs/oberflaeche/breakpoints.md):
+        # the wide hero starts at 1000 px, the middle band ends at 999.
+        self.assertIn('@media (min-width: 1000px)', CSS)
+        self.assertIn('@media (min-width: 701px) and (max-width: 999px)', CSS)
         self.assertIn('body.landing .hero::before', CSS)
         # A readable page needs an overlay over the picture.
         self.assertIn('body.landing .hero::after', CSS)

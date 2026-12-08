@@ -43,7 +43,7 @@
 .questfinder .finder-ergebnisse > li > .manueller-status {
 	grid-column: 2; grid-row: 1; margin: 12px 4px 0 12px;
 }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
 	.questfinder .finder-ergebnisse > li { grid-template-columns: minmax(0, 1fr); }
 	.questfinder .finder-ergebnisse > li.mql-row,
 	.questfinder .finder-ergebnisse > li.mql-row-heading { grid-template-columns:54px minmax(0,1fr); }

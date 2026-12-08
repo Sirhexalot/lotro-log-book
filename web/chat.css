@@ -101,7 +101,7 @@
 	font-weight: var(--gewicht-normal);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
 	.chat-adresse {
 		align-items: stretch;
 	}

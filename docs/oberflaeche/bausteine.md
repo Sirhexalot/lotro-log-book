@@ -222,3 +222,5 @@ styling framework is considered.
 Checks: `tests/test_bausteine.py` (route off/on, switch stays off, sections,
 no public table entry) and `tests/browser_bausteine.js` (15 sections, tabs,
 light/dark, four widths, phone without horizontal overflow).
+
+The widths follow the shared scale in [`breakpoints.md`](breakpoints.md).

@@ -159,7 +159,7 @@
 	list-style: none;
 }
 
-@media (min-width: 980px) {
+@media (min-width: 900px) {
 	.inhalte-liste {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -231,7 +231,7 @@
 	gap: 12px;
 }
 
-@media (min-width: 760px) {
+@media (min-width: 700px) {
 	.abenteuer-raster {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -556,7 +556,7 @@
 
 /* On a phone the drawn labels are too close for floating badges: the map stays
    a picture and the six regions become a chip row underneath it. */
-@media (max-width: 600px) {
+@media (max-width: 700px) {
 	.welt-marken {
 		position: static;
 		display: flex;

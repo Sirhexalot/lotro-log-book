@@ -21,7 +21,7 @@
 	font-size: var(--text-kompakt);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 700px) {
 	.llb-fakten:not([data-dichte="kompakt"]) { grid-template-columns: 1fr; gap: 0; }
 	.llb-fakten:not([data-dichte="kompakt"]) dd { margin-bottom: 10px; }
 }

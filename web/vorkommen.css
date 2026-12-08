@@ -21,7 +21,7 @@
 .landmarken-status-legende i{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;background:var(--offen);border:1px solid var(--rand)}
 .landmarken-status-legende i[data-status="belegt"]{background:var(--fertig)}
 .landmarken-kartenliste li[data-entdeckt="true"]::marker{color:var(--fertig)}
-@media(max-width:600px){.landmarken-kartenliste{columns:1}}
+@media(max-width:700px){.landmarken-kartenliste{columns:1}}
 
 /* The list: on a wide screen five columns, on the phone one text block per
    entry. The tier names (Lehrling … Sul Madásh) are too long to stand beside

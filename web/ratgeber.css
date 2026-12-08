@@ -115,7 +115,7 @@
 .rat-wege strong { display: block; margin-bottom: 2px; }
 .rat-lokal { margin-top: 20px; font-size: var(--text-klein); }
 
-@media (max-width: 760px) {
+@media (max-width: 700px) {
 	.rat-blatt { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 	.rat-mitte { grid-column: 1 / -1; grid-row: 1; flex-direction: row; align-items: center; }
 	.rat-bild { min-height: 120px; flex: 0 0 100px; }

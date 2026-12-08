@@ -41,7 +41,7 @@
 	margin: 0 0 .5rem; font-size: var(--text-bedienung); }
 .sets-sort > span { color: var(--schwach); }
 .sets-sort a[aria-current="true"] { color: var(--text); font-weight: var(--gewicht-bold); text-decoration: none; }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
 	.giver-kopf { align-items: flex-start; }
 	.giver-symbol { width: 48px; height: 48px; }
 	.giver-symbol svg { width: 30px; height: 30px; }

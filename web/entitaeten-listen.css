@@ -31,7 +31,7 @@
 .related-results .sets-zeile .sets-preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
 .related-results .sets-zeile strong { font-weight: var(--gewicht-normal); }
 .related-results .sets-zeile .sets-meta { display: block; color: var(--schwach); font-size: var(--text-bedienung); margin-top: .25rem; }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
 	.related-results > li { grid-template-columns: minmax(0, 1fr); }
 	.related-results > li.mql-row,
 	.related-results > li.mql-row-heading,

@@ -172,7 +172,7 @@ footer p {
 footer p:last-child { padding-bottom: 16px; }
 .leise { opacity: .85; }
 
-@media (max-width: 640px) {
+@media (max-width: 700px) {
 	.intro h2 { font-size: var(--text-abschnitt-gross); }
 	main { padding-top: 20px; }
 }
@@ -240,7 +240,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
  * screens it stays a quiet, blurred texture: a phone would pay 200 kB for a
  * picture it can barely show. From 1100 px it becomes a visible map beside the
  * text, faded into the page so every line keeps its contrast. */
-@media (min-width: 641px) and (max-width: 1099px) {
+@media (min-width: 701px) and (max-width: 999px) {
 	body.landing .hero::before {
 		content: '';
 		position: absolute;
@@ -262,7 +262,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 			linear-gradient(180deg, var(--llb-palette-rgba-20-17-14-p85), var(--llb-palette-rgba-20-17-14-p62) 45%, var(--llb-palette-rgba-20-17-14-p9));
 	}
 }
-@media (min-width: 1100px) {
+@media (min-width: 1000px) {
 	body.landing .hero {
 		min-height: 396px;
 		padding: 40px 20px 32px;

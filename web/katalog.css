@@ -45,7 +45,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-seite footer { padding: 16px; }
 #katalog-status { color: var(--schwach); }
 #katalog-status[data-done="true"] { color: var(--fertig); }
-@media (max-width: 640px) {
+@media (max-width: 700px) {
     .katalog-inhalt { padding-inline: 12px; }
     .katalog-ziele ol { padding-left: 20px; }
 }
@@ -89,7 +89,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-gabe .symbol { width: 20px; height: 20px; margin-right: 0; vertical-align: middle; }
 .katalog-gabe svg { width: 18px; height: 18px; color: var(--gold); flex: 0 0 auto; }
 .katalog-gabe-art { color: var(--schwach); }
-@media (max-width: 640px) {
+@media (max-width: 700px) {
 	.katalog-gaben { grid-template-columns: 1fr; }
 }
 
@@ -192,7 +192,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-gabe .mql-row-icon { flex: 0 0 auto; }
 /* Context: two blocks of label/value pairs side by side. */
 .katalog-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
-@media (max-width: 760px) {
+@media (max-width: 700px) {
 	.katalog-gaben, .katalog-zwei { grid-template-columns: 1fr; }
 	.katalog-ort-flex .llb-karte { flex: 1 1 100%; max-width: 100%; }
 }
@@ -252,7 +252,7 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--llb-palette-e6a94d); }
 .katalog-boni b { min-width: 3.2em; font-weight: var(--gewicht-normal); color: var(--llb-palette-8ab681); font-variant-numeric: tabular-nums; }
 .katalog-boni span { color: var(--text); }
 
-@media (max-width: 640px) {
+@media (max-width: 700px) {
 	body[data-art="i"] .katalog-kopf h1 { font-size: var(--text-titel-spezial-mobil); }
 	.katalog-grundwert b { font-size: var(--text-abschnitt-gross); }
 }
@@ -302,6 +302,6 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--llb-palette-e6a94d); }
 .item-vergleich-zeile .ist-gleich { color: var(--schwach); }
 .item-vergleich-quiet { margin: 8px 0 0; font-size: var(--text-klein); color: var(--schwach); }
 .item-vergleich-hinweis { margin: 0; font-size: var(--text-bedienung); }
-@media (max-width: 640px) {
+@media (max-width: 700px) {
 	.item-vergleich-zeile { grid-template-columns: minmax(0, 1fr) 58px 78px 62px; gap: 4px; font-size: var(--text-klein); }
 }

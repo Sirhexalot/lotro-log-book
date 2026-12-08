@@ -747,7 +747,7 @@ body[data-seite="start"] main { max-width: var(--huelle); margin-inline: auto; p
 	.seitenfuss .sprachen { grid-column: 2; grid-row: 1; justify-self: end; }
 	.footer-rechts { grid-column: 1 / -1; grid-row: 2; justify-self: center; text-align: center; }
 }
-@media (max-width: 640px) {
+@media (max-width: 700px) {
 	.funktionen { grid-template-columns: 1fr; }
 	.neuigkeiten { padding: 16px; }
 	.intro h2 { font-size: var(--text-titel); }
@@ -960,7 +960,7 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gol
 .status-zeile { display: flex; align-items: center; gap: 8px; }
 .status-zeile > a:first-child { min-width: 0; flex: 1 1 auto; }
 .status-zeile > .manueller-status { margin-left: auto; flex: 0 0 auto; }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
 	.status-zeile { align-items: flex-start; flex-wrap: wrap; }
 	.status-zeile > .manueller-status { width: 100%; margin: 4px 0 0; }
 	.status-kennung { margin-top: 0; }
