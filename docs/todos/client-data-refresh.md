@@ -197,3 +197,28 @@ entries that the inventory did not know (among them the frames `70077BDB` to
   the reward list (the default is the neutral catalogue now), and the catalogue
   build runs with `--no-lua`, which left that Lua stale in the cache — a Lua
   refresh was needed once.
+
+## 08.12.2026: gate, catalogue inputs and build comparison
+
+The automation of this work is prepared; the first run through it is still
+supervised.
+
+- `tools/datenlauf.py` holds the client archive state and decides whether a run
+  is worth starting. Graphics-only patches (02.12. was one) stop it with a
+  sentence instead of an hour of work. State: `~/.cache/llb-datenlauf/stand.json`,
+  set once for the current client (patch 02.12.2026, catalogue 2026-12-07).
+- `tools/katalog_diff.py` compares two finished catalogue builds, plain or
+  gzipped. Checked against the published `2026-12-07` build: no differences, 5
+  seconds for all eleven families.
+- `llb.catalogue.all` takes `--data`/`--export` and resolves the newest dated
+  directory per input family (export, NPCs, positions, placed entities, rewards,
+  recipes, items, vendor stock, barter). A full rebuild from these inputs
+  reproduced the active 2026-12-07 catalogue record for record.
+- `docs/betrieb/datenlauf.md` is the ordered run sheet; the two OpenChamber tasks
+  (18:00 reminder, 21:00 gated run) follow it.
+
+Open in that sheet: the scoped `export_sources --ids` runs behind
+`npcs-<date>/raw.jsonl` (vendor occupation titles) and `placed-<date>/raw.jsonl`
+(deed hunting hints) have no archived id lists, so a patch keeps those fields at
+the previous state until the lists are rebuilt from the inventory. Map pictures
+and terrain stay a separate confirmed step.
