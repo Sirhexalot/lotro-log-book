@@ -86,3 +86,5 @@ web/taten-index-*.js
 web/referenz.js
 web/skalierung.js
 web/umschmieden.js
+# Handgeschrieben: Kapitelgruppierung der Epik (keine erzeugten Daten).
+!web/epik-kapitel.js

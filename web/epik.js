@@ -77,6 +77,10 @@
 		// book's progress, so a mark would contradict the hint above it.
 		li.className = ohneStatus ? 'offen' : (lage.status === 'fertig' ? 'erledigt' : 'offen');
 		if (lage.nichtGezahlt) { li.className = 'nicht-gezaehlt'; }
+		// Side content stays reachable under "open", but it is no chapter and
+		// does not count towards the book. The muted row and the note say so.
+		var neben = !!(window.MQL_EPIK_KAPITEL && window.MQL_EPIK_KAPITEL.istNebeninhalt(quest));
+		if (neben) { li.classList.add('nicht-gezaehlt'); }
 		if (host.aktiv(kennung(quest))) { li.classList.add('aktiv'); }
 		var symbol = ohneStatus ? null
 			: { fertig: ['✓', 'filter_erledigt'], laufend: ['◐', 'filter_laufend'], offen: ['○', 'filter_offen'] }[lage.status];
@@ -104,6 +108,12 @@
 			vermerk.className = 'vermerk instanz-teil';
 			vermerk.textContent = t('mit_instanz') + (teile.length ? ': ' + teile.join(' · ') : '');
 			name.appendChild(vermerk);
+		}
+		if (neben) {
+			var nebenVermerk = document.createElement('span');
+			nebenVermerk.className = 'vermerk nebeninhalt';
+			nebenVermerk.textContent = t('nebeninhalt');
+			name.appendChild(nebenVermerk);
 		}
 		li.appendChild(name);
 		if (quest.l) {
@@ -136,6 +146,43 @@
 			: { erledigt: 0, gesamt: zaehlbar(rowsListe).length };
 		return z.erledigt + '/' + z.gesamt;
 	}
+	/** Chapters of one book, judged by the imported state. Side content and
+	 * variants do not inflate the number; a finished variant finishes its
+	 * chapter. */
+	function kapitelZaehle(rowsListe) {
+		var modul = window.MQL_EPIK_KAPITEL;
+		if (!modul || !host) { return null; }
+		return modul.zaehle(rowsListe, function (quest) {
+			return host.status(quest).lage === 'fertig';
+		});
+	}
+	function buchFortschritt(buchRows, buchName) {
+		if (istProlog(buchName)) { return String(buchRows.length); }
+		var z = kapitelZaehle(buchRows);
+		// A book without chapters (an interlude, an afterword) keeps its own
+		// row progress instead of showing 0/0.
+		if (!z || !z.gesamt) { return fortschritt(buchRows); }
+		return z.erledigt + '/' + z.gesamt;
+	}
+	function bandFortschritt(gruppe, gruppeRows) {
+		var modul = window.MQL_EPIK_KAPITEL;
+		if (!modul || !gruppe.buecher || !gruppe.buecher.length) {
+			var z = kapitelZaehle(gruppeRows);
+			return z && z.gesamt ? z.erledigt + '/' + z.gesamt : fortschritt(gruppeRows);
+		}
+		// Sum the books: the same chapter number in two books is not the same
+		// step, and side-only books do not count towards the volume.
+		var erledigt = 0, gesamt = 0, hatKapitel = false;
+		gruppe.buecher.forEach(function (buch) {
+			if (istProlog(buch.name)) { return; }
+			var rows = buch.ids.map(function (id) { return daten.quests[id]; }).filter(Boolean);
+			var z = modul.zaehle(rows, function (quest) {
+				return host.status(quest).lage === 'fertig';
+			});
+			if (z.gesamt) { erledigt += z.erledigt; gesamt += z.gesamt; hatKapitel = true; }
+		});
+		return hatKapitel ? erledigt + '/' + gesamt : fortschritt(gruppeRows);
+	}
 
 	function zeichneGruppe(gruppe) {
 		var gruppeRows = rows(gruppe);
@@ -147,7 +194,7 @@
 		var eingegrenzt = !!suchbegriff || !!(host.filterAktiv && host.filterAktiv());
 		if (eingegrenzt && !gefiltert.length) { return []; }
 		var aufgeklappt = offen[gruppe.name] === true || eingegrenzt;
-		var kopf = leseKopf(gruppe.name, fortschritt(gruppeRows), aufgeklappt, function () {
+		var kopf = leseKopf(gruppe.name, bandFortschritt(gruppe, gruppeRows), aufgeklappt, function () {
 			offen[gruppe.name] = !aufgeklappt;
 			zeichnen();
 		}, 'epik-band');
@@ -163,7 +210,7 @@
 				if (eingegrenzt && !buchGefiltert.length) { return; }
 				var schluessel = gruppe.name + '|' + buch.name;
 				var buchOffen = offen[schluessel] === true || eingegrenzt;
-				var anzahl = istProlog(buch.name) ? String(buchRows.length) : fortschritt(buchRows);
+				var anzahl = buchFortschritt(buchRows, buch.name);
 				var buchKopf = leseKopf(buch.name, anzahl, buchOffen, (function (schluessel, buchOffen) {
 					return function () {
 						offen[schluessel] = !buchOffen;

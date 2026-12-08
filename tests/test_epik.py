@@ -115,6 +115,7 @@ class EpikTest(unittest.TestCase):
         release = (ROOT / 'tools' / 'build_release.py').read_text(encoding='utf-8')
         guard = release.split('def pruefen(', 1)[1].split('\ndef ', 1)[0]
         self.assertIn("'epik.js'", guard)
+        self.assertIn("'epik-kapitel.js'", guard)
         self.assertIn("'epik.css'", guard)
         self.assertIn("('epik-%s.js' % sprache)", guard)
         for lang in LANGS:

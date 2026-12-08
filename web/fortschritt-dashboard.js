@@ -409,6 +409,7 @@
 			var dataPromise = window.MQL_DASHBOARD_EMPFEHLUNGEN
 				? Promise.resolve() : load('/fortschritt-empfehlungen-' + lang + '.js');
 			recommendationPromise = Promise.all([dataPromise,
+				window.MQL_EPIK_KAPITEL ? Promise.resolve() : load('/epik-kapitel.js'),
 				window.MQL_EPIK_DATEN ? Promise.resolve() : load('/epik-' + lang + '.js'),
 				window.MQL_REFERENZ ? Promise.resolve() : load('/referenz.js')]);
 		}
@@ -420,26 +421,21 @@
 		}).catch(function () {});
 	}
 	function epicSuggestion(entry) {
-		var epic = window.MQL_EPIK_DATEN;
+		var epic = window.MQL_EPIK_DATEN, modul = window.MQL_EPIK_KAPITEL;
 		if (!entry.importMeta || entry.importMeta.quests !== true ||
-			!epic || !epic.gruppen || !epic.quests) { return ''; }
+			!epic || !epic.gruppen || !epic.quests || !modul) { return ''; }
 		var done = new Set(entry.quests || []);
-		for (var g = 0; g < epic.gruppen.length; g++) {
-			var group = epic.gruppen[g];
-			for (var b = 0; b < (group.buecher || []).length; b++) {
-				var book = group.buecher[b];
-				for (var q = 0; q < book.ids.length; q++) {
-					var quest = epic.quests[book.ids[q]];
-					if (quest && !quest.pr && !done.has(quest.i)) {
-						return '<li><a href="/' + lang + '/' +
-							(lang === 'de' ? 'aufgabe' : lang === 'en' ? 'quest' : 'quete') + '/' +
-							esc(quest.i) + '/"><span class="fortschritt-rat-name">' + esc(quest.n) + '</span></a>' +
-							'<span class="fortschritt-rat-unter">' + esc(group.name) + ' · ' + esc(book.name) + '</span></li>';
-					}
-				}
-			}
-		}
-		return '';
+		var offen = modul.naechste(epic, function (quest) { return done.has(quest.i); });
+		if (!offen) { return ''; }
+		var quest = modul.waehleZeile(offen.rows);
+		if (!quest) { return ''; }
+		var unter = offen.gruppe.name +
+			(offen.buch && offen.buch.name ? ' · ' + offen.buch.name : '');
+		return '<li><a href="/' + lang + '/' +
+			(lang === 'de' ? 'aufgabe' : lang === 'en' ? 'quest' : 'quete') + '/' +
+			esc(quest.i) + '/"><span class="fortschritt-rat-name">' +
+			esc(modul.kapitelName(quest)) + '</span></a>' +
+			'<span class="fortschritt-rat-unter">' + esc(unter) + '</span></li>';
 	}
 	function nearDeeds(entry, data) {
 		var running = entry.laufend || {}, rows = [];
@@ -538,6 +534,7 @@
 		var loadData = window.MQL_DASHBOARD_EMPFEHLUNGEN
 			? Promise.resolve() : load('/fortschritt-empfehlungen-' + lang + '.js');
 		Promise.all([loadData,
+			window.MQL_EPIK_KAPITEL ? Promise.resolve() : load('/epik-kapitel.js'),
 			window.MQL_EPIK_DATEN ? Promise.resolve() : load('/epik-' + lang + '.js'),
 			window.MQL_REFERENZ ? Promise.resolve() : load('/referenz.js')]).then(function () {
 			var inhalt = startSteps(entry, window.MQL_DASHBOARD_EMPFEHLUNGEN || {});

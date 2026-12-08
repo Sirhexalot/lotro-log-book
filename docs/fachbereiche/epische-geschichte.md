@@ -79,11 +79,30 @@ catalogue path.
   does; `filterAktiv()` on the host reports whether anything except the full
   list is asked for. Without a filter the ten volumes stay folded. The numbers
   on the group heads stay progress counts (`erledigt/gesamt`), not match counts.
+- **Counters count chapters, not rows (08.12.2026).** `web/epik-kapitel.js`
+  groups the variants of one story step: `e`-linked alternatives, equal names,
+  equal chapter numbers, a foreword that the client ties to chapter 1, and the
+  epilogue variants. A finished variant finishes its chapter. The book and
+  volume heads show these groups; a volume sums its books, so the same chapter
+  number in two books is never merged. Side content (`Chronik`, `Expedition`,
+  `Instanz`, `Solo-Instanz`, `Wiederholung`, numbered or unnumbered
+  `Zwischenspiel`, unnumbered side quests) stays visible under “open”, is muted
+  and carries the note “Nebeninhalt”, but it is no chapter and does not count.
+  A book without chapters (the Grey Company interlude, an afterword) keeps its
+  own row progress instead of showing 0/0; the prologue keeps its plain count.
+  The dashboard suggestion uses the same chapter groups, so its “continue”
+  chapter and the view's numbers agree.
+- **Before the Shadow is a starting epic (08.12.2026).** `tools/build_epik.py`
+  marks its group with `start: 1` from the stable client key `story:shadow`; the
+  epic view shows it like any volume, but the dashboard only suggests it when
+  the character already has progress there.
 - **The epic data is generated and never versioned.** `web/epik-<sprache>.js`
-  is listed in `.gitignore` like `web/daten-<sprache>.js`. `build_release.py`
-  runs `build_epik.py` before copying `web/`, `pruefen()` refuses a release
-  without `epik.js`, `epik.css` and the three data files, and
-  `tests/test_epik.py` holds that guard.
+  is listed in `.gitignore` like `web/daten-<sprache>.js`; the hand-written
+  chapter module `web/epik-kapitel.js` is explicitly exempted and versioned.
+  `build_release.py` runs `build_epik.py` before copying `web/`, `pruefen()`
+  refuses a release without `epik.js`, `epik-kapitel.js`, `epik.css` and the
+  three data files, and `tests/test_epik.py` holds that guard.
+  `tests/test_epik_kapitel.js` checks the grouping rules.
 
 ## Limits
 

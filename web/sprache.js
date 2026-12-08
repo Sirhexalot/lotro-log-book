@@ -304,6 +304,7 @@
 			ladeParallel([
 				'gebiete-' + sprache + '.js' + stempel(),
 				'fortschritt.js' + stempel(),
+				'epik-kapitel.js' + stempel(),
 				'epik.js' + stempel()
 			], function () {
 				lade('app.js' + stempel(), function () {

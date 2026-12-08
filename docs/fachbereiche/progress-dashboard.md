@@ -17,7 +17,7 @@ copied into this index.
 ## What the page shows
 
 - **Suggestions first**, directly under the character line: one card per topic
-  with the next epic quest, deeds with evidenced partial progress, reputation
+  with the next epic chapter, deeds with evidenced partial progress, reputation
   close to the next tier and recipes missing from a complete recipe import.
 - **Four tiles** with the catalogue total next to the imported number:
   “3.176 von 15.118 · 21 %”, the same for deeds, landmarks and crafting tiers,
@@ -48,16 +48,30 @@ character.
 `fortschritt-empfehlungen-<language>.js` contains compact deed condition
 indexes, recipe names/professions/tiers and only reputation thresholds present
 in the local Companion lore. It contains no character state. The browser loads
-it together with `epik-<language>.js` and `referenz.js` after the index, so the
-cards are visible without a click. The browser uses the active import to
-suggest the first incomplete epic quest only when quest import is complete,
-deeds with evidenced partial-condition progress, known reputation gaps where
-both point thresholds are present, and recipes not in a complete recipe
+it together with `epik-<language>.js`, `epik-kapitel.js` and `referenz.js` after
+the index, so the cards are visible without a click. The browser uses the active
+import to suggest the first open epic chapter only when quest import is
+complete, deeds with evidenced partial-condition progress, known reputation gaps
+where both point thresholds are present, and recipes not in a complete recipe
 import. Recipes carry their “Stufe” (the item level of the result): a recipe
 above the character's level is not suggested, because the character cannot use
 its result yet. Within the highest reachable crafting tier the most advanced
 usable recipes come first. Unknown reputation points and incomplete imports do not become zeroes
 or negative claims.
+
+The epic suggestion follows the story, not the raw quest list
+(`web/epik-kapitel.js`, shared with the epic view):
+
+- Solo, group, class/race and old/new-id variants of one chapter are one step;
+  a finished variant finishes the chapter. The same holds for an `e`-linked
+  foreword and for the epilogue variants.
+- Chronicle, expedition, instance, repeatable, interlude and unnumbered side
+  quests stay visible but are no chapters and never produce a suggestion.
+- “Before the Shadow” is a separate starting epic. Its group carries
+  `start: 1` from `tools/build_epik.py`; the dashboard skips it unless the
+  character already has progress there.
+- The suggestion names the earliest open chapter and links one variant, a solo
+  variant first. It does not claim that the quest is currently acceptable.
 
 ## Landmarks
 
@@ -72,6 +86,8 @@ does not suggest that the remaining places are undiscovered.
 ## Checks
 
 `tests/browser_fortschritt_dashboard.js` covers the page states in all three
-languages at desktop and mobile width; `tests/test_fortschritt_dashboard.py`
-pins the index contents (rows, region positions, tier counts, all languages).
-The real-export check uses the local Companion folder and does not upload it.
+languages at desktop and mobile width; `tests/test_epik_kapitel.js` pins the
+chapter grouping, alternatives, side content and starting-epic rule;
+`tests/test_fortschritt_dashboard.py` pins the index contents (rows, region
+positions, tier counts, all languages). The real-export check uses the local
+Companion folder and does not upload it.

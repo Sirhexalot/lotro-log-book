@@ -324,7 +324,7 @@ def pruefen(ziel: Path) -> list[str]:
                  'auftraggeber.css', 'auftraggeber.js', 'php/src/Givers.php',
                  'php/templates/givers/list.twig', 'php/templates/givers/detail.twig',
                  'abenteuer.css', 'abenteuer.js', 'abenteuer-logik.js',
-                 'epik.js', 'epik.css',
+                 'epik.js', 'epik-kapitel.js', 'epik.css',
                  'chattest/index.php', 'chattest/api.php', 'chattest/basis.php',
                  'chattest/chat.js', 'chattest/chat.css', 'chattest/deep-chat.js',
                   'vorkommen.css', 'vorkommen-detail.js', 'landmarken-detail.js',

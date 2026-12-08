@@ -213,6 +213,11 @@ def baue(lang: str) -> dict:
         if gruppe not in gruppen:
             gruppen[gruppe] = {'name': gruppe, 'art': art, 'buecher': {},
                                'ids': [], 'arc': kategorie_id if art == 'arc' else ''}
+            # "Before the Shadow" is a separate starting epic, not a volume
+            # after the main story. The stable story key keeps the client from
+            # guessing that from a translated group name.
+            if story and story[0] == 'story:shadow':
+                gruppen[gruppe]['start'] = 1
             reihenfolge.append(gruppe)
         if art == 'arc':
             gruppen[gruppe]['ids'].append(kennung)
