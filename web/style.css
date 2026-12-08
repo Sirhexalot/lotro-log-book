@@ -43,12 +43,6 @@ button:hover { background: var(--hover-flaeche); }
 
 .stand { color: var(--schwach); font-size: var(--text-klein); }
 
-.stand-klein {
-	color: var(--schwach);
-	font-size: var(--text-mikro);
-	white-space: nowrap;
-}
-
 .sprachen { display: flex; gap: 2px; margin-left: auto; }
 
 .sprachen button {
@@ -107,9 +101,6 @@ main {
 	background: var(--fläche);
 	border-right: 1px solid var(--rand);
 }
-
-.spalte-gebiete { display: flex; flex-direction: column; overflow: hidden; }
-.spalte-aufgaben { display: flex; flex-direction: column; overflow: hidden; }
 
 .gebietsspalte { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 0 10px; }
 
@@ -210,9 +201,6 @@ main {
 
 .zweig:hover { background: var(--fläche-hell); }
 
-/* Row without a single quest with a target: visible, but toned down. */
-.zweig.ohne-punkte { opacity: .5; }
-
 /* Progress of the row: a green line along the bottom edge. */
 .fortschritt {
 	position: absolute;
@@ -238,25 +226,11 @@ main {
 .ast.tiefe4 > .zweig { padding-left: 48px; font-size: var(--text-klein); color: var(--schwach); }
 
 .zweig.aktiv { background: var(--llb-palette-3a3226); color: var(--llb-palette-fff); }
-.zweig.aktiv .ohneziel {
-	color: var(--schwach);
-	font-size: var(--text-mikro);
-	opacity: .8;
-	white-space: nowrap;
-}
-
 .zahl { color: var(--text); }
 
 .zweig.einzeln { padding-left: 16px; }
 .zweig.einzeln::before { content: '·'; }
 .zweig.einzeln.aktiv { background: var(--llb-palette-3a3226); color: var(--llb-palette-fff); }
-
-.ohneziel {
-	color: var(--schwach);
-	font-size: var(--text-mikro);
-	opacity: .8;
-	white-space: nowrap;
-}
 
 .zahl {
 	color: var(--schwach);
@@ -265,28 +239,7 @@ main {
 	white-space: nowrap;
 }
 
-.blatt.aktiv .ohneziel {
-	color: var(--schwach);
-	font-size: var(--text-mikro);
-	opacity: .8;
-	white-space: nowrap;
-}
-
 .zahl { color: var(--text); }
-
-.liste-kopf {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	padding: 8px 12px;
-	border-bottom: 1px solid var(--rand);
-	font-size: var(--text-kompakt);
-	color: var(--schwach);
-	flex: 0 0 auto;
-}
-
-.liste-kopf button { font-size: var(--text-klein); padding: 2px 6px; }
 
 #liste {
 	margin: 0;
@@ -798,18 +751,6 @@ main {
 .tupfen.laufend { background: var(--laufend); }
 .tupfen.teils { background: linear-gradient(to right, var(--fertig) 50%, var(--offen) 50%); }
 
-.bedienung {
-	position: absolute;
-	left: 10px;
-	bottom: 10px;
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	font-size: var(--text-klein);
-	color: var(--schwach);
-}
-
-.bedienung button { font-size: var(--text-klein); padding: 2px 8px; }
 .hinweis { background: var(--llb-palette-rgba-13-11-9-p8); padding: 2px 8px; border-radius: 3px; }
 
 /* Detail panel on the right */
@@ -832,12 +773,6 @@ main {
 .detail ul { margin: 0; padding-left: 16px; }
 .detail li { margin-bottom: 4px; }
 .detail .leer { color: var(--schwach); }
-.detail .ohneziel {
-	color: var(--schwach);
-	font-size: var(--text-mikro);
-	opacity: .8;
-	white-space: nowrap;
-}
 
 .zahl { color: var(--gold); }
 
@@ -906,8 +841,6 @@ main.seite {
 	padding: 12px 16px;
 	margin: 12px 0;
 }
-.kasten.hinweis-gut { border-color: var(--llb-palette-4d6b49); }
-.kasten.hinweis-warn { border-color: var(--llb-palette-7a6233); }
 .reiter-inhalt[hidden] { display: none; }
 .befehl {
 	display: block;
@@ -954,31 +887,12 @@ main.seite {
 .belohnungsfilter[hidden] { display: none; }
 .belohnungsfilter select { flex: 1 1 auto; min-width: 0; font-size: var(--text-klein); padding: 2px 6px; }
 .bl-liste { margin: 10px 0 0; }
-.bl-karte {
-	border: 1px solid var(--rand); border-radius: 4px; padding: 12px 12px;
-	margin: 12px 0; background: var(--fläche);
-}
-.bl-karte-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.bl-karte-kopf h3 { margin: 0; font-size: var(--text-abschnitt); color: var(--gold); }
-.bl-zahl { color: var(--schwach); white-space: nowrap; }
 .bl-art h4 { margin: 6px 0 4px; font-size: var(--text-normal); }
 .bl-region h5 { margin: 8px 0 2px; font-size: var(--text-bedienung); color: var(--gold); }
 .bl-zone h6 { margin: 4px 0 2px; font-size: var(--text-bedienung); color: var(--schwach); font-weight: var(--gewicht-normal); }
 .bl-quellen { margin: 0 0 6px; }
 .bl-quellen td { padding: 2px 6px; border-bottom: none; }
 .bl-lvl { white-space: nowrap; color: var(--schwach); }
-.bl-titel { border-bottom: 1px solid var(--rand); padding: 6px 0; }
-.bl-titel summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
-.bl-titel-inhalt { padding: 6px 0 4px 12px; }
-.bl-gegenstaende .bl-zeile { cursor: pointer; }
-.bl-gegenstaende td.bl-details { text-align: right; }
-.bl-details-link { color: var(--schwach); text-decoration: none; white-space: nowrap; }
-.bl-details-link:hover { color: var(--gold); text-decoration: underline; }
-.bl-gegenstaende .bl-zeile:hover td,
-.bl-gegenstaende .bl-zeile.offen td { background: var(--fläche-hell); }
-.bl-detail td { background: var(--fläche); padding: 8px 10px; }
-.bl-detail .bl-baum { margin: 0; }
-.rezept-zeile { padding: 0 0 8px; }
 .rezept-steuerung { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
 .rezept-steuerung input[type="search"] { flex: 1 1 240px; }
 .rezept-haken { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--text-bedienung); color: var(--schwach); cursor: pointer; }
@@ -1008,7 +922,6 @@ main.seite {
 .rezept-stand.fehlt { color: var(--schwach); }
 .rezept-stand.fremd { color: var(--rand); }
 .rezept-beruf { white-space: nowrap; color: var(--schwach); }
-.tabelle td.rezept-zutaten { white-space: normal; }
 .roh-tabelle td:last-child { white-space: normal; }
 .roh-farbe { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .roh-tabelle tr.hervor td { background: var(--llb-palette-2a2419); }
@@ -1027,7 +940,6 @@ main.seite {
 .rezept-tabelle tbody:first-of-type tr.rezept-stufe th { border-top: none; padding-top: 4px; }
 .rezept-tabelle tbody tr:hover td { background: var(--fläche-hell); }
 .rezept-tabelle tbody tr.rezept-gruppe:hover th { background: none; }
-.rezept-kritisch { margin-top: 2px; color: var(--schwach); }
 
 /* Search page and item page. */
 .suche-feld { display: block; margin: 12px 0 4px; }
@@ -1055,7 +967,6 @@ main.seite {
 .werte { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 12px 0 4px; }
 .werte dt { color: var(--schwach); }
 .werte dd { margin: 0; font-variant-numeric: tabular-nums; }
-.rezept-zeile select { margin-left: 6px; }
 #rezept-tabelle td { vertical-align: top; }
 #rezept-tabelle .schwach { margin-top: 2px; }
 
@@ -1161,9 +1072,7 @@ td.haken-zelle.teil { color: var(--laufend); }
 .tupfen.ring { background: var(--llb-palette-transparent); border: 2px solid var(--llb-palette-fff5d6); box-shadow: 0 0 0 1px var(--llb-palette-211a12); }
 
 /* Status line under the map, beside "reset" */
-.bedienung { right: 10px; flex-wrap: wrap; }
-.bedienung .stand { background: var(--llb-palette-rgba-13-11-9-p8); padding: 2px 8px; border-radius: 3px; font-size: var(--text-klein); }
-.bedienung .stand:empty, .hinweis:empty { display: none; }
+.hinweis:empty { display: none; }
 .ast[hidden], [hidden] { display: none !important; }
 
 /* --- Tidy-up 03.11. -------------------------------------------------- */
@@ -1340,12 +1249,6 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 
 /* Map without zoom; switch between quest givers and objectives */
 .buehne { cursor: default; }
-.umschalter { display: flex; gap: 0; margin-left: auto; }
-.umschalter button { font-size: var(--text-klein); padding: 2px 10px; border-radius: 0; }
-.umschalter button:first-child { border-radius: 3px 0 0 3px; }
-.umschalter button:last-child { border-radius: 0 3px 3px 0; border-left: 0; }
-.umschalter button[aria-pressed="true"] { background: var(--llb-palette-3a3226); border-color: var(--gold); color: var(--text); }
-.umschalter button[aria-pressed="false"] { color: var(--schwach); }
 .schritt { pointer-events: auto; cursor: help; }
 
 /* Facts from the game as tags */
@@ -1356,7 +1259,6 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 #liste li.abschnitt { background: var(--fläche-hell); color: var(--gold); font-size: var(--text-klein); padding: 4px 12px; position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--rand); }
 #liste li.abschnitt span:first-child { flex: 1 1 auto; }
 #liste li.abschnitt.zu { color: var(--schwach); }
-#liste li.listenhinweis { color: var(--schwach); font-size: var(--text-mikro); font-style: italic; cursor: default; }
 .gebietsliste { list-style: none; padding: 0; margin: 10px 0; }
 .gebietsliste li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--rand); cursor: pointer; font-size: var(--text-kompakt); }
 .gebietsliste li:hover { color: var(--gold); }
@@ -1670,9 +1572,6 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 /* Recipe list: result, ingredients and the recipe itself are links. */
 .rezept-tabelle a.zutat { color: inherit; text-decoration: none; }
 .rezept-tabelle a.zutat:hover { color: var(--gold); text-decoration: underline; }
-.rezept-detail { margin-top: 4px; font-size: var(--text-mikro); }
-.rezept-detail a { color: var(--schwach); text-decoration: none; }
-.rezept-detail a:hover { color: var(--gold); text-decoration: underline; }
 .rezept-tabelle td a { text-decoration: none; }
 .rezept-tabelle td a:hover { text-decoration: underline; }
 .rezept-tabelle td:first-child a { color: inherit; }

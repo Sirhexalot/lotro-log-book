@@ -95,9 +95,12 @@ class DarstellungIststandTest(unittest.TestCase):
         # Reward rows use the same tile as every result row.
         belohnungen = read('web/belohnungen.js')
         self.assertIn("'bl-symbol mql-row-icon mql-row-icon-entity'", belohnungen)
-        be_css = read('web/belohnungen.css')
-        self.assertIn('grid-template-columns:64px', be_css)
-        self.assertIn('grid-template-columns: 54px', be_css)
+        self.assertIn("link.className = 'gs-zeile'", belohnungen)
+        self.assertIn('MQL_TABELLE.bauen(', belohnungen)
+        table = read('web/tabelle.css')
+        self.assertIn('.llb-tabelle .gs-zeile > .mql-row-icon,', table)
+        self.assertIn('grid-template-columns: auto minmax(0, 1fr)', table)
+        self.assertIn('width: var(--llb-kachel, 64px)', css)
 
     def test_muted_note_is_one_component(self):
         """Quiet hints and intros share one class instead of three page rules."""

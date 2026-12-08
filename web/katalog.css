@@ -118,8 +118,6 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-werte-raster > div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rand); }
 .katalog-werte-raster dt { color: var(--schwach); }
 .katalog-werte-raster dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
-.katalog-detailspalten { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-items: start; }
-.katalog-detailspalten:has(> section + section) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .entity-detail-grid { margin-block-start: 16px; row-gap: 12px; }
 .entity-detail-grid:not(:has(> :not(script))) { display: none; }
 .entity-detail-grid > * { grid-column: 1 / -1; min-width: 0; }
@@ -144,12 +142,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 	.entity-detail-place-pair:not(:has(> .entity-detail-stats)) > .entity-detail-place { grid-column: 1 / -1; }
 }
 .quest-herkunft .llb-fakten { margin-bottom: 0; }
-.entity-detail-layout .entity-detail-place > .quest-detail-ort { max-width: none; }
 .entity-detail-place .llb-karte { max-width: none; }
-.quest-detail-ort .llb-karte { margin: 0 0 6px; }
-.quest-detail-ort .llb-karte img { width: 100%; height: auto; }
-.quest-detail-ort .llb-hinweis, .quest-detail-ort .llb-aktionen { margin-block: 6px; }
-.quest-ort-nebenlinks { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-block: 6px 0; font-size: var(--text-bedienung); }
 .katalog-abschnitt .mql-row-list { padding-inline-start: 0; }
 .entity-item-description > p:first-child { margin-block-start: 0; }
 .entity-item-description > p:last-child { margin-block-end: 0; }
@@ -160,7 +153,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .llb-reiter ~ [role="tabpanel"] > h3:first-child { margin-top: 0; }
 .llb-flaeche .katalog-gabe svg { width: 30px; height: 30px; margin-inline: 2px; }
 @media (max-width: 700px) {
-	.katalog-detailspalten:has(> section + section), .katalog-werte-raster { grid-template-columns: minmax(0, 1fr); }
+	.katalog-werte-raster { grid-template-columns: minmax(0, 1fr); }
 	.katalog-kompaktleiste #katalog-status { margin-inline-start: 0; }
 }
 .katalog-kopf .llb-aktionen { margin: 0; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
@@ -173,16 +166,8 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 }
 .katalog-abschnitt h3 { font-size: var(--text-bedienung); color: var(--gold); margin: 12px 0 4px; font-weight: var(--gewicht-medium); }
 .katalog-abschnitt ul { margin: 0; padding-left: 20px; }
-/* Place: the map cut beside its description, not above it. */
-.katalog-ort-flex { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-.katalog-ort-flex .llb-karte { margin: 0; flex: 0 0 240px; }
-.katalog-ort-flex > div { flex: 1 1 260px; }
-.katalog-ort-flex p { margin: 0 0 6px; }
 /* Rewards in two columns; each row is a line with the item symbol. */
 .katalog-gaben { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
-.katalog-geben { display: block; }
-.katalog-geben + .katalog-geben { margin-top: 10px; }
-.katalog-geben-art { color: var(--schwach); font-size: var(--text-bedienung); margin-bottom: 2px; }
 .katalog-gabe { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--rand); font-size: var(--text-bedienung); }
 /* A link must look like one, but the quality colour carries information. */
 .katalog-gabe a { color: inherit; text-decoration: underline; text-underline-offset: 2px;
@@ -194,24 +179,14 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
 @media (max-width: 700px) {
 	.katalog-gaben, .katalog-zwei { grid-template-columns: 1fr; }
-	.katalog-ort-flex .llb-karte { flex: 1 1 100%; max-width: 100%; }
 }
 
-.katalog-werte { grid-template-columns: 1fr auto; max-width: 420px; }
-.katalog-werte dd { text-align: right; font-variant-numeric: tabular-nums; }
 .katalog-chips a.katalog-chip { color: var(--gold); text-decoration: none; }
 .katalog-chip.aktiv { border-color: var(--gold); color: var(--gold); }
 
 /* Header on catalogue pages: same logo mark as the app, and the tab row must
    line up with the brand instead of indenting by the wrapper's padding. */
 .kopf-innen .familie-reiter { padding-left: 0; padding-right: 0; }
-/* The search opens the search page; it should look like a link, not a field. */
-.suchen-knopf {
-	display: inline-flex; align-items: center; padding: 4px 0;
-	color: var(--schwach); font-size: var(--text-bedienung); text-decoration: none;
-	border-bottom: 1px solid var(--llb-palette-transparent);
-}
-.suchen-knopf:hover { color: var(--gold); border-bottom-color: var(--gold); }
 /* Space between breadcrumb and title, and between title and chips. */
 .katalog-pfad { margin: 8px 0 12px; }
 .katalog-kopf { margin-bottom: 8px; }
@@ -220,11 +195,6 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 
 /* Action row under the chips on quest pages. */
 
-/* Item index: two jumping-off selects above the list. */
-.katalog-filter { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 6px 0 12px; }
-.katalog-wahl { display: flex; align-items: center; gap: 8px; font-size: var(--text-bedienung); color: var(--schwach); }
-.katalog-wahl select { padding: 6px 10px; border: 1px solid var(--rand); border-radius: 4px;
-	background: var(--fläche); color: var(--text); font-size: var(--text-bedienung); }
 
 /* --- Item page (09.11.2026): the values a player compares, not a fact table.
  * The eyebrow names slot and type, the heading carries the quality colour, the

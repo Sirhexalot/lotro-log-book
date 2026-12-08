@@ -1,10 +1,5 @@
 /* Quest-giver page. The filter list reuses the shared browser shell in sets.css. */
-.giver-kopf { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
-.giver-symbol { flex: 0 0 auto; width: 64px; height: 64px; border: 1px solid var(--rand); border-radius: 4px;
-	display: flex; align-items: center; justify-content: center; color: var(--gold); background: var(--fläche); }
-.giver-symbol svg { width: 40px; height: 40px; }
 .giver-art { margin: .25rem 0 0; color: var(--schwach); }
-.giver-weg a { color: var(--gold); }
 .giver-greeting { margin: 1rem 0; }
 .giver-list { list-style: none; margin: 0; padding: 0; }
 .giver-list > li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; border-bottom: 1px solid var(--rand); padding: .55rem 0; }
@@ -20,7 +15,6 @@
 .giver-hide input { width: auto; accent-color: var(--gold); }
 .giver-progress { margin: .25rem 0 .75rem; }
 .giver-total { margin: 0 0 .5rem; }
-.giver-count { color: var(--schwach); font-weight: var(--gewicht-normal); font-size: var(--text-bedienung); }
 /* Region → landscape tree, the same shape as the item search: the arrow opens
    a branch, the checkbox filters the whole branch. */
 .giver-tree .giver-region { display: flex; align-items: baseline; gap: .35rem; }
@@ -42,9 +36,6 @@
 .sets-sort > span { color: var(--schwach); }
 .sets-sort a[aria-current="true"] { color: var(--text); font-weight: var(--gewicht-bold); text-decoration: none; }
 @media (max-width: 700px) {
-	.giver-kopf { align-items: flex-start; }
-	.giver-symbol { width: 48px; height: 48px; }
-	.giver-symbol svg { width: 30px; height: 30px; }
 	.giver-list > li { grid-template-columns: minmax(0,1fr); }
 	.giver-manual-status { grid-column: 1; grid-row: 3; margin: .3rem 0 0 1.5rem; }
 }
