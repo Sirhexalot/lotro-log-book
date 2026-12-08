@@ -361,6 +361,23 @@ small { font-size: var(--text-bedienung); }
 :root {
 	--llb-raster: repeat(12, minmax(0, 1fr));
 	--llb-raster-abstand: clamp(12px, 1.8vw, 24px);
+	/* One spacing scale: 2-px steps to 24, then 4-px steps. New rules use one
+	   of these values or the nearest one; tests/test_abstaende.py rejects any
+	   other px value in padding, margin and gap. */
+	--abstand-1: 1px;
+	--abstand-2: 2px;
+	--abstand-4: 4px;
+	--abstand-6: 6px;
+	--abstand-8: 8px;
+	--abstand-10: 10px;
+	--abstand-12: 12px;
+	--abstand-16: 16px;
+	--abstand-20: 20px;
+	--abstand-24: 24px;
+	--abstand-32: 32px;
+	--abstand-40: 40px;
+	--abstand-48: 48px;
+	--abstand-64: 64px;
 	--llb-flaechen-innen: clamp(12px, 1.6vw, 20px);
 	--llb-flaechen-ton: var(--llb-palette-29241e);
 	--llb-flaechen-rand: var(--llb-palette-605343);

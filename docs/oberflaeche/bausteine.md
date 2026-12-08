@@ -172,3 +172,26 @@ the quest, so it never stands open and never enters a search snippet.
 - `tests/test_darstellung_iststand.py` fixes surface, grid, rows and map panel; new building blocks get a check there.
 - Tabs are checked by `tests/test_reiter.py` and `tests/browser_reiter.js`; the Python test also fixes the documentation and its references.
 - After removing old rules, a `grep` proves that the old class names no longer occur anywhere.
+
+## Spacing scale (08.12.2026)
+
+`padding`, `margin` and `gap` use one scale: **0, 1, 2, 4, 6, 8, 10, 12, 16,
+20, 24, 32, 40, 48 and 64 px**. `web/gemeinsam.css` names every value as
+`--abstand-<px>` (`--abstand-12`, `--abstand-24`, …), so a rule can either use
+the token or the plain number. Values outside the scale (3, 5, 7, 9, 13, 14,
+18 …) are drift: they line up with one page and with no other component. This
+is what made "always the same grid" fail in the old stylesheets.
+
+The scale is enforced, not just documented: `tests/test_abstaende.py` reads
+every `web/*.css` and rejects an off-scale value in a spacing declaration.
+`tests/abstaende-baseline.json` freezes the stock of 08.12.2026 (309 values in
+24 files, mostly `style.css`); a file may keep the number it has but not add
+another. A cleanup lowers the number in the same commit, and
+`python3 tests/test_abstaende.py --neu` re-records the baseline. `--liste`
+prints every remaining value with its property. Declarations that use
+`var()`, `calc()`, `clamp()`, `min()` or `max()` are not judged, because the
+computed value is not visible in the source.
+
+`web/filter-ui.css` is the first file at zero. `tests/test_abstaende.py` also
+pins the token list to the scale, so the documentation and the stylesheet
+cannot drift apart.

@@ -203,7 +203,7 @@ class DarstellungIststandTest(unittest.TestCase):
 
     def test_result_rows_align_icon_left_and_progress_right(self):
         css = read('web/filter-ui.css')
-        self.assertIn('padding:9px 0', css)
+        self.assertIn('padding:8px 0', css)
         self.assertIn('justify-self:end', css)
         self.assertIn('padding-inline-start:8px', css)
         self.assertIn('input[type=number]', css)
