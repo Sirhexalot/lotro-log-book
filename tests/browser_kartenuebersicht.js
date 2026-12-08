@@ -38,7 +38,8 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 		assert.equal(themen.length, 9, 'Weitere Inhalte unvollständig: ' + themen.join(', '));
 		assert.ok(themen.includes('Handwerk'), 'Handwerk fehlt in Weitere Inhalte');
 		await page.locator('.landschaft-kachel').filter({ hasText: /^Breeland/ }).first().click();
-		await page.waitForFunction(() => location.hash === '#map-268437653');
+		/* A landscape with its own map opens on a path, not on a hash. */
+		await page.waitForFunction(() => location.pathname.endsWith('/breeland/'));
 		await page.locator('.karten-pfad a').first().click();
 		await page.waitForTimeout(1500);
 		assert.deepEqual(await page.locator('.aufgaben-thema strong').allTextContents(), themen,
@@ -52,12 +53,12 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 			const matches = await page.locator('.landschaft-kachel:visible strong').allTextContents();
 			assert.ok(matches.includes('Isengart'), 'Isengart-Suche findet die Karte nicht: ' + path);
 			await page.locator('.landschaft-kachel').filter({ hasText: /^Isengart/ }).first().click();
-			await page.waitForFunction(() => location.hash === '#map-268446985');
+			await page.waitForFunction(() => location.pathname.endsWith('/isengart/'));
 		}
 
 		await page.goto(base + '/de/karte/', { waitUntil: 'load' });
 		await page.locator('.landschaft-kachel').filter({ hasText: /^Isengart/ }).first().click();
-		await page.waitForFunction(() => location.hash === '#map-268446985');
+		await page.waitForFunction(() => location.pathname.endsWith('/isengart/'));
 		assert.equal(await page.locator('#liste-titel, #listen-titel').first().textContent(), 'Isengart');
 
 		await page.goto(base + '/de/karte/', { waitUntil: 'load' });
