@@ -4,7 +4,7 @@
 .chat-seite .lead {
 	color: var(--text);
 	font-size: var(--text-normal);
-	margin: 4px 0 18px;
+	margin: 4px 0 16px;
 }
 
 .chat-adresse {
@@ -12,7 +12,7 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px;
-	margin: 10px 0 18px;
+	margin: 10px 0 16px;
 }
 
 .chat-adresse code {
@@ -28,7 +28,7 @@
    the copy step, the code block is the answer. */
 .chat-prompt {
 	margin: 10px 0 8px;
-	padding: 12px 14px;
+	padding: 12px 12px;
 	border: 1px solid var(--rand);
 	border-radius: 4px;
 	background: var(--fläche);
@@ -51,20 +51,20 @@
 }
 
 .chat-beispiele {
-	margin: 0 0 18px;
-	padding-left: 22px;
+	margin: 0 0 16px;
+	padding-left: 20px;
 	color: var(--text);
 	font-size: var(--text-fliesstext-kompakt);
 }
-.chat-beispiele li { margin: 5px 0; }
+.chat-beispiele li { margin: 4px 0; }
 
 /* The prompt to report a gap sits between the examples and the progress
    section, so the reader finds it right after trying a question. */
 .chat-feedback {
 	border-top: 1px solid var(--rand);
 	border-bottom: 1px solid var(--rand);
-	margin: 0 0 22px;
-	padding: 14px 0 4px;
+	margin: 0 0 20px;
+	padding: 12px 0 4px;
 }
 
 .chat-feedback h3 { margin-top: 0; }
@@ -74,7 +74,7 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 12px;
-	margin: 0 0 18px;
+	margin: 0 0 16px;
 }
 
 .chat-status {
@@ -86,7 +86,7 @@
 .chat-selbst {
 	border-top: 1px solid var(--rand);
 	border-bottom: 1px solid var(--rand);
-	margin: 18px 0;
+	margin: 16px 0;
 	padding: 10px 0;
 }
 

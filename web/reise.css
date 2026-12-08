@@ -33,7 +33,7 @@ main.reise {
 }
 
 .reise-panel > h2 { margin-top: 0; }
-.reise-einleitung { color: var(--schwach); margin: 0 0 18px; }
+.reise-einleitung { color: var(--schwach); margin: 0 0 16px; }
 .reise-hilfe { color: var(--schwach); font-size: var(--text-bedienung); margin: 8px 0 0; }
 .reise-hilfe code { white-space: nowrap; }
 
@@ -48,11 +48,11 @@ main.reise {
 	margin: 0 0 6px;
 }
 .reise-feld { position: relative; min-width: 0; grid-column: 1; }
-.reise-feld label { display: block; color: var(--gold); font-size: var(--text-bedienung); margin-bottom: 4px; padding-left: 18px; }
+.reise-feld label { display: block; color: var(--gold); font-size: var(--text-bedienung); margin-bottom: 4px; padding-left: 16px; }
 .reise-feld input {
 	width: 100%;
 	font-size: var(--text-normal);
-	padding: 9px 10px 9px 30px;
+	padding: 8px 10px 8px 32px;
 	background: var(--fläche);
 	border: 1px solid var(--rand);
 	border-radius: 4px;
@@ -135,7 +135,7 @@ main.reise {
 	justify-content: space-between;
 	gap: 10px;
 	width: 100%;
-	padding: 7px 11px;
+	padding: 6px 10px;
 	background: none;
 	border: 0;
 	border-radius: 0;
@@ -151,10 +151,10 @@ main.reise {
 /* --- Ergebnis in der Leiste -------------------------------------------- */
 
 .reise-ergebnis:empty { display: none; }
-.reise-ergebnis { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rand); }
+.reise-ergebnis { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rand); }
 .reise-ergebnis h3 { margin: 0 0 10px; }
 .reise-ergebnis p { margin: 8px 0; }
-.reise-block { margin: 22px 0 0; }
+.reise-block { margin: 20px 0 0; }
 
 .reise-hinweis {
 	border-left: 3px solid var(--gold);
@@ -227,14 +227,14 @@ main.reise {
 .reise-schritt-meta .art.langsam { color: var(--schwach); }
 .reise-schritt-meta span + span::before { content: ' · '; white-space: pre; }
 
-.reise-umweg { margin: 18px 0 0; border-top: 1px solid var(--rand); padding-top: 10px; }
+.reise-umweg { margin: 16px 0 0; border-top: 1px solid var(--rand); padding-top: 10px; }
 .reise-umweg summary { cursor: pointer; color: var(--gold); font-size: var(--text-bedienung); }
 .reise-umweg[open] summary { margin-bottom: 8px; }
 
 /* Class skills: folded away until asked for. */
 .reise-skills {
-	margin-top: 22px;
-	padding-top: 14px;
+	margin-top: 20px;
+	padding-top: 12px;
 	border-top: 1px solid var(--rand);
 }
 .reise-skills summary { cursor: pointer; color: var(--gold); font-size: var(--text-normal); }
@@ -243,13 +243,13 @@ main.reise {
 .reise-klasse {
 	width: 100%;
 	font-size: var(--text-bedienung);
-	padding: 7px 9px;
+	padding: 6px 8px;
 	background: var(--fläche);
 	border: 1px solid var(--rand);
 	border-radius: 4px;
 	color: var(--text);
 }
-.reise-ports { columns: 2 220px; margin: 12px 0 0; padding-left: 18px; }
+.reise-ports { columns: 2 220px; margin: 12px 0 0; padding-left: 16px; }
 .reise-ports li { break-inside: avoid; margin-bottom: 6px; font-size: var(--text-bedienung); }
 .reise-ports .schwach { color: var(--schwach); }
 
@@ -288,7 +288,7 @@ main.reise {
 	bottom: 9%;
 	transform: translateX(-50%);
 	margin: 0;
-	padding: 10px 18px;
+	padding: 10px 16px;
 	max-width: min(520px, 80%);
 	text-align: center;
 	color: var(--text);
@@ -311,7 +311,7 @@ main.reise {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
 	gap: 16px;
 	align-content: start;
-	padding: 18px;
+	padding: 16px;
 	max-height: calc(100vh - 108px);
 	overflow-y: auto;
 }
@@ -380,7 +380,7 @@ main.reise {
 .reise-karten-leer {
 	grid-column: 1 / -1;
 	margin: 0;
-	padding: 16px 18px;
+	padding: 16px 16px;
 	color: var(--schwach);
 	background: var(--llb-palette-rgba-20-17-14-p8);
 	border: 1px solid var(--rand);
@@ -397,7 +397,7 @@ main.reise {
 		overflow: visible;
 		border-right: 0;
 		border-bottom: 1px solid var(--rand);
-		padding: 18px 14px 24px;
+		padding: 16px 12px 24px;
 	}
 	.reise-buehne {
 		position: relative;
@@ -407,7 +407,7 @@ main.reise {
 	.reise-karten {
 		grid-template-columns: minmax(0, 1fr);
 		max-height: none;
-		padding: 14px;
+		padding: 12px;
 	}
 	.reise-welt-hinweis { bottom: 6%; max-width: 88%; border-radius: 8px; }
 	.reise-formular { grid-template-columns: 1fr 44px; }

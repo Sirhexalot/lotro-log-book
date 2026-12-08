@@ -25,7 +25,7 @@
 	color: inherit;
 	background: none;
 	border: 0;
-	padding: 9px 8px;
+	padding: 8px 8px;
 	cursor: pointer;
 	text-align: inherit;
 	white-space: nowrap;
@@ -37,7 +37,7 @@
 .llb-tabelle th :is(button,a):focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .llb-tabelle td {
 	border-top: 1px solid var(--rand);
-	padding: 9px 0;
+	padding: 8px 0;
 	vertical-align: top;
 	min-width: 0;
 	overflow-wrap: anywhere;
@@ -45,7 +45,7 @@
 .llb-tabelle td.llb-zahl {
 	width: 10ch;
 	padding-inline-end: 8px;
-	padding-top: 13px;
+	padding-top: 12px;
 	text-align: right;
 	color: var(--text);
 	font-variant-numeric: tabular-nums;
@@ -56,7 +56,7 @@
 	.llb-tabelle th.llb-zahl,
 	.llb-tabelle td.llb-zahl { width: 8ch; }
 	.llb-tabelle td { padding: 8px 0; }
-	.llb-tabelle td.llb-zahl { padding-top: 11px; }
+	.llb-tabelle td.llb-zahl { padding-top: 10px; }
 }
 
 /* Row content: the icon keeps its own column, text and state align beside it.

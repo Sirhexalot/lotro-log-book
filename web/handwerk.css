@@ -2,10 +2,10 @@
 .handwerk-einleitung { margin: 1.25rem 0 1.5rem; max-width: 72ch; }
 .handwerk-seite #hw-rezepte > p,
 .handwerk-seite #hw-rohstoffe > p { display: none; }
-.hw-raster { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; }
+.hw-raster { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; }
 .hw-filter { border-right: 1px solid var(--rand); padding-right: 20px; }
 .hw-filter h3 { font-size: var(--text-bedienung); margin: 1.25rem 0 .5rem; }
-.hw-filter .rezept-berufe, .hw-filter .rezept-stufen { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.hw-filter .rezept-berufe, .hw-filter .rezept-stufen { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
 .hw-filter .rezept-knopf, .hw-filter .rezept-berufe > button { text-align: left; white-space: normal; }
 .hw-filter .rezept-zeile-kopf { display: block; }
 .hw-filter .rezept-haken, .hw-filter .rezept-filter { display: flex; gap: .5rem; margin: .75rem 0; }
@@ -39,14 +39,14 @@
 .handwerk-berufe { margin: 0 0 20px; }
 .beruf-karten {
 	display: grid;
-	gap: 14px;
+	gap: 12px;
 	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 .beruf-karte {
 	border: 1px solid var(--rand);
 	border-radius: 4px;
 	background: var(--fläche-hell);
-	padding: 14px 16px;
+	padding: 12px 16px;
 }
 .beruf-karte h4 { margin: 0 0 6px; color: var(--gold); font-size: var(--text-normal); font-weight: var(--gewicht-normal); }
 .beruf-karte p { margin: 0 0 8px; color: var(--text); font-size: var(--text-bedienung); }

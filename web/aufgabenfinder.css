@@ -51,7 +51,7 @@
 		grid-column: 1; grid-row: 2; margin: 4px 4px 12px;
 	}
 }
-.questfinder .finder-keine-treffer { padding: 14px 4px; color: var(--schwach); }
+.questfinder .finder-keine-treffer { padding: 12px 4px; color: var(--schwach); }
 .questfinder .filter-results-home > button {
 	margin-top: 16px;
 	border: 1px solid var(--rand);

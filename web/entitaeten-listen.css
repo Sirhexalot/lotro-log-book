@@ -38,6 +38,6 @@
 	.related-results > li.mql-row-no-progress,
 	.related-results > li.mql-row-heading-no-progress { grid-template-columns:54px minmax(0,1fr); }
 	.related-results > li > .manueller-status {
-		grid-column: 1; margin: 4px 0 12px 44px;
+		grid-column: 1; margin: 4px 0 12px 40px;
 	}
 }

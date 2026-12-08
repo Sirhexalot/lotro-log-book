@@ -2,7 +2,7 @@
 .feedback-seite > h2 { margin-top: 0; }
 .feedback-seite > p { max-width: 68ch; }
 .feedback-seite form { max-width: 760px; margin-top: 24px; }
-.feedback-feld { display: grid; gap: 6px; margin: 0 0 18px; }
+.feedback-feld { display: grid; gap: 6px; margin: 0 0 16px; }
 .feedback-feld span { font-weight: var(--gewicht-semibold); }
 .feedback-feld textarea,
 .feedback-feld input {
@@ -14,7 +14,7 @@
 .feedback-feld textarea { resize: vertical; min-height: 150px; }
 .feedback-feld :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .feedback-bezug {
-	margin: 18px 0; padding: 10px 12px;
+	margin: 16px 0; padding: 10px 12px;
 	background: var(--fläche); border-left: 3px solid var(--gold);
 	color: var(--schwach); overflow-wrap: anywhere;
 }

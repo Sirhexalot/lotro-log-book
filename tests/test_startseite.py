@@ -15,8 +15,12 @@ LIGHT_CSS = (ROOT / 'web' / 'theme-light.css').read_text()
 
 class ZahlenTest(unittest.TestCase):
     def test_labels_are_separated_without_flex_gap(self):
-        self.assertIn('margin-right: 7px', CSS)
-        self.assertNotIn('gap: 7px', CSS)
+        # The number and its label are separated by the span's margin, not by a
+        # second gap inside the link (two gaps would double the space).
+        span = CSS.split('.zahlen span {', 1)[1].split('}', 1)[0]
+        link = CSS.split('.zahlen a {', 1)[1].split('}', 1)[0]
+        self.assertIn('margin-right: 6px', span)
+        self.assertNotIn('gap:', link)
 
     def test_numbers_stay_left_aligned_in_the_hero_column(self):
         # The figures are not centred; they use the same left edge as the text.
@@ -29,7 +33,7 @@ class ZahlenTest(unittest.TestCase):
         hero = CSS.split('body.landing .hero {', 1)[1].split('}', 1)[0]
         self.assertIn('border-top: 1px solid var(--rand)', row)
         self.assertIn('border-bottom: 1px solid var(--rand)', row)
-        self.assertIn('padding: 22px 0', row)
+        self.assertIn('padding: 20px 0', row)
         self.assertNotIn('border-bottom', hero)
 
     def test_figures_come_from_the_build(self):

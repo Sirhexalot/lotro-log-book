@@ -22,7 +22,7 @@
 .llb-ort-eingebettet {
 	margin: 10px 0 4px;
 	max-width: 940px;
-	padding-inline-start: 76px;
+	padding-inline-start: 64px;
 }
 /* Inside a row the place names need the width the page block gives the map. */
 .llb-ort-eingebettet.llb-ort-wahl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -59,7 +59,7 @@
 .llb-ort-wahl {
 	display: grid;
 	grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-	gap: 18px;
+	gap: 16px;
 	align-items: start;
 }
 

@@ -29,7 +29,7 @@
 .abenteuer-charakter {
 	display: inline-block;
 	margin: 0;
-	padding: 5px 10px;
+	padding: 4px 10px;
 	border: 1px solid var(--rand);
 	border-radius: 3px;
 	background: var(--fläche-hell);
@@ -45,12 +45,12 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 10px;
-	margin: 20px 0 26px;
+	margin: 20px 0 24px;
 }
 
 .hinweis {
 	min-width: 0;
-	padding: 14px 16px;
+	padding: 12px 16px;
 	border: 1px solid var(--rand);
 	border-left: 3px solid var(--gold);
 	border-radius: 4px;
@@ -109,8 +109,8 @@
 
 .seite details.abenteuer-inhalte {
 	max-width: none;
-	margin: 14px 0 18px;
-	padding: 10px 14px;
+	margin: 12px 0 16px;
+	padding: 10px 12px;
 	border: 1px solid var(--rand);
 	border-radius: 4px;
 	background: var(--fläche);
@@ -135,7 +135,7 @@
 }
 
 .inhalte-aktionen button {
-	padding: 5px 11px;
+	padding: 4px 10px;
 	border: 1px solid var(--rand);
 	border-radius: 3px;
 	background: var(--fläche-hell);
@@ -193,7 +193,7 @@
 
 .inhalte-liste select {
 	min-width: 9.5em;
-	padding: 3px 5px;
+	padding: 2px 4px;
 	border: 1px solid var(--rand);
 	border-radius: 3px;
 	background: var(--fläche-hell);
@@ -357,7 +357,7 @@
 }
 
 .karte-gebiete li {
-	padding: 3px 0;
+	padding: 2px 0;
 	border-bottom: 1px solid var(--llb-palette-rgba-58-51-43-p6);
 	font-size: var(--text-bedienung, .875rem);
 }
@@ -433,7 +433,7 @@
 	overflow: hidden;
 }
 .abenteuer-ansicht button {
-	padding: 5px 12px;
+	padding: 4px 12px;
 	border: 0;
 	border-left: 1px solid var(--rand);
 	background: var(--llb-palette-transparent);
@@ -450,7 +450,7 @@
 
 .abenteuer-welt {
 	scroll-margin-top: 120px;
-	margin: 22px 0 26px;
+	margin: 20px 0 24px;
 }
 .welt-kopf h3 { margin: 0 0 2px; font-size: var(--text-abschnitt, 1.25rem); }
 .welt-kopf p { margin: 0 0 10px; }
@@ -476,9 +476,9 @@
 	transform: translate(-50%, -50%);
 	display: flex;
 	align-items: center;
-	gap: 5px;
+	gap: 4px;
 	max-width: 46%;
-	padding: 3px 8px 3px 3px;
+	padding: 2px 8px 2px 2px;
 	border: 1px solid var(--rand);
 	border-radius: 20px;
 	background: var(--llb-palette-rgba-20-17-14-p86);
@@ -511,7 +511,7 @@
 .welt-gebiete { list-style: none; margin: 0; padding: 0; max-height: 430px; overflow: auto; }
 .welt-gebiete li { border-top: 1px solid var(--rand); }
 .welt-gebiete li:first-child { border-top: 0; }
-.welt-gebiet { display: block; width: 100%; padding: 7px 0; }
+.welt-gebiet { display: block; width: 100%; padding: 6px 0; }
 .welt-gebiet:hover { background: var(--fläche-hell); }
 .welt-gebiet[data-selected="true"] { border-left: 2px solid var(--gold); padding-left: 6px; }
 .wg-kopf { display: flex; width: 100%; gap: 8px; align-items: baseline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -522,7 +522,7 @@
 .wg-details:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .wg-name { flex: 1; min-width: 0; font-size: var(--text-fliesstext-kompakt); overflow-wrap: anywhere; }
 .wg-prozent { color: var(--gold); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
-.wg-balken { display: block; height: 3px; margin: 4px 0 3px; background: var(--rand); border-radius: 2px; overflow: hidden; }
+.wg-balken { display: block; height: 3px; margin: 4px 0 2px; background: var(--rand); border-radius: 2px; overflow: hidden; }
 .wg-balken i { display: block; height: 100%; background: var(--gold); }
 .wg-meta { display: block; color: var(--schwach); font-size: var(--text-mikro); }
 
@@ -540,7 +540,7 @@
 }
 .welt-bild { position: relative; margin: 0; border: 1px solid var(--rand); border-radius: 2px; overflow: hidden; background: var(--llb-palette-0d0b09); }
 .welt-bild img { display: block; width: 100%; height: auto; }
-.welt-bild figcaption { padding: 3px 7px; color: var(--schwach); font-size: var(--text-mikro); }
+.welt-bild figcaption { padding: 2px 6px; color: var(--schwach); font-size: var(--text-mikro); }
 .welt-detail h3 { margin: 0; font-size: var(--text-zwischen); }
 .welt-detail [data-vorschau-meta] { margin: 2px 0 8px; }
 .welt-detail p { font-size: var(--text-fliesstext-kompakt); }
@@ -592,7 +592,7 @@
 .region-zurueck-knopf:hover { text-decoration: underline; }
 .region-kopf h3 { margin: 0; font-size: var(--text-abschnitt, 1.25rem); }
 .region-kopf p { margin: 2px 0 10px; }
-.region-raster { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+.region-raster { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
 .region-karte {
 	position: relative;
 	aspect-ratio: 4 / 3;
@@ -659,7 +659,7 @@
 .cluster-titel { color: var(--gold); font-size: var(--text-normal); }
 .cluster-meta { font-size: var(--text-bedienung, .875rem); }
 .gebiet-sortierung { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
-.gebiet-sortierung button { padding: 6px 9px; border: 1px solid var(--rand); border-radius: 3px; background: var(--fläche); color: var(--text); font: inherit; font-size: var(--text-bedienung, .875rem); cursor: pointer; }
+.gebiet-sortierung button { padding: 6px 8px; border: 1px solid var(--rand); border-radius: 3px; background: var(--fläche); color: var(--text); font: inherit; font-size: var(--text-bedienung, .875rem); cursor: pointer; }
 .gebiet-sortierung button[aria-pressed="true"] { background: var(--fläche-hell); border-color: var(--gold); color: var(--gold); }
 .gebiet-sortierung button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .region-liste ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 540px; overflow: auto; }

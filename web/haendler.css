@@ -14,7 +14,7 @@
 /* The first heading stands on the panel's own padding; only the second block
    needs air above it. */
 .vendor-goods h2:not(:first-child) {
-	margin-top: 18px;
+	margin-top: 16px;
 }
 
 .vendor-barter {

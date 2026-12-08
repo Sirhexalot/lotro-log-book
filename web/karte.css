@@ -14,7 +14,7 @@
 	background: var(--llb-palette-14110e);
 }
 .llb-karte img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.llb-karte[data-groesse="gross"] { margin: 0 0 14px; max-width: 640px; }
+.llb-karte[data-groesse="gross"] { margin: 0 0 12px; max-width: 640px; }
 /* An illustration, not a place cut: the whole picture in its own aspect ratio,
    as interior maps are. The picture may grow to the reading width. */
 .llb-karte[data-form="bild"] { max-width: none; aspect-ratio: auto; }

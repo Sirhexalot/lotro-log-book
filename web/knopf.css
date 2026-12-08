@@ -13,7 +13,7 @@
  * The button owns its look; the page owns place and spacing. */
 .llb-knopf {
 	display: inline-block;
-	padding: 8px 14px;
+	padding: 8px 12px;
 	border: 1px solid var(--rand);
 	border-radius: 3px;
 	background: var(--fläche-hell);
@@ -42,7 +42,7 @@
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
-	padding: 9px 18px;
+	padding: 8px 16px;
 	font-size: var(--text-fliesstext-kompakt);
 	font-weight: var(--gewicht-bold);
 }
@@ -61,7 +61,7 @@
 }
 .llb-aktionen a { color: var(--gold); }
 .llb-aktionen[data-dichte="kompakt"] {
-	gap: 4px 14px;
+	gap: 4px 12px;
 	margin: 0 0 12px;
 	font-size: var(--text-kompakt);
 }

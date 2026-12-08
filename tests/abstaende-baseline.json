@@ -1,25 +1,4 @@
 {
   "hinweis": "Bestand vom 08.12.2026. Zahl darf nur sinken; --neu schreibt sie fort.",
-  "dateien": {
-    "abenteuer.css": 24,
-    "aufgabenfinder.css": 1,
-    "chat.css": 10,
-    "entitaeten-listen.css": 1,
-    "epik.css": 1,
-    "fakten.css": 1,
-    "feedback.css": 2,
-    "gegenstaende.css": 12,
-    "gelaende.css": 1,
-    "haendler.css": 1,
-    "handwerk.css": 4,
-    "karte.css": 1,
-    "klassen.css": 13,
-    "knopf.css": 4,
-    "landschaft.css": 15,
-    "ort.css": 2,
-    "ratgeber.css": 20,
-    "reise.css": 21,
-    "reiter.css": 2,
-    "tabelle.css": 4
-  }
+  "dateien": {}
 }

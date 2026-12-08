@@ -12,7 +12,7 @@
 	position: relative; z-index: 1; margin-bottom: -1px;
 }
 .llb-reiter button {
-	display: inline-flex; align-items: center; gap: 7px;
+	display: inline-flex; align-items: center; gap: 6px;
 	min-height: 40px; padding: 8px 16px;
 	border: 1px solid var(--llb-flaechen-rand); border-bottom: 0;
 	border-radius: 6px 6px 0 0;
@@ -31,7 +31,7 @@
 .llb-reiter button[hidden] { display: none; }
 .llb-reiter-zahl {
 	font-size: var(--text-mikro); font-variant-numeric: tabular-nums;
-	padding: 0 5px; border: 1px solid var(--llb-flaechen-rand); border-radius: 10px;
+	padding: 0 4px; border: 1px solid var(--llb-flaechen-rand); border-radius: 10px;
 	color: var(--schwach);
 }
 .llb-reiter button[aria-selected="true"] .llb-reiter-zahl {
