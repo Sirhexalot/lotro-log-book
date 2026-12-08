@@ -64,7 +64,7 @@ if (preg_match($alt, $path)) {
 // A release copies the map images to karten/<lang>/. A local checkout keeps
 // only webp/<lang>/, so the preview would show an empty frame. Serve the same
 // URL from webp/ here; the host needs no such rule.
-if (preg_match('~^/karten/([a-z]{2})/([A-Za-z0-9._-]+)$~', $path, $karte)) {
+if (preg_match('~^/karten/([a-z]{2})/((?:thumb/)?[A-Za-z0-9._-]+)$~', $path, $karte)) {
     $bild = $root . '/webp/' . $karte[1] . '/' . $karte[2];
     if (is_file($bild)) {
         header('Content-Type: image/webp');

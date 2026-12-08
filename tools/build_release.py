@@ -208,15 +208,9 @@ def kopiere_instanzkarten(ziel: Path) -> None:
 
 def baue_karten_vorschauen(ziel: Path) -> None:
     """Create card-sized fallbacks before the terrain manifest is ready."""
-    from PIL import Image
+    from karten_vorschau import erzeuge
     for sprache in SPRACHEN:
-        quelle = ziel / 'karten' / sprache
-        vorschauen = quelle / 'thumb'
-        vorschauen.mkdir()
-        for bild in quelle.glob('*.webp'):
-            with Image.open(bild) as original:
-                original.convert('RGB').resize((320, 240), Image.Resampling.LANCZOS).save(
-                    vorschauen / bild.name, 'WEBP', quality=80, method=4)
+        erzeuge(ziel / 'karten' / sprache, ziel / 'karten' / sprache / 'thumb')
 
 
 def kopiere_gelaende(ziel: Path, quelle: Path) -> None:
