@@ -32,6 +32,17 @@ class ZahlenTest(unittest.TestCase):
         self.assertIn('padding: 22px 0', row)
         self.assertNotIn('border-bottom', hero)
 
+    def test_figures_come_from_the_build(self):
+        # The data build writes the counts, the page only formats them; a
+        # literal number would go stale with the next catalogue run.
+        for lang in ('de', 'en', 'fr'):
+            with self.subTest(lang=lang):
+                seite = (ROOT / 'php' / 'templates' / 'app' / ('start-%s.twig' % lang)).read_text()
+                zeilen = [line for line in seite.splitlines() if 'data-katalogzahl=' in line]
+                self.assertEqual(len(zeilen), 7)
+                for line in zeilen:
+                    self.assertRegex(line, r'data-katalogzahl="[a-z]+">\{\{ zahlen\.[a-z]+ \}\}')
+
     def test_every_figure_links_to_its_page(self):
         for lang in ('de', 'en', 'fr'):
             with self.subTest(lang=lang):

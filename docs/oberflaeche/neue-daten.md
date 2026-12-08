@@ -4,36 +4,43 @@
 
 This concept identifies player-facing uses for the neutral LOTRO catalogue. It
 proposes no implementation and does not change the entity contract. The
-catalogue build verified on 2026-12-07 contains 32 files and is available at
+catalogue build this document is checked against is `2026-12-07` (39 files),
+published at
 [Sirhexalot/lotro-data-catalogue](https://github.com/Sirhexalot/lotro-data-catalogue).
-The following inventory is the supplied verified snapshot, not a promise that
-later builds have identical counts.
+The inventory below is that build's snapshot; a later build will differ. What
+the site already does with it is listed under "Status" below.
 
-The catalogue contains **2,161,535 edges in 15 kinds**:
+The catalogue contains **2,182,536 edges in 18 kinds**:
 
 | Edge kind | Count |
 |---|---:|
-| `prerequisite` | 7,979 |
-| `reward` | 23,201 |
-| `grants` | 3,450 |
-| `located_in` | 33,196 |
-| `detects` | 2,430 |
-| `ingredient` | 29,008 |
-| `result` | 12,482 |
-| `member_of` | 11,159 |
-| `same_as` | 60,364 (12,396 groups) |
-| `requires_class` | 32,504 |
-| `requires_level` | 149,595 |
-| `sold_by` | 91,818 |
-| `bartered_for` | 103,082 |
 | `dropped_in` | 1,601,101 |
+| `requires_level` | 149,703 |
+| `bartered_for` | 103,111 |
+| `sold_by` | 91,818 |
+| `same_as` | 62,447 (13,321 groups) |
+| `located_in` | 33,407 |
+| `requires_class` | 32,522 |
+| `ingredient` | 29,038 |
+| `reward` | 23,201 |
+| `result` | 12,491 |
+| `member_of` | 11,159 |
+| `bestowed_by` | 10,498 |
+| `prerequisite` | 7,979 |
+| `requires` | 4,598 |
+| `grants` | 3,450 |
+| `follows` | 3,417 |
+| `detects` | 2,430 |
 | `part_of` | 166 |
 
-Other relevant entity counts are 152,088 items, 7,925 recipes, 2,293 vendors,
-5,736 chests, 167 instances (including quest, description and duration), 2,809
-landmarks, 2,223 sets, 3,146 titles, 3,929 traits and 20 virtues. Of the items,
-150,639 have at least one source edge and 1,449 have none. Of the titles, 2,539
-have an evidenced source through `grants`.
+Other relevant entity counts are 15,118 quests, 5,528 deeds, 152,196 items,
+7,930 recipes, 2,293 vendors, 5,736 chests, 167 instances (including quest,
+description and duration), 2,809 landmarks, 2,223 sets, 3,146 titles, 3,929
+traits and 20 virtues. Of the items, 151,086 appear in at least one edge;
+101,438 have an acquisition source (vendor, barter, chest, quest or deed
+reward, recipe result) and 50,758 have none — most of them internal records
+that are not published as pages. Of the titles, 2,539 have an evidenced source
+through `grants`.
 
 The site already has item detail pages with source, resource-occurrence,
 crafting and barter sections; a set menu and pages; an instance finder; landmark
@@ -59,6 +66,23 @@ proposals for pages that do not exist.
 Effort estimates cover catalogue adaptation, page models, indexing, user-facing
 copy and verification across DE/EN/FR. They are relative estimates, not
 implementation commitments.
+
+## Status (08.12.2026)
+
+All six building blocks are in the site. The table says where each one lives
+and where the implementation deliberately differs from the proposal.
+
+| Building block | State | Where | Deviation from the proposal |
+|---|:---:|---|---|
+| 1 Complete item provenance | done | Item page groups built in `tools/php_viewmodel.py`, rendered by `php/templates/entity/item.twig` and `_item_group.twig`; edges via `tools/item_source_edges.py` | The honest note for items without evidence is shown (`word.item_no_source`), not omitted |
+| 2 Item variants | done | Display groups `item-variants-<lang>.json`, block `word.variants` in `item.twig` | Groups are per-language display names, not raw `same_as` groups; `same_as` stays an ER fact |
+| 3 Chest evidence | done, narrower | `instance_chests` group in `_item_group.twig` | Only the 172 verified instance chests; no five-chest threshold rule, no chest page |
+| 4 Reverse navigation | done | `title.twig` (sources by quests and deeds), `virtue.twig` (sources), `recipe.twig` (ingredients, results), item page "Hergestellt durch" | A target without a page keeps its name and gets no link |
+| 5 Instance fields and clusters | done | `tools/build_instanzen.py`, `php/src/Instances.php` (duration fact and range filter), `php/templates/instances/detail.twig` (cluster, siblings) | `part_of` is not used as a second hierarchy; cluster and group come from the builder's own fields |
+| 6 Class and level filters | done, not yet published | Item search groups "Spielerklasse" (12) and "Monster-Play" (7), minimum-level range; payload from `tools/build_gegenstandssuche.py` | Monster Play sits in its own filter group beside the player classes |
+
+The published site still lacks block 6; it arrives with the next upload. The
+other five are live.
 
 ## 1. Complete item provenance
 
@@ -306,24 +330,23 @@ This order starts with the most prepared, bounded integrations, establishes
 shared indexing and relation conventions, and leaves the 1.6-million-edge
 chest surface until its performance and interpretation rules are settled.
 
-## Open decisions
+## Decisions taken
 
-1. Should items with no source edges display the proposed explicit note, or
-   should the source section simply be omitted? In either case, the site must
-   not imply that the item is unobtainable.
-2. What precise equivalence does a `same_as` group assert, and should every
-   member be shown when it has no localized name or public item page?
-3. For chest pages, which loot-table conditions and probabilities are safe to
-   aggregate, and should the contents be grouped by class only, or by class
-   and tier/difficulty?
-5. Does `part_of` define the same user-facing hierarchy as the instance
-   builder's existing cluster/group fields, or does it describe another
-   relationship?
-6. Which explicit catalogue classification identifies Monster Play classes,
-   and should they appear beside player classes or in a separate filter group?
-7. Should the reverse links include only targets with public pages, or also
-   name evidence whose target currently has no page (without a link)?
+The questions below were open when this concept was written; each is settled.
+The outcome is part of the implementation named in "Status".
 
-These are content and scope decisions for the website owner. They do not block
-the data inventory or the order proposed above, but they must be settled before
-the corresponding feature is implemented.
+1. **Items without a source** show the explicit note „Für diesen Gegenstand ist
+   hier keine Quelle aufgeführt." The section is not omitted, and the wording
+   claims nothing about the game.
+2. **`same_as` groups** are not shown as they are. The item page displays
+   per-language variant names from `item-variants-<lang>.json`; the site's older
+   name logic was replaced only once the coverage matched. Members without a
+   localized name or a page keep their name without a link.
+3. **Chests**: no chest page and no chances on the item page. Only the verified
+   instance chests appear, each linked to its instance; the generic `dropped_in`
+   tail is not shown.
+5. **`part_of`** does not define a second hierarchy. Clusters and groups come
+   from `cluster` and `group` as the instance builder writes them.
+6. **Monster Play** is its own filter group with 7 classes, separate from the
+   12 player classes; it is never inferred from a name.
+7. **Reverse links** name a target that has no public page without linking it.

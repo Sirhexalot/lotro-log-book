@@ -1919,8 +1919,27 @@ def main() -> int:
         items_index = item_index(item_ctx, data['i'], item_pages, item_filter)
         write_item_browse(folder, items_index)
         rewards = read_assignment(WEB / ('belohnungen-%s.js' % lang), 'MQL_BELOHNUNGEN')
+        # Landing-page figures, each taken from the page the figure links to:
+        # the finder payload for the items, the page models for the rest. The
+        # start page reads them, so a rebuild never leaves old numbers there.
+        funder = read_assignment(WEB / ('gegenstaende-%s.js' % lang), 'MQL_GEGENSTAENDE')
+        reise_datei = DATEN / ('reise-%s.json' % lang)
+        stationen = 0
+        if reise_datei.is_file():
+            reise = json.loads(reise_datei.read_text(encoding='utf-8')) or {}
+            stationen = len(reise.get('knoten') or [])
         (folder / 'browser-counts.json').write_text(
-            json.dumps({'questfinder': len(model['quests']), 'belohnungen': len(rewards['g'])}),
+            json.dumps({
+                'questfinder': len(model['quests']),
+                'belohnungen': len(rewards['g']),
+                'aufgaben': len(data['q']),
+                'taten': len(data['d']),
+                'gegenstaende': len(funder.get('e') or []),
+                'rezepte': len(data['recipe']),
+                'titel': len(data['title']),
+                'tugenden': len(data['virtue']),
+                'stationen': stationen,
+            }, ensure_ascii=False),
             encoding='utf-8')
 
         # Recipe pages link their ingredients; the toggle "Show sources"

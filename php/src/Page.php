@@ -357,6 +357,9 @@ final class Page
         if (in_array($page, ['questfinder', 'belohnungen'], true)) {
             $context['browser_guide'] = $this->browserGuide($page);
         }
+        if ($page === 'start') {
+            $context['zahlen'] = $this->startZahlen($lang);
+        }
         if ($page === 'gegenstandssuche') {
             $filtered = array_intersect_key($_GET, array_fill_keys(
                 ['q', 'kat', 'art', 'platz', 'buendel', 'klasse', 'gattung', 'k', 'qual', 'von', 'bis',
@@ -413,6 +416,25 @@ final class Page
             $context['feedback_token'] = Feedback::formToken();
         }
         return $this->view->render('app/' . $template . '.twig', $context);
+    }
+
+    /**
+     * The landing page's catalogue figures, formatted for the language.
+     *
+     * They come from browser-counts.json, which the data build fills from the
+     * pages themselves, so a rebuild never leaves old numbers on the start page.
+     */
+    private function startZahlen(string $lang): array
+    {
+        $counts = $this->data->browserCounts($lang);
+        $sep = ['de' => '.', 'en' => ',', 'fr' => ' '][$lang];
+        $zahlen = [];
+        foreach (['aufgaben', 'taten', 'gegenstaende', 'rezepte',
+                  'titel', 'tugenden', 'stationen'] as $key) {
+            $value = $counts[$key] ?? null;
+            $zahlen[$key] = $value === null ? '' : number_format((int) $value, 0, '', $sep);
+        }
+        return $zahlen;
     }
 
     private function browserGuide(string $page): array

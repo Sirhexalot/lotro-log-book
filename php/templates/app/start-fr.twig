@@ -47,13 +47,13 @@
 </section>
 
 <ul class="zahlen" aria-label="Taille du catalogue">
-	<li><a href="/fr/carte/"><span data-katalogzahl="aufgaben">15 118</span><small>Quêtes</small></a></li>
-	<li><a href="/fr/carte/prouesses/"><span data-katalogzahl="taten">5 461</span><small>Prouesses</small></a></li>
-	<li><a href="/fr/recherche-objets/"><span data-katalogzahl="gegenstaende">77 061</span><small>Objets</small></a></li>
-	<li><a href="/fr/artisanat/recettes/"><span data-katalogzahl="rezepte">7 924</span><small>Recettes</small></a></li>
-	<li><a href="/fr/titre/"><span data-katalogzahl="titel">3 095</span><small>Titres</small></a></li>
-	<li><a href="/fr/vertu/"><span data-katalogzahl="tugenden">20</span><small>Vertus</small></a></li>
-	<li><a href="/fr/voyage/"><span data-katalogzahl="stationen">390</span><small>Stations de voyage</small></a></li>
+	<li><a href="/fr/carte/"><span data-katalogzahl="aufgaben">{{ zahlen.aufgaben }}</span><small>Quêtes</small></a></li>
+	<li><a href="/fr/carte/prouesses/"><span data-katalogzahl="taten">{{ zahlen.taten }}</span><small>Prouesses</small></a></li>
+	<li><a href="/fr/recherche-objets/"><span data-katalogzahl="gegenstaende">{{ zahlen.gegenstaende }}</span><small>Objets</small></a></li>
+	<li><a href="/fr/artisanat/recettes/"><span data-katalogzahl="rezepte">{{ zahlen.rezepte }}</span><small>Recettes</small></a></li>
+	<li><a href="/fr/titre/"><span data-katalogzahl="titel">{{ zahlen.titel }}</span><small>Titres</small></a></li>
+	<li><a href="/fr/vertu/"><span data-katalogzahl="tugenden">{{ zahlen.tugenden }}</span><small>Vertus</small></a></li>
+	<li><a href="/fr/voyage/"><span data-katalogzahl="stationen">{{ zahlen.stationen }}</span><small>Stations de voyage</small></a></li>
 </ul>
 
 {% if ki_sichtbar %}<section class="ki-gefaehrte" aria-labelledby="ki-titel">
