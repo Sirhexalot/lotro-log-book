@@ -394,7 +394,7 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 .theme-toggle {
 	align-self: center;
 	flex: 0 0 auto;
-	padding: 4px 9px;
+	padding: 4px 8px;
 	border: 1px solid var(--rand);
 	border-radius: 16px;
 	background: var(--llb-palette-transparent);
@@ -482,18 +482,18 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 .kopf .kopf-suche input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .kopf .charakterwahl { position: relative; margin: 0; }
 .kopf .charakterwahl select { width: 180px; }
-.kopf .charakterwahl.mit-standsalter select { padding-inline-start: 29px; }
+.kopf .charakterwahl.mit-standsalter select { padding-inline-start: 32px; }
 .kopf .charakter { grid-area: charakter; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .footer-statistik {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
-	gap: 6px 14px;
+	gap: 6px 12px;
 	color: var(--schwach);
 	font-size: var(--text-bedienung);
 }
-.footer-statistik > span + span::before { content: '·'; margin-right: 14px; color: var(--rand); }
+.footer-statistik > span + span::before { content: '·'; margin-right: 12px; color: var(--rand); }
 /* How old the game data is: a quiet line under the statistics. */
 .footer-stand {
 	margin: 4px 0 0;
@@ -545,20 +545,20 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button:disabled:hover { background: var(--fläche-hell); }
 
-.menue { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.menue { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .menue a, .menue .familie-knopf {
 	color: var(--schwach);
 	font-size: var(--text-normal);
 	text-decoration: none;
-	padding: 5px 7px;
+	padding: 4px 6px;
 	border-radius: 4px;
 }
 .menue .chat-nav-link { display: inline-flex; align-items: center; min-height: 2.25rem; }
 .menue a:hover, .menue .familie-knopf:hover { color: var(--gold); }
 .menue a[aria-current="page"] { color: var(--gold); font-weight: var(--gewicht-semibold); }
 .menue .familie-knopf {
-	display: inline-flex; align-items: center; gap: 5px;
-	background: none; border: 0; padding: 5px 0; min-height: 2.25rem;
+	display: inline-flex; align-items: center; gap: 4px;
+	background: none; border: 0; padding: 4px 0; min-height: 2.25rem;
 	cursor: pointer;
 }
 .menue .familie-feld.aktiv > .familie-knopf { color: var(--gold); font-weight: var(--gewicht-semibold); }
@@ -653,7 +653,7 @@ body[data-recht] main > h2 { font-size: var(--text-titel); }
 footer {
 	border-top: 1px solid var(--rand); background: var(--fläche);
 	display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-	gap: 6px 18px; padding: 10px 20px;
+	gap: 6px 16px; padding: 10px 20px;
 }
 .seitenfuss {
 	border-top: 0;
@@ -682,7 +682,7 @@ footer a:hover, footer a:focus-visible { color: var(--gold); text-decoration: un
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 footer .sprachen { display: flex; gap: 6px; margin: 0; }
 footer .sprachen button { font-size: var(--text-bedienung); padding: 2px 8px; }
-footer p { margin: 0 auto; padding: 14px 20px; color: var(--schwach); }
+footer p { margin: 0 auto; padding: 12px 20px; color: var(--schwach); }
 body.seite-text { display: flex; flex-direction: column; }
 body.seite-text main { width: 100%; flex: 1; }
 body[data-seite]:not([data-seite="karte"]),
@@ -728,7 +728,7 @@ body[data-seite="start"] main { max-width: var(--huelle); margin-inline: auto; p
 /* Same reading measure as the text pages. */
 .intro p, .neuigkeiten li, .plugin p, .funktionen p { max-width: 72ch; }
 .einstieg { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.neuigkeiten { padding: 20px 24px; background: var(--fläche); border-radius: 4px; margin-top: 28px; }
+.neuigkeiten { padding: 20px 24px; background: var(--fläche); border-radius: 4px; margin-top: 24px; }
 .neuigkeiten h3 { margin-bottom: 4px; }
 .neuigkeiten .datum { color: var(--schwach); margin: 0 0 12px; }
 .neuigkeiten ul { margin: 0; padding-left: 20px; }
@@ -741,7 +741,7 @@ body[data-seite="start"] main { max-width: var(--huelle); margin-inline: auto; p
 @media (max-width: 900px) {
 	.seitenfuss-innen {
 		grid-template-columns: auto minmax(0, 1fr);
-		gap: 8px 14px;
+		gap: 8px 12px;
 	}
 	.footer-links-links { grid-column: 1; grid-row: 1; }
 	.seitenfuss .sprachen { grid-column: 2; grid-row: 1; justify-self: end; }
@@ -763,13 +763,13 @@ body[data-seite="start"] main { max-width: var(--huelle); margin-inline: auto; p
 /* Second header line: the tabs of the current family. It is the only place
  * that grows when a content type is added, never the family row. */
 .familie-reiter {
-	display: flex; flex-wrap: wrap; gap: 14px;
+	display: flex; flex-wrap: wrap; gap: 12px;
 	max-width: var(--huelle); margin: 0 auto;
 	padding: 0 16px 8px;
 	font-size: var(--text-bedienung);
 	background: var(--llb-palette-transparent);
 }
-.familie-reiter a { color: var(--schwach); text-decoration: none; padding: 3px 0; }
+.familie-reiter a { color: var(--schwach); text-decoration: none; padding: 2px 0; }
 .familie-reiter a:hover { color: var(--gold); }
 .familie-reiter a[aria-current="page"] { color: var(--gold); font-weight: var(--gewicht-semibold); }
 @media (max-width: 1000px) {
@@ -814,7 +814,7 @@ body[data-seite="start"] main { max-width: var(--huelle); margin-inline: auto; p
 	}
 	.kopf.menue-offen .menue { display: flex; gap: 0; }
 	.kopf.menue-offen { max-height: calc(100dvh - 3rem); overflow-y: auto; }
-	.kopf .menue a { width: 100%; padding: 8px 7px; }
+	.kopf .menue a { width: 100%; padding: 8px 6px; }
 	.kopf .menue .chat-nav-link { padding: 10px 2px; }
 	.kopf .menue .menue-plugin { margin-left: 0; font-size: var(--text-bedienung); }
 	.kopf .menue .theme-toggle { align-self: flex-start; margin: 8px 0 4px; }
@@ -874,14 +874,14 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gol
 	filter: var(--llb-icon-dat-filter);
 }
 .symbol-gross {
-	width: 32px; height: 32px; vertical-align: -6px; margin-right: 9px;
+	width: 32px; height: 32px; vertical-align: -6px; margin-right: 8px;
 }
-.katalog-liste .symbol { margin-right: 5px; }
+.katalog-liste .symbol { margin-right: 4px; }
 .zutat { white-space: nowrap; }
-.zutat .symbol { width: 18px; height: 18px; vertical-align: -4px; margin-right: 3px; }
-.rezept-kritisch .symbol { width: 18px; height: 18px; vertical-align: -4px; margin-right: 3px; }
+.zutat .symbol { width: 18px; height: 18px; vertical-align: -4px; margin-right: 2px; }
+.rezept-kritisch .symbol { width: 18px; height: 18px; vertical-align: -4px; margin-right: 2px; }
 
-.familie-reiter { padding-top: 5px; margin-top: 2px; }
+.familie-reiter { padding-top: 4px; margin-top: 2px; }
 
 /* Family flyout: the destinations of a family open under its button on hover,
  * focus, click or tap. The button itself never navigates. */
@@ -893,7 +893,7 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gol
 	background: var(--llb-palette-rgba-20-17-14-p98); border: 1px solid var(--rand); border-radius: 4px;
 	box-shadow: 0 8px 20px var(--llb-palette-rgba-0-0-0-p55);
 }
-.familie-flieger a { display: block; padding: 6px 9px; border-radius: 3px; white-space: nowrap; }
+.familie-flieger a { display: block; padding: 6px 8px; border-radius: 3px; white-space: nowrap; }
 .familie-flieger a:hover, .familie-flieger a:focus-visible { background: var(--fläche-hell); }
 .familie-feld:hover .familie-flieger,
 .familie-feld.offen .familie-flieger { display: block; }
@@ -919,12 +919,12 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gol
 		background: var(--llb-palette-transparent); box-shadow: none;
 	}
 	.kopf.menue-offen .familie-feld.offen .familie-flieger { display: block; }
-	.kopf .menue .familie-flieger a { padding: 9px 2px; border-bottom: 0; white-space: normal; }
+	.kopf .menue .familie-flieger a { padding: 8px 2px; border-bottom: 0; white-space: normal; }
 	.kopf .menue .familie-flieger a strong { font-weight: var(--gewicht-normal); }
 }
 /* Manual quest/deed status control, shared by maps and catalogue pages. */
 .manueller-status { position: relative; display: inline-flex; vertical-align: middle; }
-.manueller-status { align-items: center; gap: 3px; }
+.manueller-status { align-items: center; gap: 2px; }
 .manueller-status-label { color: var(--schwach); font-size: var(--text-bedienung); white-space: nowrap; }
 .manueller-status-auswahl {
 	border: 1px solid var(--rand); border-radius: 4px; background: var(--fläche);

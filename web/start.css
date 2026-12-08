@@ -34,7 +34,7 @@ a { color: var(--gold); }
 	background: var(--llb-palette-transparent);
 	border: 1px solid var(--llb-palette-transparent);
 	border-radius: 3px;
-	padding: 3px 7px;
+	padding: 2px 6px;
 	cursor: pointer;
 }
 
@@ -75,7 +75,7 @@ main {
 
 .lead { margin: 0; color: var(--schwach); font-size: var(--text-zwischen); }
 
-.bild { margin: 28px 0 8px; }
+.bild { margin: 24px 0 8px; }
 
 .bild img {
 	display: block;
@@ -91,13 +91,13 @@ main {
 	font-size: var(--text-klein);
 }
 
-section { margin-top: 36px; }
+section { margin-top: 32px; }
 
 .platzhalter {
 	border: 1px solid var(--offen);
 	border-left-width: 4px;
 	border-radius: 3px;
-	padding: 10px 14px;
+	padding: 10px 12px;
 	background: var(--llb-palette-rgba-217-154-60-p08);
 	color: var(--text);
 	font-size: var(--text-bedienung);
@@ -121,7 +121,7 @@ h3 {
 
 .schritte li {
 	position: relative;
-	padding: 0 0 16px 44px;
+	padding: 0 0 16px 40px;
 	counter-increment: schritt;
 }
 
@@ -149,7 +149,7 @@ code {
 	background: var(--fläche-hell);
 	border: 1px solid var(--rand);
 	border-radius: 3px;
-	padding: 1px 5px;
+	padding: 1px 4px;
 }
 
 
@@ -163,18 +163,18 @@ footer {
 footer p {
 	max-width: 780px;
 	margin: 0 auto;
-	padding: 14px 20px 0;
+	padding: 12px 20px 0;
 	color: var(--schwach);
 	font-size: var(--text-klein);
 	line-height: var(--zeile-lesetext);
 }
 
-footer p:last-child { padding-bottom: 18px; }
+footer p:last-child { padding-bottom: 16px; }
 .leise { opacity: .85; }
 
 @media (max-width: 640px) {
 	.intro h2 { font-size: var(--text-abschnitt-gross); }
-	main { padding-top: 22px; }
+	main { padding-top: 20px; }
 }
 
 /* Contact: at the end of the page, above the two-link footer. */
@@ -186,7 +186,7 @@ footer p:last-child { padding-bottom: 18px; }
  * The start page is the front door: one hero with search, the size of the
  * catalogue, the four families, the news and the screenshot. Scoped to
  * .landing so datenschutz.html and impressum.html keep the narrow column. */
-body.landing main { max-width: 1140px; padding: 0 20px 56px; }
+body.landing main { max-width: 1140px; padding: 0 20px 48px; }
 
 .nur-leser {
 	position: absolute; width: 1px; height: 1px; margin: -1px;
@@ -199,17 +199,17 @@ body.landing .hero {
 	isolation: isolate;
 	overflow: hidden;
 	margin: 0;
-	padding: 44px 20px 34px;
+	padding: 40px 20px 32px;
 	background: radial-gradient(120% 140% at 50% -20%, var(--llb-palette-rgba-214-179-90-p10), var(--llb-palette-transparent) 60%);
 }
 body.landing .hero h2 {
 	margin-top: 0;
-	margin-bottom: 14px;
+	margin-bottom: 12px;
 	font-size: var(--text-display);
 	line-height: var(--zeile-eng);
 	letter-spacing: -.01em;
 }
-body.landing .lead { font-size: var(--text-zwischen); max-width: 720px; margin: 0 auto 22px; }
+body.landing .lead { font-size: var(--text-zwischen); max-width: 720px; margin: 0 auto 20px; }
 
 .suche-start {
 	display: flex;
@@ -265,7 +265,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 @media (min-width: 1100px) {
 	body.landing .hero {
 		min-height: 396px;
-		padding: 40px 20px 30px;
+		padding: 40px 20px 32px;
 	}
 	body.landing .hero::before {
 		content: '';
@@ -307,9 +307,9 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 .zahlen {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 10px 26px;
+	gap: 10px 24px;
 	margin: 0 0 8px;
-	padding: 22px 0;
+	padding: 20px 0;
 	list-style: none;
 	border-top: 1px solid var(--rand);
 	border-bottom: 1px solid var(--rand);
@@ -326,7 +326,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 .zahlen a:hover small,
 .zahlen a:focus-visible small { color: var(--text); text-decoration: underline; }
 .zahlen a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-.zahlen span { font-size: var(--text-abschnitt); color: var(--gold); margin-right: 7px; }
+.zahlen span { font-size: var(--text-abschnitt); color: var(--gold); margin-right: 6px; }
 .zahlen small { font-size: var(--text-fliesstext-kompakt); color: var(--schwach); }
 /* The date of the newest client data, right under the figures. */
 .zahlen-stand {
@@ -337,57 +337,57 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 
 .familien-karten {
 	display: grid;
-	gap: 14px;
+	gap: 12px;
 	grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
 }
 .familie-karte {
 	border: 1px solid var(--rand);
 	border-radius: 4px;
 	background: var(--fläche);
-	padding: 16px 18px 18px;
+	padding: 16px 16px 16px;
 }
 .familie-karte h4 { margin: 0 0 6px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); }
 .familie-karte h4 a { text-decoration: none; }
 .familie-karte h4 a:hover { text-decoration: underline; }
 .familie-karte p { margin: 0 0 10px; color: var(--schwach); font-size: var(--text-bedienung); }
 .familie-karte ul { margin: 0; padding: 0; list-style: none; font-size: var(--text-bedienung); }
-.familie-karte li + li { margin-top: 7px; }
+.familie-karte li + li { margin-top: 6px; }
 .familie-karte li { color: var(--schwach); }
 
 .ki-gefaehrte-innen {
 	border: 1px solid var(--rand);
 	border-radius: 4px;
 	background: var(--fläche-hell);
-	padding: 20px 22px 22px;
+	padding: 20px 20px 20px;
 }
 .ki-gefaehrte h3 { margin: 0 0 8px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--gold); }
 .ki-gefaehrte p { margin: 0 0 10px; max-width: 72ch; color: var(--text); font-size: var(--text-fliesstext-kompakt); }
 .ki-gefaehrte .ki-frage { color: var(--schwach); font-size: var(--text-normal); }
-.ki-gefaehrte .ki-aktion { margin: 14px 0 0; }
+.ki-gefaehrte .ki-aktion { margin: 12px 0 0; }
 
 .neuigkeit {
 	border-left: 3px solid var(--gold);
 	padding: 0 0 0 16px;
 }
-.neuigkeit + .neuigkeit { margin-top: 22px; }
+.neuigkeit + .neuigkeit { margin-top: 20px; }
 .neuigkeit .datum { margin: 0; color: var(--schwach); font-size: var(--text-klein); letter-spacing: .06em; text-transform: uppercase; }
-.neuigkeit h4 { margin: 3px 0 6px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--text); }
+.neuigkeit h4 { margin: 2px 0 6px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--text); }
 .neuigkeit p { margin: 0 0 6px; color: var(--schwach); font-size: var(--text-fliesstext-kompakt); }
 .neuigkeit p:last-child { color: var(--text); }
 .neuigkeit a { color: var(--gold); }
 
-body.landing .bild { margin: 36px 0 4px; }
-body.landing section { margin-top: 34px; }
+body.landing .bild { margin: 32px 0 4px; }
+body.landing section { margin-top: 32px; }
 
 @media (max-width: 700px) {
-	body.landing .hero { padding: 28px 16px 24px; margin: 0; }
+	body.landing .hero { padding: 24px 16px 24px; margin: 0; }
 	body.landing .hero h2 { font-size: var(--text-hero-mobil); }
 	body.landing .lead { font-size: var(--text-fliesstext-kompakt); }
 	.suche-start { flex-wrap: wrap; }
 	.suche-start input[type="search"] { flex: 1 1 100%; }
 	.suche-start .llb-knopf { flex: 1 1 100%; text-align: center; }
-	.zahlen { gap: 8px 18px; }
+	.zahlen { gap: 8px 16px; }
 	.zahlen span { font-size: var(--text-zwischen); }
 	.zahlen small { font-size: var(--text-bedienung); }
-	body.landing main { padding: 0 16px 44px; }
+	body.landing main { padding: 0 16px 40px; }
 }

@@ -10,11 +10,9 @@
     "feedback.css": 2,
     "gegenstaende.css": 12,
     "gelaende.css": 1,
-    "gemeinsam.css": 24,
     "haendler.css": 1,
     "handwerk.css": 4,
     "karte.css": 1,
-    "katalog.css": 23,
     "klassen.css": 13,
     "knopf.css": 4,
     "landschaft.css": 15,
@@ -22,7 +20,6 @@
     "ratgeber.css": 20,
     "reise.css": 21,
     "reiter.css": 2,
-    "start.css": 33,
     "tabelle.css": 4
   }
 }

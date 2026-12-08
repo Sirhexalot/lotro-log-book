@@ -3,7 +3,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-inhalt { display: block; width: 100%; max-width: var(--huelle); margin: 0 auto; padding: 24px 16px 48px; }
 .katalog-inhalt article { max-width: 960px; }
 .katalog-inhalt h1 { font-size: var(--text-titel); line-height: var(--zeile-titel); overflow-wrap: anywhere; }
-.katalog-inhalt h2 { font-size: var(--text-abschnitt); margin-top: 28px; }
+.katalog-inhalt h2 { font-size: var(--text-abschnitt); margin-top: 24px; }
 .katalog-inhalt h3 { font-size: var(--text-normal); }
 .katalog-inhalt article { font-size: var(--text-normal); line-height: var(--zeile-lesetext); }
 .katalog-inhalt a:not(:where(.llb-knopf, .katalog-chip, .katalog-ortlink, .mql-row-hit)) {
@@ -39,7 +39,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-inhalt a.katalog-ortlink { text-decoration: none; }
 .katalog-pfad { font-size: var(--text-bedienung); color: var(--schwach); overflow-wrap: anywhere; }
 .katalog-text { white-space: pre-line; }
-.katalog-liste { columns: 2 300px; padding-left: 22px; }
+.katalog-liste { columns: 2 300px; padding-left: 20px; }
 .katalog-liste li { break-inside: avoid; margin-bottom: 10px; }
 
 .katalog-seite footer { padding: 16px; }
@@ -67,7 +67,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .item-bezugsreiter > [role="tabpanel"][hidden] { display: none; }
 .item-bezugsreiter [role="tabpanel"] > section > h3 { margin: 0 0 6px; }
 .item-bezugsreiter [role="tabpanel"] > section + section {
-	margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--rand);
+	margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rand);
 }
 .item-bezugsreiter [role="tabpanel"] .related-list { margin-top: 8px; padding-top: 0; border-top: 0; }
 .katalog-detail-filter { display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0; }
@@ -77,13 +77,13 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
     background: var(--fläche); border: 1px solid var(--rand); border-radius: 3px;
 }
 .katalog-chip {
-	border: 1px solid var(--rand); border-radius: 999px; padding: 3px 9px;
+	border: 1px solid var(--rand); border-radius: 999px; padding: 2px 8px;
 	font-size: var(--text-bedienung); color: var(--text); white-space: nowrap;
 }
 /* Rewards: two columns on desktop, one on phones. */
 .katalog-gaben { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 .katalog-gabe {
-	display: flex; align-items: center; gap: 7px; padding: 6px 0;
+	display: flex; align-items: center; gap: 6px; padding: 6px 0;
 	border-bottom: 1px solid var(--rand); font-size: var(--text-bedienung);
 }
 .katalog-gabe .symbol { width: 20px; height: 20px; margin-right: 0; vertical-align: middle; }
@@ -97,7 +97,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-kopf { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
 .katalog-kopf h1 { flex: 1 1 320px; margin: 0; }
 .katalog-kopf.katalog-detailkopf { display: block; }
-.katalog-titelzeile { display: flex; align-items: flex-start; gap: 11px; }
+.katalog-titelzeile { display: flex; align-items: flex-start; gap: 10px; }
 .katalog-titelzeile h1 { min-width: 0; padding-top: 2px; }
 .katalog-titelzeile > .mql-row-icon { flex-shrink: 0; }
 /* Entity detail pages use the header's shell width, never a narrower column.
@@ -118,9 +118,9 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-werte-raster > div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rand); }
 .katalog-werte-raster dt { color: var(--schwach); }
 .katalog-werte-raster dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
-.katalog-detailspalten { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; align-items: start; }
+.katalog-detailspalten { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-items: start; }
 .katalog-detailspalten:has(> section + section) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.entity-detail-grid { margin-block-start: 18px; row-gap: 12px; }
+.entity-detail-grid { margin-block-start: 16px; row-gap: 12px; }
 .entity-detail-grid:not(:has(> :not(script))) { display: none; }
 .entity-detail-grid > * { grid-column: 1 / -1; min-width: 0; }
 .entity-detail-reading { display: grid; gap: var(--llb-flaechen-abstand); }
@@ -158,14 +158,14 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
    list must not draw a second divider. */
 .llb-reiter ~ [role="tabpanel"] .related-list { margin-top: 8px; padding-top: 0; border-top: 0; }
 .llb-reiter ~ [role="tabpanel"] > h3:first-child { margin-top: 0; }
-.llb-flaeche .katalog-gabe svg { width: 30px; height: 30px; margin-inline: 3px; }
+.llb-flaeche .katalog-gabe svg { width: 30px; height: 30px; margin-inline: 2px; }
 @media (max-width: 700px) {
 	.katalog-detailspalten:has(> section + section), .katalog-werte-raster { grid-template-columns: minmax(0, 1fr); }
 	.katalog-kompaktleiste #katalog-status { margin-inline-start: 0; }
 }
 .katalog-kopf .llb-aktionen { margin: 0; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
 .katalog-kopf .llb-aktionen .katalog-link { color: var(--gold); }
-.katalog-abschnitt { margin-top: 26px; }
+.katalog-abschnitt { margin-top: 24px; }
 /* Section headings read as sections on every entity page, not as fine print. */
 .katalog-abschnitt > h2 {
 	font-size: var(--text-abschnitt); letter-spacing: normal; text-transform: none;
@@ -174,7 +174,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-abschnitt h3 { font-size: var(--text-bedienung); color: var(--gold); margin: 12px 0 4px; font-weight: var(--gewicht-medium); }
 .katalog-abschnitt ul { margin: 0; padding-left: 20px; }
 /* Place: the map cut beside its description, not above it. */
-.katalog-ort-flex { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.katalog-ort-flex { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .katalog-ort-flex .llb-karte { margin: 0; flex: 0 0 240px; }
 .katalog-ort-flex > div { flex: 1 1 260px; }
 .katalog-ort-flex p { margin: 0 0 6px; }
@@ -183,7 +183,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 .katalog-geben { display: block; }
 .katalog-geben + .katalog-geben { margin-top: 10px; }
 .katalog-geben-art { color: var(--schwach); font-size: var(--text-bedienung); margin-bottom: 2px; }
-.katalog-gabe { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--rand); font-size: var(--text-bedienung); }
+.katalog-gabe { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--rand); font-size: var(--text-bedienung); }
 /* A link must look like one, but the quality colour carries information. */
 .katalog-gabe a { color: inherit; text-decoration: underline; text-underline-offset: 2px;
 	text-decoration-color: color-mix(in srgb, currentColor 45%, var(--llb-palette-transparent)); }
@@ -191,7 +191,7 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 /* Reward tiles use the shared 64/54 px result-row icon, not a smaller variant. */
 .katalog-gabe .mql-row-icon { flex: 0 0 auto; }
 /* Context: two blocks of label/value pairs side by side. */
-.katalog-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }
+.katalog-zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
 @media (max-width: 760px) {
 	.katalog-gaben, .katalog-zwei { grid-template-columns: 1fr; }
 	.katalog-ort-flex .llb-karte { flex: 1 1 100%; max-width: 100%; }
@@ -213,17 +213,17 @@ body.katalog-seite { display: block; height: auto; min-height: 100vh; }
 }
 .suchen-knopf:hover { color: var(--gold); border-bottom-color: var(--gold); }
 /* Space between breadcrumb and title, and between title and chips. */
-.katalog-pfad { margin: 8px 0 14px; }
+.katalog-pfad { margin: 8px 0 12px; }
 .katalog-kopf { margin-bottom: 8px; }
 /* Item symbols in reward rows: readable, not tiny. */
-.katalog-gabe { padding: 9px 0; }
+.katalog-gabe { padding: 8px 0; }
 
 /* Action row under the chips on quest pages. */
 
 /* Item index: two jumping-off selects above the list. */
-.katalog-filter { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 6px 0 14px; }
+.katalog-filter { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 6px 0 12px; }
 .katalog-wahl { display: flex; align-items: center; gap: 8px; font-size: var(--text-bedienung); color: var(--schwach); }
-.katalog-wahl select { padding: 7px 10px; border: 1px solid var(--rand); border-radius: 4px;
+.katalog-wahl select { padding: 6px 10px; border: 1px solid var(--rand); border-radius: 4px;
 	background: var(--fläche); color: var(--text); font-size: var(--text-bedienung); }
 
 /* --- Item page (09.11.2026): the values a player compares, not a fact table.
@@ -248,7 +248,7 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--llb-palette-e6a94d); }
 .katalog-grundwert b { font-size: var(--text-kpi); font-weight: var(--gewicht-normal); color: var(--text); }
 
 .katalog-boni { list-style: none; margin: 0; padding: 0; }
-.katalog-boni li { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; }
+.katalog-boni li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
 .katalog-boni b { min-width: 3.2em; font-weight: var(--gewicht-normal); color: var(--llb-palette-8ab681); font-variant-numeric: tabular-nums; }
 .katalog-boni span { color: var(--text); }
 
@@ -261,7 +261,7 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--llb-palette-e6a94d); }
  * The three groups were stacked lists; long areas buried everything after the
  * first section. The tabs read as real tabs, the list below holds search,
  * completion filter and the complete member index. */
-.gebiet-buehne { padding-top: 18px; }
+.gebiet-buehne { padding-top: 16px; }
 
 /* --- Quest-giver and faction details (12.11.2026): the lists are complete,
  * so they can be searched; the own reputation only appears when imported. */
@@ -273,7 +273,7 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--llb-palette-e6a94d); }
 .quellen-liste { list-style: none; padding-left: 0; columns: auto; }
 /* The entries are inline text ("Name · Art · Stufe 130 · Region"), so the mark
  * sits beside the text instead of turning every text node into a grid cell. */
-.katalog-art { margin: 0 0 7px; color: var(--gold); font-size: var(--text-bedienung); }
+.katalog-art { margin: 0 0 6px; color: var(--gold); font-size: var(--text-bedienung); }
 
 /* --- Item comparison (01.12.2026): the shown item against the worn piece.
  * The table is the advisor's direct comparison, one value per row. Only the
@@ -303,5 +303,5 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--llb-palette-e6a94d); }
 .item-vergleich-quiet { margin: 8px 0 0; font-size: var(--text-klein); color: var(--schwach); }
 .item-vergleich-hinweis { margin: 0; font-size: var(--text-bedienung); }
 @media (max-width: 640px) {
-	.item-vergleich-zeile { grid-template-columns: minmax(0, 1fr) 58px 78px 62px; gap: 5px; font-size: var(--text-klein); }
+	.item-vergleich-zeile { grid-template-columns: minmax(0, 1fr) 58px 78px 62px; gap: 4px; font-size: var(--text-klein); }
 }
