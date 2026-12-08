@@ -97,7 +97,7 @@ class ThemeTest(unittest.TestCase):
     def test_php_shell_and_static_pages_include_theme_assets(self):
         shell = read('php/src/Shell.php')
         self.assertIn("scriptTag('theme.js')", shell)
-        self.assertIn("assetTag('theme-light.css')", shell)
+        self.assertIn("'theme-light.css'", shell)
         layout = read('php/templates/layout.twig')
         self.assertIn("localStorage.getItem('mql.theme')", layout)
         app_layout = read('php/templates/app/layout.twig')

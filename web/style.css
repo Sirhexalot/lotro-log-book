@@ -1440,30 +1440,10 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .welt img.notiz:hover { transform: scale(1.4); z-index: 4; }
 .zielorte { margin: 8px 0 16px; padding: 6px 10px; background: var(--fläche-hell); border-radius: 3px; }
 .zielorte p { margin: 2px 0; font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
-.belohnungen { margin: 12px 0; padding: 10px 12px; background: var(--fläche-hell); border-radius: 4px; }
-.belohnungen h3 { margin: 0 0 6px; font-size: var(--text-normal); color: var(--gold); }
-.belohnungen ul { margin: 0; padding-left: 16px; }
-.belohnungen li { margin: 2px 0; }
-.belohnungen li .stufe { margin-left: 8px; }
-.belohnungen .auswahl img { vertical-align: -5px; margin-right: 4px; }
-.belohnungen li a { color: inherit; }
-.belohnungen li a:hover { color: var(--gold); }
-.gegenstand-symbol { width: 20px; height: 20px; border-radius: 2px; object-fit: contain;
-	background: var(--llb-icon-tile-bg); box-shadow: 0 0 0 1px var(--llb-icon-tile-border); vertical-align: -5px; margin-right: 6px; }
-.belohnungen .auswahl > strong { display: block; margin-bottom: 4px; }
-.belohnungen .auswahl > ul { margin: 0; padding-left: 16px; }
-.belohnungen .auswahl > ul > li { margin: 4px 0; }
-.belohnungen .auswahl > ul > li > span { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
-.belohnungen .auswahl > ul > li > span + span { color: var(--schwach); font-size: var(--text-bedienung); }
-.belohnungen .auswahl a { color: inherit; }
 .detail h2 { display: flex; align-items: center; gap: 8px; }
 .detail h2 .entitaet-symbol { width: 20px; height: 20px; flex: none; color: var(--gold); }
 .detail .gebietsprung { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--schwach); }
 .detail .gebietsprung:hover { color: var(--gold); }
-.belohnungen .stufe { color: var(--schwach); margin-left: 8px; font-size: var(--text-bedienung); }
-.belohnungen .merkmal { color: var(--schwach); }
-.belohnungen .auswahl { margin: 8px 0 0; }
-.belohnungen .auswahl strong { color: var(--text); }
 /* Item quality, the game's own colours: common, uncommon, rare, incomparable, legendary. */
 .q1 { color: var(--llb-palette-d8d2c4); } .q2 { color: var(--llb-palette-e0c15c); } .q3 { color: var(--llb-palette-b98cd6); }
 .q4 { color: var(--llb-palette-6fc3c3); } .q5 { color: var(--llb-palette-e6a94d); } .q0 { color: inherit; }

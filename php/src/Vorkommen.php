@@ -34,7 +34,8 @@ final class Vorkommen
     }
 
     private function context(string $name, string $description, string $canonical,
-                             array $alternates, bool $noindex = false): array
+                             array $alternates, bool $noindex = false,
+                             string $stil = 'seite'): array
     {
         $words = self::words($this->lang);
         return [
@@ -43,7 +44,7 @@ final class Vorkommen
             'base' => $this->catalogue->base, 'canonical_url' => $canonical, 'alternates' => $alternates,
             'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],
             'og_image_alt' => 'LOTRO Log Book', 'tracking' => $this->shell->tracking(),
-            'styles' => $this->shell->styles(), 'scripts' => $this->shell->scripts(),
+            'styles' => $this->shell->styles($stil), 'scripts' => $this->shell->scripts(),
             'asset_stand' => $this->shell->assetStand(), 'menu' => $this->shell->menu('vorkommen'),
             'start_page' => $this->catalogue->appRoute($this->lang, 'start'),
             'entity_symbol' => $this->shell->icon('vorkommen'),
@@ -240,7 +241,7 @@ final class Vorkommen
             $page > 1 ? $words['title'] . ' – ' . sprintf($words['page'], $page, $pages) : $words['title'],
             $words['intro'], $this->url($filters, $page, null, $sort, $dir), $alternates,
             $dir === 'desc' || (bool) array_filter($filters,
-                static fn ($value) => $value !== '' && $value !== [] && $value !== null));
+                static fn ($value) => $value !== '' && $value !== [] && $value !== null), 'liste');
         return $this->view->render('vorkommen/list.twig', $context + [
             'rows' => $page_rows, 'filters' => $filters, 'facets' => $facets,
             'count' => count($selected),

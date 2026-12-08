@@ -41,7 +41,7 @@ class DarstellungIststandTest(unittest.TestCase):
         self.assertIn('{{ inhalt }}', makro)
         self.assertNotIn('caller()', makro)
         # Loaded by the catalogue shell and by the map application.
-        self.assertIn("assetTag('flaeche.css')", read('php/src/Shell.php'))
+        self.assertIn("'flaeche.css'", read('php/src/Shell.php'))
         self.assertIn('flaeche.css', read('php/templates/app/karte.twig'))
         self.assertIn("'detail-abschnitt llb-flaeche'", read('web/app.js'))
         # The tab panel belongs to the tab component, not to a single page.
@@ -56,7 +56,7 @@ class DarstellungIststandTest(unittest.TestCase):
         self.assertIn('[data-dichte="kompakt"]', css)
         self.assertIn("'llb-fakten'", read('web/app.js'))
         self.assertIn("fakten.dataset.dichte = 'kompakt'", read('web/app.js'))
-        self.assertIn("assetTag('fakten.css')", read('php/src/Shell.php'))
+        self.assertIn("'fakten.css'", read('php/src/Shell.php'))
         self.assertIn('fakten.css', read('php/templates/app/karte.twig'))
         # Pages call the macro; the grid itself lives in the component.
         self.assertIn('llb-fakten', read('php/templates/components/fakten.twig'))
@@ -80,7 +80,7 @@ class DarstellungIststandTest(unittest.TestCase):
             text = read(page)
             self.assertNotIn('width:64px; height:64px', text, page)
             self.assertNotIn('width: 54px; height: 54px', text, page)
-        self.assertIn("assetTag('kachel.css')", read('php/src/Shell.php'))
+        self.assertIn("'kachel.css'", read('php/src/Shell.php'))
         # Result rows are built by shared scripts on every app page, so the tile
         # belongs to the shared app layout, not to a single page.
         layout = read('php/templates/app/layout.twig')
@@ -107,7 +107,7 @@ class DarstellungIststandTest(unittest.TestCase):
         self.assertIn('[data-groesse="bedienung"]', css)
         self.assertIn("'llb-hinweis'", read('web/app.js'))
         self.assertIn("lageText.dataset.groesse = 'klein'", read('web/app.js'))
-        self.assertIn("assetTag('hinweis.css')", read('php/src/Shell.php'))
+        self.assertIn("'hinweis.css'", read('php/src/Shell.php'))
         self.assertIn('hinweis.css', read('php/templates/app/karte.twig'))
         for page in ('web/katalog.css', 'web/style.css'):
             self.assertNotIn('.katalog-hinweis', read(page), page)
@@ -129,7 +129,7 @@ class DarstellungIststandTest(unittest.TestCase):
         self.assertIn('background: var(--fläche-hell)', css)
         self.assertIn("'llb-aktionen'", read('web/app.js'))
         self.assertIn("'llb-knopf'", read('web/app.js'))
-        self.assertIn("assetTag('knopf.css')", read('php/src/Shell.php'))
+        self.assertIn("'knopf.css'", read('php/src/Shell.php'))
         self.assertIn('knopf.css', read('php/templates/app/layout.twig'))
         for page in ('web/katalog.css', 'web/style.css'):
             text = read(page)
@@ -154,7 +154,7 @@ class DarstellungIststandTest(unittest.TestCase):
         makro = read('php/templates/components/karte.twig')
         self.assertIn('{% macro karte(', makro)
         self.assertIn('llb-karte-pin', makro)
-        self.assertIn("assetTag('karte.css')", read('php/src/Shell.php'))
+        self.assertIn("'karte.css'", read('php/src/Shell.php'))
         # The place block is one component; it owns the map cut for every page.
         ort = read('php/templates/components/ort.twig')
         self.assertIn('karte.karte(', ort)

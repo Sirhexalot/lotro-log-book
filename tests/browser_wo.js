@@ -85,11 +85,16 @@ const leseZeilen = (root) => root.evaluateAll((lis) => lis.map((li) => {
 		const wahlBild = ortsWahl.locator('[data-ort-bild]');
 		const wahlReihen = ortsWahl.locator('button.ort-zeile');
 		if (await wahlReihen.count() > 1) {
-			const vorher = await wahlBild.getAttribute('src');
+			// Two places may share one map image, so the switched row is the
+			// signal, not the file name; the pin moves with it.
+			const pinVorher = await ortsWahl.locator('[data-ort-pin]').first().getAttribute('style');
 			await wahlReihen.nth(1).click();
 			await page.waitForTimeout(300);
-			assert.notEqual(await wahlBild.getAttribute('src'), vorher,
-				'Ortswahl in der Quelle schaltet die Karte nicht');
+			assert.equal(await wahlReihen.nth(1).evaluate(
+				(knopf) => knopf.closest('li').classList.contains('ist-aktiv')), true,
+				'Ortswahl in der Quelle markiert die gewählte Zeile nicht');
+			assert.notEqual(await ortsWahl.locator('[data-ort-pin]').first().getAttribute('style'),
+				pinVorher, 'Ortswahl in der Quelle setzt den Pin nicht um');
 		}
 
 		/* An item whose single vendor stands in a room opens that room, marks

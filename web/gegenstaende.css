@@ -1,9 +1,4 @@
-*,
-*::before,
-*::after { box-sizing: border-box; }
-
 a { color: var(--gold); }
-body { background: var(--grund); color: var(--text); }
 
 .gs { max-width: var(--huelle); margin: 0 auto; padding: 24px 16px 48px; }
 

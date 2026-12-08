@@ -161,7 +161,8 @@ final class Instances
     }
 
     private function context(string $name, string $description, string $canonical,
-                             array $alternates, bool $noindex = false): array
+                             array $alternates, bool $noindex = false,
+                             string $stil = 'seite'): array
     {
         $words = self::words($this->lang);
         $base = $this->catalogue->appRoute($this->lang, 'instances');
@@ -172,7 +173,7 @@ final class Instances
             'alternates' => $alternates,
             'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],
             'og_image_alt' => 'LOTRO Log Book', 'tracking' => $this->shell->tracking(),
-            'styles' => $this->shell->styles(), 'scripts' => $this->shell->scripts(),
+            'styles' => $this->shell->styles($stil), 'scripts' => $this->shell->scripts(),
             'asset_stand' => $this->shell->assetStand(),
             'menu' => $this->shell->menu('instances'), 'start_page' => $this->catalogue->appRoute($this->lang, 'start'),
             'suche_pfad' => $this->shell->appRoute('suche'),
@@ -348,7 +349,8 @@ final class Instances
             $page > 1 ? $words['title'] . ' – ' . sprintf($words['page'], $page, $pages) : $words['title'],
             $page > 1 ? $words['intro'] . ' ' . sprintf($words['page'], $page, $pages) . '.' : $words['intro'],
             $this->url($filters, $page, null, 'name', $sort_dir), $alternates,
-            $sort_dir === 'desc' || (bool) array_filter($filters, static fn ($v) => $v !== '' && $v !== [])
+            $sort_dir === 'desc' || (bool) array_filter($filters, static fn ($v) => $v !== '' && $v !== []),
+            'liste'
         ) + [
             'filters' => $filters, 'facets' => $facets, 'instances' => $page_rows,
             'instance_groups' => [['name' => '', 'rows' => $page_rows]],

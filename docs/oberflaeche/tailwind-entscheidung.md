@@ -102,6 +102,14 @@ Reasons, in order of weight:
    reference for how the tokens look in utilities if a new large feature ever
    wants them.
 
+## Implemented (08.12.2026)
+
+The first step of the recommendation is done: `Shell::styles()` has a `liste`
+profile, and every result browser uses it. A vendor list now loads 12 files,
+31.5 KB gzip instead of 38.7 KB; detail pages keep the full set. The check that
+guards it, the foundation move and two latent defects it surfaced are in
+[`seiten-css.md`](seiten-css.md). Rule coverage is still open.
+
 ## If the decision changes
 
 Use Tailwind for **new** features only, never as a rewrite: the pilot's input

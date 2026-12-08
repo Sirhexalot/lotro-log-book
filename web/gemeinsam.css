@@ -5,6 +5,9 @@
    and any later framework page rely on this block. */
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* Canvas and body belong to the shell: before 08.12.2026 the body
+   colour came from gegenstaende.css, which only catalogue pages load. */
+html, body { background: var(--grund); color: var(--text); }
 [hidden] { display: none !important; }
 
 :root {

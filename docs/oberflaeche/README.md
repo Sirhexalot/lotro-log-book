@@ -3,6 +3,7 @@
 - [Common building blocks](bausteine.md)
 - [Breakpoints](breakpoints.md)
 - [Tailwind: decision paper](tailwind-entscheidung.md)
+- [Stylesheets per page](seiten-css.md)
 - [Entity detail pages](entitaetsseiten.md)
 - [Embedded entity lists](entitaeten-listen.md)
 - [Common filter component](filter-komponente.md)

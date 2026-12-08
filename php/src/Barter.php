@@ -34,7 +34,8 @@ final class Barter
     }
 
     private function context(string $name, string $description, string $canonical,
-                             array $alternates, string $kind, bool $noindex = false): array
+                             array $alternates, string $kind, bool $noindex = false,
+                             string $stil = 'seite'): array
     {
         $words = self::words($this->lang);
         return [
@@ -43,7 +44,7 @@ final class Barter
             'base' => $this->catalogue->base, 'canonical_url' => $canonical, 'alternates' => $alternates,
             'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],
             'og_image_alt' => 'LOTRO Log Book', 'tracking' => $this->shell->tracking(),
-            'styles' => $this->shell->styles(), 'scripts' => $this->shell->scripts(),
+            'styles' => $this->shell->styles($stil), 'scripts' => $this->shell->scripts(),
             'asset_stand' => $this->shell->assetStand(), 'menu' => $this->shell->menu($kind),
             'start_page' => $this->catalogue->appRoute($this->lang, 'start'),
             'entity_symbol' => $this->shell->icon('haendler'),
@@ -283,7 +284,7 @@ final class Barter
             $page > 1 ? $words['title'] . ' – ' . sprintf($words['page'], $page, $pages) : $words['title'],
             $words['intro'], $this->url($filters, $page, null, $sort, $dir), $alternates, 'barter',
             $dir === 'desc' || (bool) array_filter($filters,
-                static fn ($value) => $value !== '' && $value !== [] && $value !== null));
+                static fn ($value) => $value !== '' && $value !== [] && $value !== null), 'liste');
         return $this->view->render('barter/list.twig', $context + [
             'rows' => $page_rows, 'filters' => $filters, 'facets' => $facets,
             'area_by_region' => $area_by_region, 'area_rest' => $area_rest,

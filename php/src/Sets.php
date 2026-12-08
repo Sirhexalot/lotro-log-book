@@ -103,7 +103,7 @@ final class Sets
     }
 
     private function context(string $name, string $canonical, array $alternates,
-                             ?array $seo = null): array
+                             ?array $seo = null, string $stil = 'seite'): array
     {
         $words = self::words($this->lang);
         $base = $this->catalogue->appRoute($this->lang, 'sets');
@@ -114,7 +114,7 @@ final class Sets
             'base' => $this->catalogue->base, 'canonical_url' => $canonical,
             'alternates' => $alternates, 'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],
             'og_image_alt' => 'LOTRO Log Book', 'tracking' => $this->shell->tracking(),
-            'styles' => $this->shell->styles(), 'scripts' => $this->shell->scripts(),
+            'styles' => $this->shell->styles($stil), 'scripts' => $this->shell->scripts(),
             'asset_stand' => $this->shell->assetStand(),
             'menu' => $this->shell->menu('set'), 'start_page' => $this->catalogue->appRoute($this->lang, 'start'),
             'entity_symbol' => $this->shell->icon('set'),
@@ -181,7 +181,7 @@ final class Sets
             ? ['title' => $listWords['title'] . ' – ' . sprintf($listWords['page'], $page, $pages),
                'description' => $listWords['intro'] . ' ' . sprintf($listWords['page'], $page, $pages) . '.']
             : ['title' => $listWords['title'], 'description' => $listWords['intro']];
-        return $this->view->render('sets/list.twig', $this->context($listWords['title'], $this->url($filters, $page), $alternates, $listSeo) + [
+        return $this->view->render('sets/list.twig', $this->context($listWords['title'], $this->url($filters, $page), $alternates, $listSeo, 'liste') + [
             'filters' => $filters, 'facets' => $facets, 'sets' => $rows, 'count' => count($selected),
             'page_label' => sprintf(self::words($this->lang)['page'], $page, $pages),
             'noindex' => (bool) array_filter($filters, static fn ($v) => $v !== '' && $v !== []),

@@ -158,7 +158,7 @@ final class Page
             'og_locale' => ['de' => 'de_DE', 'en' => 'en_US', 'fr' => 'fr_FR'][$this->lang],
             'og_image_alt' => Texte::get($this->lang, 'meta.og_bild'),
             'tracking' => $this->shell->tracking(),
-            'styles' => $this->shell->styles(),
+            'styles' => $this->shell->styles('liste'),
             'scripts' => $this->shell->scripts(),
             'asset_stand' => $this->shell->assetStand(),
             'menu' => $this->shell->menu($kind),

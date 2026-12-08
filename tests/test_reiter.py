@@ -46,7 +46,7 @@ class ReiterComponentTest(unittest.TestCase):
 
     def test_styles_and_script_load_on_every_page(self):
         shell = (ROOT / 'php' / 'src' / 'Shell.php').read_text(encoding='utf-8')
-        self.assertIn("assetTag('reiter.css')", shell)
+        self.assertIn("'reiter.css'", shell)
         katalog = (TEMPLATES / 'layout.twig').read_text(encoding='utf-8')
         app = (TEMPLATES / 'app' / 'layout.twig').read_text(encoding='utf-8')
         for text, name in ((katalog, 'layout.twig'), (app, 'app/layout.twig')):

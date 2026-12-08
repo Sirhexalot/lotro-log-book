@@ -67,30 +67,34 @@ final class Shell
         return '<script src="/' . $asset . '?v=' . $digest . '" defer></script>';
     }
 
-    public function styles(): string
+    /**
+     * Stylesheets of the catalogue shell.
+     *
+     * `liste` is the result browser (vendor, quest giver, landmark, faction,
+     * instance, boss, barter, resource, set, title and the catalogue lists).
+     * It is fully server-rendered and cannot show a surface, a facts grid, a
+     * note, a button, a map, a place picker, tabs or the finder form, so those
+     * nine files stay off it: about 7 KB gzip per list visit. Everything else
+     * (detail pages, map app) keeps the full set.
+     */
+    public function styles(string $profil = 'seite'): string
     {
-        return implode('', [
-            $this->assetTag('gemeinsam.css'),
-            $this->assetTag('katalog.css'),
-            $this->assetTag('flaeche.css'),
-            $this->assetTag('fakten.css'),
-            $this->assetTag('kachel.css'),
-            $this->assetTag('hinweis.css'),
-            $this->assetTag('knopf.css'),
-            $this->assetTag('karte.css'),
-            $this->assetTag('ort.css'),
-            $this->assetTag('reiter.css'),
-             $this->assetTag('sets.css'),
-             $this->assetTag('setkarte.css'),
-             $this->assetTag('gegenstaende.css'),
-             $this->assetTag('filter-ui.css'),
-             $this->assetTag('tabelle.css'),
-             $this->assetTag('aufgabenfinder.css'),
-             $this->assetTag('auftraggeber.css'),
-             $this->assetTag('haendler.css'),
-             $this->assetTag('instanzen.css'), $this->assetTag('vorkommen.css'),
-            $this->assetTag('theme-light.css'),
-        ]);
+        $dateien = [
+            'gemeinsam.css', 'katalog.css', 'flaeche.css', 'fakten.css',
+            'kachel.css', 'hinweis.css', 'knopf.css', 'karte.css', 'ort.css',
+            'reiter.css', 'sets.css', 'setkarte.css', 'gegenstaende.css',
+            'filter-ui.css', 'tabelle.css', 'aufgabenfinder.css',
+            'auftraggeber.css', 'haendler.css', 'instanzen.css',
+            'vorkommen.css', 'theme-light.css',
+        ];
+        if ($profil === 'liste') {
+            $dateien = array_values(array_diff($dateien, [
+                'flaeche.css', 'fakten.css', 'hinweis.css', 'knopf.css',
+                'karte.css', 'ort.css', 'reiter.css', 'aufgabenfinder.css',
+                'instanzen.css',
+            ]));
+        }
+        return implode('', array_map(fn (string $datei): string => $this->assetTag($datei), $dateien));
     }
 
     public function scripts(): string
