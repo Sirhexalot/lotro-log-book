@@ -15,8 +15,8 @@ The website should offer two clear paths: areas lead via their
 complete tiles and sub-area links into the map view; topics lead
 with the matching preselection into the separate quest finder.
 
-- The area overview stays complete; the finder is reachable via a
-  prominent button and is not a main menu item.
+- The area overview stays complete; the finder is reachable via its own
+  entry next to the area-list entry and is not a main menu item.
 - Epic quests keep their order by volume, book and chapter.
 - A quest leads from the catalogue page traceably to area, map,
   quest giver, target and, if applicable, travel planner.
@@ -42,9 +42,14 @@ implementation specification**.
 - Existing order, map images, area information and links are
   not replaced by placeholders, shortened example grids or a new
   tree view.
-- A prominent button **„Alle Aufgaben im Finder“** stands to the right of the
-  quest page heading in the same line and leads to the separate
-  finder application. The finder becomes **no navigation item** in the main menu.
+- **Two equal entries since 08.12.2026:** below the page heading
+  **„Über die Landschaft einsteigen“** stays on the page and jumps to the
+  landscape list, **„Alle Aufgaben durchsuchen“** opens the separate finder
+  application. Both are links of the same weight, not buttons. The earlier
+  single prominent button to the right of the heading is gone, because next to
+  the terrain/game-map switch it read like a map option. That switch now sits
+  with the landscape list heading („Alle Landschaften“). The finder becomes
+  **no navigation item** in the main menu.
 - The finder is not embedded in the map overview. The quest page
   remains the entry via areas and topics; the finder is the search across
   the complete quest stock.
@@ -60,7 +65,8 @@ Binding page structure for mockup and implementation:
 
 ```text
 Aufgabenseite
-├─ Überschrift mit rechtsbündigem Button „Alle Aufgaben im Finder“
+├─ Überschrift „Aufgaben“ mit zwei gleichrangigen Einstiegen
+│  („Über die Landschaft einsteigen“, „Alle Aufgaben durchsuchen“)
 ├─ Regionssprungmarken
 ├─ alle vorhandenen Gebietskacheln und Untergebietslinks
 ├─ eigener Bereich „Alte Geschichten“ mit den drei belegten Karten
@@ -485,8 +491,9 @@ website repository.
 
 - [ ] Retain existing area/sub-area tiles and region jump markers completely;
       selection leads to the matching map view.
-- [ ] Add a prominent finder button on the quest page; add no
-      finder navigation item in the main menu.
+- [ ] Add the two equal entries on the quest page („Über die Landschaft
+      einsteigen“ and „Alle Aufgaben durchsuchen“); add no finder navigation
+      item in the main menu.
 - [ ] Add topic entries and map their targets exactly: Epische
       Geschichte → map view; remaining topics → finder with preselection.
 - [ ] Present „Alte Geschichten“ as its own map area; derive maps and
@@ -545,8 +552,8 @@ The work is only done when:
 
 - the area overview has lost no area tile and no
   sub-area link compared with the stock;
-- no finder main menu item exists and the prominent button opens the separate
-  finder;
+- no finder main menu item exists and the „Alle Aufgaben durchsuchen“ entry
+  opens the separate finder;
 - every topic has its agreed target and a correct preselection;
 - Epische Geschichte and Alte Geschichten open the map view;
 - class and origin are independent filter groups and Aufgabenbrett appears only

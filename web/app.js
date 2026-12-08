@@ -5163,8 +5163,62 @@
 		zeichneKartenBreadcrumb();
 		landschaftAdresse(null, null, !!ohneVerlauf);
 		landschaftStart.textContent = '';
+		// The deeds view gets the deed finder, never the quest finder.
+		var tatenFinder = window.MQL_ART === 'taten';
 		var kopf = eltern('div'); kopf.className = 'aufgaben-einstieg-kopf';
-		kopf.appendChild(eltern('h2', ltexte[0]));
+		kopf.appendChild(eltern('h2', (tatenFinder ? {
+			de:'Taten',en:'Deeds',fr:'Prouesses'
+		} : {
+			de:'Aufgaben',en:'Quests',fr:'Quêtes'
+		})[sprache] || ''));
+		landschaftStart.appendChild(kopf);
+
+		// Two equal entries: stay on this area list, or search the whole stock.
+		var einstiege = eltern('div'); einstiege.className = 'aufgaben-einstiege';
+		var landschaftsEinstieg = eltern('a'); landschaftsEinstieg.className = 'aufgaben-einstieg';
+		landschaftsEinstieg.href = '#landschaften-liste';
+		landschaftsEinstieg.appendChild(eltern('strong', {
+			de:'Über die Landschaft einsteigen',en:'Explore by landscape',fr:'Parcourir par région'
+		}[sprache] || ''));
+		landschaftsEinstieg.appendChild(eltern('span', (tatenFinder ? {
+			de:'Wähle ein Gebiet und sieh seine Taten auf der Karte.',
+			en:'Choose an area to see its deeds on the map.',
+			fr:'Choisissez une région pour voir ses prouesses sur la carte.'
+		} : {
+			de:'Wähle ein Gebiet und sieh seine Aufgaben auf der Karte.',
+			en:'Choose an area to see its quests on the map.',
+			fr:'Choisissez une région pour voir ses quêtes sur la carte.'
+		})[sprache] || ''));
+		einstiege.appendChild(landschaftsEinstieg);
+
+		var finder = eltern('a'); finder.className = 'aufgaben-einstieg';
+		finder.appendChild(eltern('strong', (tatenFinder ? {
+			de:'Alle Taten durchsuchen',en:'Browse all deeds',fr:'Parcourir toutes les prouesses'
+		} : {
+			de:'Alle Aufgaben durchsuchen',en:'Browse all quests',fr:'Parcourir toutes les quêtes'
+		})[sprache] || ''));
+		finder.appendChild(eltern('span', (tatenFinder ? {
+			de:'Suche nach Namen oder filtere nach Stufe, Gebiet und Art.',
+			en:'Search by name or filter by level, area or kind.',
+			fr:'Recherchez par nom ou filtrez par niveau, région ou type.'
+		} : {
+			de:'Suche nach Namen oder filtere nach Stufe, Gebiet und Thema.',
+			en:'Search by name or filter by level, area or topic.',
+			fr:'Recherchez par nom ou filtrez par niveau, région ou thème.'
+		})[sprache] || ''));
+		finder.href = (tatenFinder ? {
+			de:'/de/tat/',en:'/en/deed/',fr:'/fr/prouesse/'
+		} : {
+			de:'/de/aufgabenfinder/',en:'/en/quest-finder/',fr:'/fr/recherche-quetes/'
+		})[sprache] || '/de/tat/';
+		einstiege.appendChild(finder);
+		landschaftStart.appendChild(einstiege);
+
+		// The landscape list owns the terrain/game-map choice and its heading.
+		var listeKopf = eltern('div'); listeKopf.className = 'landschaft-liste-kopf';
+		var landschaftsTitel = eltern('h3', ltexte[3]);
+		landschaftsTitel.id = 'landschaften-liste'; landschaftsTitel.tabIndex = -1;
+		listeKopf.appendChild(landschaftsTitel);
 		var viewWords = window.MQL_GELAENDE && window.MQL_GELAENDE.words(sprache);
 		if (viewWords && window.MQL_GELAENDE.subscribePreference) {
 			var viewControls = eltern('div'); viewControls.className = 'kartenansicht landschaft-ansicht';
@@ -5179,35 +5233,14 @@
 			});
 			terrainChoice.addEventListener('click', function () { window.MQL_GELAENDE.setPreference('gelaende'); });
 			gameChoice.addEventListener('click', function () { window.MQL_GELAENDE.setPreference('karte'); });
-			kopf.appendChild(viewControls);
+			listeKopf.appendChild(viewControls);
 		}
-		// The deeds view gets the deed finder, never the quest finder.
-		var tatenFinder = window.MQL_ART === 'taten';
-		var finder = eltern('a', (tatenFinder ? {
-			de:'Alle Taten im Finder →',en:'All deeds in the finder →',fr:'Toutes les prouesses dans le moteur de recherche →'
-		} : {
-			de:'Alle Aufgaben im Finder →',en:'All quests in the finder →',fr:'Toutes les quêtes dans le moteur de recherche →'
-		})[sprache] || '');
-		finder.className = 'llb-knopf';
-		finder.dataset.art = 'haupt';
-		finder.dataset.groesse = 'gross';
-		finder.href = (tatenFinder ? {
-			de:'/de/tat/',en:'/en/deed/',fr:'/fr/prouesse/'
-		} : {
-			de:'/de/aufgabenfinder/',en:'/en/quest-finder/',fr:'/fr/recherche-quetes/'
-		})[sprache] || '/de/tat/';
-		kopf.appendChild(finder); landschaftStart.appendChild(kopf);
-		var einstieg = eltern('div'); einstieg.className = 'aufgaben-einstieg';
-		einstieg.appendChild(eltern('p', (tatenFinder ? {
-			de:'Wähle ein Gebiet für die Karte oder filtere alle Taten im Finder.',
-			en:'Choose an area to open its map, or filter all deeds in the finder.',
-			fr:'Choisissez une région pour ouvrir sa carte ou filtrez toutes les prouesses dans le moteur de recherche.'
-		} : {
-			de:'Wähle ein Gebiet für die Karte oder suche Aufgaben direkt nach Thema.',
-			en:'Choose an area to open its map, or find quests by topic.',
-			fr:'Choisissez une région pour ouvrir sa carte ou cherchez des quêtes par thème.'
-		})[sprache] || ''));
-		landschaftStart.appendChild(einstieg);
+		landschaftStart.appendChild(listeKopf);
+		landschaftsEinstieg.addEventListener('click', function (event) {
+			event.preventDefault();
+			landschaftsTitel.scrollIntoView({ block: 'start' });
+			landschaftsTitel.focus({ preventScroll: true });
+		});
 
 		var werkzeuge = eltern('div'); werkzeuge.className = 'landschaft-werkzeuge'; landschaftStart.appendChild(werkzeuge);
 		var landschaftSuche = eltern('label'); landschaftSuche.className = 'landschaft-suche-label';

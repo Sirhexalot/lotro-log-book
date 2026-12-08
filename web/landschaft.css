@@ -17,12 +17,22 @@ main.landschaft-start > :not(#landschaften) { display: none; }
 /* Side padding matches .kopf-innen, so the cards start on the header's edge. */
 .landschaften { padding: 24px 16px; max-width: var(--huelle); margin: auto; }
 .landschaften h2 { font-size: var(--text-titel); color: var(--gold); margin: 0 0 8px; }
-.aufgaben-einstieg-kopf { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; margin:0 0 8px; }
+.aufgaben-einstieg-kopf { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; margin:0 0 8px; }
 .aufgaben-einstieg-kopf h2 { margin:0; }
-.aufgaben-einstieg p { margin:0 0 20px; color:var(--schwach); }
+/* Two equal entries: the area list on this page, or the finder/search. */
+.aufgaben-einstiege { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0 0 24px; }
+.aufgaben-einstieg { display:flex; flex-direction:column; gap:4px; min-width:0; padding:12px 16px; border:1px solid var(--rand); border-radius:3px; background:var(--fläche); color:var(--text); text-decoration:none; }
+.aufgaben-einstieg:hover { border-color:var(--gold); }
+.aufgaben-einstieg strong { color:var(--gold); font-size:var(--text-normal); font-weight:var(--gewicht-semibold); text-decoration:underline; text-underline-offset:3px; }
+.aufgaben-einstieg span { color:var(--schwach); font-size:var(--text-bedienung); }
+.aufgaben-einstieg:focus-visible { outline:2px solid var(--gold); outline-offset:2px; border-color:var(--gold); }
+/* The landscape list owns its heading and the terrain/game-map choice. */
+.landschaft-liste-kopf { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin:0 0 8px; }
+.landschaft-liste-kopf h3 { margin:0; font-size:var(--text-abschnitt); }
+.landschaft-liste-kopf h3:focus { outline:2px solid var(--gold); outline-offset:4px; }
 .landschaft-ansicht { margin-left:auto; }
 .landschaft-ansicht button { min-height:44px; }
-@media (max-width:700px) { .landschaft-ansicht { margin-left:0; } }
+@media (max-width:700px) { .aufgaben-einstiege { grid-template-columns:minmax(0,1fr); } .landschaft-ansicht { margin-left:0; } }
 .landschaft-werkzeuge { margin: 16px 0 8px; }
 .landschaft-suche-label { display: block; max-width: 420px; }
 .landschaft-suche { width: 100%; }
