@@ -26,6 +26,7 @@ name; the sources and kinds of all of them are kept.
     python3 build_titel.py            # writes daten/titel.json, daten/tugenden.json
 """
 import json
+import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -45,7 +46,8 @@ SPRACHEN = ('de', 'en', 'fr')
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
               '/rewards-2026-12-07/rewards.json')
 # The neutral export of our own client.
-DATEN_QUELLE = Path('/Users/adrian/Developer/Lotro/lotro-data')
+DATEN_QUELLE = Path(os.environ.get(
+    'LLB_CATALOGUE', '/Users/adrian/Developer/Lotro/lotro-data'))
 # The pages that already exist. Their IDs stay, so old addresses and search
 # entries keep working; new titles join them or bring their own ID.
 ID_LISTE = HIER / 'referenz' / 'titel-ids.json'

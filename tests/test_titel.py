@@ -13,6 +13,7 @@ It reads the built files, not the sources, so run `build_titel.py` and
 `build_php_data.py` first.
 """
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -22,7 +23,7 @@ DATEN = HIER / 'daten'
 sys.path.insert(0, str(HIER / 'tools'))
 from titelarten import KINDS, kind_key  # noqa: E402
 
-PHPDATA = Path.home() / '.cache' / 'llb-php' / 'phpdata'
+PHPDATA = Path(os.environ.get('LLB_DATA') or Path.home() / '.cache/llb-php/phpdata')
 
 
 class TitelTest(unittest.TestCase):

@@ -21,10 +21,14 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from itemnamen import sauberer_name  # noqa: E402
+
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VENDORS = KATALOG / 'vendors.json'
 ITEMS = ROOT / 'daten/items.json'
@@ -59,10 +63,11 @@ def baue() -> dict:
     def name(iid: str) -> dict:
         roh = namen.get(iid) or {}
         if roh:
-            return {sprache: roh.get(sprache) or roh.get('en') or roh.get('de') or iid
+            return {sprache: sauberer_name(
+                roh.get(sprache) or roh.get('en') or roh.get('de'), sprache) or iid
                     for sprache in ('de', 'en', 'fr')}
         e = voll.get(iid) or {}
-        return {sprache: ((e.get('name') or {}).get(sprache) or iid)
+        return {sprache: sauberer_name((e.get('name') or {}).get(sprache), sprache) or iid
                 for sprache in ('de', 'en', 'fr')}
 
     def preiszeile(row: list) -> dict:

@@ -144,7 +144,7 @@ def main():
 
     marker = json.loads(args.marker.read_text(encoding='utf-8'))
     geo = json.loads(args.gebiete.read_text(encoding='utf-8'))
-    spiel = GameMaps(map_file=args.karten)
+    spiel = GameMaps()
     bekannt = {int(karte['idx']) for karte in json.loads(args.karten.read_text(encoding='utf-8'))}
 
     tabelle = berufe(marker)

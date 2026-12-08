@@ -269,6 +269,17 @@ The plugin reads this repository, so it must be pushed before step 6.
 The generator chain follows `AGENTS.md` under *Build, preview and tests*. The
 patched inputs are passed explicitly where a generator still pins a date:
 
+For an isolated release, point `LLB_CATALOGUE` to the frozen neutral catalogue
+for every stage, including the title and PHP builds. Generate the matching Lua
+catalogues from the same export for the reward, reputation and search builders;
+run Lua readers with `../MagicQuestLog/.venv/bin/python` (`lupa.lua51`). Pass an
+empty or missing `--fortschritt` path to `build_daten.py`. When refreshing
+`gegenstand-details.json`, pass the previously published equipment IDs with
+`export_item_details.py --ids`: an unrestricted equipment export acts as a new
+source in `build_items.py` and adds items without a documented way to obtain them.
+Build PHP data and labels into the same isolated directory, using a copy of the
+previous sitemap state, and point `LLB_DATA` at it for the tests.
+
 ```sh
 cd ~/Developer/Lotro/lotro-log-book
 python3 tools/build_taten_daten.py --export "$D/full-dat-en-de-fr-$RUN"
