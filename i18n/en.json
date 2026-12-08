@@ -171,7 +171,7 @@
   "app.d_belohnungen": "Items from deeds and quests",
   "app.d_beruf": "From apprentice to master",
   "app.d_bosse": "Proven bosses and their instances",
-  "app.d_fortschritt": "Keep track of your adventures",
+  "app.d_fortschritt": "Import your character, track progress",
   "app.d_fraktionen": "Reputation, tiers and sources",
   "app.d_gegenstand": "Look up stats and where to find items",
   "app.d_haendler": "Vendors with locations and stock",
@@ -1513,6 +1513,7 @@
   "word.daily": "Daily",
   "word.damage": "Damage",
   "word.damage_type": "Damage type",
+  "word.data_status": "LOTRO data as of",
   "word.deed_no_position": "No objective location is known for this deed.",
   "word.deed_type": "Deed type",
   "word.deeds_none": "no related deed known",
@@ -1612,6 +1613,7 @@
   "word.quality": "Quality",
   "word.qualityslug": "quality",
   "word.quantity": "Quantity",
+  "word.raid": "Raid",
   "word.ranked": "The full title also contains the rank and name of the character.",
   "word.recipe": "recipe",
   "word.recipe_missing": "Recipe not learned",
@@ -1639,6 +1641,7 @@
   "word.search": "Search",
   "word.set_bonus": "Set bonus",
   "word.set_members": "Set pieces",
+  "word.shareable": "Shareable",
   "word.slot": "Slot",
   "word.source_barters": "Barterers",
   "word.source_chests": "Chests",
@@ -1682,8 +1685,6 @@
   "word.vorkommen": "resources",
   "word.vorkommenlist": "Resources",
   "word.wofuer": "Rewards",
-  "word.shareable": "Shareable",
-  "word.raid": "Raid",
   "word.yes": "Yes"
  }
 }

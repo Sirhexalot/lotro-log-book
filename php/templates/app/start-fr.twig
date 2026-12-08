@@ -55,6 +55,7 @@
 	<li><a href="/fr/vertu/"><span data-katalogzahl="tugenden">{{ zahlen.tugenden }}</span><small>Vertus</small></a></li>
 	<li><a href="/fr/voyage/"><span data-katalogzahl="stationen">{{ zahlen.stationen }}</span><small>Stations de voyage</small></a></li>
 </ul>
+{% if datenstand %}<p class="zahlen-stand">{% include 'components/datenstand.twig' %}</p>{% endif %}
 
 {% if ki_sichtbar %}<section class="ki-gefaehrte" aria-labelledby="ki-titel">
 	<div class="ki-gefaehrte-innen">

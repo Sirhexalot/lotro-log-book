@@ -477,6 +477,12 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 	font-size: var(--text-bedienung);
 }
 .footer-statistik > span + span::before { content: '·'; margin-right: 14px; color: var(--rand); }
+/* How old the game data is: a quiet line under the statistics. */
+.footer-stand {
+	margin: 4px 0 0;
+	color: var(--schwach);
+	font-size: var(--text-bedienung);
+}
 .footer-statistik img {
 	width: 16px;
 	height: 16px;

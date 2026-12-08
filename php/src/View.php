@@ -62,6 +62,37 @@ final class View
             },
             ['is_safe' => ['html']]
         ));
+        // How old the game data is: the newest client export behind the
+        // catalogue, written by tools/build_php_data.py. Empty means the page
+        // shows no date at all.
+        $standDatei = rtrim($dataDir, '/') . '/daten-stand.json';
+        $datenstand = '';
+        if (is_file($standDatei)) {
+            $stand = json_decode((string) file_get_contents($standDatei), true, 64, JSON_THROW_ON_ERROR);
+            $datenstand = (string) ($stand['date'] ?? '');
+        }
+        $this->twig->addGlobal('datenstand', $datenstand);
+        $this->twig->addFilter(new TwigFilter('datum', static function ($iso, string $sprache = 'de'): string {
+            $teile = explode('-', (string) $iso);
+            if (count($teile) !== 3) {
+                return (string) $iso;
+            }
+            [$jahr, $monat, $tag] = $teile;
+            $monate = [
+                'de' => ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August',
+                         'September', 'Oktober', 'November', 'Dezember'],
+                'en' => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+                         'September', 'October', 'November', 'December'],
+                'fr' => ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+                         'septembre', 'octobre', 'novembre', 'décembre'],
+            ];
+            $nummer = (int) $monat;
+            if ($sprache === 'de') {
+                return sprintf('%02d.%02d.%s', (int) $tag, $nummer, $jahr);
+            }
+            $name = ($monate[$sprache] ?? $monate['de'])[$nummer - 1] ?? $monat;
+            return sprintf('%d %s %s', (int) $tag, $name, $jahr);
+        }));
     }
 
     public function render(string $template, array $context): string

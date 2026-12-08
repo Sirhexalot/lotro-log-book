@@ -328,6 +328,12 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 .zahlen a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .zahlen span { font-size: var(--text-abschnitt); color: var(--gold); margin-right: 7px; }
 .zahlen small { font-size: var(--text-fliesstext-kompakt); color: var(--schwach); }
+/* The date of the newest client data, right under the figures. */
+.zahlen-stand {
+	margin: 0 0 8px;
+	color: var(--schwach);
+	font-size: var(--text-fliesstext-kompakt);
+}
 
 .familien-karten {
 	display: grid;

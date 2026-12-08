@@ -1,0 +1,3 @@
+{# How old the game data is: the newest client export behind the catalogue.
+   `datenstand` is empty when the build had no date, then nothing is shown. #}
+<time datetime="{{ datenstand }}">{{ t('word.data_status') }} {{ datenstand|datum(lang) }}</time>

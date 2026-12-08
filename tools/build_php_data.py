@@ -1472,6 +1472,27 @@ def write_mcp_recipes(folder: Path, lang: str, recipes: dict) -> int:
     return len(rows)
 
 
+def write_daten_stand(target: Path) -> None:
+    """The date of the newest client export, from the catalogue manifest."""
+    quelle = KATALOG / 'manifest.json'
+    datum = ''
+    eingaben = {}
+    if quelle.is_file():
+        try:
+            manifest = json.loads(quelle.read_text(encoding='utf-8'))
+        except json.JSONDecodeError:
+            manifest = {}
+        datum = str(manifest.get('data_date') or '')
+        eingaben = manifest.get('data_inputs') or {}
+    if datum:
+        (target / 'daten-stand.json').write_text(
+            json.dumps({'date': datum, 'inputs': eingaben}, ensure_ascii=False),
+            encoding='utf-8')
+        print('Datenstand: %s (%s)' % (datum, ', '.join(sorted(eingaben.values()))))
+    else:
+        print('Hinweis: kein Datenstand im Katalogmanifest (daten-stand.json bleibt weg)')
+
+
 def write_mcp_travel(folder: Path, lang: str) -> int:
     """Stable-master network for the MCP travel planner.
 
@@ -1722,6 +1743,11 @@ def main() -> int:
                 manifest = old
         except json.JSONDecodeError:
             pass
+
+    # How old the game data is. The catalogue records the newest client export
+    # it was built from; the start page and the footer show that date. No date
+    # here means no date on the page — never an invented one.
+    write_daten_stand(target)
 
     # Overview pages of all languages are collected first: their shards are
     # keyed by path, so writing per language would overwrite earlier shards.

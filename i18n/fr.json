@@ -171,7 +171,7 @@
   "app.d_belohnungen": "Objets issus des prouesses et des quêtes",
   "app.d_beruf": "De l’apprentissage à la maîtrise",
   "app.d_bosse": "Boss attestés et leurs instances",
-  "app.d_fortschritt": "Vos aventures en un coup d’œil",
+  "app.d_fortschritt": "Importer un personnage, suivre la progression",
   "app.d_fraktionen": "Réputation, paliers et sources",
   "app.d_gegenstand": "Caractéristiques et lieux où trouver les objets",
   "app.d_haendler": "Marchands avec lieu et marchandises",
@@ -1513,6 +1513,7 @@
   "word.daily": "Quotidienne",
   "word.damage": "Dégâts",
   "word.damage_type": "Type de dégâts",
+  "word.data_status": "Données de SdAO au",
   "word.deed_no_position": "Aucun lieu d’objectif n’est connu pour cette prouesse.",
   "word.deed_type": "Type de prouesse",
   "word.deeds_none": "aucune prouesse associée connue",
@@ -1612,6 +1613,7 @@
   "word.quality": "Qualité",
   "word.qualityslug": "qualite",
   "word.quantity": "Quantité",
+  "word.raid": "Raid",
   "word.ranked": "Le titre complet contient aussi le rang et le nom du personnage.",
   "word.recipe": "recette",
   "word.recipe_missing": "Recette non apprise",
@@ -1639,6 +1641,7 @@
   "word.search": "Recherche",
   "word.set_bonus": "Bonus d’ensemble",
   "word.set_members": "Pièces d’ensemble",
+  "word.shareable": "Partageable",
   "word.slot": "Emplacement",
   "word.source_barters": "Troc",
   "word.source_chests": "Coffres",
@@ -1682,8 +1685,6 @@
   "word.vorkommen": "ressources",
   "word.vorkommenlist": "Ressources",
   "word.wofuer": "Récompenses",
-  "word.shareable": "Partageable",
-  "word.raid": "Raid",
   "word.yes": "Oui"
  }
 }

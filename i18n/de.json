@@ -171,7 +171,7 @@
   "app.d_belohnungen": "Gegenstände aus Taten und Aufgaben",
   "app.d_beruf": "Vom Lehrling zum Meister",
   "app.d_bosse": "Belegte Bosse und ihre Instanzen",
-  "app.d_fortschritt": "Deine Abenteuer im Überblick",
+  "app.d_fortschritt": "Charakter importieren, Fortschritt sehen",
   "app.d_fraktionen": "Ruf, Stufen und Quellen",
   "app.d_gegenstand": "Werte und Fundorte nachschlagen",
   "app.d_haendler": "Händler mit Standort und Waren",
@@ -1513,6 +1513,7 @@
   "word.daily": "Täglich",
   "word.damage": "Schaden",
   "word.damage_type": "Schadensart",
+  "word.data_status": "Stand der LOTRO-Daten vom",
   "word.deed_no_position": "Für diese Tat ist kein Zielort bekannt.",
   "word.deed_type": "Tat-Art",
   "word.deeds_none": "keine zugehörige Tat bekannt",
@@ -1612,6 +1613,7 @@
   "word.quality": "Qualität",
   "word.qualityslug": "qualitaet",
   "word.quantity": "Menge",
+  "word.raid": "Schlachtzug",
   "word.ranked": "Der vollständige Titel enthält Rang und Namen des Charakters.",
   "word.recipe": "rezept",
   "word.recipe_missing": "Rezept nicht gelernt",
@@ -1639,6 +1641,7 @@
   "word.search": "Suche",
   "word.set_bonus": "Set-Bonus",
   "word.set_members": "Set-Teile",
+  "word.shareable": "Teilbar",
   "word.slot": "Ausstattung",
   "word.source_barters": "Tauschhändler",
   "word.source_chests": "Truhen",
@@ -1682,8 +1685,6 @@
   "word.vorkommen": "vorkommen",
   "word.vorkommenlist": "Vorkommen",
   "word.wofuer": "Wofür",
-  "word.shareable": "Teilbar",
-  "word.raid": "Schlachtzug",
   "word.yes": "Ja"
  }
 }
