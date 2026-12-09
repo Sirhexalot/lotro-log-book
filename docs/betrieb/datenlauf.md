@@ -297,6 +297,7 @@ python3 build_referenz.py
 python3 build_notizen.py && python3 build_vorkommen.py && python3 build_suche.py
 python3 tools/build_gebiete.py && python3 tools/build_epik.py
 python3 tools/build_truhen.py && python3 tools/build_tauschwaren.py
+python3 tools/build_npc_identitaeten.py && python3 build_auftraggeber.py
 python3 tools/build_haendler.py && python3 tools/build_landmarken.py
 python3 tools/build_fraktionen.py && python3 tools/build_instanzen.py
 python3 tools/build_klassen_guides.py && python3 tools/build_class_data.py
