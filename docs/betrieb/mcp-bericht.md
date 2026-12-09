@@ -40,3 +40,13 @@ Apply `deploy/mcp-nutzung-schema.sql` and `deploy/mcp-werte-schema.sql` by
 hand in the same database. The regular jobs keep 365 UTC days in the value
 table; dry runs do not prune it. The original totals remain available if the
 new table is missing. Database failures never break the endpoint.
+
+## Deployment record
+
+On 2026-12-09 the operator confirmed the table import and the five MCP PHP
+files were deployed as a programme-only update based on the published release
+(`stand.js` `ac8667da52`). Catalogue data and assets were unchanged. All five
+remote file hashes matched the staged files, and live `initialize`,
+`search_catalog` and `get_entry` requests succeeded. Both email formats were
+checked locally with MariaDB. Live database rows and the first scheduled email
+were not inspected during deployment.

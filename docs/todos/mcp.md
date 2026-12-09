@@ -29,8 +29,9 @@ is read-only and serves the public catalogue only.
       and client families on `initialize` in `llb_mcp_wert`. No free text or
       source identifiers; 365 UTC days of value counts.
 - [x] Apply `deploy/mcp-werte-schema.sql` on the host (confirmed by the operator).
-- [ ] Deploy the MCP counters and the expanded daily report, then verify both
-      against a live test call.
+- [x] Deploy the MCP counters and expanded report; verify live initialization,
+      search and entry lookup.
+- [ ] Confirm the first scheduled live email and its new counts.
 - [x] `^mcp/?$` in the PHP rewrite block (`tools/umschalten.py`).
 - [x] `llms.txt` names the endpoint; release guard checks `Mcp.php` and the
       index files.
