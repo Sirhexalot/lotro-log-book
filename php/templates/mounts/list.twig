@@ -7,7 +7,7 @@
 <script type="application/json" data-filter-model>{{ filter_model_json|raw }}</script>
 <h1>{{ tw.title }}</h1><p>{{ tw.intro }}</p>
 <form method="get" action="{{ list_url }}" class="sets-form" data-filter-fallback>
-    <div class="sets-search"><label for="mount-query">{{ tw.search }}</label><div><input type="search" id="mount-query" name="q" value="{{ filters.q }}"><button type="submit">{{ tw.search }}</button></div></div>
+    <div class="sets-search"><label for="mount-query">{{ tw.search }}</label><div><input type="search" id="mount-query" name="q" value="{{ filters.q }}" placeholder="{{ tw.search }}"><button type="submit">{{ tw.search }}</button></div></div>
     <div class="sets-grid">
         <details class="sets-filters" open>
             <summary>{{ tw.filter }}</summary>
