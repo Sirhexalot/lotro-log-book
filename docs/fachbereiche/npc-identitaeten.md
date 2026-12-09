@@ -58,6 +58,16 @@ On the map the point is identified inside its map: a landscape by its
 coordinates, an interior by its exported pin, so one room pin twice stays one
 dot while two rooms keep two dots.
 
+Two different regular coordinates of the same NPC on one map stay **two visible
+dots**, even when they lie within a few pixels: the map's dot stack
+(`zeichneHaendler` in `web/app.js`) only bundles different NPCs at one spot and
+never merges a second point of the same game ID. The place is then pushed apart
+like any overlapping marker. Proof: the vault-keeper `7006F4D8`
+(„Vermögensverwahrerin“, An Shêru, map `268454941`) has two regular places
+0.6 px apart; the map shows two dots, and the control map `268437716` still
+shows one stack for six different vendors
+(`tests/browser_npc_pins.js`).
+
 ## Roles and quests
 
 | Field | Meaning | Page |
@@ -122,6 +132,8 @@ python3 build_haendler.py
 python3 tools/build_haendler_karte.py
 python3 -m unittest tests.test_npc_identitaeten tests.test_auftraggeber \
   tests.test_giver_viewmodel tests.test_haendler_karte -v
+NODE_PATH=/opt/homebrew/lib/node_modules node tests/browser_npc_pins.js \
+  http://127.0.0.1:8817
 ```
 
 ## Limits

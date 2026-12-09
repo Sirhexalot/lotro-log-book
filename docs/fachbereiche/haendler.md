@@ -125,9 +125,11 @@ before it links a barter row to a vendor page.
 - A place with a map frame links `?vorkarte=<map>&haendler=<ID>`: the map opens
   and marks that vendor. The map's own vendor layer (`Händler`, off by default)
   draws every vendor of the shown map from `web/haendler-karte-<sprache>.js`
-  (3.012 points over 163 maps, 46 KB gzip, built by
-  `tools/build_haendler_karte.py`). The dot is a gold square so it never reads as
-  a quest status; hovering names vendor and kind, a click opens the page.
+  (3,943 points over 360 maps, built by `tools/build_haendler_karte.py`). The dot
+  is a gold square so it never reads as a quest status; hovering names vendor
+  and kind, a click opens the page. A dot stack bundles **different** vendors at
+  one spot; two proven regular places of the same NPC stay two dots, also when
+  they lie only a few pixels apart (09.12.2026, `tests/browser_npc_pins.js`).
 - **A room with a pin opens as a room** (26.11.2026): the place links
   `?innenkarte=<room>&haendler=<ID>&umgebung=<area map>`. The map app draws the
   room picture, marks the vendor and offers **Karte der Umgebung**. The way back

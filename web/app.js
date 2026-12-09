@@ -2998,7 +2998,11 @@
 			var nah = null;
 			for (var i = 0; i < stellen.length; i += 1) {
 				var s = stellen[i];
-				if (Math.abs(s.x - px) <= 12 && Math.abs(s.y - py) <= 12) { nah = s; break; }
+				// Two recorded places of the SAME NPC never become one dot: one
+				// NPC can stand at two points of one map, and both are proven.
+				// Only different NPCs at one spot share a stack.
+				if (Math.abs(s.x - px) <= 12 && Math.abs(s.y - py) <= 12 &&
+						!s.eintraege.some(function (e) { return e[0] === eintrag[0]; })) { nah = s; break; }
 			}
 			if (!nah) {
 				nah = { x: px, y: py, eintraege: [] };
