@@ -44,6 +44,9 @@ final class Beliebt
     /** Seconds a cached list stays as it is. */
     private const HALTBARKEIT = 21600; // six hours
 
+    /** Bumped with the cache shape, so an older file is ignored instead of served. */
+    private const CACHE_SCHEMA = 1;
+
     /** phpdata shards for one entity row; small next to a page model. */
     private string $webRoot;
 
@@ -241,12 +244,16 @@ final class Beliebt
             return [];
         }
         $daten = json_decode($roh, true);
-        return is_array($daten) ? $daten : [];
+        if (!is_array($daten) || ($daten['schema'] ?? 0) !== self::CACHE_SCHEMA) {
+            return [];
+        }
+        return $daten;
     }
 
     /** Written through a temporary file: a half-written cache must never be read. */
     private function speichere(array $cache): void
     {
+        $cache['schema'] = self::CACHE_SCHEMA;
         $temporaer = $this->cacheFile . '.' . getmypid() . '.tmp';
         $json = json_encode($cache, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) {

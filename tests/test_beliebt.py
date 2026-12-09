@@ -111,12 +111,12 @@ class BeliebtTest(unittest.TestCase):
                      'q': cls.aufgaben, 'd': cls.taten}
         jetzt = 4102444800  # weit in der Zukunft: der Cache gilt als frisch
         (cls.tmp / 'gefuellt.json').write_text(json.dumps(
-            {'ids': {'stand': jetzt, 'arten': kennungen}, 'texte': {}}))
+            {'schema': 1, 'ids': {'stand': jetzt, 'arten': kennungen}, 'texte': {}}))
         (cls.tmp / 'veraltet.json').write_text(json.dumps(
-            {'ids': {'stand': 1, 'arten': kennungen}, 'texte': {}}))
+            {'schema': 1, 'ids': {'stand': 1, 'arten': kennungen}, 'texte': {}}))
         (cls.tmp / 'kaputt.json').write_text('{kaputt')
         (cls.tmp / 'ohnekarte.json').write_text(json.dumps(
-            {'ids': {'stand': jetzt, 'arten': kennungen}, 'texte': {}}))
+            {'schema': 1, 'ids': {'stand': jetzt, 'arten': kennungen}, 'texte': {}}))
 
         cls.ergebnis = json.loads(subprocess.run(
             ['php', '-r', PRUEFUNG, '--', str(cls.tmp)], cwd=ROOT,
@@ -125,7 +125,7 @@ class BeliebtTest(unittest.TestCase):
         # Ohne Kartennavigation bleibt die Landschaftsgruppe weg.
         (web / 'gebiete-de.js').unlink()
         (cls.tmp / 'ohnekarte.json').write_text(json.dumps(
-            {'ids': {'stand': jetzt, 'arten': kennungen}, 'texte': {}}))
+            {'schema': 1, 'ids': {'stand': jetzt, 'arten': kennungen}, 'texte': {}}))
         cls.ohne_karte = json.loads(subprocess.run(
             ['php', '-r', PRUEFUNG, '--', str(cls.tmp)], cwd=ROOT,
             capture_output=True, text=True, check=True).stdout)['ohneKarte']
@@ -176,6 +176,7 @@ class BeliebtTest(unittest.TestCase):
 
     def test_the_cache_keeps_days_and_names_but_no_counts(self):
         cache = self.ergebnis['cacheNachher']
+        self.assertEqual(cache['schema'], 1)
         self.assertIn('ids', cache)
         self.assertIn('texte', cache)
         self.assertNotIn('zahl', json.dumps(cache))
