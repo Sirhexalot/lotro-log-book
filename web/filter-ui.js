@@ -25,7 +25,19 @@
 		   from it. `autoBudget` stops a runaway observer: after a few automatic
 		   blocks the focusable button takes over, and one click re-arms it. */
 		var autoAppend = config.pagination.kind === 'page' && config.pagination.auto === true;
+		// The set list is the client list whose block count belongs to the entry.
+		var tracksAppend = autoAppend || (config.area === 'sets' && config.pagination.kind === 'limit');
 		var autoBudget = 5, autoBudgetMax = 5, loadedPage = state.pagination.page || 1;
+		/* The address of an appended list names the page it started on; the
+		   loaded depth lives in the history entry. A return from a detail page
+		   rebuilds that depth (bounded) and the scroll position, also when the
+		   browser has no bfcache. */
+		var basePage = state.pagination.page || 1;
+		var restoreLimit = 6;
+		var initialAppend = history.state && history.state.mqlAppend
+			&& history.state.mqlAppend.area === config.area ? history.state.mqlAppend : null;
+		var appendScrollY = initialAppend ? Number(initialAppend.scrollY) || 0 : 0;
+		var scrollTimer = null, restoring = 0;
 		var appendedOnce = false, appendedFailed = false;
 		var openStates = new Map();
 		var listeners = [], dialogBase = null, closing = null, restoreFocus = null, scrollY = 0, oldOverflow;
@@ -137,8 +149,28 @@
 		// The original GET form stays as a no-JS fallback, but must not compete.
 		var oldControls = Array.from(root.querySelectorAll('[data-filter-fallback]'));
 		oldControls.forEach(function (n) { n.hidden = true; });
-		function currentUrl() { return core.encode(config,state,new URL(location.href)); }
-		function historyData() { return Object.assign({},history.state || {},{mqlFilter:{area:config.area,state:state}}); }
+		function currentUrl() {
+			// The address stays on the page the list started at; `?page=N` is a
+			// direct entry and keeps its page. The loaded depth is history state,
+			// never a scroll address.
+			var address = state;
+			if (autoAppend && basePage !== state.pagination.page) {
+				address = JSON.parse(JSON.stringify(state));
+				address.pagination.page = basePage;
+			}
+			return core.encode(config,address,new URL(location.href));
+		}
+		function historyData() {
+			var data = Object.assign({},history.state || {},{mqlFilter:{area:config.area,state:state}});
+			if (autoAppend) {
+				data.mqlAppend = {area:config.area,base:basePage,page:state.pagination.page,scrollY:appendScrollY};
+			} else if (tracksAppend) {
+				data.mqlAppend = {area:config.area,limit:state.pagination.limit,scrollY:appendScrollY};
+			} else {
+				delete data.mqlAppend;
+			}
+			return data;
+		}
 		function persist() {
 			if (!memory) { return; }
 			var url = new URL(config.rootUrl,location.href); url.search = ''; url.hash = '';
@@ -371,6 +403,7 @@
 				} else {
 					adapter.renderResults(fresh,target);
 					loadedPage = fresh.pagination.page || 1;
+					if (!options.restoring) { basePage = loadedPage; }
 					appendedOnce = options.fromMore === true;
 					autoBudget = autoBudgetMax;
 					if (options.focusNew) {
@@ -406,6 +439,53 @@
 			live.textContent = '';
 			setTimeout(function () { if (!dead) { live.textContent = message; } },30);
 		}
+		/* The scroll position belongs to the history entry, not to the address.
+		   `pagehide` and the click on a result write it before the list goes
+		   away; a throttle keeps ordinary scrolling cheap. */
+		function saveScroll() {
+			if (!tracksAppend) { return; }
+			appendScrollY = window.scrollY;
+			if (restoring) { return; }
+			try { history.replaceState(historyData(),'',location.href); } catch (e) { /* history unavailable */ }
+		}
+		function restoreScroll(y) {
+			var ziel = Math.max(0,Number(y) || 0);
+			requestAnimationFrame(function () {
+				var hoehe = Math.max(document.documentElement.scrollHeight,document.body.scrollHeight);
+				window.scrollTo(0,Math.min(ziel,Math.max(0,hoehe - window.innerHeight)));
+				saveScroll();
+			});
+		}
+		/* Rebuild the loaded depth from a history entry: at most six appended
+		   server blocks (or seven client blocks) and then the scroll position.
+		   A direct `?page=N` answers with its page; this restore only runs for
+		   an entry that carried the depth. */
+		async function restoreEntry(snapshot) {
+			if (!snapshot || snapshot.area !== config.area || dead) { return; }
+			restoring++;
+			try {
+				if (autoAppend && state.pagination.kind === 'page') {
+					var savedPage = Number(snapshot.page) || 0;
+					var targetPage = Math.min(savedPage,basePage + restoreLimit);
+					while (!dead && state.pagination.page < targetPage) {
+						var next = JSON.parse(JSON.stringify(state));
+						next.pagination.page = state.pagination.page + 1;
+						await load('append',{requestState:next,restoring:true});
+						if (state.pagination.page !== next.pagination.page) { break; }
+					}
+					restoreScroll(snapshot.scrollY);
+				} else if (state.pagination.kind === 'limit' && Number(snapshot.limit) > state.pagination.limit) {
+					state.pagination.limit = Math.min(Number(snapshot.limit),
+						(config.pagination.size || 30) * (1 + restoreLimit));
+					await load('replace',{fromMore:true,restoring:true});
+					restoreScroll(snapshot.scrollY);
+				} else {
+					restoreScroll(snapshot.scrollY);
+				}
+			} finally {
+				restoring = Math.max(0,restoring - 1);
+			}
+		}
 		async function dispatch(action) {
 			if (dead) { return; }
 			// The sentinel may fire while a request runs or after the last page.
@@ -426,6 +506,13 @@
 				if (config.search.submit === 'debounce') { timer = setTimeout(function () { dispatch({type:'searchSubmit',value:action.value}); searching = true; },config.search.debounceMs || 200); }
 				return;
 			}
+			// The entry the visitor is about to leave keeps its rows and its
+			// actual scroll position, also when the last scroll event is still
+			// inside the throttle.
+			if (action.type !== 'more' && action.type !== 'page' && action.type !== 'retry') {
+				appendScrollY = window.scrollY;
+				try { history.replaceState(historyData(),'',location.href); } catch (e) { /* history unavailable */ }
+			}
 			var next = core.reduce(config,state,action,context); notices = next.notices;
 			if (notices.length) { errorText.textContent = text('invalidRange'); retry.hidden = true; fallback.hidden = true; error.hidden = false; return; }
 			retry.hidden = false; fallback.hidden = false; state = next.state;
@@ -433,6 +520,10 @@
 			if (state.pagination && state.pagination.kind === 'page' &&
 				action.type !== 'page' && action.type !== 'more' && action.type !== 'retry') {
 				state.pagination.page = 1;
+			}
+			if (action.type !== 'more' && action.type !== 'page' && action.type !== 'retry') {
+				appendScrollY = 0;
+				if (autoAppend) { basePage = state.pagination.page || 1; }
 			}
 			writeHistory(action.type === 'more' || action.type === 'searchInput' || (action.type === 'searchSubmit' && searching));
 			if (action.type === 'reset' && memory) { memory.clear(config.area,config.lang); }
@@ -463,9 +554,27 @@
 		listen(window,'popstate',function () {
 			if (dialogBase) { finishDialog(); return; }
 			var parsed = core.decode(config,new URL(location.href),context);
+			var snapshot = history.state && history.state.mqlAppend;
 			var savedState = history.state && history.state.mqlFilter;
-			if (savedState && savedState.area === config.area) { parsed = core.normalize(config,savedState.state,context); }
-			state = parsed.state; notices = parsed.notices; searching = false; renderGroups(); load();
+			// The address carries the question; without a depth snapshot the
+			// saved state is authoritative (it may hold a page the address omits).
+			if (!snapshot && savedState && savedState.area === config.area) { parsed = core.normalize(config,savedState.state,context); }
+			state = parsed.state; notices = parsed.notices; searching = false;
+			basePage = state.pagination.page || 1;
+			if (snapshot && snapshot.area === config.area) {
+				appendScrollY = Number(snapshot.scrollY) || 0;
+				if (state.pagination.kind === 'limit' && Number(snapshot.limit) > state.pagination.limit) {
+					state.pagination.limit = Math.min(Number(snapshot.limit),
+						(config.pagination.size || 30) * (1 + restoreLimit));
+					renderGroups();
+					load('replace',{fromMore:true,restoring:true}).then(function () { restoreScroll(snapshot.scrollY); });
+					return;
+				}
+				renderGroups();
+				load().then(function () { return restoreEntry(snapshot); });
+				return;
+			}
+			renderGroups(); load();
 		});
 		listen(open,'click',openDialog); listen(close,'click',closeDialog); listen(show,'click',closeDialog);
 		listen(dialog,'cancel',function (e) { e.preventDefault(); closeDialog(); });
@@ -492,6 +601,8 @@
 		listen(search,'blur',function () { searching = false; });
 		listen(window,'resize',function () { markWrappedOptions(); setzeKopfHoehe(); });
 		listen(target,'click',function (e) {
+			var navLink = e.target.closest('a[href]');
+			if (navLink && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) { saveScroll(); }
 			var sortKnopf = e.target.closest('[data-sort-key]');
 			// Server tables render the head as a link for no-JS; with JS the
 			// same click sorts in place. A modified click keeps its link.
@@ -502,6 +613,11 @@
 			if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); dispatch({type:'page',value:Number(link.dataset.filterPage)}); }
 		});
 		listen(media,'change',function () { if (!media.matches) { closeDialog(); } });
+		listen(window,'scroll',function () {
+			if (scrollTimer) { return; }
+			scrollTimer = setTimeout(function () { scrollTimer = null; saveScroll(); },150);
+		});
+		listen(window,'pagehide',saveScroll);
 		var controller = {
 			config:config,
 			dispatch:dispatch, getState:function () { return JSON.parse(JSON.stringify(state)); },
@@ -520,7 +636,10 @@
 				shell.remove(); oldControls.forEach(function (n) { n.hidden = false; }); instances.delete(root);
 			}
 		};
-		instances.set(root,controller); renderGroups(); writeHistory(true); controller.ready = load();
+		instances.set(root,controller); renderGroups(); writeHistory(true);
+		controller.ready = load().then(function () {
+			if (initialAppend && error.hidden) { return restoreEntry(initialAppend); }
+		});
 		return controller;
 	}
 	window.MQL_FILTER_UI = {mount:mount};

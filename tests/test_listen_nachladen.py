@@ -31,7 +31,8 @@ class ListenNachladenTest(unittest.TestCase):
     def test_the_shell_appends_and_reuses_the_request(self):
         ui = self.read('web/filter-ui.js')
         for marker in ('autoAppend', 'autoBudget', "load('append'", 'appendedOnce',
-                       'nextPageState', "text('appended')", "text('end')"):
+                       'nextPageState', 'mqlAppend', 'restoreEntry', 'restoreLimit',
+                       "text('appended')", "text('end')"):
             self.assertIn(marker, ui, marker)
         adapter = self.read('web/filteradapter.js')
         self.assertIn('appendResults', adapter)
@@ -68,6 +69,9 @@ class ListenNachladenTest(unittest.TestCase):
         self.assertNotIn('<div id="taten-bisher" hidden>', template)
         self.assertIn('katalogseiten.js', self.read('php/src/Shell.php'))
         self.assertIn('bisher.hidden = true', self.read('web/taten-index.js'))
+        index_js = self.read('web/katalogseiten.js')
+        self.assertIn('mqlKatalog', index_js)
+        self.assertIn('snapshot', index_js)
         self.assertTrue((ROOT / 'web/katalogseiten.js').is_file())
 
 

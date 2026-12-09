@@ -46,6 +46,30 @@
 		nav.parentNode.insertBefore(box, nav.nextSibling);
 
 		var budget = 3, budgetMax = 3, busy = false, nextUrl = next.href, appendedOnce = false;
+		var snapshot = history.state && history.state.mqlKatalog
+			&& history.state.mqlKatalog.path === location.pathname + location.search
+			? history.state.mqlKatalog : null;
+		var blocks = 1, scrollY = snapshot ? Number(snapshot.scrollY) || 0 : 0, scrollTimer = null;
+		function historyData() {
+			var data = Object.assign({}, history.state || {});
+			data.mqlKatalog = { path: location.pathname + location.search, blocks: blocks, scrollY: scrollY };
+			return data;
+		}
+		function writeState() {
+			try { history.replaceState(historyData(), '', location.href); } catch (e) { /* history unavailable */ }
+		}
+		function saveScroll() {
+			scrollY = window.scrollY;
+			writeState();
+		}
+		function restoreScroll(y) {
+			var target = Math.max(0, Number(y) || 0);
+			requestAnimationFrame(function () {
+				var height = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+				window.scrollTo(0, Math.min(target, Math.max(0, height - window.innerHeight)));
+				saveScroll();
+			});
+		}
 		function announce(message) {
 			live.textContent = '';
 			setTimeout(function () { live.textContent = message; }, 30);
@@ -55,12 +79,12 @@
 			more.disabled = busy;
 			end.hidden = !(appendedOnce && !nextUrl);
 		}
-		function loadMore(auto) {
-			if (busy || !nextUrl) { return; }
+		function loadMore(auto, focus, quiet) {
+			if (busy || !nextUrl) { return Promise.resolve(); }
 			busy = true; error.hidden = true;
 			list.setAttribute('aria-busy', 'true'); update();
 			var before = list.children.length;
-			fetch(nextUrl, { credentials: 'omit' })
+			return fetch(nextUrl, { credentials: 'omit' })
 				.then(function (response) {
 					if (!response.ok) { throw new Error('HTTP ' + response.status); }
 					return response.text();
@@ -85,15 +109,19 @@
 					var freshNext = doc.querySelector('[data-katalog-navi] a[rel="next"]');
 					nextUrl = freshNext ? freshNext.href : null;
 					appendedOnce = true;
-					if (auto) { budget = Math.max(0, budget - 1); } else { budget = budgetMax; }
-					if (added > 0) {
-						announce(text('appended').replace('%s', added.toLocaleString(lang)));
+					blocks++;
+					writeState();
+					if (!quiet) {
+						if (auto) { budget = Math.max(0, budget - 1); } else { budget = budgetMax; }
+						if (added > 0) {
+							announce(text('appended').replace('%s', added.toLocaleString(lang)));
+						}
+						if (focus && added > 0) {
+							var first = list.children[before] && list.children[before].querySelector('a[href]');
+							if (first) { first.focus({ preventScroll: false }); }
+						}
+						if (!nextUrl) { announce(text('end')); }
 					}
-					if (!auto && added > 0) {
-						var first = list.children[before] && list.children[before].querySelector('a[href]');
-						if (first) { first.focus({ preventScroll: false }); }
-					}
-					if (!nextUrl) { announce(text('end')); }
 				})
 				.catch(function () {
 					// The rows already shown stay; retry repeats the same page.
@@ -103,18 +131,41 @@
 					busy = false; list.removeAttribute('aria-busy'); update();
 				});
 		}
-		more.addEventListener('click', function () { loadMore(false); });
-		retry.addEventListener('click', function () { loadMore(false); });
+		more.addEventListener('click', function () { loadMore(false, true, false); });
+		retry.addEventListener('click', function () { loadMore(false, true, false); });
 		if (window.IntersectionObserver) {
 			var observer = new IntersectionObserver(function (entries) {
 				if (!entries.some(function (entry) { return entry.isIntersecting; })) { return; }
 				// No endless chain: the button continues after the budget.
 				if (busy || !nextUrl || budget <= 0) { return; }
-				loadMore(true);
+				loadMore(true, false, false);
 			}, { rootMargin: '600px 0px' });
 			observer.observe(sentinel);
 		}
+		/* A return from a detail page rebuilds at most four appended blocks and
+		   the scroll position from the history entry (bounded requests). */
+		list.addEventListener('click', function (event) {
+			var link = event.target.closest('a[href]');
+			if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { saveScroll(); }
+		});
+		window.addEventListener('scroll', function () {
+			if (scrollTimer) { return; }
+			scrollTimer = setTimeout(function () { scrollTimer = null; saveScroll(); }, 150);
+		});
+		window.addEventListener('pagehide', saveScroll);
 		update();
+		if (snapshot && Number(snapshot.blocks) > 1) {
+			var want = Math.min(Number(snapshot.blocks) - 1, 4);
+			(function restore() {
+				var done = 0;
+				function step() {
+					if (done >= want || !nextUrl) { restoreScroll(snapshot.scrollY); return; }
+					done++;
+					loadMore(true, false, true).then(step);
+				}
+				step();
+			})();
+		}
 	}
 
 	if (document.readyState === 'loading') {

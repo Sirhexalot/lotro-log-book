@@ -105,9 +105,12 @@ Rules the shell owns:
   appending; a page out of sequence never appends.
 - Appended rows are imported from the response `tbody`; an already present
   link is not appended twice.
-- The total stays the server total. The URL follows the newest page with
-  `replaceState`; the remembered filter state stores the question and starts
-  again at page 1.
+- The total stays the server total. The address stays on the page where
+  loading started; the history entry carries the loaded depth and the scroll
+  position. Returning from a detail page rebuilds at most six appended server
+  blocks (seven client blocks) and then restores the scroll position, also
+  without bfcache; a direct `?page=N` still answers with that page. The
+  remembered filter state stores the question and starts again at page 1.
 - The focusable **Weitere anzeigen** button stays visible while more rows
   exist, also where the observer is active. After five automatic blocks it is
   the only way on; one click re-arms five more. A direct `?page=N` answers with

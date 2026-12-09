@@ -41,7 +41,8 @@ async function scrollEnd(page) {
 }
 
 (async () => {
-	const browser = await chromium.launch();
+	// No bfcache: the return must rebuild rows and position from history state.
+	const browser = await chromium.launch({ args: ['--disable-features=BackForwardCache'] });
 	try {
 		/* The eight server lists: first block, append on the sentinel, no visible
 		   page numbers, the total stays, no duplicate row, announcement once. */
@@ -90,7 +91,9 @@ async function scrollEnd(page) {
 			assert.match(page.url(), /[?&]page=2(&|$)/);
 			await scrollEnd(page);
 			await page.waitForFunction(() => document.querySelectorAll('[data-filter-results] tbody tr').length > 30);
-			assert.match(page.url(), /[?&]page=3(&|$)/, 'Direktlink: weiter ab Seite 2');
+			assert.equal(await page.locator('[data-filter-results] tbody tr').count(), 60, 'Direktlink: Fortsetzung');
+			assert.match(page.url(), /[?&]page=2(&|$)/, 'Direktlink: Adresse bleibt Seite 2');
+			assert.equal(await page.evaluate(() => MQL_SERVER_FILTER.getState().pagination.page), 3, 'Direktlink: geladene Tiefe');
 			await ctx.close();
 			console.log('Direktlink ?page=2 und Fortsetzung ok');
 		}
@@ -219,6 +222,94 @@ async function scrollEnd(page) {
 			assert.equal(await page.locator('.katalog-nachladen').count(), 0, 'Tatenindex: kein zweiter Lader');
 			await ctx.close();
 			console.log('Tatenindex ok');
+		}
+
+		/* Return from a detail page after two appends: the history entry carries
+		   the loaded depth and the scroll position, not the address. */
+		{
+			const ctx = await context(browser), page = await ctx.newPage();
+			await page.goto(base + '/de/reittier/', { waitUntil: 'networkidle' });
+			await ready(page);
+			await scrollEnd(page); await page.waitForTimeout(700);
+			await scrollEnd(page); await page.waitForTimeout(700);
+			assert.equal(await page.locator('[data-filter-results] tbody tr').count(), 90, 'Zurück: 90 Zeilen vor dem Öffnen');
+			const row = page.locator('[data-filter-results] tbody tr').nth(74);
+			await row.scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
+			const y = await page.evaluate(() => window.scrollY);
+			await row.locator('a[href]').first().click();
+			await page.waitForLoadState('networkidle');
+			await page.goBack({ waitUntil: 'networkidle' });
+			await ready(page);
+			await page.waitForFunction(() => document.querySelectorAll('[data-filter-results] tbody tr').length >= 90);
+			assert.equal(await page.locator('[data-filter-results] tbody tr').count(), 90, 'Zurück: Zeilen wieder da');
+			assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y) <= 8, 'Zurück: Scrollposition');
+			assert.equal(page.url().includes('page='), false, 'Zurück: Adresse bleibt die erste Seite');
+			await ctx.close();
+			console.log('Zurück/Scrollen Serverliste ok');
+		}
+
+		/* A filter change stays an ordinary history entry: back returns to the
+		   appended list with its rows and its position. */
+		{
+			const ctx = await context(browser), page = await ctx.newPage();
+			await page.goto(base + '/de/reittier/', { waitUntil: 'networkidle' });
+			await ready(page);
+			await scrollEnd(page); await page.waitForTimeout(700);
+			await scrollEnd(page); await page.waitForTimeout(700);
+			assert.equal(await page.locator('[data-filter-results] tbody tr').count(), 90, 'Filterverlauf: 90 Zeilen');
+			await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
+			await page.locator('.filter-panel input[type=checkbox]').first().check();
+			await page.waitForTimeout(800);
+			assert.equal(page.url().includes('art%5B%5D'), true, 'Filterverlauf: Filter in der Adresse');
+			await page.goBack({ waitUntil: 'networkidle' });
+			await page.waitForFunction(() => document.querySelectorAll('[data-filter-results] tbody tr').length >= 90);
+			assert.equal(await page.locator('[data-filter-results] tbody tr').count(), 90, 'Filterverlauf: Zeilen wieder da');
+			assert.ok(await page.evaluate(() => window.scrollY) <= 8, 'Filterverlauf: Position oben');
+			assert.equal(page.url().includes('art%5B%5D'), false, 'Filterverlauf: Filter wieder weg');
+			await ctx.close();
+			console.log('Filterverlauf mit Anhang ok');
+		}
+
+		/* The client list restores its block count without a request. */
+		{
+			const ctx = await context(browser), page = await ctx.newPage();
+			await page.goto(base + '/de/set/', { waitUntil: 'networkidle' });
+			await page.waitForFunction(() => document.querySelector('[data-set-browser]')?.dataset.setMounted === '1');
+			await page.locator('.filter-more').click(); await page.waitForTimeout(400);
+			await page.locator('.filter-more').click(); await page.waitForTimeout(400);
+			assert.equal(await page.locator('.filter-ui li.mql-row').count(), 90, 'Zurück Sets: 90 Zeilen');
+			const row = page.locator('.filter-ui li.mql-row').nth(74);
+			await row.scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
+			const y = await page.evaluate(() => window.scrollY);
+			await row.locator('a[href]').first().click();
+			await page.waitForLoadState('networkidle');
+			await page.goBack({ waitUntil: 'networkidle' });
+			await page.waitForFunction(() => document.querySelector('[data-set-browser]')?.dataset.setMounted === '1');
+			await page.waitForFunction(() => document.querySelectorAll('.filter-ui li.mql-row').length >= 90);
+			assert.equal(await page.locator('.filter-ui li.mql-row').count(), 90, 'Zurück Sets: Zeilen wieder da');
+			assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y) <= 8, 'Zurück Sets: Scrollposition');
+			await ctx.close();
+			console.log('Zurück/Scrollen Sets ok');
+		}
+
+		/* A plain alphabetical index rebuilds its appended server pages. */
+		{
+			const ctx = await context(browser), page = await ctx.newPage();
+			await page.goto(base + '/de/aufgabe/', { waitUntil: 'networkidle' });
+			await scrollEnd(page); await page.waitForTimeout(800);
+			await scrollEnd(page); await page.waitForTimeout(800);
+			assert.equal(await page.locator('[data-katalog-eintraege] li').count(), 600, 'Zurück Verzeichnis: 600 Zeilen');
+			const row = page.locator('[data-katalog-eintraege] li').nth(450);
+			await row.scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
+			const y = await page.evaluate(() => window.scrollY);
+			await row.locator('a[href]').first().click();
+			await page.waitForLoadState('networkidle');
+			await page.goBack({ waitUntil: 'networkidle' });
+			await page.waitForFunction(() => document.querySelectorAll('[data-katalog-eintraege] li').length >= 600);
+			assert.equal(await page.locator('[data-katalog-eintraege] li').count(), 600, 'Zurück Verzeichnis: Zeilen wieder da');
+			assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y) <= 8, 'Zurück Verzeichnis: Scrollposition');
+			await ctx.close();
+			console.log('Zurück/Scrollen Verzeichnis ok');
 		}
 
 		/* DE/EN/FR and the phone: no horizontal overflow on both controls. */

@@ -123,8 +123,10 @@ deliberately.
 `web/filter-ui.js` observes the end of the result list and asks for the next
 page through the existing state (`page + 1`). `web/filteradapter.js` appends the
 rows of the response fragment to the current table instead of replacing it and
-keeps the next-page state from the response. The URL follows the last loaded
-page with `replaceState`; an explicit page click keeps `pushState`. A direct
+keeps the next-page state from the response. The address stays on the page
+where loading started; the loaded depth and the scroll position live in the
+history entry (`replaceState`), so returning from a detail page rebuilds them
+within a request limit. An explicit page click keeps `pushState`. A direct
 `?page=N` still answers with that server page.
 
 Rules for the shared component:
@@ -229,10 +231,12 @@ retry, no duplicate append under rapid scrolling, documentation updated.
 
 1. **Reload and back on `?page=N`:** the address answers with exactly that
    server page; scrolling continues from it. There is no backfill of earlier
-   pages. The address follows the newest loaded page with `replaceState`, so
-   scrolling does not fill the browser history. The remembered filter state
-   keeps the question only and starts again at page 1; a return to the list
-   does not open at scroll depth 10.
+   pages. The address stays on the page where loading started, so scrolling does
+   not fill the browser history and a reload keeps a clean list address. The
+   history entry carries loaded depth and scroll position; a return from a
+   detail page rebuilds at most six appended server blocks (four on the plain
+   indexes, seven client blocks) and then scrolls to the saved position. The
+   remembered filter state keeps the question only and starts again at page 1.
 2. **Automatic budget:** five automatic blocks, then the focusable
    **Weitere anzeigen** button. One click re-arms five more. The 30-row server
    step stays; the plain indexes keep their 200-row step with three automatic
@@ -281,20 +285,29 @@ are separate packages and do not belong to this branch.
 - `php/src/FilterModel.php`, `web/filter-server.js`, `web/filter-ui.js`,
   `web/filteradapter.js`, `web/sets-filter.js` – the code involved.
 
-## Verification (09.12.2026, local preview)
+## Verification (09.12.2026, isolated preview)
 
+The preview ran on `127.0.0.1:8819` with the prepared data of
+`~/.cache/llb-php/phpdata-20261209` (the page models carry `part_of`); the
+shared preview on 8817 stayed untouched.
+
+- `node tests/browser_filter_alle.js` – every surface in its table passed,
+  including the quest-giver detail pages that the older prepared data answered
+  with 500.
+- `node tests/browser_related_lists.js` – all relation lists in DE/EN/FR at
+  1280 and 390 px passed.
 - `node tests/browser_nachladen.js` – eight server lists (first and second
   block, one page request, unchanged total, no duplicate row, announcement,
   search reset), direct `?page=2` and continuation, error and retry, end state
   with focus and budget, sets, vendor sources, quest index, no-JS pages, the
   deed index and DE/EN/FR at 390 px: all passed.
-- `node tests/browser_serverlisten_tabelle.js` and `tests/browser_titel.js` –
-  filter model, table, sort, filters and no-JS sorting unchanged: passed.
+- The same run covers back and scroll with bfcache disabled: two appends,
+  open a row, back. Mounts restored 90 rows and the exact scroll position,
+  sets 90 rows, the quest index 600 rows; the address stayed on the page the
+  list started on (`?page=2` stayed `?page=2`). A run with bfcache active
+  restored the same state without appending twice.
 - `node tests/browser_filter_consistency.js` – synthetic DE/EN/FR client and
   server lists, 60 viewports, dialog/history and transport errors: passed.
-- `node tests/browser_related_lists.js` – relation lists in all three
-  languages at 1280 and 390 px: the loop passed; a later fixture page in this
-  checkout answers 500 because the prepared `phpdata` predates the page model.
 - `python3 -m unittest tests.test_listen_nachladen tests.test_filter_model
   tests.test_filterbereiche tests.test_sets_client tests.test_sets_seite
   tests.test_seo` – passed.
