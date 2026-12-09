@@ -22,6 +22,8 @@ Currently open are:
   pages; item pages and the map layer open.
 - [`klassen-voelker-filter.md`](klassen-voelker-filter.md) – extend class/race profiles
   with verified quest, deed and equipment filters.
+- [`listen-nachladen.md`](listen-nachladen.md) – automatic loading of the next
+  page on every paginated catalogue list, without visible page numbers.
 - [`mcp.md`](mcp.md) – read-only MCP endpoint for agents; client check and
   publication open.
 - [`release-komponenten.md`](release-komponenten.md) – separate releases and uploads by

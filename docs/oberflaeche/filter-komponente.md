@@ -370,3 +370,11 @@ Measured on `/de/gegenstandssuche/`: 16.039 KB → 10.257 KB and one request
 fewer at 1280 and 390 px; the group answers 13 common and 21 further values,
 and `?werte=AGILITY` narrows 80.758 to 15.509 items. `tests/messung_assets.js`
 holds the new ceiling.
+
+## Planned: progressive loading of the server lists
+
+The paginated catalogue lists still show a page pager. Their move to automatic
+loading of the next page – the server filter model, the sets client and the
+vendor/barter source groups, and the plain alphabetical indexes – is planned
+in [`../todos/listen-nachladen.md`](../todos/listen-nachladen.md). No code is
+part of that step yet.
