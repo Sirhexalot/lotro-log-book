@@ -136,7 +136,8 @@ def schreibe_js(sammlung: i18n.Sammlung, ziel: Path | None = None) -> Path:
     }
     for lang in i18n.LANGS:
         for key in ('search', 'filter', 'close', 'sort', 'reset', 'more', 'count', 'show',
-                    'loading', 'error', 'retry', 'fallback', 'invalidRange', 'min', 'max'):
+                    'loading', 'error', 'retry', 'fallback', 'invalidRange', 'min', 'max',
+                    'appended', 'end'):
             wert = sammlung.texte[lang].get('filter.' + key)
             if wert is None:
                 raise SystemExit('filter.%s fehlt in %s – i18n nicht vollständig' % (key, lang))

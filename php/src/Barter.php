@@ -254,7 +254,7 @@ final class Barter
                 ['label' => $words['name'], 'sortierung' => 'name'],
                 ['label' => $words['sort_count'], 'sortierung' => 'angebote', 'zahl' => true],
             ],
-            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE],
+            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE, 'auto' => true],
             'countLabel' => $words['count'],
         ];
         $model_facets = [];

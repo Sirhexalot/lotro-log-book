@@ -3,11 +3,11 @@
 	'use strict';
 	var A = root.MQL_FILTERADAPTER || require('../../web/filteradapter.js');
 	var names = {
-		de:['Suchen','Filter','Schließen','Sortierung','Zurücksetzen','Weitere anzeigen','%s Treffer','%s Treffer anzeigen','Lade …','Ergebnisse nicht aktualisiert.','Erneut versuchen','Als Seite öffnen','Ungültiger Stufenbereich','Von','Bis'],
-		en:['Search','Filters','Close','Sort','Reset','Show more','%s results','Show %s results','Loading …','Results not updated.','Try again','Open page','Invalid level range','From','To'],
-		fr:['Chercher','Filtres','Fermer','Tri','Réinitialiser','Afficher davantage','%s résultats','Afficher %s résultats','Chargement …','Résultats non actualisés.','Réessayer','Ouvrir la page','Plage de niveaux incorrecte','De','À']
+		de:['Suchen','Filter','Schließen','Sortierung','Zurücksetzen','Weitere anzeigen','%s Treffer','%s Treffer anzeigen','Lade …','Ergebnisse nicht aktualisiert.','Erneut versuchen','Als Seite öffnen','Ungültiger Stufenbereich','Von','Bis','%s weitere Einträge geladen','Alle Einträge geladen'],
+		en:['Search','Filters','Close','Sort','Reset','Show more','%s results','Show %s results','Loading …','Results not updated.','Try again','Open page','Invalid level range','From','To','%s more entries loaded','All entries loaded'],
+		fr:['Chercher','Filtres','Fermer','Tri','Réinitialiser','Afficher davantage','%s résultats','Afficher %s résultats','Chargement …','Résultats non actualisés.','Réessayer','Ouvrir la page','Plage de niveaux incorrecte','De','À','%s entrées supplémentaires chargées','Toutes les entrées chargées']
 	};
-	var keys = ['search','filter','close','sort','reset','more','count','show','loading','error','retry','fallback','invalidRange','min','max'];
+	var keys = ['search','filter','close','sort','reset','more','count','show','loading','error','retry','fallback','invalidRange','min','max','appended','end'];
 	var rows = [
 		{id:'A',name:'Alpha',quality:'3',level:10}, {id:'B',name:'Beta',quality:'4',level:20},
 		{id:'C',name:'Gamma',quality:'3',level:20}, {id:'D',name:'Delta',quality:'3',level:null},

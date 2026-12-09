@@ -30,6 +30,8 @@ web/stand.js
 web/karten-start-*.js
 web/karten-kurz-*.js
 web/sets-*.js
+# Handgeschrieben: die Filterliste der Sets (keine erzeugten Daten).
+!web/sets-filter.js
 web/haendler-karte-*.js
 web/thema-*.js
 web/epik-*.js

@@ -133,8 +133,8 @@
 					options:Object.keys(typeLabels).map(function(v){return {value:v,label:typeLabels[v]};})}
 			],
 			sort:{options:[{value:'name',label:'Name'}]},
-			pagination:{kind:'page',size:30},
-			defaults:function(){return {q:'',filters:{location:[],type:[]},sort:'name',pagination:{kind:'page',page:1}};}};
+			pagination:{kind:'limit',size:30},
+			defaults:function(){return {q:'',filters:{location:[],type:[]},sort:'name',pagination:{kind:'limit',limit:30}};}};
 		config.urlCodec={
 			decode:function(u){
 				var regions=[],areas=[],q=u.searchParams.get('q')||'',types=[];
@@ -144,14 +144,14 @@
 				var paths=regions.map(function(v){return {region:v};});
 				areas.forEach(function(v){var r=String(areaRegion[v]||'');if(r){paths.push({region:r,area:v});}});
 				var page=Number(u.searchParams.get('vendor.page')||u.searchParams.get('page')||1);
-				return {state:{q:q,filters:{location:paths,type:types},sort:'name',pagination:{kind:'page',page:page>0?page:1}},explicit:Boolean(q||paths.length||types.length||page>1)};
+				// An old page address still reaches the rows that page showed.
+				return {state:{q:q,filters:{location:paths,type:types},sort:'name',pagination:{kind:'limit',limit:page>1?page*30:30}},explicit:Boolean(q||paths.length||types.length||page>1)};
 			},
 			encode:function(s,u){
 				['q','region[]','area[]','type[]','page'].forEach(function(k){u.searchParams.delete(k);});
 				if(s.q)u.searchParams.set('q',s.q);
 				(s.filters.location||[]).forEach(function(path){if(path.area)u.searchParams.append('area[]',path.area);else u.searchParams.append('region[]',path.region);});
 				(s.filters.type||[]).forEach(function(v){u.searchParams.append('type[]',v);});
-				if(s.pagination.page>1)u.searchParams.set('page',String(s.pagination.page));
 				return u;
 			}};
 		var nameIndex=new Map(),lastQuery=null,queryNeedle='';
@@ -187,11 +187,6 @@
 					var metaText=[typeLabels[r.type],names.join(' · ')||r.extra].filter(Boolean).join(' · ');
 					target.appendChild(rowUI.row(target,{href:r.url,name:r.name,icon:'haendler',meta:metaText,levels:false}));
 				});
-				var nav=document.createElement('nav');nav.className='sets-pagination';nav.setAttribute('aria-label',entityWord);
-				if(result.pagination.page>1){var prev=document.createElement('a');prev.href='#';prev.dataset.filterPage=String(result.pagination.page-1);prev.textContent='‹ '+(lang==='de'?'Zurück':lang==='fr'?'Précédent':'Previous');nav.appendChild(prev);}
-				var label=document.createElement('span');label.textContent=(lang==='de'?'Seite ':lang==='fr'?'Page ':'Page ')+result.pagination.page+' '+(lang==='de'?'von':lang==='fr'?'sur':'of')+' '+result.pagination.pages;nav.appendChild(label);
-				if(result.pagination.page<result.pagination.pages){var next=document.createElement('a');next.href='#';next.dataset.filterPage=String(result.pagination.page+1);next.textContent=(lang==='de'?'Weiter':lang==='fr'?'Suivant':'Next')+' ›';nav.appendChild(next);}
-				target.appendChild(nav);
 			}});
 		return {config:config,adapter:adapter};
 	}

@@ -106,6 +106,24 @@
 				doc.head.querySelectorAll('link[rel="alternate"]').forEach(function (n) { document.head.appendChild(n); });
 				var footer = document.querySelector('footer nav'), freshFooter = doc.querySelector('footer nav');
 				if (footer && freshFooter) { footer.replaceWith(freshFooter); }
+			},
+			/* Append the table rows of the next page and keep the rows already
+			   shown. The head, the count and the pager stay from the first page;
+			   the shell owns count, history and the end state. */
+			appendResults: function (result, target) {
+				var own = target.querySelector('tbody'), fresh = result.payload.fragment.querySelector('tbody');
+				if (!own || !fresh) { return 0; }
+				var seen = new Set();
+				own.querySelectorAll('a[href]').forEach(function (a) { seen.add(a.getAttribute('href')); });
+				var added = 0;
+				Array.from(fresh.children).forEach(function (row) {
+					var link = row.querySelector('a[href]'), key = link && link.getAttribute('href');
+					// A repeated row is never appended twice.
+					if (key && seen.has(key)) { return; }
+					if (key) { seen.add(key); }
+					own.appendChild(document.importNode(row, true)); added++;
+				});
+				return added;
 			}
 		};
 	}

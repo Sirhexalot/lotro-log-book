@@ -316,7 +316,7 @@ final class Vendors
                 ['label' => $words['name'], 'sortierung' => 'name'],
                 ['label' => $words['stufe_heading'], 'sortierung' => 'stufe', 'zahl' => true],
             ],
-            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE],
+            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE, 'auto' => true],
             'countLabel' => $words['count'],
         ];
         $model_facets = [];

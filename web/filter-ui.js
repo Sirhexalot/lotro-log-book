@@ -20,6 +20,13 @@
 		}
 		var state = initial.state, notices = initial.notices, result = null;
 		var dead = false, request = null, sequence = 0, timer, searching = false;
+		/* Server lists keep their 30-row step and append it while scrolling.
+		   A direct `?page=N` still answers with that page; the client continues
+		   from it. `autoBudget` stops a runaway observer: after a few automatic
+		   blocks the focusable button takes over, and one click re-arms it. */
+		var autoAppend = config.pagination.kind === 'page' && config.pagination.auto === true;
+		var autoBudget = 5, autoBudgetMax = 5, loadedPage = state.pagination.page || 1;
+		var appendedOnce = false, appendedFailed = false;
 		var openStates = new Map();
 		var listeners = [], dialogBase = null, closing = null, restoreFocus = null, scrollY = 0, oldOverflow;
 		var media = window.matchMedia('(max-width: 900px)');
@@ -97,17 +104,24 @@
 		var originalParent = target.parentNode, originalNext = target.nextSibling;
 		resultsHome.appendChild(target);
 		var more = node('button',text('more')); more.type = 'button'; more.hidden = true;
-		resultsHome.appendChild(more);
+		more.className = 'filter-more';
+		var end = node('p',text('end')); end.className = 'filter-end'; end.hidden = true;
+		var live = node('div'); live.className = 'visuell-versteckt'; live.setAttribute('role','status');
+		live.setAttribute('aria-live','polite');
+		resultsHome.append(more,end,live);
 		/* Infinite scroll: the sentinel loads the next block as soon as it comes
-		 * into view. The button stays the fallback where no observer exists. */
+		 * into view. The button stays the fallback where no observer exists and
+		 * the explicit way on once the automatic budget is spent. */
 		var sentinel = node('div'); sentinel.className = 'filter-sentinel'; sentinel.setAttribute('aria-hidden','true');
 		resultsHome.appendChild(sentinel);
 		var observer = null;
-		if (window.IntersectionObserver && config.pagination.kind === 'limit') {
+		if (window.IntersectionObserver && (config.pagination.kind === 'limit' || autoAppend)) {
 			observer = new IntersectionObserver(function (entries) {
 				if (!entries.some(function (e) { return e.isIntersecting; })) { return; }
 				if (request || !result || !result.pagination.hasMore) { return; }
-				dispatch({type:'more'});
+				// No endless chain: the focusable button continues from here.
+				if (autoAppend && autoBudget <= 0) { return; }
+				dispatch({type:'more',auto:true});
 			},{rootMargin:'400px 0px'});
 			observer.observe(sentinel);
 		}
@@ -128,7 +142,12 @@
 		function persist() {
 			if (!memory) { return; }
 			var url = new URL(config.rootUrl,location.href); url.search = ''; url.hash = '';
-			url = core.encode(config,state,url);
+			// The remembered state is the question, not how far the visitor
+			// scrolled: a return starts at the first block again.
+			var remembered = autoAppend
+				? Object.assign({},state,{pagination:{kind:'page',page:1}})
+				: state;
+			url = core.encode(config,remembered,url);
 			memory.write(config.area,config.lang,url.search.slice(1));
 		}
 		function writeHistory(replace) {
@@ -300,39 +319,108 @@
 			if (document.activeElement !== search) { search.value = state.q; }
 			count.textContent = request ? text('loading') : result ? text('count').replace('%s',result.total.toLocaleString(config.lang)) : '';
 			show.textContent = request ? text('loading') : text('show').replace('%s',result ? result.total.toLocaleString(config.lang) : '');
-			more.hidden = !result || !result.pagination.hasMore || !!observer;
+			more.hidden = !result || !result.pagination.hasMore || (state.pagination.kind === 'page' && !autoAppend);
 			more.textContent = text('more');
-			if (state.pagination.kind === 'page') {
-				more.hidden = true;
-				// Server-rendered pagination anchors are intercepted below.
+			more.disabled = !!request;
+			// The server pager remains in the source for crawlers and no-JS; with
+			// automatic appending it is not the navigation any more.
+			if (autoAppend) {
+				target.querySelectorAll('nav.sets-pagination').forEach(function (n) { n.hidden = true; });
 			}
+			end.hidden = !(result && !result.pagination.hasMore && appendedOnce);
 		}
-		async function load() {
+		/* The next server page of the accepted state; used by append and retry. */
+		function nextPageState() {
+			var s = JSON.parse(JSON.stringify(state));
+			s.pagination.page = (loadedPage || state.pagination.page || 1) + 1;
+			return s;
+		}
+		/* `mode` is "replace" for a new question and "append" for the next server
+		   page. `options.requestState` carries the page to fetch without moving
+		   the accepted state before the answer; `focusNew` moves keyboard focus
+		   to the first appended row after an explicit click. */
+		async function load(mode, options) {
+			mode = mode || 'replace'; options = options || {};
 			if (request) { request.abort(); }
 			var own = new AbortController(), id = ++sequence; request = own;
+			var prior = result, priorRows = prior && prior.payload ? prior.payload.length : 0;
 			target.setAttribute('aria-busy','true'); error.hidden = true; renderChrome();
 			try {
-				var fresh = await adapter.load(state,{signal:own.signal,characterContext:context});
+				var fresh = await adapter.load(options.requestState || state,{signal:own.signal,characterContext:context});
 				if (dead || own.signal.aborted || id !== sequence) { return; }
 				var normalized = core.normalize(config,fresh.state,context);
 				if (normalized.notices.length || !Number.isSafeInteger(fresh.total) || fresh.total < 0) { throw new Error('Invalid filter result'); }
-				state = normalized.state; result = fresh;
-				adapter.renderResults(fresh,target);
-				request = null; target.removeAttribute('aria-busy'); writeHistory(true); renderGroups(); renderChrome();
+				// A changed total or sort between two pages is a new list, not a
+				// continuation; only an unchanged question may append.
+				if (mode === 'append' && (!prior || !adapter.appendResults ||
+					fresh.total !== prior.total || fresh.state.sort !== prior.state.sort ||
+					fresh.state.sortDir !== prior.state.sortDir ||
+					fresh.pagination.kind !== 'page' ||
+					fresh.pagination.page !== (prior.pagination.page + 1))) {
+					mode = 'replace';
+				}
+				state = normalized.state; result = fresh; request = null;
+				var added = 0, before = 0;
+				if (mode === 'append') {
+					before = target.querySelectorAll('tbody tr').length;
+					added = adapter.appendResults(fresh,target) || 0;
+					loadedPage = fresh.pagination.page;
+					appendedOnce = true;
+					if (options.auto) { autoBudget = Math.max(0,autoBudget - 1); }
+					else { autoBudget = autoBudgetMax; }
+				} else {
+					adapter.renderResults(fresh,target);
+					loadedPage = fresh.pagination.page || 1;
+					appendedOnce = options.fromMore === true;
+					autoBudget = autoBudgetMax;
+					if (options.focusNew) {
+						var nextRow = Array.from(target.querySelectorAll('tbody tr'))[priorRows];
+						var nextLink = nextRow && nextRow.querySelector('a[href],button');
+						if (nextLink) { nextLink.focus({preventScroll:false}); }
+					}
+				}
+				target.removeAttribute('aria-busy'); writeHistory(true); renderGroups(); renderChrome();
+				if (mode === 'append') {
+					if (added > 0 && options.focusNew) {
+						var freshRows = Array.from(target.querySelectorAll('tbody tr')).slice(before);
+						var first = freshRows.map(function (row) { return row.querySelector('a[href],button'); }).filter(Boolean)[0];
+						if (first) { first.focus({preventScroll:false}); }
+					}
+					if (added > 0) { announce(text('appended').replace('%s',added.toLocaleString(config.lang))); }
+				} else {
+					live.textContent = '';
+				}
+				appendedFailed = false;
 				root.dispatchEvent(new CustomEvent('mql:filterchange',{bubbles:true,detail:{area:config.area,state:JSON.parse(JSON.stringify(state)),total:result.total}}));
 			} catch (e) {
 				if (dead || own.signal.aborted || id !== sequence) { return; }
+				// A failed append keeps the rows already shown; retry repeats it.
 				request = null; target.removeAttribute('aria-busy'); renderChrome();
+				appendedFailed = mode === 'append';
 				errorText.textContent = text('error'); fallback.href = currentUrl().href; error.hidden = false;
 			}
+		}
+		/* One polite announcement per appended block; an empty text in between
+		   makes a repeated message reach the screen reader again. */
+		function announce(message) {
+			live.textContent = '';
+			setTimeout(function () { if (!dead) { live.textContent = message; } },30);
 		}
 		async function dispatch(action) {
 			if (dead) { return; }
 			// The sentinel may fire while a request runs or after the last page.
 			if (action.type === 'more' && (request || !result || !result.pagination.hasMore)) { return; }
+			if (action.type === 'more' && autoAppend) {
+				// An explicit click re-arms the automatic budget and keeps focus.
+				if (action.auto && autoBudget <= 0) { return; }
+				if (!action.auto) { autoBudget = autoBudgetMax; }
+				var nextState = JSON.parse(JSON.stringify(state));
+				nextState.pagination.page = (loadedPage || state.pagination.page || 1) + 1;
+				return load('append',{requestState:nextState,focusNew:!action.auto,auto:action.auto === true});
+			}
 			if (action.type === 'openDialog') { openDialog(); return; }
 			if (action.type === 'closeDialog') { return closeDialog(); }
-			if (action.type === 'retry') { return load(); }
+			if (action.type === 'retry') { return appendedFailed ? load('append',{requestState:nextPageState(),focusNew:false}) : load(); }
 			if (action.type === 'searchInput') {
 				clearTimeout(timer);
 				if (config.search.submit === 'debounce') { timer = setTimeout(function () { dispatch({type:'searchSubmit',value:action.value}); searching = true; },config.search.debounceMs || 200); }
@@ -348,7 +436,8 @@
 			}
 			writeHistory(action.type === 'more' || action.type === 'searchInput' || (action.type === 'searchSubmit' && searching));
 			if (action.type === 'reset' && memory) { memory.clear(config.area,config.lang); }
-			renderGroups(); return load();
+			renderGroups();
+			return load('replace',{fromMore:action.type === 'more',focusNew:action.type === 'more'});
 		}
 		function openDialog() {
 			if (dialogBase || !media.matches || dead) { return; }
@@ -393,7 +482,7 @@
 		listen(reset,'click',function () { dispatch({type:'reset'}); });
 		listen(sort,'change',function () { dispatch({type:'sort',value:sort.value}); });
 		listen(more,'click',function () { dispatch({type:'more'}); });
-		listen(retry,'click',function () { load(); });
+		listen(retry,'click',function () { dispatch({type:'retry'}); });
 		function submit() { clearTimeout(timer); var p = dispatch({type:'searchSubmit',value:search.value}); searching = false; return p; }
 		listen(searchButton,'click',submit);
 		listen(search,'keydown',function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });

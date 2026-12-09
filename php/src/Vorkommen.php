@@ -215,7 +215,7 @@ final class Vorkommen
                 ['label' => $words['spots'], 'sortierung' => 'spots', 'zahl' => true],
                 ['label' => $words['maps'], 'zahl' => true],
             ],
-            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE],
+            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE, 'auto' => true],
             'countLabel' => $words['count'],
         ];
         $model_facets = [];

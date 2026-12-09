@@ -283,3 +283,26 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 .filter-panel .filter-lazy button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .filter-panel .filter-lazy button:disabled { cursor: progress; color: var(--schwach); }
 @media (max-width: 900px) { .filter-panel .filter-lazy button { min-height: 44px; } }
+
+/* The next block on a paginated list: the observer loads it while scrolling,
+   the button is the keyboard-accessible way and takes over once the automatic
+   budget is spent. It stays below the rows; appending never moves it. */
+.filter-more {
+	display: block;
+	margin: 16px auto 0;
+	min-height: 40px;
+	padding: 8px 18px;
+	font: inherit;
+	font-size: var(--text-bedienung);
+	color: var(--text);
+	background: var(--fläche, var(--llb-palette-202c3c));
+	border: 1px solid var(--rand, var(--llb-palette-526078));
+	border-radius: 4px;
+	cursor: pointer;
+}
+.filter-more:hover { border-color: var(--akzent); color: var(--akzent); }
+.filter-more:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.filter-more:disabled { cursor: progress; color: var(--schwach); }
+.filter-end { margin: 16px 0 0; color: var(--schwach); font-size: var(--text-bedienung); }
+.filter-sentinel { height: 1px; }
+@media (max-width: 900px) { .filter-more { min-height: 44px; } }

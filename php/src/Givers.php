@@ -330,7 +330,7 @@ final class Givers
             'sort' => ['standard' => 'name', 'keys' => $sort_keys,
                        'ersteRichtung' => ['name' => 'asc', 'stufe' => 'asc'], 'options' => []],
             'columns' => $columns,
-            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE],
+            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE, 'auto' => true],
             'countLabel' => $words['count'],
         ];
         $model_facets = [];

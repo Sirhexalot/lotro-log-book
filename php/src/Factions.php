@@ -240,7 +240,7 @@ final class Factions
             'sort' => ['standard' => 'name', 'keys' => ['name'],
                        'ersteRichtung' => ['name' => 'asc'], 'options' => []],
             'columns' => [['label' => $words['name'], 'sortierung' => 'name']],
-            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE],
+            'pagination' => ['kind' => 'page', 'size' => self::PAGE_SIZE, 'auto' => true],
             'countLabel' => $words['count'],
         ];
         $model_facets = [];

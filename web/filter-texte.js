@@ -26,7 +26,9 @@
 			fallback: 'Als Seite öffnen',
 			invalidRange: 'Ungültiger Bereich',
 			min: 'Von',
-			max: 'Bis'
+			max: 'Bis',
+			appended: '%s weitere Einträge geladen',
+			end: 'Alle Einträge geladen'
 		},
 		en: {
 			search: 'Search',
@@ -43,7 +45,9 @@
 			fallback: 'Open page',
 			invalidRange: 'Invalid range',
 			min: 'From',
-			max: 'To'
+			max: 'To',
+			appended: '%s more entries loaded',
+			end: 'All entries loaded'
 		},
 		fr: {
 			search: 'Chercher',
@@ -60,7 +64,9 @@
 			fallback: 'Ouvrir la page',
 			invalidRange: 'Plage incorrecte',
 			min: 'De',
-			max: 'À'
+			max: 'À',
+			appended: '%s entrées supplémentaires chargées',
+			end: 'Toutes les entrées chargées'
 		}
 	};
 })();
