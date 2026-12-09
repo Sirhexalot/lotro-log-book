@@ -92,7 +92,8 @@ final class Page
             'icon' => $this->shell->icon($page['icon'] ?? '') ?: $this->shell->icon(match ($kind) {
                 'q' => 'aufgabe', 'd' => 'tat', 'i' => 'gegenstand', 'recipe' => 'rezept',
                 'title' => 'titel', 'virtue' => 'tugend', 'area' => 'gebiet', 'region' => 'region',
-                'p' => 'beruf', 'f' => 'fraktion', 'l' => 'landmarke', default => '',
+                'p' => 'beruf', 'f' => 'fraktion', 'l' => 'landmarke',
+                'mount' => 'reittier', default => '',
             }),
             'entity_id' => $identifier,
             'entity_filter_url' => $this->entityFilterUrl($kind),
@@ -216,6 +217,9 @@ final class Page
         }
         if ($page === 'titles') {
             return (new Titles($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
+        }
+        if ($page === 'mounts') {
+            return (new Mounts($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
         if ($page === 'instances') {
             return (new Instances($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
@@ -545,6 +549,7 @@ final class Page
             'p' => 'profession',
             'f' => 'fraktion',
             'l' => 'landmarke',
+            'mount' => 'mount',
             default => 'catalog',
         };
     }
@@ -557,6 +562,7 @@ final class Page
             'i' => $this->catalogue->appRoute($this->lang, 'gegenstandssuche'),
             'recipe', 'p' => $this->catalogue->appRoute($this->lang, 'handwerk'),
             'title' => $this->catalogue->appRoute($this->lang, 'titles'),
+            'mount' => $this->catalogue->appRoute($this->lang, 'mounts'),
             'f' => $this->catalogue->appRoute($this->lang, 'factions'),
             'l' => $this->catalogue->appRoute($this->lang, 'landmarks'),
             'giver' => $this->catalogue->appRoute($this->lang, 'givers'),
@@ -576,7 +582,7 @@ final class Page
                 'd' => ['de' => 'Zur Tatenübersicht', 'en' => 'Deed finder', 'fr' => 'Recherche de prouesses'],
             ][$kind][$this->lang];
         }
-        $filtered = in_array($kind, ['q', 'd', 'i', 'recipe', 'p', 'title', 'f', 'l', 'giver', 'vendor', 'set'], true);
+        $filtered = in_array($kind, ['q', 'd', 'i', 'recipe', 'p', 'title', 'f', 'l', 'giver', 'vendor', 'set', 'mount'], true);
         return $filtered
             ? ['de' => 'In der gefilterten Übersicht suchen', 'en' => 'Browse the filtered list', 'fr' => 'Parcourir la liste filtrée'][$this->lang]
             : ['de' => 'Zur Übersicht', 'en' => 'Open overview', 'fr' => 'Voir la liste'][$this->lang];

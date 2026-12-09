@@ -52,12 +52,12 @@ SCHEMA = 1
 
 # Every kind the catalogue exposes; the shard names are part of the public
 # router contract, so they are fixed here and checked in the tests.
-ARTEN = ('q', 'd', 'i', 'recipe', 'title', 'virtue', 'area', 'region', 'p', 'f', 'l')
+ARTEN = ('q', 'd', 'i', 'recipe', 'title', 'virtue', 'area', 'region', 'p', 'f', 'l', 'mount')
 # Catalogues that get sitemap entries. 'p' (professions) stays out on purpose:
 # every profession address answers 301 to the crafting page, and a sitemap must
 # only list pages that answer 200. The router keeps the redirects for old links.
 SITEMAP_KINDS = ('q', 'd', 'i', 'area', 'region', 'recipe', 'title', 'virtue', 'set', 'giver',
-                   'vendor', 'barter', 'barterware', 'vorkommen', 'f', 'l')
+                   'vendor', 'barter', 'barterware', 'vorkommen', 'f', 'l', 'mount')
 
 # Quest-giver source, read once in main() and used by every language.
 GIVER_SOURCE: dict | None = None
@@ -206,6 +206,10 @@ def title_grants(lang: str, titles: dict, quests: dict, deeds: dict) -> dict:
             else:
                 canonical[ident] = existing[0]
 
+    # A title that only the reward export names has a page but no client
+    # entry; its own ID is then its canonical page, so its sources stay.
+    for ident in titles:
+        canonical.setdefault(ident, ident)
     edges = json.loads(edge_file.read_text(encoding='utf-8')).get('edges') or []
     result: dict[str, dict[tuple[str, str], list]] = defaultdict(dict)
     for edge in edges:
@@ -1060,9 +1064,14 @@ def write_pages(target: Path, lang: str, kind: str, pages: dict,
     return write_shards(target, lang, 'page-' + kind, pages)
 
 
-def language_data(model: dict, lang: str, fraktionen: dict, landmarken: dict) -> dict:
+def language_data(model: dict, lang: str, fraktionen: dict, landmarken: dict,
+                  reittiere: dict | None = None) -> dict:
     maps = {str(m['idx']): m for m in model['maps']}
     out: dict[str, dict] = {kind: {} for kind in ARTEN}
+    for ident, entry in (reittiere or {}).items():
+        name = (entry.get('name') or {}).get(lang) or (entry.get('name') or {}).get('en')
+        if name:
+            out['mount'][ident] = {'id': ident, 'name': name}
 
     quest_relations = build_relations(model['quests'])
     deed_relations = build_relations(model['deeds'])
@@ -1697,6 +1706,9 @@ def main() -> int:
     fraktion_source = json.loads((DATEN / 'fraktionen.json').read_text(encoding='utf-8'))['fraktionen']
     landmark_source = json.loads((DATEN / 'landmarken.json').read_text(encoding='utf-8'))['landmarken']
     instanz_source = json.loads((DATEN / 'instanzen.json').read_text(encoding='utf-8'))['instanzen']
+    if not (DATEN / 'reittiere.json').is_file():
+        raise SystemExit('MISSING: daten/reittiere.json (run python3 tools/build_reittiere.py first)')
+    reittier_source = json.loads((DATEN / 'reittiere.json').read_text(encoding='utf-8'))['reittiere']
     from instanzgegner import instanzdaten
     from instanzkarten import instanzkarten
     from build_gegenstandssuche import roh_export
@@ -1709,6 +1721,7 @@ def main() -> int:
     from truhen_index import Truhen
     truhen = Truhen() if (DATEN / 'beute-truhen.json').is_file() else None
     from set_viewmodel import set_pages, link_items
+    from mount_viewmodel import mount_index, mount_view
 
     global GIVER_SOURCE, QUEST_GIVERS, VENDOR_SOURCE, RECIPE_SOURCE, TAUSCHWAREN_SOURCE
     if not (DATEN / 'auftraggeber.json').is_file():
@@ -1755,7 +1768,7 @@ def main() -> int:
     detail_routes: dict = {}
     for lang in languages:
         model = load_language(lang, chest_items)
-        data = language_data(model, lang, fraktion_source, landmark_source)
+        data = language_data(model, lang, fraktion_source, landmark_source, reittier_source)
         maps = {str(m['idx']): m for m in model['maps']}
         write_progress_dashboard_index(lang, model['quests'], model['deeds'],
                                        model['recipes'], maps)
@@ -1855,6 +1868,14 @@ def main() -> int:
                      for ident, entry in data[art].items()}
             counts['page-' + art] = len(pages)
             write_pages(target, lang, art, pages, sitemap_hashes)
+
+        mount_pages = {ident: mount_view(lang, entry)
+                       for ident, entry in reittier_source.items()}
+        counts['page-mount'] = len(mount_pages)
+        write_pages(target, lang, 'mount', mount_pages, sitemap_hashes)
+        (folder / 'mounts-index.json').write_text(
+            json.dumps(mount_index(lang, reittier_source), ensure_ascii=False,
+                       separators=(',', ':')), encoding='utf-8')
 
         faction_pages = {ident: faction_view(builder, entry)
                          for ident, entry in data['f'].items()}
@@ -2158,7 +2179,7 @@ def main() -> int:
             'file': variant_file.name,
             'sha256': hashlib.sha256(variant_file.read_bytes()).hexdigest(),
         }
-        for kind in ('set', 'giver', 'vendor', 'barter', 'barterware'):
+        for kind in ('set', 'giver', 'vendor', 'barter', 'barterware', 'mount'):
             if kind not in manifest['kinds']:
                 manifest['kinds'].append(kind)
         if not options.still:

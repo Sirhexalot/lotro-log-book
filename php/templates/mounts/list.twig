@@ -1,0 +1,55 @@
+{% extends 'layout.twig' %}
+{# Mount browser: same filter shell as the title and faction lists.
+   The list filters immediately through the shared component; without
+   JavaScript the GET form stays usable. #}
+{% block inhalt %}
+<div class="sets-browser" data-filter-schema="1" data-filter-area="reittiere" data-filter-total="{{ count }}" data-filter-count-label="{{ tw.count }}">
+<script type="application/json" data-filter-model>{{ filter_model_json|raw }}</script>
+<h1>{{ tw.title }}</h1><p>{{ tw.intro }}</p>
+<form method="get" action="{{ list_url }}" class="sets-form" data-filter-fallback>
+    <div class="sets-search"><label for="mount-query">{{ tw.search }}</label><div><input type="search" id="mount-query" name="q" value="{{ filters.q }}"><button type="submit">{{ tw.search }}</button></div></div>
+    <div class="sets-grid">
+        <details class="sets-filters" open>
+            <summary>{{ tw.filter }}</summary>
+            {% if arten %}
+            <fieldset class="sets-option-group"><legend>{{ tw.feature }}</legend>
+                {% for option in arten %}<label class="sets-option"><input type="checkbox" name="art[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+            </fieldset>
+            {% endif %}
+            {% if anzeige %}
+            <fieldset class="sets-option-group"><legend>{{ tw.view }}</legend>
+                {% for option in anzeige %}<label class="sets-option"><input type="checkbox" name="anzeige[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+            </fieldset>
+            {% endif %}
+            <div class="sets-filter-actions"><button type="submit">{{ tw.apply }}</button><a href="{{ list_url }}">{{ tw.reset }}</a></div>
+        </details>
+        <section class="sets-results" data-filter-results aria-label="{{ tw.title }}">
+            <p class="sets-count" role="status">{{ (count == 1 ? tw.count_one : tw.count)|replace({'%s': count}) }}</p>
+            <div class="tabellen-rahmen">
+            <table class="llb-tabelle bl-tabelle">
+                <thead><tr>
+                    <th scope="col" role="columnheader" aria-sort="{{ sort_aria }}"><a href="{{ sort_url }}" data-sort-key="name">{{ tw.name }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_arrow }}</span></a></th>
+                </tr></thead>
+                <tbody>
+                {% for row in mounts %}
+                    <tr role="row"><td role="cell"><a class="gs-zeile" href="{{ row.url }}">
+                        <span class="mql-row-icon{% if row.icon %} mql-row-icon-item{% else %} mql-row-icon-entity{% endif %}">{% if row.icon %}<img class="symbol" src="/bild/items/{{ row.icon }}.webp" alt="" width="22" height="22" decoding="async">{% else %}{{ entity_symbol|raw }}{% endif %}</span>
+                        <span class="gs-name">{{ row.name }}</span>
+                        {% if row.meta %}<span class="gs-meta">{{ row.meta }}</span>{% endif %}
+                    </a></td></tr>
+                {% else %}
+                    <tr role="row"><td role="cell">{{ tw.empty }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if previous_url or next_url %}<nav class="sets-pagination" aria-label="{{ tw.title }}">
+                {% if previous_url %}<a href="{{ previous_url }}">‹ {{ tw.previous }}</a>{% endif %}
+                <span>{{ page_label }}</span>
+                {% if next_url %}<a href="{{ next_url }}">{{ tw.next }} ›</a>{% endif %}
+            </nav>{% endif %}
+        </section>
+    </div>
+</form>
+</div>
+{% endblock %}

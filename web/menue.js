@@ -73,11 +73,11 @@
 	// Four families, plus the site-wide feedback destination.
 	var SEGMENT = {
 		de: { gegenstand: 'gegenstand', beruf: 'beruf', titel: 'titel', tugend: 'tugend', set: 'set',
-			auftraggeber: 'auftraggeber', vendor: 'haendler' },
+			auftraggeber: 'auftraggeber', vendor: 'haendler', reittier: 'reittier' },
 		en: { gegenstand: 'item', beruf: 'profession', titel: 'title', tugend: 'virtue', set: 'set',
-			auftraggeber: 'quest-giver', vendor: 'vendor' },
+			auftraggeber: 'quest-giver', vendor: 'vendor', reittier: 'mount' },
 		fr: { gegenstand: 'objet', beruf: 'metier', titel: 'titre', tugend: 'vertu', set: 'ensemble',
-			auftraggeber: 'donneur-de-quete', vendor: 'marchand' }
+			auftraggeber: 'donneur-de-quete', vendor: 'marchand', reittier: 'monture' }
 	}[sprache] || {};
 	function pfad(art) { return '/' + sprache + '/' + (SEGMENT[art] || art) + '/'; }
 
@@ -101,6 +101,7 @@
 			{ seite: 'belohnungen', href: app('belohnungen'), text: t('menue_belohnungen'), desc: 'd_belohnungen' },
 			{ seite: 'titel', href: pfad('titel'), text: t('menue_titel'), desc: 'd_titel' },
 			{ seite: 'tugend', href: pfad('tugend'), text: t('menue_tugenden'), desc: 'd_tugend' },
+			{ seite: 'reittier', href: pfad('reittier'), text: t('menue_reittiere'), desc: 'd_reittiere' },
 			{ seite: 'ruf', href: app('ruf'), text: t('menue_ruf'), desc: 'd_ruf' },
 			{ seite: 'fraktion', href: pfad('fraktion'), text: t('menue_fraktionen'), desc: 'd_fraktionen' }] },
 		{ key: 'charakter', text: t('nav_charakter'), tab: [
@@ -114,6 +115,7 @@
 		landmarke: 'welt', fraktion: 'erfolge',
 		gegenstand: 'gegenstaende', vendor: 'gegenstaende', vorkommen: 'gegenstaende',
 		handwerk: 'gegenstaende', beruf: 'gegenstaende', titel: 'erfolge', tugend: 'erfolge',
+		reittier: 'erfolge',
 		ruf: 'erfolge', belohnungen: 'erfolge', klassen: 'charakter', spielstand: 'charakter', plugin: 'charakter',
 		ratgeber: 'charakter' };
 	var familie = seite === 'feedback' ? '' : (ZUORDNUNG[seite] || 'welt');

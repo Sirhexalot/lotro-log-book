@@ -29,13 +29,21 @@ QUELLE = HIER.parent / 'lotro-data' / 'item-icons'
 
 
 def symbole():
-    """Symbol ID -> one example item ID, from every item the site knows."""
+    """Symbol ID -> one example ID, from every item and mount the site shows."""
     items = json.loads((DATEN / 'items.json').read_text(encoding='utf-8'))['items']
     gefunden = {}
     for iid, eintrag in items.items():
         symbol = eintrag.get('ic')
         if symbol:
             gefunden.setdefault(str(symbol), iid)
+    # Mounts carry skill icons, not item symbols; the same 32×32 tile folder
+    # serves them, so one exporter fills both.
+    reittiere = DATEN / 'reittiere.json'
+    if reittiere.is_file():
+        for ident, eintrag in json.loads(reittiere.read_text(encoding='utf-8'))['reittiere'].items():
+            for symbol in [eintrag.get('icon')] + [v.get('icon') for v in eintrag.get('variants') or []]:
+                if symbol:
+                    gefunden.setdefault(str(symbol), ident)
     return gefunden, items
 
 

@@ -1697,6 +1697,103 @@
           "status": "direct"
         }
       ]
+    },
+    "mount": {
+      "name": "Reittier",
+      "segmente": {
+        "de": "reittier",
+        "en": "mount",
+        "fr": "monture"
+      },
+      "zeilenfelder": [
+        "symbol",
+        "name",
+        "variante",
+        "sammlung"
+      ],
+      "filter": [
+        "merkmal",
+        "anzeige"
+      ],
+      "relationen": [],
+      "fortschritt": false,
+      "listen": [
+        {
+          "id": "sammlung",
+          "label": "Sammlung",
+          "oberflaeche": "detail",
+          "status": "direct",
+          "hinweis": "Eine Sammlung ist die Herkunft des Titels, kein Browsing-Ziel: sie hat keine eigene Seite, also nennt die Zeile nur Name und Titel."
+        }
+      ],
+      "detailseiten": {
+        "abschnitte": [
+          {
+            "id": "kopf",
+            "titel": "Spiel-Icon, Name, Weg zur Liste",
+            "komponente": "entity/_heading.twig + entity/_header.twig",
+            "quelle": [
+              "symbol",
+              "name"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "immer"
+          },
+          {
+            "id": "lage",
+            "titel": "Andere Reitergroesse als Zeile, Hinweis bei ausgeblendeten Reittieren",
+            "komponente": "entity/mount.twig",
+            "quelle": [
+              "alternative",
+              "hidden"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "alternative oder hidden"
+          },
+          {
+            "id": "woher",
+            "titel": "Woher: Herkunftssatz des Clients",
+            "komponente": "components/flaeche.twig",
+            "quelle": [
+              "source",
+              "store"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "Quelle oder Shop-Eintrag vorhanden"
+          },
+          {
+            "id": "inhalt",
+            "titel": "Beschreibung, wenn der Client eine liefert",
+            "komponente": "components/flaeche.twig",
+            "quelle": [
+              "description"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "description vorhanden"
+          },
+          {
+            "id": "sammlung",
+            "titel": "Teil einer Sammlung, mit dem Titel des Sets",
+            "komponente": "components/flaeche.twig",
+            "quelle": [
+              "collections",
+              "titles"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "mindestens eine Sammlung"
+          },
+          {
+            "id": "abschluss",
+            "titel": "Weg zur Liste",
+            "komponente": "web/knopf.css",
+            "quelle": [
+              "id"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "immer"
+          }
+        ]
+      }
     }
   },
   "detailseiten_regeln": {

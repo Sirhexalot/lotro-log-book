@@ -14,11 +14,12 @@
 	var ARTEN = [
 		['q', 'su_aufgaben'], ['d', 'su_taten'], ['g', 'su_gegenstaende'],
 		['r', 'su_rezepte'], ['t', 'su_titel_tab'], ['v', 'menue_tugenden'], ['o', 'menue_vorkommen'], ['s', 'menue_sets'],
-		['n', 'menue_auftraggeber'], ['l', 'menue_landmarken'], ['f', 'menue_fraktionen']
+		['n', 'menue_auftraggeber'], ['l', 'menue_landmarken'], ['f', 'menue_fraktionen'],
+		['m', 'menue_reittiere']
 	];
 	var SYMBOL = { q: 'aufgabe', d: 'tat', g: 'gegenstand',
 		r: 'rezept', t: 'titel', v: 'tugend', o: 'vorkommen', s: 'gegenstand', n: 'auftraggeber',
-		l: 'landmarke', f: 'fraktion' };
+		l: 'landmarke', f: 'fraktion', m: 'reittier' };
 	var ART_TEXT = {
 		armour: { de: 'Rüstung', en: 'Armour', fr: 'Armure' },
 		weapon: { de: 'Waffe', en: 'Weapon', fr: 'Arme' },
@@ -59,9 +60,9 @@
 		fr: 'artisanat/recettes' }[sprache] || 'handwerk/rezepte';
 
 	function pfadFuer(art, id) {
-		var SEGMENT = { de: { landmarke: 'landmarke', fraktion: 'fraktion', vorkommen: 'vorkommen' },
-			en: { landmarke: 'landmark', fraktion: 'faction', vorkommen: 'resources' },
-			fr: { landmarke: 'site', fraktion: 'faction', vorkommen: 'ressources' } }[sprache] || {};
+		var SEGMENT = { de: { landmarke: 'landmarke', fraktion: 'fraktion', vorkommen: 'vorkommen', reittier: 'reittier' },
+			en: { landmarke: 'landmark', fraktion: 'faction', vorkommen: 'resources', reittier: 'mount' },
+			fr: { landmarke: 'site', fraktion: 'faction', vorkommen: 'ressources', reittier: 'monture' } }[sprache] || {};
 		return '/' + sprache + '/' + (SEGMENT[art] || art) + '/' + id + '/';
 	}
 
@@ -73,6 +74,7 @@
 		}
 		if (art === 'l' && id) { return pfadFuer('landmarke', id); }
 		if (art === 'f' && id) { return pfadFuer('fraktion', id); }
+		if (art === 'm' && id) { return pfadFuer('reittier', id); }
 		if (art === 'q') { return '/' + sprache + '/' + KARTE + '/?id=' + id; }
 		if (art === 'd') { return '/' + sprache + '/' + TATEN + '/?id=' + id; }
 		if (art === 'g' && id) { return '/' + sprache + '/' + GEGENSTAND + '/' + id + '/'; }

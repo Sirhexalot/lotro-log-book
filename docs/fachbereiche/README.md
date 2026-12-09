@@ -13,6 +13,7 @@
 - [Optional map layers: plants, animals, enemies, finds](kartenebenen.md)
 - [Character progress dashboard](progress-dashboard.md)
 - [Readable map-selection addresses](kartenadressen.md)
+- [Mounts](reittiere.md)
 - [Sets](sets.md)
 - [Title, virtue and recipe sources](titel-tugenden-rezepte.md)
 - [Chests, their sets and where they stand](truhen.md)

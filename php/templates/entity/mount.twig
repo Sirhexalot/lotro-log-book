@@ -1,0 +1,44 @@
+{% extends 'layout.twig' %}
+{% import 'components/flaeche.twig' as flaeche %}
+
+{# Mount page: the game icon, the other rider size, where it comes from and the
+   collection that awards a title. No invented acquisition details. #}
+{% block inhalt %}
+<article class="mount-detail entity-detail-layout">
+{{ include('entity/_heading.twig') }}
+
+{% if page.alternative %}
+<p class="katalog-metazeile">{{ t('mounts.alternative') }}: <strong>{{ page.alternative|join(' / ') }}</strong></p>
+{% endif %}
+{% if page.hidden %}<p class="llb-hinweis">{{ t('mounts.hidden_note') }}</p>{% endif %}
+
+{% if page.source %}
+{% set woher %}<p class="katalog-text">{{ page.source }}</p>{% endset %}
+{{ flaeche.flaeche(t('mounts.woher'), woher) }}
+{% elseif page.store %}
+{% set woher %}<p class="katalog-text">{{ t('mounts.store_note') }}</p>{% endset %}
+{{ flaeche.flaeche(t('mounts.woher'), woher) }}
+{% endif %}
+
+{% if page.description %}
+{% set beschreibung %}<p class="katalog-text">{{ page.description }}</p>{% endset %}
+{{ flaeche.flaeche(t('mounts.description'), beschreibung) }}
+{% endif %}
+
+{% if page.collections %}
+{% set sammlungen %}
+{% for sammlung in page.collections %}
+<div class="mount-sammlung">
+<p class="katalog-text"><strong>{{ sammlung.name }}</strong></p>
+{% if sammlung.titles %}
+<ul class="mount-titel">{% for titel in sammlung.titles %}<li>{{ t('mounts.titles') }}: {{ titel }}</li>{% endfor %}</ul>
+{% endif %}
+</div>
+{% endfor %}
+{% endset %}
+{{ flaeche.flaeche(t('mounts.collections'), sammlungen) }}
+{% endif %}
+
+{% if entity_filter_url|default('') %}<p class="llb-aktionen"><a href="{{ entity_filter_url }}">{{ t('mounts.back') }}</a></p>{% endif %}
+</article>
+{% endblock %}

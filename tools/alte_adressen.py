@@ -33,7 +33,7 @@ APP = {
             'suche': 'suche', 'gegenstand': 'gegenstand', 'auftraggeber': 'auftraggeber',
             'haendler': 'haendler',
            'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz',
-           'bosses': 'boss', 'chat': 'im-chat'},
+           'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier'},
     'en': {'start': '', 'karte': 'map', 'taten': 'map/deeds',
            'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
            'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
@@ -41,7 +41,7 @@ APP = {
             'suche': 'search', 'gegenstand': 'item', 'auftraggeber': 'quest-giver',
             'haendler': 'vendor',
            'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance',
-           'bosses': 'bosses', 'chat': 'in-chat'},
+           'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount'},
     'fr': {'start': '', 'karte': 'carte', 'taten': 'carte/prouesses',
            'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
            'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
@@ -49,7 +49,7 @@ APP = {
             'suche': 'recherche', 'gegenstand': 'objet', 'auftraggeber': 'donneur-de-quete',
             'haendler': 'marchand',
            'landmarks': 'site', 'factions': 'faction', 'instances': 'instance',
-           'bosses': 'bosses', 'chat': 'dans-le-chat'},
+           'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture'},
 }
 
 # Legacy file name without ".html" -> application page.

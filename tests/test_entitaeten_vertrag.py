@@ -22,7 +22,7 @@ import build_katalogseiten as katalog  # noqa: E402
 
 KINDS = {'q', 'd', 'i', 'recipe', 'set', 'giver', 'vendor',
          'title', 'virtue', 'f', 'l', 'area', 'region', 'instance', 'boss',
-         'vorkommen'}
+         'vorkommen', 'mount'}
 STATUS = {'component', 'direct', 'open'}
 
 

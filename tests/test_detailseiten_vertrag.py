@@ -36,6 +36,7 @@ SEITEN = {
     'instance': 'php/templates/instances/detail.twig',
     'virtue': 'php/templates/entity/virtue.twig',
     'f': 'php/templates/entity/fraktion.twig',
+    'mount': 'php/templates/entity/mount.twig',
 }
 
 

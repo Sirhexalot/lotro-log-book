@@ -18,6 +18,7 @@ const eintraege = [
 	{ key: 'giver', texte: 'menue_auftraggeber', desc: 'd_auftraggeber', href: '/de/auftraggeber/' },
 	{ key: 'set', texte: 'menue_sets', desc: 'd_sets', href: '/de/set/' },
 	{ key: 'vorkommen', texte: 'menue_vorkommen', desc: 'd_vorkommen', href: '/de/vorkommen/' },
+	{ key: 'mount', texte: 'menue_reittiere', desc: 'd_reittiere', href: '/de/reittier/' },
 ];
 
 for (const eintrag of eintraege) {
@@ -50,4 +51,7 @@ assert.match(menue, /vendor:\s*'(haendler|vendor|marchand)'/, 'Segment für Hän
 assert.match(menue, /seite:\s*'vendor'[^}]*pfad\('vendor'\)/, 'Menüeintrag Händler fehlt');
 assert.match(menue, /vendor:\s*'gegenstaende'/, 'Händler ist keiner Familie zugeordnet');
 assert.match(menue, /seite:\s*'giver'|seite:\s*'auftraggeber'/, 'Auftraggeber fehlt im Clientmenü');
+assert.match(menue, /reittier:\s*'reittier'/, 'Segment für Reittiere fehlt');
+assert.match(menue, /seite:\s*'reittier'[^}]*pfad\('reittier'\)/, 'Menüeintrag Reittiere fehlt');
+assert.match(menue, /reittier:\s*'erfolge'/, 'Reittiere ist keiner Familie zugeordnet');
 console.log('Menü: Server- und Clientmenü führen dieselben Entitäten.');

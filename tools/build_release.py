@@ -328,6 +328,8 @@ def pruefen(ziel: Path) -> list[str]:
                   'phpdata/manifest.json', 'sets.css', 'sets.js', 'php/src/Sets.php',
                  'php/src/Items.php', 'php/templates/items/browse.twig', 'php/templates/components/browser-guide.twig',
                  'php/templates/sets/list.twig', 'php/templates/sets/detail.twig',
+                 'php/src/Mounts.php', 'php/templates/mounts/list.twig',
+                 'php/templates/entity/mount.twig',
                  'auftraggeber.css', 'auftraggeber.js', 'php/src/Givers.php',
                  'php/templates/givers/list.twig', 'php/templates/givers/detail.twig',
                  'abenteuer.css', 'abenteuer.js', 'abenteuer-logik.js',
@@ -414,6 +416,10 @@ def pruefen(ziel: Path) -> list[str]:
             fehler.append('fehlt: kartenebenen/')
         if not (ziel / 'phpdata' / sprache / 'sets-index.json').is_file():
             fehler.append('fehlt: phpdata/' + sprache + '/sets-index.json')
+        if not (ziel / 'phpdata' / sprache / 'mounts-index.json').is_file():
+            fehler.append('fehlt: phpdata/' + sprache + '/mounts-index.json')
+        if not (ziel / 'phpdata' / sprache / 'page-mount').is_dir():
+            fehler.append('fehlt: phpdata/' + sprache + '/page-mount/')
         if not (ziel / 'phpdata' / sprache / 'givers-index.json').is_file():
             fehler.append('fehlt: phpdata/' + sprache + '/givers-index.json')
         if not (ziel / 'phpdata' / sprache / 'abenteuer.json').is_file():

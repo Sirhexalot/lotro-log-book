@@ -145,6 +145,11 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/titles-index.json');
     }
 
+    public function mountIndex(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/mounts-index.json');
+    }
+
     public function instanceIndex(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/instances-index.json');

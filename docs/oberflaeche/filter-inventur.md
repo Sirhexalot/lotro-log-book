@@ -46,6 +46,7 @@ wording.
 | Vendors | region and landscape → type → stock (level) + "Stock for level X" | sound; "stock" is vague |
 | Sets | class → equipment category → armour type → required character level → values | two "type" filters; level not visible in the list |
 | Titles | origin → title kind → deed kind → region and landscape | place last; "only with a recorded source" missing |
+| Mounts (`/de/reittier/`) | search → property ("mit Shop-Eintrag", "Teil einer Sammlung") → display ("Ausgeblendete einbeziehen") | sound: only what the export proves; hidden mounts out by default (09.12.2026) |
 | Instances | instance group → type → level → duration → players → difficulty | usable; no place, no sorting |
 | Bosses (`/de/boss/`) | search → instance → genus | instance first: "which bosses wait here" is the question players ask |
 | Resources / Vorkommen (`/de/vorkommen/`) | search → profession → crafting tier, sortable by name, tier or number of spots | sound: only the two questions the data answers (deliberate, 04.12.2026) |

@@ -137,6 +137,17 @@ def baue(katalog_dir, sprache):
         name = (eintrag.get('name') or {}).get(sprache) or (eintrag.get('name') or {}).get('en') or ''
         if name.strip():
             rows.append(['l', ident, name.strip(), '', ''])
+    # Mounts: the main name, the other rider size as context. Type letter m.
+    reittiere_datei = HIER / 'daten' / 'reittiere.json'
+    if reittiere_datei.is_file():
+        for ident, eintrag in json.loads(reittiere_datei.read_text(encoding='utf-8'))['reittiere'].items():
+            name = (eintrag.get('name') or {}).get(sprache) or (eintrag.get('name') or {}).get('en') or ''
+            if not name.strip():
+                continue
+            alternativ = [((variante.get('name') or {}).get(sprache)
+                           or (variante.get('name') or {}).get('en')) for variante in eintrag.get('variants') or []]
+            alternativ = [wert for wert in alternativ if wert and wert != name]
+            rows.append(['m', ident, name.strip(), ' / '.join(alternativ), ''])
     # Crafting resources: only kinds with a recorded spot; type letter o, because
     # v already means virtues.
     vorkommen_datei = HIER / 'daten' / 'vorkommen' / ('suche-vorkommen-%s.json' % sprache)

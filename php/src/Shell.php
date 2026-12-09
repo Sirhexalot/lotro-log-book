@@ -182,6 +182,7 @@ final class Shell
                 ['belohnungen', $app('belohnungen'), Texte::get($lang, 'app.menue_belohnungen'), Texte::get($lang, 'app.d_belohnungen')],
                 ['title', $this->catalogue->route($lang, 'title'), Texte::get($lang, 'app.menue_titel'), Texte::get($lang, 'app.d_titel')],
                 ['virtue', $this->catalogue->route($lang, 'virtue'), Texte::get($lang, 'app.menue_tugenden'), Texte::get($lang, 'app.d_tugend')],
+                ['mount', $this->catalogue->route($lang, 'mount'), Texte::get($lang, 'app.menue_reittiere'), Texte::get($lang, 'app.d_reittiere')],
                 ['ruf', $app('ruf'), Texte::get($lang, 'app.menue_ruf'), Texte::get($lang, 'app.d_ruf')],
                 ['f', $this->catalogue->route($lang, 'f'), Texte::get($lang, 'app.menue_fraktionen'), Texte::get($lang, 'app.d_fraktionen')],
             ]],
@@ -198,6 +199,7 @@ final class Shell
     {
         return match ($kind) {
             'set' => 'gegenstaende',
+            'mount' => 'erfolge',
             'questfinder' => 'welt',
             'klassen' => 'charakter',
             'ratgeber', 'spielstand' => 'charakter',
@@ -322,6 +324,7 @@ final class Shell
             'landmarks' => ['welt', Texte::get($lang, 'app.menue_landmarken')],
             'factions' => ['erfolge', Factions::words($lang)['title']],
             'titles' => ['erfolge', Titles::words($lang)['title']],
+            'mounts' => ['erfolge', Mounts::words($lang)['title']],
             'instances' => ['welt', Texte::get($lang, 'app.menue_instanzen')],
             'bosses' => ['welt', Texte::get($lang, 'app.menue_bosse')],
             'gegenstandssuche' => ['gegenstaende', Texte::get($lang, 'app.menue_gegenstandssuche')],

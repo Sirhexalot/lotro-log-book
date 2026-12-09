@@ -290,6 +290,7 @@ for s in de en fr; do
   python3 build_belohnungen.py --sprache $s --export "$D/full-dat-en-de-fr-$RUN" \
       --rewards "$D/rewards-$RUN"
 done
+LLB_CATALOGUE="$HOME/.cache/llb-catalogue" python3 build_titel.py
 python3 build_items.py
 python3 build_gegenstandssuche.py
 python3 build_referenz.py
@@ -301,6 +302,7 @@ python3 tools/build_fraktionen.py && python3 tools/build_instanzen.py
 python3 tools/build_klassen_guides.py && python3 tools/build_class_data.py
 python3 tools/build_ratwerte.py && python3 tools/build_rat_sets.py
 python3 tools/build_reise_orte.py && python3 build_reise.py
+python3 tools/build_reittiere.py && python3 build_icons.py
 python3 tools/build_php_data.py --ziel "$HOME/.cache/llb-php/phpdata" --sprache alle
 python3 tools/veroeffentlichen.py --ziel "$HOME/.cache/llb-release/current" \
     --daten "$HOME/.cache/llb-php/phpdata" --upload
