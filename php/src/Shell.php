@@ -260,8 +260,9 @@ final class Shell
             ['text' => $w['familie_' . $family], 'url' => null],
         ];
         if ($kind === 'i') {
-            $parts[] = ['text' => Texte::get($lang, 'app.menue_gegenstandssuche'),
-                        'url' => $this->catalogue->appRoute($this->lang, 'gegenstandssuche')];
+            // The type line above the title is gone, so the path names the type.
+            // The way back to the search stays as the page's own filter link.
+            $parts[] = ['text' => Texte::get($lang, 'word.ilabel'), 'url' => null];
         } elseif ($kind !== 'catalog' && $w[$kind . 'list'] !== $w['familie_' . $family]) {
             $parts[] = ['text' => $w[$kind . 'list'],
                         'url' => $this->catalogue->route($this->lang, $kind)];

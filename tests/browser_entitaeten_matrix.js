@@ -65,7 +65,8 @@ async function detailPruefen(page, entity, breite) {
 	const antwort = await page.goto(base + entity.detail, { waitUntil: 'load' });
 	assert.equal(antwort.status(), 200, entity.kind + ' Detail');
 	assert.ok((await page.locator('.katalog-kopf h1').innerText()).trim(), entity.kind + ': Titel fehlt');
-	assert.ok((await page.locator('.katalog-art').innerText()).trim(), entity.kind + ': Entitätstyp fehlt');
+	assert.ok((await page.locator('.katalog-pfad').innerText()).trim().split('›').length >= 2,
+		entity.kind + ': Seitenpfad nennt den Typ nicht');
 
 	const leisten = page.locator('.llb-reiter');
 	const anzahl = await leisten.count();

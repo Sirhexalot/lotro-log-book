@@ -45,7 +45,7 @@ page:
 | Between | Gap |
 |---|---|
 | two blocks (surfaces, facts, lists, actions) | 16 px (`--llb-block-abstand`) |
-| two head parts (title, chips, meta line, filter link, type line) | 8 px |
+| two head parts (title, chips, meta line, filter link) | 8 px |
 | a tab bar and its own panel | 0 px (the bar overlaps by one pixel) |
 | two blocks inside a stack of the reading column or the detail grid | 16 px (`row-gap`) |
 

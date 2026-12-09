@@ -280,7 +280,6 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--selten-5); }
 .quellen-liste { list-style: none; padding-left: 0; columns: auto; }
 /* The entries are inline text ("Name · Art · Stufe 130 · Region"), so the mark
  * sits beside the text instead of turning every text node into a grid cell. */
-.katalog-art { margin: 0 0 6px; color: var(--schwach); font-size: var(--text-bedienung); }
 
 /* --- Item comparison (01.12.2026): the shown item against the worn piece.
  * The table is the advisor's direct comparison, one value per row. Only the

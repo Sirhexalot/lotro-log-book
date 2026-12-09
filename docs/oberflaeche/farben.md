@@ -20,7 +20,7 @@ Rules that follow from it:
 
 - Gold appears in the logo and nowhere else. A gold button or a gold link is a
   bug.
-- The accent carries interaction only. A heading, a type line or a subheading
+- The accent carries interaction only. A heading, an eyebrow or a subheading
   never uses it; those use `--text` or `--schwach`.
 - Marker colours are game semantics. They stay out of the interface palette and
   are identical in every colour world; only their per-theme value changes.

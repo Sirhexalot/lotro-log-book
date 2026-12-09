@@ -1,20 +1,6 @@
 {% macro detail(kind, lang, w, name, icon, game_icon = '', head_class = '', filter_url = '', filter_label = '') %}
-{%- set labels = {
-    q: t('word.qlabel'), d: t('word.dlabel'), i: t('word.ilabel'), recipe: t('word.recipelabel'),
-    title: t('word.titlelabel'), virtue: t('word.virtuelabel'), p: t('word.plabel'), f: t('word.flabel'), l: t('word.llabel'),
-    area: {de: 'Gebiet', en: 'Area', fr: 'Zone'}[lang],
-    region: {de: 'Region', en: 'Region', fr: 'Région'}[lang],
-    giver: {de: 'Auftraggeber', en: 'Quest giver', fr: 'Donneur de quête'}[lang],
-    vendor: {de: 'Händler', en: 'Vendor', fr: 'Marchand'}[lang],
-    set: {de: 'Set', en: 'Set', fr: 'Ensemble'}[lang],
-    instance: {de: 'Instanz', en: 'Instance', fr: 'Instance'}[lang],
-    barter: {de: 'Tauschliste', en: 'Barter list', fr: 'Liste de troc'}[lang],
-    barterware: {de: 'Tauschware', en: 'Barter good', fr: 'Marchandise d’échange'}[lang],
-    vorkommen: {de: 'Vorkommen', en: 'Resources', fr: 'Ressources'}[lang]
-} -%}
 {%- set symbol = game_icon ?: icon -%}
 <header class="katalog-kopf katalog-detailkopf">
-    <p class="katalog-art">{{ labels[kind] }}</p>
     <div class="katalog-titelzeile">
         {% if symbol %}<span class="mql-row-icon{% if game_icon %} mql-row-icon-item{% endif %}" aria-hidden="true">{{ symbol|raw }}</span>{% endif %}
         <h1{% if head_class %} class="{{ head_class }}"{% endif %}>{{ name }}</h1>
