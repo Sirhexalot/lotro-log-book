@@ -484,7 +484,8 @@ final class Page
         $root = dirname(__DIR__, 2);
         $envFile = getenv('LLB_FEEDBACK_ENV') ?: $root . '/phptmp/llb-feedback.env';
         $cacheFile = getenv('LLB_BELIEBT_CACHE') ?: $root . '/phptmp/llb-beliebt.json';
-        return (new Beliebt($this->data, $this->catalogue, $lang, $envFile, $cacheFile))
+        return (new Beliebt($this->data, $this->catalogue, $lang, $envFile, $cacheFile,
+            $this->shell->webRoot()))
             ->gruppen();
     }
 
