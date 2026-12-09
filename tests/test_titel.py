@@ -15,11 +15,13 @@ It reads the built files, not the sources, so run `build_titel.py` and
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
 DATEN = HIER / 'daten'
+sys.path.insert(0, str(HIER))
 sys.path.insert(0, str(HIER / 'tools'))
 from titelarten import KINDS, kind_key  # noqa: E402
 
@@ -64,6 +66,19 @@ class TitelTest(unittest.TestCase):
         self.assertEqual(kind_key('Slayer Deed - Beast'), 'Slayer Deed')
         self.assertEqual(kind_key('Slayer Deed'), 'Slayer Deed')
         self.assertEqual(kind_key('Admin'), '')
+
+    def test_newest_reward_export_is_the_dated_one(self):
+        # `rewards-stats-*` sorts behind the dated folders but is a diagnostic
+        # export, so a plain sort would silently read its November state.
+        from build_titel import neueste_rewards
+        with tempfile.TemporaryDirectory() as ordner:
+            for name in ('rewards-stats-2026-11-06', 'rewards-2026-12-07',
+                         'rewards-2026-12-08'):
+                (Path(ordner) / name).mkdir()
+                (Path(ordner) / name / 'rewards.json').write_text('{}', encoding='utf-8')
+            gewaehlt = neueste_rewards(ordner)
+        self.assertEqual(gewaehlt.parent.name, 'rewards-2026-12-08')
+        self.assertEqual(gewaehlt.name, 'rewards.json')
 
     def test_index_carries_kind_and_label(self):
         for sprache in ('de', 'en', 'fr'):

@@ -24,6 +24,9 @@ PvMP title). They become one page, because a player looks the title up by its
 name; the sources and kinds of all of them are kept.
 
     python3 build_titel.py            # writes daten/titel.json, daten/tugenden.json
+
+The newest dated `rewards-<JJJJ-MM-TT>` export under lotro-data is the reward
+source, so a new run needs no code edit; `LLB_REWARDS` names a different file.
 """
 import json
 import os
@@ -43,8 +46,22 @@ HIER = Path(__file__).resolve().parent
 WEB = HIER / 'web'
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
-EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
-              '/rewards-2026-12-07/rewards.json')
+DATEN_ORDNER = Path('/Users/adrian/Developer/Lotro/lotro-data')
+REWARDS_MUSTER = re.compile(r'rewards-\d{4}-\d{2}-\d{2}')
+
+
+def neueste_rewards(ordner=DATEN_ORDNER):
+    """Newest dated reward export.
+
+    `rewards-stats-*` is a diagnostic export with extra stat fields; it sorts
+    after the dated folders and is never the catalogue's reward source.
+    """
+    kandidaten = sorted(p for p in Path(ordner).glob('rewards-*')
+                        if REWARDS_MUSTER.fullmatch(p.name))
+    return (kandidaten[-1] / 'rewards.json') if kandidaten else Path('/nonexistent')
+
+
+EXPORT = Path(os.environ.get('LLB_REWARDS') or neueste_rewards())
 # The neutral export of our own client.
 DATEN_QUELLE = Path(os.environ.get(
     'LLB_CATALOGUE', '/Users/adrian/Developer/Lotro/lotro-data'))
