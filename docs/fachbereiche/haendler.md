@@ -45,6 +45,20 @@ before it links a barter row to a vendor page.
 
 - Name in DE/EN/FR from `lore/labels/<sprache>/npc.xml`.
 - Type: „Händler“, „Tauschhändler“ or „Händler und Tauschhändler“.
+- **The same NPC on its quest-giver page (09.12.2026).** When the game ID has a
+  quest-giver page, the page links „Vergibt Aufgaben“. The join is the ID, never
+  the name (442 vendors). An occupation title comes from the NPC identity and
+  therefore shows without the export's `[mn]` name tags ("Gastwirt", not
+  "Gastwirt[mn]"); a pure barterer keeps an empty occupation when the client
+  states none. Namesakes stay separate pages and appear in their own
+  cross-reference list with occupation, place, vendor type and stock count.
+- **Only a regular placement is a place (09.12.2026).** `build_haendler.py` keeps
+  a recorded place only when the NPC identity proves it as a landscape
+  placement outside an instance; a place recorded only in a content-layer
+  variant drops out, and a vendor without a regular place keeps none (40
+  vendors, 118 places). The rule and its source are in
+  [`npc-identitaeten.md`](npc-identitaeten.md); layers are never shown or
+  filtered. 2,193 of 2,293 vendors keep at least one place.
 - **One place, no tabs (26.11.2026):** a vendor with exactly one place shows its
   details left and that place right in the shared 7/5 overview grid; the stock
   follows full width below. The details are the shared fact grid (occupation,
@@ -163,6 +177,8 @@ before it links a barter row to a vendor page.
 
 - Pure barter vendors have **no location** in the exports. The page remains
   without a map section instead of guessing a place.
+- 40 vendors keep no place because their only recorded placement is a
+  content-layer variant; that is the adopted regular-place rule, not a gap.
 - A room name comes from a marker with the **same NPC id and the same
   coordinates**. Positions whose markers sit in several zones (the client reuses
   interior blocks) keep no name, and so do placeholder zones such as "Unexplored
@@ -193,7 +209,9 @@ map, the level and quality filters, a vendor and a pure barterer with one place
 fallback without JavaScript. `tests/test_vendor_viewmodel.py` pins the location
 cases (region without a map, named interior, map frame with the vendor
 parameter, a room with its own area as the way back, and a room that only the
-area names), `tests/test_haendler_karte.py` the point rows and the room-name
+area names), `tests/test_npc_identitaeten.py` the identity, the regular-place
+rule and that two places of one NPC keep two dots while one room pin twice
+stays one dot, `tests/test_haendler_karte.py` the point rows and the room-name
 cleanup (subtitle, client quotes, placeholder names),
 `tests/browser_haendler_karte.js` the layer and the vendor view: the link from a
 vendor page (that vendor only, no quest dots, back via "Alle Aufgaben zeigen"),

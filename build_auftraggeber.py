@@ -34,11 +34,12 @@ from itemnamen import sauberer_name
 
 ROOT = Path(__file__).resolve().parent
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
-NPC_RAW = EXPORT / 'npcs-2026-11-03/raw.jsonl'
 GIVER_NAMES = EXPORT / 'quest-giver-names.json'
-POSITIONS = EXPORT / 'did-positions-2026-11-03/positions.jsonl'
 FULL_QUESTS = EXPORT / 'full-dat-en-de-fr-2026-11-03/quests.json'
 DATEN = ROOT / 'daten'
+# One identity per NPC: roles, quest relations and the regular placements.
+# `tools/build_npc_identitaeten.py` writes it from the neutral NPC export.
+IDENTITAETEN = DATEN / 'npc-identitaeten.json'
 LANGS = ('de', 'en', 'fr')
 
 # Entity classes in the client export. Anything else stays "unknown" and is
@@ -67,11 +68,11 @@ def clean(value, lang: str) -> str:
     return text
 
 
-def kind_of(raw: dict) -> str:
-    kind = CLASS_KIND.get(raw.get('class_index'), 'unknown')
+def kind_of(row: dict) -> str:
+    kind = CLASS_KIND.get(row.get('class'), 'unknown')
     # An inanimate record of the NPC class is a placed object (bulletin
-    # boards, for example), not a person.
-    if kind == 'person' and (raw.get('properties') or {}).get('NPC_IsInanimate') == 1:
+    # boards, barrels, reflecting pools), not a person.
+    if kind == 'person' and row.get('inanimate'):
         return 'object'
     return kind
 
@@ -110,34 +111,38 @@ def giver_records() -> dict[str, dict]:
     return json.loads(GIVER_NAMES.read_text(encoding='utf-8'))['givers']
 
 
-def npc_records() -> dict:
-    """The raw NPC export, keyed by the hex identifier."""
-    raw = {}
-    if NPC_RAW.is_file():
-        with NPC_RAW.open(encoding='utf-8') as handle:
-            for line in handle:
-                row = json.loads(line)
-                raw[row['id']] = row
-    return raw
+def npc_identitaeten() -> dict:
+    """The NPC identity, keyed by the eight-digit identifier."""
+    if not IDENTITAETEN.is_file():
+        raise SystemExit('MISSING %s (run python3 tools/build_npc_identitaeten.py first)'
+                         % IDENTITAETEN)
+    return json.loads(IDENTITAETEN.read_text(encoding='utf-8'))['npcs']
+
+
+def points_of(identity: dict) -> dict[str, set]:
+    """The regular placements of every identity, in the builder's point shape.
+
+    A content-layer variant and an instance copy never become a regular point;
+    the identity already dropped them (see `tools/build_npc_identitaeten.py`).
+    """
+    points: dict[str, set] = {}
+    for ident, row in identity.items():
+        spots = row.get('places') or []
+        if spots:
+            points[ident] = {(int(spot['region']), float(spot['lat']), float(spot['lon']),
+                              int(spot['block'][1]), int(spot['block'][2]),
+                              int(spot['block'][3]))
+                             for spot in spots}
+    return points
 
 
 def gender_of(record: dict) -> str | None:
-    """The client marks a gender in the name tag (`Carlo Blagrove[mn]`).
+    """The gender the client marks in the name tag (`Carlo Blagrove[mn]`).
 
-    Only NPC records carry one; a creature or object keeps none.
+    The identity carries it only when the client states one; a creature or an
+    object keeps none.
     """
-    if record.get('class_index') != 1724:
-        return None
-    value = (((record.get('properties') or {}).get('Name') or {}).get('value')) or ''
-    match = re.search(r'\[([^\]]*)\]', str(value))
-    if not match:
-        return None
-    tag = match.group(1).lower()
-    if 'm' in tag:
-        return 'MALE'
-    if 'f' in tag:
-        return 'FEMALE'
-    return None
+    return record.get('gender') or None
 
 
 def places_of(did: str, points: dict, maps) -> tuple[list[dict], Counter]:
@@ -180,7 +185,7 @@ def build(catalogue: set[str], maps, known_maps: set[int],
           quest_names: dict[str, dict[str, str]] | None = None) -> tuple[dict, dict]:
     quest_names = quest_names or {}
     links, primary, count = quest_links(catalogue)
-    raw = npc_records()
+    identity = npc_identitaeten()
     known_givers = giver_records()
 
     giver_quests: dict[str, list[str]] = defaultdict(list)
@@ -188,27 +193,14 @@ def build(catalogue: set[str], maps, known_maps: set[int],
         for entity in ids:
             giver_quests[entity].append(quest)
 
-    points: dict[str, set] = defaultdict(set)
-    if POSITIONS.is_file():
-        with POSITIONS.open(encoding='utf-8') as handle:
-            for line in handle:
-                row = json.loads(line)
-                if row.get('did') in giver_quests and row.get('instance') == 0 \
-                        and row.get('latitude') is not None and row.get('longitude') is not None:
-                    points[row['did']].add((int(row.get('region') or 0),
-                                            float(row['latitude']), float(row['longitude']),
-                                            int(row.get('block_x') or 0),
-                                            int(row.get('block_y') or 0),
-                                            int(str(row.get('cell') or '0'), 16)))
+    points = points_of(identity)
 
     givers: dict[str, dict] = {}
     problems = []
     for entity in sorted(giver_quests):
-        decimal = str(int(entity, 16))
-        record = raw.get(entity, {})
-        props = record.get('properties') or {}
+        record = identity.get(entity) or {}
         fallback = known_givers.get(entity) or {}
-        raw_name = (props.get('Name') or {}).get('texts') or {}
+        raw_name = record.get('name') or {}
         if not raw_name:
             # Only a real NPC record may stand in for the old NPC label file;
             # quest objects and creatures without a record stay unnamed.
@@ -238,26 +230,21 @@ def build(catalogue: set[str], maps, known_maps: set[int],
                              'detail': translated['de']})
             continue
 
-        title_texts = (props.get('OccupationTitle') or {}).get('texts') or {}
-        if not title_texts:
-            title_texts = fallback.get('title') or {}
+        title_texts = record.get('title') or fallback.get('title') or {}
         title = {lang: clean(title_texts.get(lang), lang) for lang in LANGS}
         if not all(title.values()):
             if any(title.values()):
                 count['title_incomplete'] += 1
             title = {}
 
-        greeting, description = {}, {}
-        if isinstance(props.get('NPC_ActionPicker_GreetingString'), dict):
-            greeting = {lang: clean((props['NPC_ActionPicker_GreetingString'].get('texts') or {}).get(lang), lang)
-                        for lang in LANGS}
-            if not all(greeting.values()) or len(greeting['de']) > 360:
-                greeting = {}
-        if isinstance(props.get('Description'), dict):
-            description = {lang: clean((props['Description'].get('texts') or {}).get(lang), lang)
-                           for lang in LANGS}
-            if not all(description.values()) or len(description['de']) > 700:
-                description = {}
+        greeting = {lang: clean((record.get('greeting') or {}).get(lang), lang)
+                    for lang in LANGS}
+        if not all(greeting.values()) or len(greeting['de']) > 360:
+            greeting = {}
+        description = {lang: clean((record.get('description') or {}).get(lang), lang)
+                       for lang in LANGS}
+        if not all(description.values()) or len(description['de']) > 700:
+            description = {}
 
         gender = gender_of(record) or fallback.get('gender')
         spots, spot_stats = places_of(entity, points, maps)
@@ -270,6 +257,11 @@ def build(catalogue: set[str], maps, known_maps: set[int],
                 spot['map'] = None
 
         quests = sorted(set(giver_quests[entity]))
+        # Taking part in a quest is no give: the quest-side bestower role
+        # decides who hands it out, and the identity only adds the quests this
+        # NPC appears in. A quest it gives never counts as participation.
+        part_of = sorted(quest for quest in (record.get('part_of') or [])
+                         if quest in catalogue and quest not in quests)
         for spot in spots:
             spot['quest'] = None
 
@@ -281,6 +273,8 @@ def build(catalogue: set[str], maps, known_maps: set[int],
             **({'gender': gender} if gender else {}),
             **({'greeting': greeting} if greeting else {}),
             **({'description': description} if description else {}),
+            **({'roles': record['roles']} if record.get('roles') else {}),
+            **({'part_of': part_of} if part_of else {}),
             'places': spots,
             'quests': quests,
         }
@@ -323,6 +317,9 @@ def build(catalogue: set[str], maps, known_maps: set[int],
     count['places_with_bild'] = sum(1 for row in givers.values()
                                     for spot in row['places'] if spot.get('bild'))
     count['givers_with_description'] = sum(1 for row in givers.values() if row.get('description'))
+    count['givers_with_roles'] = sum(1 for row in givers.values() if row.get('roles'))
+    count['givers_with_part_of'] = sum(1 for row in givers.values() if row.get('part_of'))
+    count['part_of_links'] = sum(len(row.get('part_of') or []) for row in givers.values())
     count['multiple_givers'] = sum(1 for ids in links.values() if len(ids) > 1)
     count['kinds'] = dict(Counter(row['kind'] for row in givers.values()))
     # A quest page links to the giver the game names first, and only when that

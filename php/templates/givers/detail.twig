@@ -17,6 +17,9 @@
 <li class="katalog-chip">{{ (giver.total == 1 ? gw.quests_one : gw.quests)|replace({'%s': giver.total}) }}</li>
 </ul>
 
+{# The same NPC on its vendor page. The join is the game ID, never the name. #}
+{% if giver.partner is defined and giver.partner %}<p class="giver-partner"><a href="{{ giver.partner.url }}">{{ gw.partner_vendor }}</a></p>{% endif %}
+
 {% if giver.description %}<section class="katalog-abschnitt llb-flaeche"><h2>{{ gw.background }}</h2><p class="katalog-text">{{ giver.description }}</p></section>{% endif %}
 
 {% if giver.greeting %}<details class="katalog-ziele llb-flaeche giver-greeting"><summary>{{ gw.greeting }}</summary><p class="katalog-text">{{ giver.greeting }}</p></details>{% endif %}
@@ -47,9 +50,22 @@
     </ul>
 </section>
 
+{% if giver.part_of %}<details class="katalog-ziele llb-flaeche giver-part-of" data-nosnippet>
+    <summary>{{ (giver.part_of|length == 1 ? gw.part_of_one : gw.part_of)|replace({'%s': giver.part_of|length}) }}</summary>
+    <p class="llb-hinweis">{{ gw.part_of_hint }}</p>
+    <ul class="giver-list">
+    {% for quest in giver.part_of %}
+        <li>
+            <a href="{{ quest.url }}">{{ quest.name }}</a>
+            <span class="giver-meta">{% if quest.level %}{{ gw.level_short }} {{ quest.level }}{% if quest.zone %} · {% endif %}{% endif %}{{ quest.zone }}</span>
+        </li>
+    {% endfor %}
+    </ul>
+</details>{% endif %}
+
 {% if giver.same_name %}<section class="katalog-abschnitt giver-gleichnamig llb-flaeche">
     <h2>{{ gw.same_name }}</h2>
-    <ul>{% for entry in giver.same_name[:12] %}<li><a href="{{ entry.url }}">{% if entry.place %}{{ entry.place }} · {% endif %}{{ (entry.count == 1 ? gw.quests_one : gw.quests)|replace({'%s': entry.count}) }}</a></li>{% endfor %}</ul>
+    <ul>{% for entry in giver.same_name[:12] %}<li><a href="{{ entry.url }}">{% if entry.kind != 'unknown' %}{{ attribute(kind_words, 'kind_' ~ entry.kind) }} · {% endif %}{% for part in [entry.title, entry.place] %}{% if part %}{{ part }} · {% endif %}{% endfor %}{% if entry.levels[0] is not null %}{{ gw.level_short }} {{ entry.levels[0] }}{% if entry.levels[1] > entry.levels[0] %}–{{ entry.levels[1] }}{% endif %} · {% endif %}{{ (entry.count == 1 ? gw.quests_one : gw.quests)|replace({'%s': entry.count}) }}</a></li>{% endfor %}</ul>
     {% if giver.same_name|length > 12 %}<p><a href="{{ giver.same_name_url }}">{{ gw.same_name_all }}</a></p>{% endif %}
 </section>{% endif %}
 

@@ -7,6 +7,8 @@
 <article class="giver-detail vendor-detail entity-detail-layout">
 {% import 'entity/_header.twig' as heading %}
 {{ heading.detail(kind, lang, w, vendor.name, icon, '', '', entity_filter_url|default(''), entity_filter_label|default('')) }}
+{# The same NPC on its quest-giver page. The join is the game ID. #}
+{% if vendor.partner is defined and vendor.partner %}<p class="giver-partner"><a href="{{ vendor.partner.url }}">{{ gw.partner_giver }}</a></p>{% endif %}
 {% set hat_wo = vendor.places|length > 0 %}
 {% set hat_was = vendor.item_total > 0 or vendor.offer_total > 0 %}
 {# One place, one shape: the vendor's details stand left, its place right, the
@@ -62,6 +64,14 @@
 <script src="/sprache.js?v={{ asset_stand }}" defer></script>
 <script src="/gegenstaende-{{ lang }}.js?v={{ asset_stand }}" defer></script>
 <script src="/haendler-detail.js?v={{ asset_stand }}" defer></script>
+
+{# Namesakes stay separate pages; the place and the vendor type tell them apart. #}
+{% if vendor.same_name %}<section class="katalog-abschnitt giver-gleichnamig llb-flaeche">
+    <h2>{{ gw.same_name }}</h2>
+    <ul>{% for entry in vendor.same_name[:12] %}<li><a href="{{ entry.url }}">{% for part in [entry.title, entry.place, attribute(gw, 'type_' ~ entry.type)] %}{% if part %}{{ part }} · {% endif %}{% endfor %}{{ (entry.count == 1 ? gw.items_count_one : gw.items_count)|replace({'%s': entry.count}) }}</a></li>{% endfor %}</ul>
+    {% if vendor.same_name|length > 12 %}<p><a href="{{ vendor.same_name_url }}">{{ gw.same_name_all }}</a></p>{% endif %}
+</section>{% endif %}
+
 <p><a href="{{ list_url }}">‹ {{ gw.back }}</a></p>
 </article>
 {% endblock %}

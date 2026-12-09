@@ -149,7 +149,13 @@ def tauschdaten(offers: list) -> dict:
 
 def vendor_pages(source: dict, lang: str, items: dict, maps: dict,
                  app_url, coords, words: dict,
-                 region_ids: dict[int, int] | None = None) -> dict:
+                 region_ids: dict[int, int] | None = None,
+                 giver_url=None, giver_ids: set | None = None) -> dict:
+    """Render-ready vendor pages.
+
+    `giver_url` is the address of the same NPC's quest-giver page, when one
+    exists. The join uses the game ID only; a namesake stays a separate page.
+    """
     pages = {}
     by_name = defaultdict(list)
     for ident, vendor in source['vendors'].items():
@@ -290,11 +296,15 @@ def vendor_pages(source: dict, lang: str, items: dict, maps: dict,
             'same_name': [
                 {'id': other, 'url': vendor_url(lang, other),
                  'place': _label(maps, (source['vendors'][other].get('places') or [{}])[0]),
+                 'type': source['vendors'][other].get('type', 'vendor'),
+                 'title': (source['vendors'][other].get('title') or {}).get(lang) or '',
                  'count': len(source['vendors'][other].get('items') or [])}
                 for other in by_name[name] if other != ident
             ],
             'same_name_url': app_url(lang, 'vendors', q=name),
         }
+        if giver_url and ident in (giver_ids or ()):
+            pages[ident]['partner'] = {'kind': 'giver', 'url': giver_url(ident)}
     return pages
 
 

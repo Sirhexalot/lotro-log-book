@@ -216,8 +216,13 @@ def place_label(maps: dict, giver: dict) -> str:
 
 
 def giver_pages(source: dict, lang: str, quests: dict, maps: dict,
-                app_url, coords, words: dict) -> dict:
-    """Detail page model per giver: places with pins, quests, source texts."""
+                app_url, coords, words: dict, vendor_url=None) -> dict:
+    """Detail page model per giver: places with pins, quests, source texts.
+
+    `vendor_url` is the address of the same NPC's vendor page, when one exists.
+    The identity is joined by the game ID, never by the name: two NPCs with the
+    same name stay two pages.
+    """
     pages = {}
     by_name = defaultdict(list)
     for entity, giver in source['givers'].items():
@@ -241,6 +246,22 @@ def giver_pages(source: dict, lang: str, quests: dict, maps: dict,
             continue
         rows.sort(key=lambda row: (int(row['level']) if str(row['level']).isdigit() else 0,
                                    schluessel(row['name'])))
+        # Quests this NPC takes part in but does not give. They stay apart from
+        # the quests it hands out, and the page hides them behind a spoiler.
+        part_of = []
+        for ident in giver.get('part_of') or []:
+            quest = quests.get(ident)
+            if not quest:
+                continue
+            part_of.append({
+                'id': ident,
+                'name': quest['n'],
+                'url': quest_url(lang, ident),
+                'level': quest.get('l') or '',
+                'zone': quest.get('z') or '',
+            })
+        part_of.sort(key=lambda row: (int(row['level']) if str(row['level']).isdigit() else 0,
+                                      schluessel(row['name'])))
         places = [_place_view(spot, lang, maps, app_url, coords, (giver.get('name') or {}).get(lang) or '')
                   for spot in giver['places']]
         for place, spot in zip(places, giver['places']):
@@ -284,8 +305,14 @@ def giver_pages(source: dict, lang: str, quests: dict, maps: dict,
             'gender': giver.get('gender'),
             'greeting': (giver.get('greeting') or {}).get(lang) or None,
             'description': (giver.get('description') or {}).get(lang) or None,
+            # The roles the client's record states. `quest_giver` is the page
+            # itself; the other roles are shown where the site has a page for
+            # them, never as a new filter.
+            'roles': [role for role in giver.get('roles') or []
+                      if role in ('vendor', 'barterer')],
             'places': places,
             'quests': rows,
+            'part_of': part_of,
             'total': len(rows),
             # Typ, Ort und Stufenspanne sind der Text der Seite; die Fakten
             # stehen schon hier, PHP muss sie nicht noch einmal zusammensetzen.
@@ -294,14 +321,26 @@ def giver_pages(source: dict, lang: str, quests: dict, maps: dict,
                              low=levels[0], high=levels[1]),
             'same_name': sorted((
                 {'id': other, 'url': giver_url(lang, other),
+                 'kind': source['givers'][other]['kind'],
+                 'title': (source['givers'][other].get('title') or {}).get(lang) or '',
                  'place': place_label(maps, source['givers'][other]),
+                 'levels': _levels([[ident, int(quests[ident].get('l') or 0)]
+                                    for ident in source['givers'][other]['quests']
+                                    if ident in quests]),
                  'count': len(source['givers'][other]['quests'])}
                 for other in by_name[giver['name'][lang]] if other != entity),
-                key=lambda entry: (entry['place'].casefold(), entry['count'], entry['id'])),
+                key=lambda entry: (entry['place'].casefold(), entry['title'].casefold(),
+                                   entry['count'], entry['id'])),
             'same_name_url': app_url(lang, 'givers', q=giver['name'][lang]),
             'levels': _levels([[row['id'], int(row['level']) if str(row['level']).isdigit() else 0]
                                for row in rows]),
         }
+        # The same NPC, not a namesake: only the shared game ID links the two
+        # page types. The vendor page links back on its own side.
+        partner = vendor_url(entity) if vendor_url else None
+        if partner and giver.get('roles') and \
+                any(role in ('vendor', 'barterer') for role in giver['roles']):
+            pages[entity]['partner'] = {'kind': 'vendor', 'url': partner}
     return pages
 
 

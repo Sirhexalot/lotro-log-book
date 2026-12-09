@@ -24,7 +24,37 @@ KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalog
 VENDORS = KATALOG / 'vendors.json'
 # The site's item namespace: which item has a page, a search row and an icon.
 ITEMS = ROOT / 'daten/items.json'
+# One identity per NPC, written by `tools/build_npc_identitaeten.py`. It
+# decides which recorded place is a regular one: a content-layer variant or an
+# instance copy is no regular pin.
+IDENTITAETEN = ROOT / 'daten/npc-identitaeten.json'
 LANGS = ('de', 'en', 'fr')
+
+
+def identitaeten() -> dict:
+    if not IDENTITAETEN.is_file():
+        raise SystemExit('MISSING %s (run python3 tools/build_npc_identitaeten.py first)'
+                         % IDENTITAETEN)
+    return json.loads(IDENTITAETEN.read_text(encoding='utf-8')).get('npcs') or {}
+
+
+def regular_places(spots: list[dict], identity: dict | None) -> list[dict]:
+    """Keep the places the NPC identity records as a regular placement.
+
+    An NPC whose placement exists only in a content-layer variant has no
+    regular place and keeps none: the rule is the identity's, not a guess about
+    coordinates. Without an identity the recorded places stay as they are.
+    """
+    if identity is None:
+        return spots
+    keys = {(int(place['region']), round(float(place['lat']), 4),
+             round(float(place['lon']), 4))
+            for place in identity.get('places') or []}
+    if not keys:
+        return []
+    return [spot for spot in spots
+            if (int(spot['block'][0]), round(float(spot['lat']), 4),
+                round(float(spot['lon']), 4)) in keys]
 
 
 def places(rows) -> list[dict]:
@@ -77,6 +107,7 @@ def main() -> int:
     if not VENDORS.is_file():
         raise SystemExit('MISSING %s (python3 -m llb.catalogue.vendors)' % VENDORS)
     neutral = json.loads(VENDORS.read_text(encoding='utf-8'))
+    identity = identitaeten()
     public_items = set(json.loads(ITEMS.read_text(encoding='utf-8'))['items'])
     barter = neutral.get('barter') or {}
     barter_vendors = barter.get('vendors') or {}
@@ -96,8 +127,18 @@ def main() -> int:
     used_profiles = {offer['profile'] for rows in all_offers.values() for offer in rows}
 
     output = {}
+    without_place = 0
     for ident, vendor in neutral['vendors'].items():
-        spots = places(vendor['places'])
+        kennung = identity.get(ident)
+        spots = regular_places(places(vendor['places']), kennung)
+        if not spots and vendor['places']:
+            without_place += 1
+        # The occupation title of the NPC export is the same client text in
+        # all three languages, without the export's `[mn]` name tags.
+        title = {lang: (vendor.get('title') or {}).get(lang) or '' for lang in LANGS}
+        if kennung and (kennung.get('title') or {}):
+            title = {lang: (kennung['title'].get(lang) or title.get(lang) or '')
+                     for lang in LANGS}
         stock = sorted({item for item in vendor.get('stock') or [] if item in public_items})
         rows = all_offers.get(ident) or []
         goods = sorted({item for offer in rows for item, _ in offer['receive']})
@@ -111,8 +152,7 @@ def main() -> int:
                 'id': ident,
                 'name': vendor['name'],
                 'type': 'barter',
-                # No localized occupation in the client; empty instead of English.
-                'title': {lang: '' for lang in LANGS},
+                'title': title,
                 'places': spots,
                 'items': goods,
                 'offers': rows,
@@ -122,7 +162,7 @@ def main() -> int:
             'id': ident,
             'name': vendor['name'],
             'type': 'both' if ident in barter_vendors else 'vendor',
-            'title': vendor['title'],
+            'title': title,
             'places': spots,
             # `items` stays the sum of sale and barter, so counters and filters
             # do not change.
@@ -154,7 +194,8 @@ def main() -> int:
               sum(any(place.get('kette') for place in row['places']) for row in output.values()),
               'mit Web-Items:', sum(bool(row['items']) for row in output.values()),
               'davon Tauschhändler:', sum(row['type'] == 'barter' for row in output.values()),
-              'mit Angeboten:', sum(bool(row.get('offers')) for row in output.values()))
+              'mit Angeboten:', sum(bool(row.get('offers')) for row in output.values()),
+              'ohne regulären Standort:', without_place)
     return 0
 
 

@@ -12,12 +12,14 @@ added from names, wiki or guesses.
 | Item | Source |
 | --- | --- |
 | Who gives a quest | `full-dat-*/quests.json`, bestower role (`Quest_ObjectiveIndex` 0, `QuestDispenser_Action` 6); fallback `Quest_BestowalRoles` |
-| Name in DE/EN/FR | `Name.texts` of the NPC raw export; `lotro-data/quest-giver-names.json` for NPCs the export does not list |
-| Activity | `OccupationTitle.texts` of the same records |
-| Greeting, description | `npcs-*/raw.jsonl` (`NPC_ActionPicker_GreetingString`, `Description`) |
-| Kind (person/creature/item) | `class_index` of the raw export; `NPC_IsInanimate` makes an object out of it |
-| Location | `did-positions-*/positions.jsonl` (instance-free), map via `game_maps.GameMaps.attribute`, room/area via `tools/zonen.py` and the neutral landblock tables |
+| Name, activity, greeting, description, gender, kind | the NPC identity `daten/npc-identitaeten.json` from the neutral NPC export (`npcs.json`), see [`npc-identitaeten.md`](npc-identitaeten.md); `lotro-data/quest-giver-names.json` only for the 45 bestowers the export does not list |
+| Roles, participation | the same identity: `roles`, `part_of` |
+| Location | the identity's regular places (landscape layer, no instance copy), map via `game_maps.GameMaps.attribute`, room/area via `tools/zonen.py` and the neutral landblock tables |
 | Quests, level, features | existing web catalogue `daten/quests-<sprache>.json` |
+
+The identity replaced the older raw NPC export and the separate positions file
+on 09.12.2026. The quest-side bestower role stays the authoritative
+quest→giver link; the identity adds names, roles and participation.
 
 A location gets a map only if the game map lies in the own map stock.
 
@@ -41,14 +43,30 @@ to a catalogue map; the public URL uses that map's ID and actual tier, never the
 internal GeoArea ID. A leading article may differ between the client and map
 name.
 
+## Current data (09.12.2026)
+
+The NPC identity brought names, roles and participation:
+
+- **5,295 givers** (was 5,114), 11,607 quests with a giver, 13,245 assignments,
+  821 quests with several givers.
+- 4,821 with a regular place, 3,972 of them with a landscape map.
+- 1,337 with an occupation, 1,530 with a greeting, 261 with a description.
+- 2,652 givers take part in 4,985 quests without giving them.
+- Kinds: 4,547 persons, 505 objects, 196 creatures, 47 without a proven kind
+  (was 517). The 47 are bestowers outside the NPC export.
+- 442 givers link their vendor page.
+- 158 givers have their placement only in a content-layer variant and keep no
+  regular place.
+- The giver set grows by 181 addresses per language; no address is removed.
+
 ## Rules
 
 - **Proven names only.** If the name is missing in one of the three languages,
-  the entry is dropped and counted in the test report. 187 such IDs stay out.
-- **Several quest givers per quest** remain (802 quests). The
+  the entry is dropped and counted in the test report. 24 such IDs stay out.
+- **Several quest givers per quest** remain (821 quests). The
   quest detail page links the first quest giver that the game names.
 - **Technical quest boards** with a pure level span as name („21-30“,
-  „151-160 Hamât Renewed“) get no page: 22 entries. The name alone
+  „151-160 Hamât Renewed“) get no page: 23 entries. The name alone
   would be worthless as a heading.
 - **Locations are clustered**: points of a region within 0,3
   map units count as one place; at most eight places per quest giver.
@@ -62,6 +80,19 @@ name.
 - **No progress claim without import.** Without a character it says „Kein
   Charakter importiert – der Abschluss ist nicht bekannt.“ The counter names only
   the quests assigned with us, not all playable ones.
+- **Giving is not taking part (09.12.2026).** The main list holds only the quests
+  the NPC hands out. Quests it only takes part in stand in a folded block
+  „Beteiligt an …“ with a spoiler note; they never enter the count, the
+  progress or „Erledigte ausblenden“. A quest with a giving role never counts as
+  participation.
+- **The same NPC on its vendor page (09.12.2026).** When the ID has a vendor
+  page, the page links „Auch als Händler“. The join is the game ID, never the
+  name; a namesake stays a separate page and is told apart by occupation and
+  place in the cross-reference list.
+- **Only a landscape placement is a regular place (09.12.2026).** A placement
+  recorded only in a content-layer variant or in an instance copy yields no
+  regular place and no pin. Layers are not shown and not offered as a filter;
+  the rule and its source are in [`npc-identitaeten.md`](npc-identitaeten.md).
 
 ## Addresses and filters
 
@@ -98,7 +129,8 @@ name.
 
 | File | Task |
 | --- | --- |
-| `build_auftraggeber.py` | data basis and test report from the game files |
+| `tools/build_npc_identitaeten.py` | the NPC identity: roles, quests, regular places |
+| `build_auftraggeber.py` | data basis and test report from the identity and the quest export |
 | `tools/giver_viewmodel.py` | list index, detail pages, map traces, quest rows |
 | `php/src/Givers.php` | filter logic, facets, pages, DE/EN/FR texts |
 | `php/templates/givers/` | list and detail template |
@@ -112,6 +144,7 @@ quest detail page links via `gi` to the quest giver.
 ## Building
 
 ```bash
+python3 tools/build_npc_identitaeten.py
 python3 build_auftraggeber.py
 python3 tools/build_php_data.py --ziel "$HOME/.cache/llb-php/phpdata"
 ../MagicQuestLog/.venv/bin/python build_suche.py --sprache de
@@ -178,8 +211,8 @@ Live checked:
 
 ## Open points
 
-- 470 entries have no proven kind because the raw export does not contain them
-  („explicit IDs only“). A more complete NPC export would close that.
+- 47 bestowers have no proven kind because the NPC export does not contain them
+  („explicit IDs only“).
 - 920 positions lie in interiors or instances without their own map. They
   show coordinates, but no map excerpt.
 - Portraits are still missing. Own rendering from the appearance data would be

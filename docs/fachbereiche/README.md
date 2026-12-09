@@ -2,6 +2,7 @@
 
 - [Adventure overview](abenteuerberater.md) and [Mordor projection](abenteuer-mordor-projektion.md)
 - [Quest giver](auftraggeber.md)
+- [NPC identities: roles, quests and regular places](npc-identitaeten.md)
 - [Epic story](epische-geschichte.md)
 - [Terrain view](gelaende.md)
 - [Chat probe (hidden test page)](chatprobe.md)

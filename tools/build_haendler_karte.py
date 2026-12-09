@@ -50,7 +50,16 @@ def rows(daten: dict, sprache: str) -> dict[str, list]:
                     karte = None
             if karte is None:
                 continue
-            schluessel = (str(karte), round(float(place['lat']), 4), round(float(place['lon']), 4))
+            # A point is identified inside its map: the landscape keeps its
+            # coordinates, an interior its exported pin. One NPC with the same
+            # point twice gets one dot; two proven places keep two dots,
+            # because the map is part of the key.
+            if innen:
+                schluessel = (str(karte), 'raum',
+                              round(float(place['pin_x']), 2), round(float(place['pin_y']), 2))
+            else:
+                schluessel = (str(karte), 'karte',
+                              round(float(place['lat']), 4), round(float(place['lon']), 4))
             if schluessel in gesehen:
                 continue
             gesehen.add(schluessel)

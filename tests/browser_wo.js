@@ -153,7 +153,7 @@ const leseZeilen = (root) => root.evaluateAll((lis) => lis.map((li) => {
 		assert.equal(await page.locator('.llb-ort:not(.llb-ort-wahl)').count(), 1, 'Einzelner Ort ohne Block');
 		assert.equal(await page.locator('.llb-ort-wahl').count(), 0, 'Einzelner Ort als Ortswahl');
 
-		await open(page, '/de/auftraggeber/70062287/');
+		await open(page, '/de/auftraggeber/70007798/');
 		assert.equal(await page.locator('.llb-ort-wahl').count(), 1, 'Mehrere Orte ohne Ortswahl');
 		assert.ok(await page.locator('.llb-ort-wahl .llb-karte').count(), 'Ortswahl ohne Karte');
 

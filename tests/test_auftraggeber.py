@@ -24,22 +24,20 @@ class GiverBuildTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.raw = self.root / 'raw.jsonl'
-        self.positions = self.root / 'positions.jsonl'
+        self.ident = self.root / 'npc-identitaeten.json'
         self.full = self.root / 'quests.json'
         self.names = self.root / 'quest-giver-names.json'
-        self.old = (giver.NPC_RAW, giver.POSITIONS, giver.FULL_QUESTS, giver.GIVER_NAMES)
-        giver.NPC_RAW = self.raw
-        giver.POSITIONS = self.positions
+        self.old = (giver.IDENTITAETEN, giver.FULL_QUESTS, giver.GIVER_NAMES)
+        giver.IDENTITAETEN = self.ident
         giver.FULL_QUESTS = self.full
         giver.GIVER_NAMES = self.names
 
     def tearDown(self):
-        giver.NPC_RAW, giver.POSITIONS, giver.FULL_QUESTS, giver.GIVER_NAMES = self.old
+        giver.IDENTITAETEN, giver.FULL_QUESTS, giver.GIVER_NAMES = self.old
         self.tmp.cleanup()
 
-    def write(self, bestowers, npcs=(), raw=(), positions=(), names=None):
-        """Write the neutral fixtures: quest roles, NPC raw rows and positions."""
+    def write(self, bestowers, npcs=(), names=None):
+        """Write the neutral fixtures: quest roles and the NPC identity."""
         quests = [{
             'id': '70000003',
             'properties': {'Quest_RoleArray': [
@@ -47,23 +45,20 @@ class GiverBuildTest(unittest.TestCase):
                  'QuestDispenser_NPC': npc} for npc in bestowers]},
         }]
         self.full.write_text(json.dumps(quests), encoding='utf-8')
-        rows = list(npcs) + list(raw)
-        self.raw.write_text(''.join(json.dumps(row, ensure_ascii=False) + '\n' for row in rows),
-                            encoding='utf-8')
-        self.positions.write_text(
-            ''.join(json.dumps(row) + '\n' for row in positions), encoding='utf-8')
+        self.ident.write_text(json.dumps({'schema': 1, 'npcs': {
+            row.pop('id'): row for row in npcs}}, ensure_ascii=False), encoding='utf-8')
         self.names.write_text(json.dumps({'schema': 1, 'givers': names or {}}),
                               encoding='utf-8')
 
     def npc(self, decimal, names, **extra):
         row = {'id': '70000002' if decimal == 1879048194 else '%08X' % decimal,
-               'class_index': 1724,
-               'properties': {'Name': {
-                   'value': names.get('en', ''),
-                   'texts': {'de': names.get('de', ''), 'en': names.get('en', ''),
-                             'fr': names.get('fr', '')}}}}
+               'name': names, 'class': 1724}
         row.update(extra)
         return row
+
+    def place(self, region, lat, lon, block=(1, 10, 20, 0)):
+        return {'region': region, 'lat': lat, 'lon': lon,
+                'block': [region, block[1], block[2], block[3]]}
 
     def test_names_must_exist_in_all_three_languages(self):
         self.write([1879048194], npcs=[
@@ -73,16 +68,13 @@ class GiverBuildTest(unittest.TestCase):
         self.assertEqual(audit['counts']['without_name'], 1)
         self.assertEqual(audit['problems'][0]['kind'], 'missing_name')
 
-    def test_raw_name_is_the_fallback_for_unlabelled_entities(self):
-        relative = [{'did': '70000002', 'layer': 0, 'region': 1, 'instance': 0,
-                     'latitude': -34.26664, 'longitude': -75.14015}]
+    def test_identity_name_is_the_fallback_for_unlabelled_entities(self):
+        relative = [self.place(1, -34.26664, -75.14015)]
         self.write([1879048194], npcs=[{
-            'id': '70000002', 'class_index': 796, 'properties': {
-                'Name': {'texts': {'de': 'Alter Brief', 'en': 'Old Letter',
-                                   'fr': 'Vieille lettre'}},
-                'Description': {'texts': {'de': 'Ein Brief.', 'en': 'A letter.',
-                                          'fr': 'Une lettre.'}}}}],
-            positions=relative)
+            'id': '70000002', 'class': 796,
+            'name': {'de': 'Alter Brief', 'en': 'Old Letter', 'fr': 'Vieille lettre'},
+            'description': {'de': 'Ein Brief.', 'en': 'A letter.', 'fr': 'Une lettre.'},
+            'places': relative}])
         source, _ = giver.build({'70000003'}, FakeMaps({(1, -34.27, -75.14): 268437678}),
                                 {268437678}, {})
         row = source['givers']['70000002']
@@ -93,18 +85,17 @@ class GiverBuildTest(unittest.TestCase):
 
     def test_every_bestower_is_kept_and_the_first_one_owns_the_quest_point(self):
         self.write([1879048194, 1879048197], npcs=[
-            self.npc(1879048194, {'de': 'Karlo', 'en': 'Carlo', 'fr': 'Carlo'}),
-            self.npc(1879048197, {'de': 'Rudolf', 'en': 'Robin', 'fr': 'Robin'})],
-            positions=[{'did': '70000002', 'region': 1, 'instance': 0,
-                        'latitude': -34.26664, 'longitude': -75.14015}])
+            self.npc(1879048194, {'de': 'Karlo', 'en': 'Carlo', 'fr': 'Carlo'},
+                     places=[self.place(1, -34.26664, -75.14015)]),
+            self.npc(1879048197, {'de': 'Rudolf', 'en': 'Robin', 'fr': 'Robin'},
+                     places=[self.place(1, -34.26664, -75.14015)])])
         source, _ = giver.build({'70000003'}, FakeMaps({(1, -34.27, -75.14): 268437678}),
                                 {268437678}, {'70000003': [268437678, -34.26664, -75.14015]})
         self.assertEqual(source['givers']['70000002']['quests'], ['70000003'])
         self.assertEqual(source['givers']['70000005']['quests'], ['70000003'])
         self.assertEqual(source['quest_giver'], {'70000003': '70000002'})
         self.assertEqual(source['givers']['70000002']['places'][0]['quest'], '70000003')
-        self.assertIsNone(source['givers']['70000005']['places'][0]['quest']
-                          if source['givers']['70000005']['places'] else None)
+        self.assertIsNone(source['givers']['70000005']['places'][0]['quest'])
 
     def test_level_range_names_are_technical_and_stay_out(self):
         self.write([1879048194], npcs=[
@@ -116,13 +107,10 @@ class GiverBuildTest(unittest.TestCase):
 
     def test_positions_are_clustered_and_unknown_maps_dropped(self):
         self.write([1879048194], npcs=[
-            self.npc(1879048194, {'de': 'Karlo', 'en': 'Carlo', 'fr': 'Carlo'})],
-            positions=[{'did': '70000002', 'region': 1, 'instance': 0,
-                        'latitude': -34.20, 'longitude': -75.10},
-                       {'did': '70000002', 'region': 1, 'instance': 0,
-                        'latitude': -34.21, 'longitude': -75.11},
-                       {'did': '70000002', 'region': 2, 'instance': 0,
-                        'latitude': 10.0, 'longitude': 20.0}])
+            self.npc(1879048194, {'de': 'Karlo', 'en': 'Carlo', 'fr': 'Carlo'},
+                     places=[self.place(1, -34.20, -75.10),
+                             self.place(1, -34.21, -75.11),
+                             self.place(2, 10.0, 20.0)])])
         fake = FakeMaps({(1, -34.2, -75.1): 268437678})
         source, audit = giver.build({'70000003'}, fake, {268437678}, {})
         places = source['givers']['70000002']['places']
@@ -130,6 +118,20 @@ class GiverBuildTest(unittest.TestCase):
         self.assertEqual(places[0]['map'], 268437678)
         self.assertIsNone(places[1]['map'])
         self.assertEqual(audit['counts']['positions_without_map'], 1)
+
+    def test_roles_and_participation_are_kept_apart_from_given_quests(self):
+        self.write([1879048194], npcs=[
+            self.npc(1879048194, {'de': 'Karlo', 'en': 'Carlo', 'fr': 'Carlo'},
+                     roles=['quest_giver', 'vendor'],
+                     gives=['70000003'],
+                     part_of=['70000003', '70000004', '70000999'])])
+        source, _ = giver.build({'70000003', '70000004'}, FakeMaps({}), set(), {})
+        row = source['givers']['70000002']
+        self.assertEqual(row['roles'], ['quest_giver', 'vendor'])
+        # The quest it hands out is no participation, and a quest without a
+        # catalogue entry stays out.
+        self.assertEqual(row['part_of'], ['70000004'])
+        self.assertEqual(row['quests'], ['70000003'])
 
     def test_search_rows_use_the_quest_zone_and_no_invented_context(self):
         self.write([1879048194], npcs=[
@@ -139,9 +141,10 @@ class GiverBuildTest(unittest.TestCase):
         self.assertEqual(rows['rows'], [['70000002', 'Karlo', '', 'Das Auenland', 7]])
 
     def test_kind_comes_from_the_entity_class_and_inanimate_flag(self):
-        self.assertEqual(giver.kind_of({'class_index': 1724}), 'person')
-        self.assertEqual(giver.kind_of({'class_index': 1724, 'properties': {'NPC_IsInanimate': 1}}), 'object')
-        self.assertEqual(giver.kind_of({'class_index': 796}), 'object')
+        self.assertEqual(giver.kind_of({'class': 1724}), 'person')
+        self.assertEqual(giver.kind_of({'class': 1724, 'inanimate': True}), 'object')
+        self.assertEqual(giver.kind_of({'class': 796}), 'object')
+        self.assertEqual(giver.kind_of({'class': 1723}), 'creature')
         self.assertEqual(giver.kind_of({}), 'unknown')
 
     def test_clean_rejects_export_templates(self):

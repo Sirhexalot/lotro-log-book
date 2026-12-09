@@ -1727,7 +1727,8 @@ def main() -> int:
     if not (DATEN / 'auftraggeber.json').is_file():
         raise SystemExit('MISSING: daten/auftraggeber.json (run python3 build_auftraggeber.py first)')
     GIVER_SOURCE = json.loads((DATEN / 'auftraggeber.json').read_text(encoding='utf-8'))
-    from giver_viewmodel import giver_index, giver_pages, giver_quest_map, quest_givers
+    from giver_viewmodel import (giver_index, giver_pages, giver_quest_map, giver_url,
+                                 quest_givers)
     QUEST_GIVERS = quest_givers(GIVER_SOURCE)
     if not (DATEN / 'haendler.json').is_file():
         raise SystemExit('MISSING: daten/haendler.json (run python3 build_haendler.py first)')
@@ -1743,7 +1744,7 @@ def main() -> int:
         for row in json.loads((DATEN / 'karten.json').read_text(encoding='utf-8'))
         if row.get('tier') == 1 and row.get('region') is not None
     }
-    from vendor_viewmodel import vendor_index, vendor_pages
+    from vendor_viewmodel import vendor_index, vendor_pages, vendor_url
     from barter_viewmodel import barter_index, barter_pages, ware_pages
     from vorkommen_viewmodel import baue as vorkommen_baue
 
@@ -1900,8 +1901,10 @@ def main() -> int:
         # landblocks. Item and recipe sources show that same list, so "Wo"
         # reads the same everywhere; built here because the pages need it and
         # written further down with the vendor shards.
-        vendor_detail = vendor_pages(VENDOR_SOURCE, lang, data['i'], maps,
-                                     app_url, coords, builder.w, region_ids)
+        vendor_detail = vendor_pages(
+            VENDOR_SOURCE, lang, data['i'], maps, app_url, coords, builder.w, region_ids,
+            giver_url=lambda ident, lang=lang: giver_url(lang, ident),
+            giver_ids=set(GIVER_SOURCE['givers']))
         vendor_places = vendor_source_places(vendor_detail)
         # A recipe's source list stays compact and shows no picture, so its
         # place rows keep only what the compact "Wo" reads.
@@ -2025,8 +2028,16 @@ def main() -> int:
         data['giver'] = {row['id']: {'id': row['id'], 'name': row['name']}
                          for row in givers['givers']}
         write_shards(target, lang, 'giver', data['giver'])
+        # The same NPC's vendor page, joined by the game ID. An ID without a
+        # vendor page keeps the giver page without the partner link.
+        vendor_ids = set(VENDOR_SOURCE['vendors'])
+
+        def vendor_partner(ident, lang=lang, ids=vendor_ids):
+            return vendor_url(lang, ident) if ident in ids else None
+
         giver_detail = giver_pages(GIVER_SOURCE, lang, data['q'], maps,
-                                   app_url, coords, builder.w)
+                                   app_url, coords, builder.w,
+                                   vendor_url=vendor_partner)
         write_pages(target, lang, 'giver', giver_detail, sitemap_hashes)
         counts['giver'] = counts['page-giver'] = len(giver_detail)
 
