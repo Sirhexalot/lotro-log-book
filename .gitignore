@@ -64,6 +64,7 @@ output/
 # PHP-Abhaengigkeiten und Zwischenstaende
 vendor/
 phpdata/
+/phpdata
 phptmp/
 
 # Herkunftsliste des Textkatalogs (erzeugt von tools/build_texte.py)
