@@ -121,6 +121,25 @@
 		{% endfor %}
 	</section>
 
+	{% if beliebt %}
+	<section class="beliebt" aria-labelledby="beliebt-titel">
+		<h2 id="beliebt-titel">{{ start.beliebt }}</h2>
+		<p class="beliebt-stand">{{ start.beliebtSeit }}</p>
+		<div class="beliebt-gruppen">
+			{% for gruppe in beliebt %}
+			<article class="beliebt-gruppe">
+				<h3>{{ start[gruppe.titel] }}</h3>
+				<ol>
+					{% for eintrag in gruppe.eintraege %}
+					<li><a href="{{ eintrag.url }}"><span class="beliebt-rang" aria-hidden="true">{{ loop.index }}</span><span>{{ eintrag.name }}</span></a></li>
+					{% endfor %}
+				</ol>
+			</article>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
 	<section class="start-extras" aria-labelledby="extras-titel">
 		<h2 id="extras-titel">{{ start.extras }}</h2>
 		<div class="start-extras-karten">

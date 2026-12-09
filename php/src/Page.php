@@ -387,6 +387,7 @@ final class Page
         }
         if ($page === 'start') {
             $context['zahlen'] = $this->startZahlen($lang);
+            $context['beliebt'] = $this->beliebt($lang);
         }
         if ($page === 'gegenstandssuche') {
             $filtered = array_intersect_key($_GET, array_fill_keys(
@@ -468,6 +469,23 @@ final class Page
             $zahlen[$key] = $value === null ? '' : number_format((int) $value, 0, '', $sep);
         }
         return $zahlen;
+    }
+
+    /**
+     * The "most opened" lists on the landing page, in this language.
+     *
+     * Page views, not visitors. The lists come from the same monthly counter
+     * as the entity pages and are cached for six hours in `phptmp`; a dead
+     * database or a missing page model leaves the block out instead of
+     * breaking the page.
+     */
+    private function beliebt(string $lang): array
+    {
+        $root = dirname(__DIR__, 2);
+        $envFile = getenv('LLB_FEEDBACK_ENV') ?: $root . '/phptmp/llb-feedback.env';
+        $cacheFile = getenv('LLB_BELIEBT_CACHE') ?: $root . '/phptmp/llb-beliebt.json';
+        return (new Beliebt($this->data, $this->catalogue, $lang, $envFile, $cacheFile))
+            ->gruppen();
     }
 
     private function browserGuide(string $page): array

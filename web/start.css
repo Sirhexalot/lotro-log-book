@@ -352,7 +352,7 @@ body.landing [hidden] { display: none !important; }
 	font-size: var(--text-fliesstext-kompakt);
 }
 
-body.landing main > :is(.familien, .neuigkeiten, .start-extras) > h2 {
+body.landing main > :is(.familien, .beliebt, .neuigkeiten, .start-extras) > h2 {
 	margin: 0 0 12px;
 	font-size: var(--text-abschnitt-gross);
 }
@@ -393,9 +393,70 @@ body.landing main > :is(.familien, .neuigkeiten, .start-extras) > h2 {
 .neuigkeit a { color: var(--text); text-decoration: underline; text-underline-offset: .15em; }
 .neuigkeit a:hover, .neuigkeit a:focus-visible { color: var(--akzent); }
 
+.beliebt-stand {
+	margin: -8px 0 12px;
+	color: var(--schwach);
+	font-size: var(--text-fliesstext-kompakt);
+}
+.beliebt-gruppen {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.beliebt-gruppe {
+	border: 1px solid var(--rand);
+	border-radius: 4px;
+	background: var(--fläche);
+	padding: 16px;
+}
+.beliebt-gruppe h3 {
+	margin: 0 0 10px;
+	font-size: var(--text-zwischen);
+	font-weight: var(--gewicht-semibold);
+	color: var(--text);
+}
+.beliebt-gruppe ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 6px;
+}
+/* Each name is a box and the whole box is the link. */
+.beliebt-gruppe a {
+	display: grid;
+	grid-template-columns: 1.1rem 1fr;
+	gap: 8px;
+	align-items: baseline;
+	padding: 8px 10px;
+	border: 1px solid var(--rand);
+	border-radius: 4px;
+	background: var(--fläche-hell);
+	color: var(--text);
+	text-decoration: none;
+	font-weight: var(--gewicht-medium);
+	font-size: var(--text-bedienung);
+	line-height: var(--zeile-normal);
+	transition: border-color .12s ease, color .12s ease, background .12s ease;
+}
+.beliebt-gruppe a:hover,
+.beliebt-gruppe a:focus-visible {
+	border-color: var(--akzent);
+	background: var(--akzent-leise);
+	color: var(--akzent);
+	text-decoration: none;
+}
+.beliebt-gruppe a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.beliebt-rang {
+	color: var(--schwach);
+	font-size: var(--text-klein);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
 body.landing .familie-karte .bild { margin: 12px 0 0; }
 .familie-karte .bild a { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; }
-body.landing main > :is(.familien, .neuigkeiten, .start-extras) { margin-top: 24px; }
+body.landing main > :is(.familien, .beliebt, .neuigkeiten, .start-extras) { margin-top: 24px; }
 body.landing .fortschritt-start-schritte { margin-block: 12px 0; }
 
 @media (max-width: 700px) {

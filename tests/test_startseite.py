@@ -96,5 +96,53 @@ class HeroTest(unittest.TestCase):
         self.assertIn('--llb-palette-transparent) 100%', LIGHT_CSS)
 
 
+class BeliebtTest(unittest.TestCase):
+    """The "most opened" block sits between the news and the extras.
+
+    It comes from the monthly counter (`llb_aufrufe`), so the page shows names
+    and links only: a number would look like a visitor count and would go stale
+    between two releases.
+    """
+
+    def test_block_sits_between_the_news_and_the_extras(self):
+        neu = START.index('class="neuigkeiten"')
+        beliebt = START.index('class="beliebt"')
+        extras = START.index('class="start-extras"')
+        self.assertLess(neu, beliebt)
+        self.assertLess(beliebt, extras)
+
+    def test_block_is_left_out_when_the_counter_cannot_answer(self):
+        abschnitt = START.split('{% if beliebt %}', 1)[1].split('{% endif %}', 1)[0]
+        self.assertIn('class="beliebt"', abschnitt)
+        self.assertIn('{% for gruppe in beliebt %}', abschnitt)
+
+    def test_four_groups_with_rank_boxes_and_no_numbers(self):
+        abschnitt = START.split('{% if beliebt %}', 1)[1].split('{% endif %}', 1)[0]
+        self.assertIn('{{ start[gruppe.titel] }}', abschnitt)
+        self.assertIn('{{ loop.index }}', abschnitt)
+        self.assertIn('{{ eintrag.name }}', abschnitt)
+        self.assertIn('href="{{ eintrag.url }}"', abschnitt)
+        self.assertNotIn('zahl', abschnitt)
+
+    def test_every_language_names_the_block_and_its_groups(self):
+        for lang in ('de', 'en', 'fr'):
+            with self.subTest(lang=lang):
+                seite = (APP / ('start-%s.twig' % lang)).read_text()
+                for key in ('beliebt', 'beliebtSeit', 'landscapes', 'items', 'quests', 'deeds'):
+                    self.assertRegex(seite, r"\b%s: '[^']+'" % key)
+
+    def test_styles_follow_the_start_page_sections(self):
+        # The block belongs to the landing rhythm, not beside it.
+        self.assertIn('main > :is(.familien, .beliebt, .neuigkeiten, .start-extras)',
+                      CSS)
+        self.assertIn('grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr))',
+                      CSS)
+        # The whole name is the link, so the anchor is the box.
+        box = CSS.split('.beliebt-gruppe a {', 1)[1].split('}', 1)[0]
+        self.assertIn('display: grid', box)
+        self.assertIn('background: var(--fläche-hell)', box)
+        self.assertNotIn('text-decoration: underline', box)
+
+
 if __name__ == '__main__':
     unittest.main()

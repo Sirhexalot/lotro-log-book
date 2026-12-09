@@ -112,6 +112,44 @@ final class Aufrufe
     }
 
     /**
+     * The most-viewed entities since the count began, one list per kind.
+     *
+     * The start page shows a running sum over all months, not one month, so
+     * the month column only selects the rows here. Returned as
+     * [art => [[kennung, zahl], …]] with the same order as `spitze()`.
+     * Null when the database cannot answer, so the caller can keep an older
+     * cached list instead of showing "nothing was viewed".
+     */
+    public function spitzeGesamt(array $arten, int $anzahl = 40): ?array
+    {
+        $arten = array_values(array_filter($arten,
+            static fn ($art): bool => is_string($art) && preg_match('/^[a-z]{1,12}$/', $art) === 1));
+        $anzahl = max(1, min(100, $anzahl));
+        if ($arten === []) {
+            return [];
+        }
+        try {
+            $platzhalter = implode(', ', array_fill(0, count($arten), '?'));
+            $statement = $this->database()->prepare(
+                'SELECT art, kennung, zahl FROM ('
+                . 'SELECT art, kennung, SUM(zahl) AS zahl, '
+                . 'ROW_NUMBER() OVER (PARTITION BY art ORDER BY SUM(zahl) DESC, kennung) AS rang '
+                . 'FROM llb_aufrufe WHERE art IN (' . $platzhalter . ') '
+                . 'GROUP BY art, kennung) AS spitze '
+                . 'WHERE rang <= ' . $anzahl . ' ORDER BY art, rang');
+            $statement->execute($arten);
+            $listen = [];
+            foreach ($statement->fetchAll() as $row) {
+                $listen[(string) $row['art']][] = [(string) $row['kennung'], (int) $row['zahl']];
+            }
+            return $listen;
+        } catch (\Throwable) {
+            $this->pdo = null;
+            return null;
+        }
+    }
+
+    /**
      * The whole month: all views and how many entities they spread over.
      *
      * The top list alone cannot answer this — its rows are the ten busiest
