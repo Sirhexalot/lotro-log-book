@@ -7,9 +7,9 @@ from build_sitemaps import write as write_sitemap
 BASE = 'https://llb.sirhexalot.de'
 PAGES = {
     'index.html': ('Aufgaben und Karten', 'Finde Aufgaben und Taten in LOTRO nach Landschaft und Gebiet. Sieh Auftraggeber auf der Karte und blende Ziele nur auf Wunsch ein.'),
-    'start.html': ('Dein Begleiter durch Mittelerde', 'Schlag Aufgaben, Taten, Gegenstände und Rezepte in LOTRO nach. Importiere deinen Spielstand, um den Fortschritt deiner Charaktere zu sehen.'),
-    'start-en.html': ('Your companion through Middle-earth', 'Look up LOTRO quests, deeds, items and recipes. Import your progress to see what your characters have completed.'),
-    'start-fr.html': ('Votre compagnon en Terre du Milieu', 'Consultez les quêtes, prouesses, objets et recettes de LOTRO. Importez votre progression pour voir ce que vos personnages ont accompli.'),
+    'start.html': ('Mittelerde zum Nachschlagen: LOTRO-Karten und Katalog', 'Finde Aufgaben, Taten und Rohstoffe auf den LOTRO-Karten. Schlage Ausrüstung und Rezepte nach oder sieh dir deinen importierten Spielstand an.'),
+    'start-en.html': ('Middle-earth: LOTRO maps and catalogue', 'Find quests, deeds and resources on the LOTRO maps. Look up gear and recipes or see your character’s imported progress.'),
+    'start-fr.html': ('Terre du Milieu : cartes et catalogue de LOTRO', 'Retrouvez les quêtes, prouesses et ressources sur les cartes de LOTRO. Consultez les objets, les recettes ou votre progression importée.'),
     'spielstand.html': ('Spielstand importieren', 'Importiere deinen Spielstand aus LOTRO Companion und sieh erledigte Aufgaben und Taten, gelernte Rezepte und deinen Ruf.'),
     'companion.html': ('LOTRO Companion', 'So liest du deinen Charakter mit LOTRO Companion aus und übernimmst den Fortschritt in LOTRO Log Book.'),
     'plugin.html': ('Plugin fürs Spiel', 'Nimm dein Logbuch mit ins Spiel: Magic Quest Log zeigt Aufgaben, Taten und deinen Fortschritt direkt in LOTRO. Mit Anleitung zum Installieren.'),
@@ -68,12 +68,6 @@ def localized_page(name, title, description, lang):
         title = {'de': 'HdRO Aufgaben und Karten',
                  'en': 'LOTRO quests and maps',
                  'fr': 'Quêtes et cartes de SdAO'}[lang]
-    elif name == 'start.html':
-        title = 'Dein HdRO-Begleiter durch Mittelerde'
-    elif name == 'start-en.html':
-        title = 'Your LOTRO companion through Middle-earth'
-    elif name == 'start-fr.html':
-        title = 'Votre compagnon SdAO en Terre du Milieu'
     return title, description
 
 

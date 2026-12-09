@@ -105,14 +105,14 @@ class ChatPageTest(unittest.TestCase):
         self.assertIn('chat-nav-link', js)
         self.assertIn('data-ki-seiten', js)
 
-    def test_start_page_names_the_ai_companion(self):
-        for lang, (segment, heading) in PAGES.items():
+    def test_start_page_links_to_the_chat_guide_after_the_news(self):
+        layout = (TEMPLATES / 'app' / 'start.twig').read_text(encoding='utf-8')
+        self.assertIn('ki-gefaehrte', layout)
+        self.assertIn('href="{{ links.chat }}"', layout)
+        self.assertLess(layout.index('class="neuigkeiten"'), layout.index('ki-gefaehrte'))
+        for lang, (segment, _) in PAGES.items():
             start = (TEMPLATES / 'app' / ('start-%s.twig' % lang)).read_text(encoding='utf-8')
-            self.assertIn('ki-gefaehrte', start)
-            self.assertIn(heading, start)
-            self.assertIn('href="/%s/%s/"' % (lang, segment), start)
-            # The block belongs to the landing page, before the news list.
-            self.assertLess(start.index('ki-gefaehrte'), start.index('class="neuigkeiten"'))
+            self.assertIn("chat: '/%s/%s/'" % (lang, segment), start)
 
     def test_footer_links_the_page_in_both_layouts(self):
         for name in ('layout.twig', 'app/layout.twig'):
@@ -128,9 +128,8 @@ class ChatPageTest(unittest.TestCase):
         import build_seo
         self.assertIn('KI_SEITEN', (ROOT / 'php' / 'src' / 'Feature.php').read_text(encoding='utf-8'))
         self.assertEqual('## MCP' in build_seo.llms_text(), ki_seiten())
-        for lang in PAGES:
-            start = (TEMPLATES / 'app' / ('start-%s.twig' % lang)).read_text(encoding='utf-8')
-            self.assertIn('{% if ki_sichtbar %}', start)
+        start = (TEMPLATES / 'app' / 'start.twig').read_text(encoding='utf-8')
+        self.assertIn('{% if ki_sichtbar %}', start)
 
     def test_copy_material_is_shipped(self):
         css = (ROOT / 'web' / 'chat.css').read_text(encoding='utf-8')

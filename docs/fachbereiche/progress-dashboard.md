@@ -1,10 +1,11 @@
 # Character progress dashboard
 
 The progress page keeps the Companion import controls and adds a personal
-dashboard above them when a character is active. The home page preserves its
-existing visitor hero when no character is selected; with an active character,
-the hero is replaced by a compact four-part entry for quests, deeds, landmarks
-and crafting. The character switch remains the shared menu control.
+dashboard above them when a character is active. The home page uses one map
+hero with catalogue search and a map link in both states. With no character it
+introduces the catalogue and links to the import; with an active character it
+greets the player, leads to the dashboard and shows available progress. The
+character switch remains the shared menu control.
 
 Character data is read from `mql.charaktere` in the browser. It is not sent to
 PHP or included in generated files. The dashboard's compact catalog index
@@ -33,11 +34,13 @@ copied into this index.
   the imported level is marked “deine Stufe”.
 - **Crafting** one row per imported profession with one box per tier, filled
   for mastered tiers, and “14 / 17”.
-- The start page repeats the tiles in a 2×2 panel beside the Middle-earth map
-  and adds a compact **Nächste Schritte** strip (next epic quest, one deed, one
-  reputation) that loads after the first paint. Its totals come from the small
-  `fortschritt-zahlen-<language>.js`; land and craft totals therefore also get a
-  share there.
+- On the home page, compact tiles under the actions show imported quest and
+  deed counts, mastered crafting tiers and positively evidenced landmarks.
+  Quest, deed and crafting totals come from `fortschritt-zahlen-<language>.js`;
+  the landmark tile shows only the count of verified discoveries. The compact
+  **Nächste Schritte** strip (next epic quest, one deed, one reputation) loads
+  after the first paint and stays hidden whenever the active character has no
+  actionable suggestions.
 
 Missing import categories are not presented as zero progress. A catalogue total
 is context, not a claim that every entry is independently available to the

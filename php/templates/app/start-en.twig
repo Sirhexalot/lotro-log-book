@@ -1,152 +1,39 @@
-{% extends 'app/layout.twig' %}
-
-{% block koerper_attribute %} class="seite-start landing" data-seite="start"{% endblock %}
-
-{% block stile %}<link rel="stylesheet" href="/start.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/flaeche.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
-
-{% block kopf_extra %}{% endblock %}
-
-{% block vor_haupt %}{% endblock %}
-
-{% block haupt %}
-<main>
-<section class="hero" data-start-standard style="--hero-bild: url('/karten/en/268437554.webp')">
-	<p class="dach">The Lord of the Rings Online</p>
-	<h2>Your companion through <em>Middle-earth</em>.</h2>
-	<p class="lead">Look up quests, deeds, items and recipes, or plan your next journey. Import your progress to see what you’ve completed, which recipes you know and where you stand with each faction.</p>
-	<form class="suche-start" action="/en/search/" method="get" role="search">
-		<label class="nur-leser" for="start-suche">Search the log book</label>
-		<input id="start-suche" type="search" name="q" placeholder="Quest, item, title or destination" autocomplete="off">
-		<button type="submit" class="llb-knopf" data-art="haupt" data-groesse="gross">Search</button>
-	</form>
-	<p class="einstieg">
-		<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/en/map/">Open the map</a>
-		<a class="llb-knopf" data-groesse="gross" href="/en/progress/">Import progress</a>
-	</p>
-</section>
-<section class="hero hero-persoenlich" data-start-persoenlich hidden style="--hero-bild: url('/karten/en/268437554.webp')">
-	<p class="dach">The Lord of the Rings Online</p>
-	<h2 data-persoenlich-name></h2>
-	<p class="lead" data-persoenlich-intro></p>
-	<div class="fortschritt-kacheln" data-start-kacheln>
-		<a class="fortschritt-kachel llb-flaeche" href="/en/map/"><span class="fortschritt-kachel-kopf"><span>Quests</span></span><strong data-start-quests>–</strong><em data-start-quests-von></em><span class="fortschritt-balken" hidden><i data-start-quests-bar></i></span><small>completed</small></a>
-		<a class="fortschritt-kachel llb-flaeche" href="/en/map/deeds/"><span class="fortschritt-kachel-kopf"><span>Deeds</span></span><strong data-start-deeds>–</strong><em data-start-deeds-von></em><span class="fortschritt-balken" hidden><i data-start-deeds-bar></i></span><small>completed</small></a>
-		<a class="fortschritt-kachel llb-flaeche" href="/en/landmark/"><span class="fortschritt-kachel-kopf"><span>Landmarks</span></span><strong data-start-landmarks>›</strong><em data-start-landmarks-von></em><span class="fortschritt-balken" hidden><i data-start-landmarks-bar></i></span><small>discoveries confirmed</small></a>
-		<a class="fortschritt-kachel llb-flaeche" href="/en/crafting/recipes/"><span class="fortschritt-kachel-kopf"><span>Crafting</span></span><strong data-start-craft>–</strong><em data-start-craft-von></em><span class="fortschritt-balken" hidden><i data-start-craft-bar></i></span><small>professions</small></a>
-	</div>
-	<p class="einstieg"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/en/progress/" data-persoenlich-link></a></p>
-</section>
-
-<section class="fortschritt-start-schritte llb-flaeche" data-start-schritte hidden>
-	<h2>Next steps</h2>
-	<ul class="fortschritt-rat-liste" data-start-schritte-inhalt></ul>
-	<p class="fortschritt-start-mehr"><a href="/en/progress/">All suggestions in the dashboard →</a></p>
-</section>
-
-<ul class="zahlen" aria-label="Size of the catalogue">
-	<li><a href="/en/map/"><span data-katalogzahl="aufgaben">{{ zahlen.aufgaben }}</span><small>Quests</small></a></li>
-	<li><a href="/en/map/deeds/"><span data-katalogzahl="taten">{{ zahlen.taten }}</span><small>Deeds</small></a></li>
-	<li><a href="/en/item-search/"><span data-katalogzahl="gegenstaende">{{ zahlen.gegenstaende }}</span><small>Items</small></a></li>
-	<li><a href="/en/crafting/recipes/"><span data-katalogzahl="rezepte">{{ zahlen.rezepte }}</span><small>Recipes</small></a></li>
-	<li><a href="/en/title/"><span data-katalogzahl="titel">{{ zahlen.titel }}</span><small>Titles</small></a></li>
-	<li><a href="/en/virtue/"><span data-katalogzahl="tugenden">{{ zahlen.tugenden }}</span><small>Virtues</small></a></li>
-	<li><a href="/en/travel/"><span data-katalogzahl="stationen">{{ zahlen.stationen }}</span><small>Travel stations</small></a></li>
-</ul>
-{% if datenstand %}<p class="zahlen-stand">{% include 'components/datenstand.twig' %}</p>{% endif %}
-
-{% if ki_sichtbar %}<section class="ki-gefaehrte" aria-labelledby="ki-titel">
-	<div class="ki-gefaehrte-innen">
-		<h3 id="ki-titel">Your AI companion for Middle-earth</h3>
-		<p class="ki-frage">“Which quests in Bree-land reward a bow?”</p>
-		<p>Connect Claude or Codex to LOTRO Log Book using MCP. Then ask about quests, deeds and items in chat and get links to the relevant catalogue pages.</p>
-		<p class="ki-aktion"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/en/in-chat/">Connect your AI and look it up in chat</a></p>
-	</div>
-</section>{% endif %}
-
-<section class="familien" aria-labelledby="familien-titel">
-	<h3 id="familien-titel">Where will you go next?</h3>
-	<div class="familien-karten">
-		<article class="familie-karte">
-			<h4><a href="/en/map/">World</a></h4>
-			<p>Follow the epic story or see what awaits you off the beaten path.</p>
-			<ul>
-				<li><a href="/en/map/">Quests</a>: explore the lands, follow the books</li>
-				<li><a href="/en/map/deeds/">Deeds</a>: what to do and what you still need</li>
-				<li><a href="/en/travel/">Travel</a>: find your route from stable to stable</li>
-			</ul>
-		</article>
-		<article class="familie-karte">
-			<h4><a href="/en/item-search/">Items</a></h4>
-			<p>A better bow, wood for the workbench or something for the cooking pot? Look it up here.</p>
-			<ul>
-				<li><a href="/en/item-search/">Items</a>: compare stats and find where to get them</li>
-				<li><a href="/en/crafting/recipes/">Crafting</a>: recipes, ingredients and resources</li>
-				<li><a href="/en/crafting/recipes/">Professions</a>: from your first attempts to mastery</li>
-			</ul>
-		</article>
-		<article class="familie-karte">
-			<h4><a href="/en/rewards/">Rewards</a></h4>
-			<p>A new title or a stronger virtue: find something worth setting out for.</p>
-			<ul>
-				<li><a href="/en/rewards/">Rewards</a>: what your quests and deeds bring you</li>
-				<li><a href="/en/title/">Titles</a>: how to earn them</li>
-				<li><a href="/en/virtue/">Virtues</a> and <a href="/en/reputation/">reputation</a>: choose your next goal</li>
-			</ul>
-		</article>
-		<article class="familie-karte">
-			<h4><a href="/en/progress/">Your character</a></h4>
-			<p>You have come a long way. Keep track of your adventures and your craft.</p>
-			<ul>
-				<li><a href="/en/progress/">Import progress</a>: bring your adventures into the log book</li>
-				<li><a href="/en/crafting/recipes/">My professions</a>: what you know and what to learn next</li>
-				<li><a href="/en/reputation/">My reputation</a>: where you have made a name for yourself</li>
-			</ul>
-		</article>
-	</div>
-</section>
-
-<section class="neuigkeiten" aria-labelledby="neu-titel">
-	<h3 id="neu-titel">New in the log book</h3>
-	<article class="neuigkeit">
-		<p class="datum"><time datetime="2026-11-18">18 November 2026</time></p>
-		<h4>A log book for all of Middle-earth</h4>
-		<p>Use the maps to find quests, deeds and quest givers. The catalogue also lets you explore regions, factions and instances, find out where an item comes from, or check which ingredients a recipe needs.</p>
-		<p>Import your progress from LOTRO Companion and keep track of multiple characters. The log book is available in English, German and French. Some map locations and game data are still missing. <a href="/en/map/">Explore the log book</a></p>
-	</article>
-</section>
-
-<figure class="bild">
-	<a href="/en/map/"><img src="bild/start-en.jpg" alt="Quest map of Bree-land in LOTRO Log Book" loading="lazy" width="1280" height="860"></a>
-	<figcaption>Out and about in Bree-land: find quests and plan your next journey.</figcaption>
-</figure>
-
-<section class="import" aria-labelledby="import-titel">
-	<h3 id="import-titel">With your own progress</h3>
-	<p>You have travelled many roads already. Bring your progress over with LOTRO Companion to see the quests and deeds you have completed, the recipes you know and your standing with each faction. Your character data stays on your computer.</p>
-	<p><a class="llb-knopf" data-groesse="gross" href="/en/progress/">Import progress</a> <a href="/en/companion/">How to use LOTRO Companion</a></p>
-</section>
-
-<section class="plugin" aria-labelledby="plugin-titel">
-	<h3 id="plugin-titel">Also in game: Magic Quest Log</h3>
-	<p>The companion plugin shows quests, deeds and your progress inside LOTRO. You do not need it for this website.</p>
-	<p><a class="llb-knopf" data-groesse="gross" href="/en/plugin/">In-game plugin</a></p>
-</section>
-
-<section class="feedback">
-	<h3>Found something wrong?</h3>
-	<p>A missing quest, a wrong turn or something not working? Write to <a href="mailto:llb@sirhexalot.de">llb@sirhexalot.de</a> or report it on <a href="https://github.com/Sirhexalot/lotro-log-book/issues" rel="noopener" target="_blank">GitHub</a>.</p>
-</section>
-</main>
-{% endblock %}
-
-{% block skripte %}
-<script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
-<script src="/sprache.js?v={{ asset_stand }}" defer></script>
-<script src="/speicher.js?v={{ asset_stand }}" defer></script>
-<script src="/fortschritt-dashboard.js?v={{ asset_stand }}" defer></script>
-<script src="/menue.js?v={{ asset_stand }}" defer></script>
-<script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
-{% endblock %}
+{% extends 'app/start.twig' %}
+{% set links = {
+	map: '/en/map/', deeds: '/en/map/deeds/', search: '/en/search/', progress: '/en/progress/',
+	landmarks: '/en/landmark/', items: '/en/item-search/', barter: '/en/barter/',
+	resources: '/en/resources/', recipes: '/en/crafting/recipes/', rewards: '/en/rewards/',
+	titles: '/en/title/', virtues: '/en/virtue/', travel: '/en/travel/', reputation: '/en/reputation/', chat: '/en/in-chat/'
+} %}
+{% set start = {
+	game: 'The Lord of the Rings Online', title: 'Your guide to Middle-earth',
+	intro: 'Find quests and deeds on the map. Look up where to get an item, where to gather materials or what ingredients a recipe needs.',
+	welcome: 'Welcome back,', personalIntro: 'Your progress at a glance.',
+	searchLabel: 'Search the log book', searchHint: 'Quest, item or place', search: 'Search',
+	map: 'Open the map', progress: 'View progress', import: 'Import progress',
+	quests: 'Quests', questsDone: 'completed', deeds: 'Deeds', deedsDone: 'completed',
+	landmarks: 'Landmarks', landmarksDone: 'confirmed discoveries', craft: 'Crafting', craftDone: 'tiers mastered',
+	steps: 'Next steps', moreSteps: 'See all suggestions', explore: 'What would you like to do?',
+	world: 'World', epic: 'Epic Story', travel: 'Plan a stable-master route',
+	breeLink: 'Bree-land on the map',
+	items: 'Items', findItems: 'Find gear and where to get it', barter: 'Browse barter offers',
+	resources: 'Find resources on the map', findRecipes: 'Look up recipes and ingredients',
+	achievements: 'Achievements', rewards: 'Find item rewards', findTitles: 'Earn titles', findVirtues: 'Look up virtues',
+	character: 'Your character', characterIntro: 'Import your progress to see completed quests and deeds, your reputation and the recipes you know.',
+	reputation: 'My reputation', knownRecipes: 'My recipes', recipes: 'Recipes', titles: 'Titles', virtues: 'Virtues',
+	stations: 'Travel stations', catalogue: 'Size of the catalogue', news: 'New in the log book', extras: 'More ways to use the log book',
+	companion: 'LOTRO Companion', importIntro: 'Bring your characters’ progress over from LOTRO Companion.',
+	updateIntro: 'Bring your latest progress over from LOTRO Companion.', update: 'Update progress',
+	companionHelp: 'How to use LOTRO Companion',
+	plugin: 'Magic Quest Log in-game', pluginIntro: 'See quests, deeds and your progress while you play LOTRO.',
+	pluginLink: 'In-game plugin', chat: 'Look it up in chat',
+	chatQuestion: '“Which quests in Bree-land reward a bow?”', chatLink: 'Connect the log book to your chat'
+} %}
+{% set news = [
+	{date: '2026-12-08', title: 'Find quests and deeds faster',
+	 text: 'Pick an area on the map or search all entries by theme, area and level.',
+	 url: links.map, link: 'Browse quests'},
+	{date: '2026-12-04', title: 'Crafting resources on the map',
+	 text: 'Find gathering spots by profession, crafting tier and area.',
+	 url: links.resources, link: 'Browse gathering spots'}
+] %}

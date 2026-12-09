@@ -13,7 +13,9 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 				const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 				await context.route(/googletagmanager|google-analytics|goatcounter/, route => route.abort());
 				if (imported) {
-					await context.addInitScript(() => localStorage.setItem('mql.charaktere', JSON.stringify({
+					await context.addInitScript(() => {
+						if (localStorage.getItem('mql.charaktere') !== null) { return; }
+						localStorage.setItem('mql.charaktere', JSON.stringify({
 						aktiv: 'audit', liste: { audit: { key: 'audit', name: 'Testheld', server: 'Test',
 							level: '10', klasse: 'Hunter', race: 'hobbit',
 							quests: ['70000003', 'FAKEEPIC1', 'FAKECHAP2S'],
@@ -22,8 +24,11 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 								[1, 3, 0, null], [1, 4, 0, null]
 							] }, handwerk: { WOODWORKER: [[1, 0, 1, 0, 1]] },
 							ruf: [['7000A88C', 3, 28000]],
-							importMeta: { quests: true, deeds: true, crafting: true, recipes: true } } }
-					})));
+							importMeta: { quests: true, deeds: true, crafting: true, recipes: true } },
+							partial: { key: 'partial', name: 'Teilimport', level: '20',
+								deeds: [], importMeta: { quests: false, deeds: true, crafting: false } } }
+						}));
+					});
 					const index = {
 						quests: [['70000003', '1', 'Eriador'], ['70000006', '12', 'Eriador']],
 						deeds: [['700001DA', '1', 'Eriador'], ['FAKE0001', '1', 'Eriador']],
@@ -60,6 +65,10 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 					await context.route('**/fortschritt-empfehlungen-*.js', route => route.fulfill({
 						contentType: 'application/javascript', body: 'window.MQL_DASHBOARD_EMPFEHLUNGEN=' + JSON.stringify(advice) + ';'
 					}));
+					await context.route('**/landmarken-karte/index-*.js', route => route.fulfill({
+						contentType: 'application/javascript',
+						body: 'window.MQL_LANDMARKEN_FORTSCHRITT = {"1":[["quests","70000003",0,0,true]]};'
+					}));
 					await context.route('**/epik-*.js', route => {
 						// The chapter module is real code, not the generated epic data.
 						if (/epik-kapitel\.js/.test(route.request().url())) { return route.continue(); }
@@ -70,15 +79,37 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 				}
 				const page = await context.newPage();
 				await page.goto(`${base}/${startPath}/`, { waitUntil: 'domcontentloaded' });
+				assert.equal(await page.locator('#start-suche').isVisible(), true);
+				assert.equal(await page.locator('[data-start-karte]').isVisible(), true);
+				assert.equal(await page.locator('.zahlen-stand').count(), 1);
+				assert.equal(await page.locator('footer .footer-stand').count(), 0);
+				assert.ok(await page.locator('.familien').evaluate(el => el.nextElementSibling.matches('.zahlen')));
+				await page.locator('.familien .bild img').scrollIntoViewIfNeeded();
+				await page.locator('.familien .bild img').evaluate(img => img.decode());
 				if (imported) {
 					await page.waitForFunction(() => !document.querySelector('[data-start-persoenlich]').hidden);
-					await page.waitForFunction(() => document.querySelector('[data-start-landmarks]')?.textContent !== '›');
+					await page.locator('[data-start-landmarks]').waitFor();
 					assert.equal(await page.locator('[data-start-standard]').isVisible(), false);
 					assert.match(await page.locator('[data-start-quests]').textContent(), /3/);
-					assert.match(await page.locator('[data-start-landmarks]').textContent(), /^\d+$/);
-					assert.equal(await page.locator('[data-start-persoenlich] .fortschritt-kachel').count(), 4);
+					assert.equal(await page.locator('[data-start-landmarks]').textContent(), '1');
+					assert.equal(await page.locator('[data-start-kacheln] .fortschritt-kachel:visible').count(), 4);
 					await page.waitForFunction(() => !document.querySelector('[data-start-schritte]').hidden);
 					assert.match(await page.locator('[data-start-schritte]').textContent(), /Later chapter/);
+					await page.evaluate(() => {
+						MQL_SPEICHER.setzeAktiv('partial');
+						window.dispatchEvent(new Event('mql:charakter-gewechselt'));
+					});
+					assert.equal(await page.locator('[data-persoenlich-name]').textContent(), 'Teilimport');
+					assert.equal(await page.locator('[data-start-kacheln] .fortschritt-kachel:visible').count(), 1, 'only a known zero is shown');
+					assert.equal(await page.locator('[data-start-deeds]').textContent(), '0');
+					assert.equal(await page.locator('[data-start-schritte]').isVisible(), false, 'previous character’s suggestions are cleared');
+					await page.evaluate(() => {
+						MQL_SPEICHER.setzeAktiv(null);
+						window.dispatchEvent(new Event('mql:charakter-gewechselt'));
+					});
+					assert.equal(await page.locator('[data-start-standard]').isVisible(), true);
+					assert.equal(await page.locator('[data-start-kacheln]').isVisible(), false);
+					await page.evaluate(() => MQL_SPEICHER.setzeAktiv('audit'));
 				} else {
 					assert.equal(await page.locator('[data-start-standard]').isVisible(), true);
 					assert.equal(await page.locator('[data-start-persoenlich]').isVisible(), false);

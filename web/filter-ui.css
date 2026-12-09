@@ -51,6 +51,9 @@
 .mql-row .mql-row-name { display:block; color:var(--text); font-weight: var(--gewicht-medium); line-height: var(--zeile-label); overflow-wrap:anywhere; }
 .mql-row-hit:focus-visible .mql-row-name,.mql-row-hit:hover .mql-row-name { color:var(--akzent); }
 .mql-row-meta { display:block; margin-top:4px; color:var(--schwach); font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); }
+/* Fill the tile height only when metadata is the last line of the text block. */
+.mql-row-body:has(> .mql-row-meta:last-child) { display:flex; flex-direction:column; align-self:stretch; }
+.mql-row-body > .mql-row-meta:last-child { margin-top:auto; padding-top:4px; }
 /* Wertunterschiede des Ratgebers: ein Posten je Wert, Gewinn und Verlust getrennt. */
 .mql-row-deltas { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:4px; font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); }
 .mql-row-delta { white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -84,6 +87,7 @@
 	.sets-list.mql-row-list > li > .mql-row-hit { display:contents; }
 	.mql-row-icon { grid-column:1; grid-row:1 / span 3; }
 	.mql-row-body { grid-column:2; }
+	.mql-row-no-levels.mql-row-no-progress .mql-row-body:has(> .mql-row-meta:last-child) { min-height:54px; }
 	.mql-row-hit:focus-visible .mql-row-body { outline:2px solid var(--akzent); outline-offset:3px; }
 	.mql-row-levels,.mql-row-progress { grid-column:2; }
 }
@@ -153,18 +157,22 @@
 /* One-line options are centred in their row. Wrapped labels opt into
  * first-line control alignment below. */
 .filter-panel .filter-group-heading {
-	font-weight: var(--gewicht-normal); font-size: var(--text-bedienung); color:var(--text);
+	font-weight: var(--gewicht-normal); font-size: var(--text-bedienung); color:var(--akzent);
 	margin:0; padding:12px 0 6px; background:none; border:0; border-radius:0;
 }
 .filter-panel .filter-group[open]>.filter-group-heading { border:0; }
 .filter-panel .filter-group[open]>.filter-group-heading { padding-bottom:8px; }
 .filter-panel .filter-group:not([open]) { padding-bottom:6px; }
 .filter-panel .filter-group:not([open])>.filter-group-heading { margin:0; border:0; border-radius:0; }
-.filter-panel .filter-arrow { color:var(--schwach); }
+.filter-panel .filter-arrow { color:var(--akzent); }
 .filter-group-heading>span { grid-column:2 / 5; }
 .filter-arrow { grid-column:1; width:16px; height:16px; display:block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-arrow { transform:rotate(90deg); }
 .filter-panel .filter-branch { position:relative; margin:0; padding:0; }
+/* The legacy app stylesheet drew a line under every disclosure. Inside a
+ * filter only the group keeps a hairline; a branch is separated by
+ * indentation and its rail. */
+.filter-panel details, .filter-panel .filter-branch { border-bottom: 0; }
 /* A faint rail per level keeps four-deep trees readable when labels wrap. */
 .filter-panel .filter-branch .filter-branch::before {
 	content:''; position:absolute; top:0; bottom:0;
@@ -176,7 +184,7 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 .filter-panel .filter-branch>summary,.filter-panel .filter-option { padding-left:calc(var(--depth,0) * var(--filter-indent)); font-size: var(--text-bedienung); line-height: var(--zeile-kompakt); }
 /* A heading inside a branch groups its children without a value of its own. */
 .filter-panel .filter-heading { padding-left:calc(var(--depth,0) * var(--filter-indent)); }
-.filter-panel .filter-heading-label { grid-column:2 / 5; min-width:0; color: var(--text); font-weight: var(--gewicht-semibold); font-size: var(--text-bedienung); }
+.filter-panel .filter-heading-label { grid-column:2 / 5; min-width:0; color: var(--akzent); font-weight: var(--gewicht-semibold); font-size: var(--text-bedienung); }
 .filter-panel .filter-branch>summary>.filter-option { grid-column:2 / 5; grid-template-columns:var(--filter-control) minmax(0,1fr) var(--filter-count); padding-left:0; width:100%; }
 .filter-panel .filter-option>input { grid-column:2; width:var(--filter-control); height:var(--filter-control); margin:0; padding:0; accent-color:var(--akzent); }
 .filter-panel .filter-option>span { grid-column:3; min-width:0; overflow-wrap:anywhere; text-indent:0; }
@@ -199,12 +207,12 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 .filter-range label { display:block; min-width:0; font-size: var(--text-bedienung); }
 .filter-range input { display:block; width:100%; }
 .filter-panel-head {
-	display:block; margin:0 0 10px; font-size: var(--text-abschnitt); font-weight: var(--gewicht-normal); color:var(--text);
+	display:block; margin:0 0 10px; font-size: var(--text-abschnitt); font-weight: var(--gewicht-normal); color:var(--akzent);
 }
 .filter-panel>.filter-actions { margin:12px 0 0; }
 .filter-ui .filter-panel>button {
 	margin:12px 0 0; padding:0; min-height:0; background:none; border:0;
-	color:var(--text); text-decoration:underline; cursor:pointer;
+	color:var(--akzent); text-decoration:underline; cursor:pointer;
 }
 .filter-open { display:none; }
 .filter-error { margin-top:12px; padding:12px; border-left:3px solid var(--llb-palette-d98169); }

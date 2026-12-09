@@ -74,8 +74,8 @@ main.landschaft-start > :not(#landschaften) { display: none; }
 	accent-color: var(--akzent);
 }
 .landschaft-kachel progress::-webkit-progress-bar { border-radius: inherit; background: var(--grund); }
-.landschaft-kachel progress::-webkit-progress-value { border-radius: inherit; background: linear-gradient(90deg, var(--akzent), color-mix(in srgb, var(--akzent) 72%, var(--llb-palette-white))); }
-.landschaft-kachel progress::-moz-progress-bar { border-radius: inherit; background: linear-gradient(90deg, var(--akzent), color-mix(in srgb, var(--akzent) 72%, var(--llb-palette-white))); }
+.landschaft-kachel progress::-webkit-progress-value { border-radius: inherit; background: var(--akzent); }
+.landschaft-kachel progress::-moz-progress-bar { border-radius: inherit; background: var(--akzent); }
 .aufgaben-themen-titel { margin-top:32px; font-size: var(--text-abschnitt); }
 .aufgaben-themen { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
 .aufgaben-thema { display:flex; flex-direction:column; gap:4px; min-width:0; padding:12px; border:1px solid var(--rand); border-radius:3px; background:var(--fläche); text-decoration:none; }

@@ -14,8 +14,8 @@
 		dashboard = document.querySelector('[data-fortschritt-dashboard]');
 	}
 	var labels = {
-			de: { title: 'Willkommen zurück, ', intro: 'Dein Weg durch Mittelerde', quests: 'Aufgaben', deeds: 'Taten',
-			landmarks: 'Landmarken', craft: 'Handwerk', open: 'Zum Fortschritts-Dashboard', full: 'Alle Fortschritte ansehen',
+			de: { quests: 'Aufgaben', deeds: 'Taten',
+			landmarks: 'Landmarken', craft: 'Handwerk', full: 'Alle Fortschritte ansehen',
 			proven: 'Entdeckungen belegt',
 			import: 'Spielstand importieren', tier: 'Handwerksstufen gemeistert', earned: 'erledigt', bands: 'Nach Stufenbereichen',
 			regions: 'Nach Regionen', noData: 'Für diesen Bereich enthält dein Import noch keine Daten.', level: 'Stufe',
@@ -27,8 +27,8 @@
 			view: 'Ansicht', mapView: 'Karte', listView: 'Liste', mapTitle: 'Dein Fortschritt nach Regionen',
 			of: 'von', noPlace: 'Ohne Landschaft', noLevel: 'Ohne Stufe', yourBand: 'deine Stufe',
 			steps: 'Nächste Schritte', importOn: 'Import vom', professions: 'Berufe', tierShort: 'Stufen gemeistert', loading: 'Vorschläge werden geladen …' },
-		en: { title: 'Welcome back, ', intro: 'Your journey through Middle-earth', quests: 'Quests', deeds: 'Deeds',
-			landmarks: 'Landmarks', craft: 'Crafting', open: 'Open progress dashboard', full: 'See all progress',
+		en: { quests: 'Quests', deeds: 'Deeds',
+			landmarks: 'Landmarks', craft: 'Crafting', full: 'See all progress',
 			proven: 'discoveries confirmed',
 			import: 'Import progress', tier: 'crafting tiers mastered', earned: 'completed', bands: 'By level range',
 			regions: 'By region', noData: 'Your import does not contain data for this section yet.', level: 'Tier',
@@ -40,8 +40,8 @@
 			view: 'View', mapView: 'Map', listView: 'List', mapTitle: 'Your progress by region',
 			of: 'of', noPlace: 'No region', noLevel: 'No level', yourBand: 'your level',
 			steps: 'Next steps', importOn: 'Imported on', professions: 'professions', tierShort: 'tiers mastered', loading: 'Loading suggestions …' },
-		fr: { title: 'Bon retour, ', intro: 'Votre voyage en Terre du Milieu', quests: 'Quêtes', deeds: 'Prouesses',
-			landmarks: 'Sites remarquables', craft: 'Artisanat', open: 'Ouvrir le tableau de progression', full: 'Voir toute la progression',
+		fr: { quests: 'Quêtes', deeds: 'Prouesses',
+			landmarks: 'Sites remarquables', craft: 'Artisanat', full: 'Voir toute la progression',
 			proven: 'découvertes attestées',
 			import: 'Importer la progression', tier: 'paliers d’artisanat maîtrisés', earned: 'terminés', bands: 'Par tranche de niveau',
 			regions: 'Par région', noData: 'Votre import ne contient pas encore de données pour cette section.', level: 'Palier',
@@ -56,6 +56,8 @@
 	};
 	var text = labels[lang] || labels.en;
 	var recommendationPromise = null;
+	var startStatsRequested = false;
+	var startStepsState = 'idle';
 	var adviceCache = '';
 	var lastKey = null;
 	var state = { ansicht: 'liste', art: 'quests' };
@@ -188,13 +190,23 @@
 
 	// ---- start page hero -------------------------------------------------
 	function updateStart(entry) {
-		if (!start || !entry) { return; }
-		start.hidden = false;
-		start.querySelector('[data-persoenlich-name]').textContent = text.title + entry.name;
-		start.querySelector('[data-persoenlich-intro]').textContent = text.intro;
-		start.querySelector('[data-persoenlich-link]').textContent = text.open;
-		var quests = entry.importMeta && entry.importMeta.quests === false ? null : (entry.quests || []).length;
-		var deeds = entry.importMeta && entry.importMeta.deeds === false ? null : (entry.deeds || []).length;
+		var standard = document.querySelector('[data-start-standard]');
+		var map = document.querySelector('[data-start-karte]');
+		var tiles = document.querySelector('[data-start-kacheln]');
+		standard.hidden = !!entry;
+		start.hidden = !entry;
+		map.dataset.art = entry ? 'rand' : 'haupt';
+		document.querySelectorAll('[data-start-mit-charakter], [data-start-ohne-charakter]').forEach(function (node) {
+			node.hidden = node.hasAttribute('data-start-mit-charakter') ? !entry : !!entry;
+		});
+		if (!entry) {
+			tiles.hidden = true;
+			fillStartSteps(null);
+			return;
+		}
+		start.querySelector('[data-persoenlich-name]').textContent = entry.name;
+		var quests = window.MQL_SPEICHER.kennt('quests') ? entry.quests.length : null;
+		var deeds = window.MQL_SPEICHER.kennt('deeds') ? entry.deeds.length : null;
 		var professions = professionCount(entry);
 		var mastered = professions.reduce(function (sum, p) { return sum + p.mastered; }, 0);
 		var landmarks = window.MQL_LANDMARKEN_FORTSCHRITT ? landmarkCount(entry) : null;
@@ -207,24 +219,43 @@
 				return sum + (zahlen.stufen[p.key] || 0);
 			}, 0) || null;
 		}
-		fillStart('quests', quests, questTotal, text.earned);
-		fillStart('deeds', deeds, deedTotal, text.earned);
-		fillStart('landmarks', landmarks, landmarkTotal(), text.proven);
-		fillStart('craft', mastered, craftTotal, text.tierShort);
-	}
-	function fillStart(key, done, total, suffix) {
-		var value = start.querySelector('[data-start-' + key + ']');
-		if (!value) { return; }
-		value.textContent = done == null ? '›' : fmt(done);
-		var small = value.parentNode.querySelector('small');
-		if (small) { small.textContent = suffix || ''; }
-		var von = start.querySelector('[data-start-' + key + '-von]');
-		if (von) { von.textContent = total ? text.of + ' ' + fmt(total) : ''; }
-		var fill = start.querySelector('[data-start-' + key + '-bar]');
-		if (fill) {
-			fill.parentNode.hidden = !total;
-			fill.style.width = total ? barWidth(done, total).toFixed(1) + '%' : '0';
+		var mastery = professions.length && window.MQL_SPEICHER.kennt('crafting') ? mastered : null;
+		fillStart(tiles, 'quests', quests, questTotal);
+		fillStart(tiles, 'deeds', deeds, deedTotal);
+		// The journal can prove discoveries but has no general discovery record.
+		fillStart(tiles, 'landmarks', landmarks || null, null);
+		fillStart(tiles, 'craft', mastery, craftTotal);
+		tiles.hidden = !tiles.querySelector('li:not([hidden])');
+		if (!startStatsRequested) {
+			startStatsRequested = true;
+			if (!window.MQL_LANDMARKEN_FORTSCHRITT) {
+				load('/landmarken-karte/index-' + lang + '.js').then(draw).catch(function () {});
+			}
+			if (!zahlen) { load('/fortschritt-zahlen-' + lang + '.js').then(draw).catch(function () {}); }
 		}
+		if (startStepsState === 'ready') {
+			fillStartSteps(entry);
+		} else if (startStepsState === 'idle') {
+			startStepsState = 'loading';
+			// Keep recommendation data off the initial rendering path.
+			setTimeout(function () {
+				if (!active()) { startStepsState = 'idle'; return; }
+				loadRecommendations().then(function () {
+					startStepsState = 'ready';
+					fillStartSteps(active());
+				}).catch(function () { startStepsState = 'unavailable'; });
+			}, 800);
+		}
+	}
+	function fillStart(tiles, key, done, total) {
+		var value = tiles.querySelector('[data-start-' + key + ']');
+		value.closest('li').hidden = done == null;
+		if (done == null) { return; }
+		value.textContent = fmt(done);
+		tiles.querySelector('[data-start-' + key + '-von]').textContent = total ? text.of + ' ' + fmt(total) : '';
+		var fill = tiles.querySelector('[data-start-' + key + '-bar]');
+		fill.parentNode.hidden = !total;
+		fill.style.setProperty('--v', barWidth(done, total).toFixed(1) + '%');
 	}
 
 	// ---- dashboard -------------------------------------------------------
@@ -363,17 +394,12 @@
 		hosts();
 		var entry = active();
 		document.documentElement.classList.toggle('hat-spielstand', !!entry);
+		if (start) { updateStart(entry && !entry.manuellOnly ? entry : null); }
 		if (!entry) {
-			if (start) { start.hidden = true; }
 			if (dashboard) { dashboard.hidden = true; }
-			var standard = document.querySelector('[data-start-standard]');
-			if (standard) { standard.hidden = false; }
 			return;
 		}
 		if (entry.key !== lastKey) { lastKey = entry.key; adviceCache = ''; }
-		var standardHero = document.querySelector('[data-start-standard]');
-		if (standardHero) { standardHero.hidden = true; }
-		updateStart(entry);
 		if (!dashboard) { return; }
 		dashboard.hidden = false;
 		var host = dashboard.querySelector('[data-dashboard-inhalt]');
@@ -405,6 +431,14 @@
 		var target = dashboard && dashboard.querySelector('[data-dashboard-empfehlungen-inhalt]');
 		if (!target) { return; }
 		if (adviceCache) { target.innerHTML = adviceCache; return; }
+		loadRecommendations().then(function () {
+			adviceCache = renderRecommendations(active() || entry,
+				window.MQL_DASHBOARD_EMPFEHLUNGEN || {});
+			var ziel = dashboard.querySelector('[data-dashboard-empfehlungen-inhalt]');
+			if (ziel) { ziel.innerHTML = adviceCache; }
+		}).catch(function () {});
+	}
+	function loadRecommendations() {
 		if (!recommendationPromise) {
 			var dataPromise = window.MQL_DASHBOARD_EMPFEHLUNGEN
 				? Promise.resolve() : load('/fortschritt-empfehlungen-' + lang + '.js');
@@ -413,12 +447,7 @@
 				window.MQL_EPIK_DATEN ? Promise.resolve() : load('/epik-' + lang + '.js'),
 				window.MQL_REFERENZ ? Promise.resolve() : load('/referenz.js')]);
 		}
-		recommendationPromise.then(function () {
-			adviceCache = renderRecommendations(active() || entry,
-				window.MQL_DASHBOARD_EMPFEHLUNGEN || {});
-			var ziel = dashboard.querySelector('[data-dashboard-empfehlungen-inhalt]');
-			if (ziel) { ziel.innerHTML = adviceCache; }
-		}).catch(function () {});
+		return recommendationPromise;
 	}
 	function epicSuggestion(entry) {
 		var epic = window.MQL_EPIK_DATEN, modul = window.MQL_EPIK_KAPITEL;
@@ -530,19 +559,9 @@
 	}
 	function fillStartSteps(entry) {
 		var host = document.querySelector('[data-start-schritte]');
-		if (!host || !entry) { return; }
-		var loadData = window.MQL_DASHBOARD_EMPFEHLUNGEN
-			? Promise.resolve() : load('/fortschritt-empfehlungen-' + lang + '.js');
-		Promise.all([loadData,
-			window.MQL_EPIK_KAPITEL ? Promise.resolve() : load('/epik-kapitel.js'),
-			window.MQL_EPIK_DATEN ? Promise.resolve() : load('/epik-' + lang + '.js'),
-			window.MQL_REFERENZ ? Promise.resolve() : load('/referenz.js')]).then(function () {
-			var inhalt = startSteps(entry, window.MQL_DASHBOARD_EMPFEHLUNGEN || {});
-			if (!inhalt) { return; }
-			var ziel = host.querySelector('[data-start-schritte-inhalt]');
-			if (ziel) { ziel.innerHTML = inhalt; }
-			host.hidden = false;
-		}).catch(function () {});
+		var content = entry && !entry.manuellOnly ? startSteps(entry, window.MQL_DASHBOARD_EMPFEHLUNGEN || {}) : '';
+		host.querySelector('[data-start-schritte-inhalt]').innerHTML = content;
+		host.hidden = !content;
 	}
 	function deck(title, items) {
 		return '<article class="fortschritt-rat-karte llb-flaeche"><h3>' + esc(title) + '</h3>' +
@@ -564,15 +583,8 @@
 		draw();
 		window.addEventListener('storage', draw);
 		window.addEventListener('mql:charakter-gewechselt', draw);
-		if (active() && (start || dashboard)) {
+		if (active() && dashboard) {
 			load('/landmarken-karte/index-' + lang + '.js').then(function () { draw(); }).catch(function () {});
-		}
-		if (start && active() && !window.MQL_FORTSCHRITT_ZAHLEN) {
-			load('/fortschritt-zahlen-' + lang + '.js').then(function () { draw(); }).catch(function () {});
-		}
-		if (start && active() && document.querySelector('[data-start-schritte]')) {
-			// The landing page stays light: suggestions arrive after the first paint.
-			setTimeout(function () { fillStartSteps(active()); }, 800);
 		}
 		if (dashboard && active()) {
 			Promise.all([load('/referenz.js'), load('/fortschritt-index-' + lang + '.js')]).then(function () {

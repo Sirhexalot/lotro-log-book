@@ -201,7 +201,7 @@ main {
 
 .zweig:hover { background: var(--fläche-hell); }
 
-/* Progress of the row: a green line along the bottom edge. */
+/* Progress of the row: a blue line along the bottom edge. */
 .fortschritt {
 	position: absolute;
 	left: 0;
@@ -214,7 +214,7 @@ main {
 .fortschritt .balken {
 	display: block;
 	height: 100%;
-	background: var(--fertig);
+	background: var(--akzent);
 }
 
 .kinder { display: none; list-style: none; margin: 0; padding: 0; }
@@ -987,7 +987,7 @@ li.ziel-fertig { color: var(--fertig); }
 	border-radius: 3px;
 	overflow: hidden;
 }
-.zielbalken > span { display: block; height: 100%; background: var(--laufend); }
+.zielbalken > span { display: block; height: 100%; background: var(--akzent); }
 
 /* Reputation and crafting pages */
 .balken-zeile { display: flex; align-items: center; gap: 8px; }
@@ -999,8 +999,7 @@ li.ziel-fertig { color: var(--fertig); }
 	border-radius: 4px;
 	overflow: hidden;
 }
-.balken > span { display: block; height: 100%; background: var(--fertig); }
-.balken.teil > span { background: var(--laufend); }
+.balken > span { display: block; height: 100%; background: var(--akzent); }
 .stufe-name { color: var(--text); }
 .stufe-klein { color: var(--schwach); font-size: var(--text-klein); }
 .kopf-zeile { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0; }

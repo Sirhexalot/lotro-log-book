@@ -11,6 +11,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 CSS = (ROOT / 'web' / 'start.css').read_text()
 LIGHT_CSS = (ROOT / 'web' / 'theme-light.css').read_text()
+APP = ROOT / 'php' / 'templates' / 'app'
+START = (APP / 'start.twig').read_text()
 
 
 class ZahlenTest(unittest.TestCase):
@@ -39,30 +41,25 @@ class ZahlenTest(unittest.TestCase):
     def test_figures_come_from_the_build(self):
         # The data build writes the counts, the page only formats them; a
         # literal number would go stale with the next catalogue run.
-        for lang in ('de', 'en', 'fr'):
-            with self.subTest(lang=lang):
-                seite = (ROOT / 'php' / 'templates' / 'app' / ('start-%s.twig' % lang)).read_text()
-                zeilen = [line for line in seite.splitlines() if 'data-katalogzahl=' in line]
-                self.assertEqual(len(zeilen), 7)
-                for line in zeilen:
-                    self.assertRegex(line, r'data-katalogzahl="[a-z]+">\{\{ zahlen\.[a-z]+ \}\}')
+        zeilen = [line for line in START.splitlines() if 'data-katalogzahl=' in line]
+        self.assertEqual(len(zeilen), 7)
+        for line in zeilen:
+            self.assertRegex(line, r'data-katalogzahl="[a-z]+">\{\{ zahlen\.[a-z]+ \}\}')
 
     def test_every_figure_links_to_its_page(self):
         for lang in ('de', 'en', 'fr'):
             with self.subTest(lang=lang):
-                seite = (ROOT / 'php' / 'templates' / 'app' / ('start-%s.twig' % lang)).read_text()
-                zeilen = [line for line in seite.splitlines() if 'data-katalogzahl=' in line]
-                self.assertEqual(len(zeilen), 7)
-                for line in zeilen:
-                    self.assertRegex(line, r'^\s*<li><a href="/%s/[^"]*"' % lang)
+                seite = (APP / ('start-%s.twig' % lang)).read_text()
+                for target in ('map', 'deeds', 'items', 'recipes', 'titles', 'virtues', 'travel'):
+                    self.assertIn(f'href="{{{{ links.{target} }}}}"><span data-katalogzahl=', START)
+                    self.assertRegex(seite, rf"\b{target}: '/{lang}/[^']+'")
 
 
 class HeroTest(unittest.TestCase):
     def test_each_language_points_at_its_own_map(self):
+        self.assertIn("--hero-bild: url('/karten/{{ lang }}/268437554.webp')", START)
         for lang in ('de', 'en', 'fr'):
             with self.subTest(lang=lang):
-                seite = (ROOT / 'php' / 'templates' / 'app' / ('start-%s.twig' % lang)).read_text()
-                self.assertIn("--hero-bild: url('/karten/%s/268437554.webp')" % lang, seite)
                 self.assertTrue((ROOT / 'webp' / lang / '268437554.webp').is_file(), lang)
 
     def test_map_is_only_shown_where_it_helps(self):

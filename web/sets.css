@@ -7,10 +7,10 @@
 .sets-form input:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .sets-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.75rem; align-items: start; }
 .sets-filters { border-right: 1px solid var(--rand); padding-right: 1.25rem; }
-.sets-filters > summary { font-size: var(--text-abschnitt); color: var(--text); cursor: pointer; }
+.sets-filters > summary { font-size: var(--text-abschnitt); color: var(--akzent); cursor: pointer; }
 .sets-filters > p { font-size: var(--text-bedienung); }
 .sets-filters fieldset { border: 0; border-top: 1px solid var(--rand); padding: .75rem 0; margin: 1rem 0; min-width: 0; }
-.sets-filters legend { font-size: var(--text-bedienung); color: var(--text); }
+.sets-filters legend { font-size: var(--text-bedienung); color: var(--akzent); }
 .sets-option { display: flex; align-items: baseline; gap: .5rem; font-size: var(--text-bedienung); cursor: pointer; padding: .2rem 0; }
 .sets-option > input { accent-color: var(--akzent); width: 1rem; height: 1rem; flex: 0 0 auto; margin: 0; padding: 0; }
 .sets-option > span { flex: 1; }

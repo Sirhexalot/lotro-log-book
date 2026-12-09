@@ -13,16 +13,17 @@ jobs are now separate.
 | System | Role | Token | Used by |
 |---|---|---|---|
 | Brand | mark and wordmark only | `--gold` | `.katalog-marke`, `.logo` |
-| Interface | one action colour | `--akzent` | links, buttons, active tab, focus ring |
-| Markers | item quality, values, progress | `--selten-1…5`, `--wert`, `--offen/--fertig/--laufend` | item names, set pieces, value rows, status chips, map pins |
+| Interface | accent colour | `--akzent` | buttons, active controls, link hover, focus rings, progress bar fills |
+| Markers | item quality, values, progress states | `--selten-1…5`, `--wert`, `--offen/--fertig/--laufend` | item names, set pieces, value rows, status chips, map pins |
 
 Rules that follow from it:
 
 - Gold appears in the logo and nowhere else. A gold button or a gold link is a
   bug.
-- The accent carries interaction only: the one primary action of a page, the
-  active tab, the current navigation entry, a selected control, the focus ring
-  and hover. Text links keep the body colour with an underline and turn accent
+- The accent carries interaction and progress bar fills. In the interface it
+  marks the primary action, the active tab, the current navigation entry,
+  a selected control, the focus ring and hover. Text links keep the body
+  colour with an underline and turn accent
   on hover, so a page of references stays readable instead of turning blue. A
   heading, an eyebrow or a subheading never uses it; those use `--text` or
   `--schwach`.
@@ -72,8 +73,9 @@ The quintessence is one rule in one place: item title, set piece, list row and
 vendor row all read `--selten-n`. Earlier the light variants lived only in the
 vendor stylesheet and the catalogue used the dark palette at 1,3 : 1.
 
-Values use `--wert` (light `#2f6b3a`, dark `#8ab681`). Progress keeps
-`--offen`, `--fertig` and `--laufend`; they mark state and never decorate.
+Values use `--wert` (light `#2f6b3a`, dark `#8ab681`). All progress bars use
+slate blue (`--akzent`) for the filled portion and keep a neutral track.
+Progress status colours (`--offen`, `--fertig`, `--laufend`) are separate.
 
 ## Typography
 

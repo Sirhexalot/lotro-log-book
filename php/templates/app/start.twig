@@ -1,0 +1,160 @@
+{% extends 'app/layout.twig' %}
+
+{% block koerper_attribute %} class="seite-start landing" data-seite="start"{% endblock %}
+{% block footer_datenstand %}{% endblock %}
+
+{% block stile %}<link rel="stylesheet" href="/start.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/flaeche.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
+
+{% block haupt %}
+{% set epik = links.map ~ '?gebiet=' ~ (start.epic|url_encode) %}
+{% set breeland = links.map ~ '#map-268437653' %}
+<main>
+	<section class="hero" style="--hero-bild: url('/karten/{{ lang }}/268437554.webp')">
+		<div data-start-standard>
+			<p class="dach">{{ start.game }}</p>
+			<h2>{{ start.title }}</h2>
+			<p class="lead">{{ start.intro }}</p>
+		</div>
+		<div data-start-persoenlich hidden>
+			<p class="dach">{{ start.game }}</p>
+			<h2><span>{{ start.welcome }}</span> <span data-persoenlich-name></span></h2>
+			<p class="lead">{{ start.personalIntro }}</p>
+		</div>
+		<form class="suche-start" action="{{ links.search }}" method="get" role="search">
+			<label class="nur-leser" for="start-suche">{{ start.searchLabel }}</label>
+			<input id="start-suche" type="search" name="q" placeholder="{{ start.searchHint }}" autocomplete="off">
+			<button type="submit" class="llb-knopf" data-groesse="gross">{{ start.search }}</button>
+		</form>
+		<div class="start-aktionen">
+			<a class="llb-knopf" data-art="haupt" data-groesse="gross" data-start-mit-charakter href="{{ links.progress }}" hidden>{{ start.progress }}</a>
+			<a class="llb-knopf" data-art="haupt" data-groesse="gross" data-start-karte href="{{ links.map }}">{{ start.map }}</a>
+			<a class="start-import-link" data-start-ohne-charakter href="{{ links.progress }}">{{ start.import }}</a>
+		</div>
+		<ul class="start-fortschritt" data-start-kacheln hidden>
+			{% for key, tile in {quests: [links.map, start.quests, start.questsDone], deeds: [links.deeds, start.deeds, start.deedsDone], landmarks: [links.landmarks, start.landmarks, start.landmarksDone], craft: [links.recipes, start.craft, start.craftDone]} %}
+			<li hidden><a class="fortschritt-kachel llb-flaeche" href="{{ tile[0] }}">
+				<span class="fortschritt-kachel-kopf">{{ tile[1] }}</span>
+				<span class="start-fortschritt-werte"><strong data-start-{{ key }}></strong> <em data-start-{{ key }}-von></em></span>
+				<span class="fortschritt-balken" aria-hidden="true" hidden><i data-start-{{ key }}-bar></i></span>
+				<small>{{ tile[2] }}</small>
+			</a></li>
+			{% endfor %}
+		</ul>
+	</section>
+
+	<section class="fortschritt-start-schritte llb-flaeche" data-start-schritte hidden>
+		<h2>{{ start.steps }}</h2>
+		<ul class="fortschritt-rat-liste" data-start-schritte-inhalt></ul>
+		<p class="fortschritt-start-mehr"><a href="{{ links.progress }}">{{ start.moreSteps }}</a></p>
+	</section>
+
+	<section class="familien" aria-labelledby="familien-titel">
+		<h2 id="familien-titel">{{ start.explore }}</h2>
+		<div class="familien-karten">
+			<article class="familie-karte">
+				<h3>{{ start.world }}</h3>
+				<ul>
+					<li><a href="{{ links.map }}">{{ start.quests }}</a> · <a href="{{ links.deeds }}">{{ start.deeds }}</a></li>
+					<li><a href="{{ epik }}">{{ start.epic }}</a></li>
+					<li><a href="{{ links.travel }}">{{ start.travel }}</a></li>
+				</ul>
+				<figure class="bild">
+					<a href="{{ breeland }}">
+						<img src="/start-bilder/breeland-{{ lang }}.webp" alt="" loading="lazy" width="360" height="270">
+						<span>{{ start.breeLink }}</span>
+					</a>
+				</figure>
+			</article>
+			<article class="familie-karte">
+				<h3>{{ start.items }}</h3>
+				<ul>
+					<li><a href="{{ links.items }}">{{ start.findItems }}</a></li>
+					<li><a href="{{ links.barter }}">{{ start.barter }}</a></li>
+					<li><a href="{{ links.resources }}">{{ start.resources }}</a></li>
+					<li><a href="{{ links.recipes }}">{{ start.findRecipes }}</a></li>
+				</ul>
+			</article>
+			<article class="familie-karte">
+				<h3>{{ start.achievements }}</h3>
+				<ul>
+					<li><a href="{{ links.rewards }}">{{ start.rewards }}</a></li>
+					<li><a href="{{ links.titles }}">{{ start.findTitles }}</a></li>
+					<li><a href="{{ links.virtues }}">{{ start.findVirtues }}</a></li>
+				</ul>
+			</article>
+			<article class="familie-karte">
+				<h3>{{ start.character }}</h3>
+				<p data-start-ohne-charakter>{{ start.characterIntro }}</p>
+				<a data-start-ohne-charakter href="{{ links.progress }}">{{ start.import }}</a>
+				<ul data-start-mit-charakter hidden>
+					<li><a href="{{ links.progress }}">{{ start.progress }}</a></li>
+					<li><a href="{{ links.reputation }}">{{ start.reputation }}</a></li>
+					<li><a href="{{ links.recipes }}?lernstand=gelernt">{{ start.knownRecipes }}</a></li>
+				</ul>
+			</article>
+		</div>
+	</section>
+
+	<ul class="zahlen" aria-label="{{ start.catalogue }}">
+		<li><a href="{{ links.map }}"><span data-katalogzahl="aufgaben">{{ zahlen.aufgaben }}</span><small>{{ start.quests }}</small></a></li>
+		<li><a href="{{ links.deeds }}"><span data-katalogzahl="taten">{{ zahlen.taten }}</span><small>{{ start.deeds }}</small></a></li>
+		<li><a href="{{ links.items }}"><span data-katalogzahl="gegenstaende">{{ zahlen.gegenstaende }}</span><small>{{ start.items }}</small></a></li>
+		<li><a href="{{ links.recipes }}"><span data-katalogzahl="rezepte">{{ zahlen.rezepte }}</span><small>{{ start.recipes }}</small></a></li>
+		<li><a href="{{ links.titles }}"><span data-katalogzahl="titel">{{ zahlen.titel }}</span><small>{{ start.titles }}</small></a></li>
+		<li><a href="{{ links.virtues }}"><span data-katalogzahl="tugenden">{{ zahlen.tugenden }}</span><small>{{ start.virtues }}</small></a></li>
+		<li><a href="{{ links.travel }}"><span data-katalogzahl="stationen">{{ zahlen.stationen }}</span><small>{{ start.stations }}</small></a></li>
+	</ul>
+	{% if datenstand %}<p class="zahlen-stand">{% include 'components/datenstand.twig' %}</p>{% endif %}
+
+	<section class="neuigkeiten" aria-labelledby="neu-titel">
+		<h2 id="neu-titel">{{ start.news }}</h2>
+		{% for item in news %}
+		<article class="neuigkeit">
+			<p class="datum"><time datetime="{{ item.date }}">{{ item.date|datum(lang) }}</time></p>
+			<h3>{{ item.title }}</h3>
+			<p>{{ item.text }} <a href="{{ item.url }}">{{ item.link }}</a></p>
+		</article>
+		{% endfor %}
+	</section>
+
+	<section class="start-extras" aria-labelledby="extras-titel">
+		<h2 id="extras-titel">{{ start.extras }}</h2>
+		<div class="start-extras-karten">
+			<article class="familie-karte">
+				<h3>{{ start.companion }}</h3>
+				<p data-start-ohne-charakter>{{ start.importIntro }}</p>
+				<p data-start-mit-charakter hidden>{{ start.updateIntro }}</p>
+				<ul>
+					<li data-start-ohne-charakter><a href="{{ links.progress }}">{{ start.import }}</a></li>
+					<li data-start-mit-charakter hidden><a href="{{ links.progress }}#ablage">{{ start.update }}</a></li>
+					<li><a href="/{{ lang }}/companion/">{{ start.companionHelp }}</a></li>
+				</ul>
+			</article>
+			<article class="familie-karte">
+				<h3>{{ start.plugin }}</h3>
+				<p>{{ start.pluginIntro }}</p>
+				<a href="/{{ lang }}/plugin/">{{ start.pluginLink }}</a>
+			</article>
+			{% if ki_sichtbar %}
+			<article class="familie-karte ki-gefaehrte">
+				<h3>{{ start.chat }}</h3>
+				<p>{{ start.chatQuestion }}</p>
+				<a href="{{ links.chat }}">{{ start.chatLink }}</a>
+			</article>
+			{% endif %}
+		</div>
+	</section>
+</main>
+{% endblock %}
+
+{% block skripte %}
+<script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
+<script src="/sprache.js?v={{ asset_stand }}" defer></script>
+<script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/fortschritt-dashboard.js?v={{ asset_stand }}" defer></script>
+<script src="/menue.js?v={{ asset_stand }}" defer></script>
+<script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
+{% endblock %}

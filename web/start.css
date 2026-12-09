@@ -185,9 +185,8 @@ footer p:last-child { padding-bottom: 16px; }
 .feedback p { margin: 0; color: var(--schwach); }
 
 /* --- Landing page -------------------------------------------------------
- * The start page is the front door: one hero with search, the size of the
- * catalogue, the four families, the news and the screenshot. Scoped to
- * .landing so datenschutz.html and impressum.html keep the narrow column. */
+ * Shared search and map for both home-page states. The legal pages keep
+ * their own narrow column. */
 body.landing main { max-width: 1140px; padding: 0 20px 48px; }
 
 .nur-leser {
@@ -195,7 +194,7 @@ body.landing main { max-width: 1140px; padding: 0 20px 48px; }
 	padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-body.landing .hero > * { position: relative; max-width: 780px; margin-left: auto; margin-right: auto; }
+body.landing .hero > * { max-width: 620px; margin-inline: auto; }
 body.landing .hero {
 	position: relative;
 	isolation: isolate;
@@ -210,15 +209,15 @@ body.landing .hero h2 {
 	font-size: var(--text-display);
 	line-height: var(--zeile-eng);
 	letter-spacing: -.01em;
+	overflow-wrap: anywhere;
 }
-body.landing .lead { font-size: var(--text-zwischen); max-width: 720px; margin: 0 auto 20px; }
+body.landing .lead { font-size: var(--text-zwischen); max-width: 55ch; margin: 0 0 16px; }
 
 .suche-start {
 	display: flex;
 	gap: 8px;
 	align-items: stretch;
-	max-width: 620px !important;
-	margin: 0 auto 16px !important;
+	margin-block: 0 12px;
 }
 .suche-start input[type="search"] {
 	flex: 1;
@@ -231,16 +230,32 @@ body.landing .lead { font-size: var(--text-zwischen); max-width: 720px; margin: 
 	border-radius: 3px;
 	padding: 10px 12px;
 }
-.suche-start input[type="search"]:focus { border-color: var(--akzent); outline: none; }
-.suche-start .llb-knopf { border-color: var(--akzent); }
+.suche-start input[type="search"]:focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; }
 
-/* gemeinsam.css makes this a flex row; centre it like the search field above. */
-body.landing .einstieg { margin: 0 auto; justify-content: center; flex-wrap: wrap; }
-body.landing .einstieg .llb-knopf { margin: 0 4px; }
+.start-aktionen, body.landing .einstieg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.start-aktionen .start-import-link { display: inline-flex; align-items: center; min-height: 44px; }
+.start-fortschritt {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+	gap: 8px;
+	list-style: none;
+	margin-block: 16px 0;
+	padding: 0;
+}
+.start-fortschritt .fortschritt-kachel { gap: .15rem; padding: 8px; height: 100%; }
+.start-fortschritt .fortschritt-kachel strong { font-size: var(--text-zwischen); line-height: var(--zeile-eng); }
+.start-fortschritt .fortschritt-kachel small { font-size: var(--text-klein); }
+.start-fortschritt .fortschritt-kachel .fortschritt-balken { height: 4px; }
+.start-fortschritt-werte { line-height: var(--zeile-label); }
+body.seite-start main .start-fortschritt a,
+body.seite-start main .zahlen a { text-decoration-line: none; }
+.start-fortschritt a:is(:hover, :focus-visible) .fortschritt-kachel-kopf { text-decoration: underline; }
+
+body.landing [hidden] { display: none !important; }
 
 /* The game's whole Middle-earth map behind the opening. On tablets and small
  * screens it stays a quiet, blurred texture: a phone would pay 200 kB for a
- * picture it can barely show. From 1100 px it becomes a visible map beside the
+ * picture it can barely show. From 1000 px it becomes a visible map beside the
  * text, faded into the page so every line keeps its contrast. */
 @media (min-width: 701px) and (max-width: 999px) {
 	body.landing .hero::before {
@@ -266,7 +281,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 }
 @media (min-width: 1000px) {
 	body.landing .hero {
-		min-height: 396px;
+		min-height: 330px;
 		padding: 40px 20px 32px;
 	}
 	body.landing .hero::before {
@@ -294,9 +309,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 			linear-gradient(180deg, var(--llb-palette-rgba-20-17-14-p55), var(--llb-palette-transparent) 32%,
 				var(--llb-palette-transparent) 68%, var(--llb-palette-rgba-20-17-14-p55));
 	}
-	body.landing .hero > * { margin-left: 0; margin-right: auto; max-width: 660px; }
-	body.landing .hero > .suche-start { margin-left: 0 !important; }
-	body.landing .einstieg { justify-content: flex-start; margin-left: 0 !important; }
+	body.landing .hero > * { margin-left: 0; max-width: min(620px, 58%); }
 }
 
 
@@ -310,7 +323,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 	display: flex;
 	flex-wrap: wrap;
 	gap: 10px 24px;
-	margin: 0 0 8px;
+	margin: 24px 0 8px;
 	padding: 20px 0;
 	list-style: none;
 	border-top: 1px solid var(--rand);
@@ -328,7 +341,9 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 .zahlen a:hover small,
 .zahlen a:focus-visible small { color: var(--text); text-decoration: underline; }
 .zahlen a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 4px; }
-.zahlen span { font-size: var(--text-abschnitt); color: var(--akzent); margin-right: 6px; }
+/* The figures are the page's only numbers; the serif carries them like a
+   title, the label beside them stays sans. */
+.zahlen span { font-family: var(--schrift-serif); font-size: var(--text-abschnitt-gross); font-weight: var(--gewicht-semibold); line-height: var(--zeile-titel); color: var(--text); margin-right: 6px; }
 .zahlen small { font-size: var(--text-fliesstext-kompakt); color: var(--schwach); }
 /* The date of the newest client data, right under the figures. */
 .zahlen-stand {
@@ -337,35 +352,34 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 	font-size: var(--text-fliesstext-kompakt);
 }
 
-.familien-karten {
+body.landing main > :is(.familien, .neuigkeiten, .start-extras) > h2 {
+	margin: 0 0 12px;
+	font-size: var(--text-abschnitt-gross);
+}
+.familien-karten, .start-extras-karten {
 	display: grid;
 	gap: 12px;
-	grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
+.start-extras-karten { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .familie-karte {
 	border: 1px solid var(--rand);
 	border-radius: 4px;
 	background: var(--fläche);
-	padding: 16px 16px 16px;
+	padding: 16px;
 }
-.familie-karte h4 { margin: 0 0 6px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); }
-.familie-karte h4 a { text-decoration: none; }
-.familie-karte h4 a:hover { text-decoration: underline; }
+.familie-karte h3, .familie-karte h4, .neuigkeit h3, .neuigkeit h4 {
+	margin: 0 0 6px;
+	font-size: var(--text-zwischen);
+	color: var(--text);
+	text-transform: none;
+	letter-spacing: normal;
+}
 .familie-karte p { margin: 0 0 10px; color: var(--schwach); font-size: var(--text-bedienung); }
-.familie-karte ul { margin: 0; padding: 0; list-style: none; font-size: var(--text-bedienung); }
+.familie-karte ul { margin: 0; padding: 0; list-style: none; }
+.familie-karte a { font-size: var(--text-bedienung); }
 .familie-karte li + li { margin-top: 6px; }
 .familie-karte li { color: var(--schwach); }
-
-.ki-gefaehrte-innen {
-	border: 1px solid var(--rand);
-	border-radius: 4px;
-	background: var(--fläche-hell);
-	padding: 20px 20px 20px;
-}
-.ki-gefaehrte h3 { margin: 0 0 8px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--text); }
-.ki-gefaehrte p { margin: 0 0 10px; max-width: 72ch; color: var(--text); font-size: var(--text-fliesstext-kompakt); }
-.ki-gefaehrte .ki-frage { color: var(--schwach); font-size: var(--text-normal); }
-.ki-gefaehrte .ki-aktion { margin: 12px 0 0; }
 
 .neuigkeit {
 	border-left: 3px solid var(--akzent);
@@ -373,24 +387,23 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 }
 .neuigkeit + .neuigkeit { margin-top: 20px; }
 .neuigkeit .datum { margin: 0; color: var(--schwach); font-size: var(--text-klein); letter-spacing: .06em; text-transform: uppercase; }
-.neuigkeit h4 { margin: 2px 0 6px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--text); }
+.neuigkeit h3 { margin-top: 2px; }
 .neuigkeit p { margin: 0 0 6px; color: var(--schwach); font-size: var(--text-fliesstext-kompakt); }
 .neuigkeit p:last-child { color: var(--text); }
 .neuigkeit a { color: var(--text); text-decoration: underline; text-underline-offset: .15em; }
 .neuigkeit a:hover, .neuigkeit a:focus-visible { color: var(--akzent); }
 
-body.landing .bild { margin: 32px 0 4px; }
-body.landing section { margin-top: 32px; }
+body.landing .familie-karte .bild { margin: 12px 0 0; }
+.familie-karte .bild a { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; }
+body.landing main > :is(.familien, .neuigkeiten, .start-extras) { margin-top: 24px; }
+body.landing .fortschritt-start-schritte { margin-block: 12px 0; }
 
 @media (max-width: 700px) {
-	body.landing .hero { padding: 24px 16px 24px; margin: 0; }
+	body.landing .hero { padding: 24px 0 12px; }
 	body.landing .hero h2 { font-size: var(--text-hero-mobil); }
 	body.landing .lead { font-size: var(--text-fliesstext-kompakt); }
-	.suche-start { flex-wrap: wrap; }
-	.suche-start input[type="search"] { flex: 1 1 100%; }
-	.suche-start .llb-knopf { flex: 1 1 100%; text-align: center; }
 	.zahlen { gap: 8px 16px; }
-	.zahlen span { font-size: var(--text-zwischen); }
+	.zahlen span { font-size: var(--text-abschnitt); }
 	.zahlen small { font-size: var(--text-bedienung); }
 	body.landing main { padding: 0 16px 40px; }
 }

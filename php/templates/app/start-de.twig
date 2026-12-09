@@ -1,152 +1,39 @@
-{% extends 'app/layout.twig' %}
-
-{% block koerper_attribute %} class="seite-start landing" data-seite="start"{% endblock %}
-
-{% block stile %}<link rel="stylesheet" href="/start.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/flaeche.css?v={{ asset_stand }}">
-<link rel="stylesheet" href="/fortschritt-dashboard.css?v={{ asset_stand }}">{% endblock %}
-
-{% block kopf_extra %}{% endblock %}
-
-{% block vor_haupt %}{% endblock %}
-
-{% block haupt %}
-<main>
-<section class="hero" data-start-standard style="--hero-bild: url('/karten/de/268437554.webp')">
-	<p class="dach">Der Herr der Ringe Online</p>
-	<h2>Dein Begleiter durch <em>Mittelerde</em>.</h2>
-	<p class="lead">Schlag Aufgaben, Taten, Gegenstände und Rezepte nach oder plane deine nächste Reise. Mit deinem Spielstand siehst du, was du schon erledigt hast, welche Rezepte du kennst und wie dein Ruf steht.</p>
-	<form class="suche-start" action="/de/suche/" method="get" role="search">
-		<label class="nur-leser" for="start-suche">Im Logbuch suchen</label>
-		<input id="start-suche" type="search" name="q" placeholder="Aufgabe, Gegenstand, Titel oder Reiseziel" autocomplete="off">
-		<button type="submit" class="llb-knopf" data-art="haupt" data-groesse="gross">Suchen</button>
-	</form>
-	<p class="einstieg">
-		<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/de/karte/">Zur Karte</a>
-		<a class="llb-knopf" data-groesse="gross" href="/de/spielstand/">Spielstand importieren</a>
-	</p>
-</section>
-<section class="hero hero-persoenlich" data-start-persoenlich hidden style="--hero-bild: url('/karten/de/268437554.webp')">
-	<p class="dach">Der Herr der Ringe Online</p>
-	<h2 data-persoenlich-name></h2>
-	<p class="lead" data-persoenlich-intro></p>
-	<div class="fortschritt-kacheln" data-start-kacheln>
-		<a class="fortschritt-kachel llb-flaeche" href="/de/karte/"><span class="fortschritt-kachel-kopf"><span>Aufgaben</span></span><strong data-start-quests>–</strong><em data-start-quests-von></em><span class="fortschritt-balken" hidden><i data-start-quests-bar></i></span><small>erledigt</small></a>
-		<a class="fortschritt-kachel llb-flaeche" href="/de/karte/taten/"><span class="fortschritt-kachel-kopf"><span>Taten</span></span><strong data-start-deeds>–</strong><em data-start-deeds-von></em><span class="fortschritt-balken" hidden><i data-start-deeds-bar></i></span><small>erledigt</small></a>
-		<a class="fortschritt-kachel llb-flaeche" href="/de/landmarke/"><span class="fortschritt-kachel-kopf"><span>Landmarken</span></span><strong data-start-landmarks>›</strong><em data-start-landmarks-von></em><span class="fortschritt-balken" hidden><i data-start-landmarks-bar></i></span><small>Entdeckungen belegt</small></a>
-		<a class="fortschritt-kachel llb-flaeche" href="/de/handwerk/rezepte/"><span class="fortschritt-kachel-kopf"><span>Handwerk</span></span><strong data-start-craft>–</strong><em data-start-craft-von></em><span class="fortschritt-balken" hidden><i data-start-craft-bar></i></span><small>Berufe</small></a>
-	</div>
-	<p class="einstieg"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/de/spielstand/" data-persoenlich-link></a></p>
-</section>
-
-<section class="fortschritt-start-schritte llb-flaeche" data-start-schritte hidden>
-	<h2>Nächste Schritte</h2>
-	<ul class="fortschritt-rat-liste" data-start-schritte-inhalt></ul>
-	<p class="fortschritt-start-mehr"><a href="/de/spielstand/">Alle Vorschläge im Dashboard →</a></p>
-</section>
-
-<ul class="zahlen" aria-label="Umfang des Katalogs">
-	<li><a href="/de/karte/"><span data-katalogzahl="aufgaben">{{ zahlen.aufgaben }}</span><small>Aufgaben</small></a></li>
-	<li><a href="/de/karte/taten/"><span data-katalogzahl="taten">{{ zahlen.taten }}</span><small>Taten</small></a></li>
-	<li><a href="/de/gegenstandssuche/"><span data-katalogzahl="gegenstaende">{{ zahlen.gegenstaende }}</span><small>Gegenstände</small></a></li>
-	<li><a href="/de/handwerk/rezepte/"><span data-katalogzahl="rezepte">{{ zahlen.rezepte }}</span><small>Rezepte</small></a></li>
-	<li><a href="/de/titel/"><span data-katalogzahl="titel">{{ zahlen.titel }}</span><small>Titel</small></a></li>
-	<li><a href="/de/tugend/"><span data-katalogzahl="tugenden">{{ zahlen.tugenden }}</span><small>Tugenden</small></a></li>
-	<li><a href="/de/reise/"><span data-katalogzahl="stationen">{{ zahlen.stationen }}</span><small>Reisestationen</small></a></li>
-</ul>
-{% if datenstand %}<p class="zahlen-stand">{% include 'components/datenstand.twig' %}</p>{% endif %}
-
-{% if ki_sichtbar %}<section class="ki-gefaehrte" aria-labelledby="ki-titel">
-	<div class="ki-gefaehrte-innen">
-		<h3 id="ki-titel">Dein KI-Gefährte für Mittelerde</h3>
-		<p class="ki-frage">„Welche Aufgaben in Breeland geben mir einen Bogen?“</p>
-		<p>Verbinde Claude oder Codex per MCP mit dem LOTRO Log Book. Dann fragst du im Chat nach Aufgaben, Taten und Gegenständen und bekommst Links zu den passenden Katalogseiten.</p>
-		<p class="ki-aktion"><a class="llb-knopf" data-art="haupt" data-groesse="gross" href="/de/im-chat/">KI verbinden und im Chat nachschlagen</a></p>
-	</div>
-</section>{% endif %}
-
-<section class="familien" aria-labelledby="familien-titel">
-	<h3 id="familien-titel">Was hast du als Nächstes vor?</h3>
-	<div class="familien-karten">
-		<article class="familie-karte">
-			<h4><a href="/de/karte/">Welt</a></h4>
-			<p>Folge der epischen Geschichte oder schau, was es abseits des Weges noch zu entdecken gibt.</p>
-			<ul>
-				<li><a href="/de/karte/">Aufgaben</a>: durch die Landschaften und Buch für Buch</li>
-				<li><a href="/de/karte/taten/">Taten</a>: was zu tun ist und was dir noch fehlt</li>
-				<li><a href="/de/reise/">Reise</a>: dein Weg von Stallmeister zu Stallmeister</li>
-			</ul>
-		</article>
-		<article class="familie-karte">
-			<h4><a href="/de/gegenstandssuche/">Gegenstände</a></h4>
-			<p>Ein besserer Bogen, Holz für die Werkbank oder etwas für den Kochtopf? Hier kannst du nachschlagen.</p>
-			<ul>
-				<li><a href="/de/gegenstandssuche/">Gegenstände</a>: Werte vergleichen und Fundorte nachschlagen</li>
-				<li><a href="/de/handwerk/rezepte/">Handwerk</a>: Rezepte, Zutaten und Rohstoffe</li>
-				<li><a href="/de/handwerk/rezepte/">Berufe</a>: von den ersten Versuchen zur Meisterschaft</li>
-			</ul>
-		</article>
-		<article class="familie-karte">
-			<h4><a href="/de/belohnungen/">Erfolge</a></h4>
-			<p>Ein neuer Titel oder eine stärkere Tugend: Finde ein Ziel, für das sich der Aufbruch lohnt.</p>
-			<ul>
-				<li><a href="/de/belohnungen/">Belohnungen</a>: was deine Aufgaben und Taten einbringen</li>
-				<li><a href="/de/titel/">Titel</a>: wie du sie dir verdienst</li>
-				<li><a href="/de/tugend/">Tugenden</a> und <a href="/de/ruf/">Ruf</a>: deine nächsten Ziele</li>
-			</ul>
-		</article>
-		<article class="familie-karte">
-			<h4><a href="/de/spielstand/">Dein Charakter</a></h4>
-			<p>Du bist schon weit gekommen. Behalte deine Abenteuer und dein Handwerk im Blick.</p>
-			<ul>
-				<li><a href="/de/spielstand/">Spielstand importieren</a>: deinen Fortschritt übernehmen</li>
-				<li><a href="/de/handwerk/rezepte/">Meine Berufe</a>: was du kannst und noch lernen möchtest</li>
-				<li><a href="/de/ruf/">Mein Ruf</a>: wo du dir einen Namen gemacht hast</li>
-			</ul>
-		</article>
-	</div>
-</section>
-
-<section class="neuigkeiten" aria-labelledby="neu-titel">
-	<h3 id="neu-titel">Neu im Logbuch</h3>
-	<article class="neuigkeit">
-		<p class="datum"><time datetime="2026-11-18">18. November 2026</time></p>
-		<h4>Ein Logbuch für ganz Mittelerde</h4>
-		<p>Schau auf der Karte nach, wo du Aufgaben, Taten und Auftraggeber findest. Im Nachschlagewerk kannst du auch Gebiete, Fraktionen und Instanzen erkunden oder nachsehen, woher ein Gegenstand kommt und welche Zutaten du für ein Rezept brauchst.</p>
-		<p>Importiere deinen Spielstand aus LOTRO Companion und verwalte mehrere Charaktere. Das Logbuch gibt es auf Deutsch, Englisch und Französisch. Manche Kartenorte und Spieldaten fehlen noch. <a href="/de/karte/">Logbuch entdecken</a></p>
-	</article>
-</section>
-
-<figure class="bild">
-	<a href="/de/karte/"><img src="bild/start.jpg" alt="Aufgabenkarte von Breeland im LOTRO Log Book" loading="lazy" width="1280" height="860"></a>
-	<figcaption>Unterwegs in Breeland: Aufgaben finden und den nächsten Weg planen.</figcaption>
-</figure>
-
-<section class="import" aria-labelledby="import-titel">
-	<h3 id="import-titel">Mit deinem Spielstand</h3>
-	<p>So viele Wege liegen schon hinter dir. Übernimm deinen Spielstand mit LOTRO Companion und sieh nach, welche Aufgaben und Taten du vollendet hast, welche Rezepte du kennst und wie dein Ruf steht. Deine Charakterdaten bleiben auf deinem Rechner.</p>
-	<p><a class="llb-knopf" data-groesse="gross" href="/de/spielstand/">Spielstand importieren</a> <a href="/de/companion/">So geht es mit LOTRO Companion</a></p>
-</section>
-
-<section class="plugin" aria-labelledby="plugin-titel">
-	<h3 id="plugin-titel">Auch im Spiel: Magic Quest Log</h3>
-	<p>Das zugehörige Plugin zeigt Aufgaben, Taten und deinen Fortschritt direkt in LOTRO. Für diese Website brauchst du es nicht.</p>
-	<p><a class="llb-knopf" data-groesse="gross" href="/de/plugin/">Plugin fürs Spiel</a></p>
-</section>
-
-<section class="feedback">
-	<h3>Etwas falsch gefunden?</h3>
-	<p>Eine Aufgabe fehlt, ein Weg stimmt nicht oder etwas funktioniert nicht? Schreib mir an <a href="mailto:llb@sirhexalot.de">llb@sirhexalot.de</a> oder melde es auf <a href="https://github.com/Sirhexalot/lotro-log-book/issues" rel="noopener" target="_blank">GitHub</a>.</p>
-</section>
-</main>
-{% endblock %}
-
-{% block skripte %}
-<script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
-<script src="/sprache.js?v={{ asset_stand }}" defer></script>
-<script src="/speicher.js?v={{ asset_stand }}" defer></script>
-<script src="/fortschritt-dashboard.js?v={{ asset_stand }}" defer></script>
-<script src="/menue.js?v={{ asset_stand }}" defer></script>
-<script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
-{% endblock %}
+{% extends 'app/start.twig' %}
+{% set links = {
+	map: '/de/karte/', deeds: '/de/karte/taten/', search: '/de/suche/', progress: '/de/spielstand/',
+	landmarks: '/de/landmarke/', items: '/de/gegenstandssuche/', barter: '/de/tausch/',
+	resources: '/de/vorkommen/', recipes: '/de/handwerk/rezepte/', rewards: '/de/belohnungen/',
+	titles: '/de/titel/', virtues: '/de/tugend/', travel: '/de/reise/', reputation: '/de/ruf/', chat: '/de/im-chat/'
+} %}
+{% set start = {
+	game: 'Der Herr der Ringe Online', title: 'Mittelerde zum Nachschlagen',
+	intro: 'Finde Aufgaben und Taten auf der Karte. Schau nach, woher ein Gegenstand kommt, wo du Rohstoffe findest oder welche Zutaten ein Rezept braucht.',
+	welcome: 'Willkommen zurück,', personalIntro: 'Dein Fortschritt auf einen Blick.',
+	searchLabel: 'Im Logbuch suchen', searchHint: 'Aufgabe, Gegenstand oder Ort', search: 'Suchen',
+	map: 'Karte öffnen', progress: 'Fortschritt ansehen', import: 'Spielstand importieren',
+	quests: 'Aufgaben', questsDone: 'erledigt', deeds: 'Taten', deedsDone: 'erledigt',
+	landmarks: 'Landmarken', landmarksDone: 'nachgewiesene Entdeckungen', craft: 'Handwerk', craftDone: 'Stufen gemeistert',
+	steps: 'Nächste Schritte', moreSteps: 'Alle Vorschläge ansehen', explore: 'Was hast du vor?',
+	world: 'Welt', epic: 'Epische Geschichte', travel: 'Stallmeisterroute planen',
+	breeLink: 'Breeland auf der Karte',
+	items: 'Gegenstände', findItems: 'Ausrüstung und Quellen finden', barter: 'Tauschangebote prüfen',
+	resources: 'Rohstoffe auf der Karte finden', findRecipes: 'Rezepte und Zutaten nachschlagen',
+	achievements: 'Erfolge', rewards: 'Gegenstandsbelohnungen finden', findTitles: 'Titel verdienen', findVirtues: 'Tugenden nachschlagen',
+	character: 'Dein Charakter', characterIntro: 'Mit deinem Spielstand siehst du erledigte Aufgaben und Taten, deinen Ruf und gelernte Rezepte.',
+	reputation: 'Mein Ruf', knownRecipes: 'Meine Rezepte', recipes: 'Rezepte', titles: 'Titel', virtues: 'Tugenden',
+	stations: 'Reisestationen', catalogue: 'Umfang des Katalogs', news: 'Neu im Logbuch', extras: 'Mehr Möglichkeiten',
+	companion: 'LOTRO Companion', importIntro: 'Übernimm den Fortschritt deiner Charaktere aus LOTRO Companion.',
+	updateIntro: 'Übernimm deinen neuesten Stand erneut aus LOTRO Companion.', update: 'Spielstand aktualisieren',
+	companionHelp: 'Anleitung zu LOTRO Companion',
+	plugin: 'Magic Quest Log fürs Spiel', pluginIntro: 'Sieh Aufgaben, Taten und deinen Fortschritt direkt in LOTRO.',
+	pluginLink: 'Plugin fürs Spiel', chat: 'Im Chat nachschlagen',
+	chatQuestion: '„Welche Aufgaben in Breeland geben mir einen Bogen?“', chatLink: 'Logbuch mit deinem Chat verbinden'
+} %}
+{% set news = [
+	{date: '2026-12-08', title: 'Aufgaben und Taten schneller finden',
+	 text: 'Wähle eine Landschaft auf der Karte oder durchsuche alle Einträge nach Thema, Gebiet und Stufe.',
+	 url: links.map, link: 'Zur Aufgabenübersicht'},
+	{date: '2026-12-04', title: 'Rohstoffvorkommen auf der Karte',
+	 text: 'Finde Sammelstellen nach Beruf, Handwerksstufe und Landschaft.',
+	 url: links.resources, link: 'Zu den Vorkommen'}
+] %}

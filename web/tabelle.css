@@ -85,8 +85,18 @@
 .llb-tabelle .gs-zeile .gs-meta,
 .llb-tabelle .gs-zeile .mql-row-eignung { grid-column: 2; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .llb-tabelle .gs-zeile .gs-name { grid-row: 1; }
-.llb-tabelle .gs-zeile .gs-meta { grid-row: 2; }
+.llb-tabelle .gs-zeile .gs-meta {
+	grid-row: 2;
+	font-size: var(--text-bedienung);
+	line-height: var(--zeile-zusatz);
+}
 .llb-tabelle .gs-zeile .mql-row-eignung { grid-row: 3; display: block; }
+/* The text block fills the icon tile: the name sits on the top edge, the second
+ * line on the bottom edge. A suitability chip closes the block instead, so that
+ * kind of row keeps its tight stack. */
+.llb-tabelle .gs-zeile:has(.gs-meta):not(:has(.mql-row-eignung:not([hidden]))) { grid-template-rows: auto 1fr; }
+.llb-tabelle .gs-zeile:has(.gs-meta):not(:has(.mql-row-eignung:not([hidden]))) > :is(.mql-row-icon, .bl-symbol) { grid-row: 1 / span 2; }
+.llb-tabelle .gs-zeile:has(.gs-meta):not(:has(.mql-row-eignung:not([hidden]))) .gs-meta { align-self: end; }
 /* A finder row selects the quest instead of opening a page. */
 .llb-tabelle .gs-zeile:is(button) {
 	width: 100%;
@@ -100,4 +110,3 @@
 .llb-tabelle .gs-zeile:is(button):focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .llb-tabelle .gs-zeile:hover .gs-name,
 .llb-tabelle .gs-zeile:focus-visible .gs-name { color: var(--akzent); text-decoration: underline; }
-

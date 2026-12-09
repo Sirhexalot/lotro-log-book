@@ -4115,7 +4115,8 @@
 
 		// --- Prerequisites ----------------------------------------------
 		if (quest.v || quest.vo || quest.vl || quest.vb) {
-			var bedingungen = abschnitt('detail-voraussetzungen', t('voraussetzungen'));
+			// The block appears only once a visible prerequisite exists; a missing
+			// quest id must not leave an empty surface behind.
 			var ul2 = eltern('ul', null);
 			ul2.className = 'detail-bedingungen';
 			function punkt(text, ok) {
@@ -4138,7 +4139,10 @@
 			if (quest.vl) { punkt(t('stufe') + ' ' + quest.vl, charakterStufe ? charakterStufe >= quest.vl : null); }
 			(quest.v || []).forEach(function (id) { aufgabe(id); });
 			(quest.vo || []).forEach(function (id) { aufgabe(id, t('eine_davon') + ' '); });
-			if (ul2.children.length) { bedingungen.appendChild(ul2); }
+			if (ul2.children.length) {
+				var bedingungen = abschnitt('detail-voraussetzungen', t('voraussetzungen'));
+				bedingungen.appendChild(ul2);
+			}
 		}
 
 		// --- Chain -------------------------------------------------------

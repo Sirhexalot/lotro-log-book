@@ -89,7 +89,7 @@ a:hover, a:focus-visible { color: var(--akzent); }
 .gs-name { color: inherit; font-size: var(--text-fliesstext-kompakt); }
 .gs-name.q1 { color: var(--selten-1); } .gs-name.q2 { color: var(--selten-2); } .gs-name.q3 { color: var(--selten-3); }
 .gs-name.q4 { color: var(--selten-4); } .gs-name.q5 { color: var(--selten-5); }
-.gs-meta { grid-column: 2; color: var(--schwach); font-size: var(--text-klein); }
+.gs-meta { grid-column: 2; color: var(--schwach); font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); }
 .gs-werte { grid-column: 2; color: var(--text); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
 .gs-leer { padding: 12px 4px; color: var(--schwach); }
 .gs-mehr-feld { margin: 16px 0 0; }

@@ -217,12 +217,10 @@ templates `app/chat-<lang>.twig` hold the wording:
 `web/chat.js` only adds the copy step (`data-kopiere`); without JavaScript every
 text stays readable. `web/chat.css` holds the prompt boxes and the bordered
 feedback block. `web/menue.js` reads the optional `data-feedback-bezug` before
-falling back to `main h1`. The start page shows
-the block **Dein KI-Gefährte für Mittelerde** (EN "Your AI companion for
-Middle-earth", FR "Votre compagnon IA pour la Terre du Milieu") between the
-catalogue numbers and the family tiles, so it stands above **Was hast du als
-Nächstes vor?**; both footers link the page next to Plugin. The block names MCP on
-purpose: the connection is what makes the answers possible.
+falling back to `main h1`. The start page shows **Im Chat nachschlagen** in the
+extras section after the news, alongside LOTRO Companion and Magic Quest Log.
+It gives one example question and links to the guide, where players can set up
+the MCP connection. Both footers link the guide next to Plugin.
 
 ## Release switch
 

@@ -27,7 +27,7 @@
 .giver-kinder[hidden] { display: none; }
 .giver-kind { padding-left: 0; }
 .landmarken-gebietgruppe { margin: .35rem 0 .5rem; padding-left: .55rem; border-left: 2px solid var(--rand); }
-.landmarken-gebietgruppe > strong { display: block; margin: 0 0 .15rem; color: var(--text); font-size: var(--text-bedienung); font-weight: var(--gewicht-semibold); }
+.landmarken-gebietgruppe > strong { display: block; margin: 0 0 .15rem; color: var(--akzent); font-size: var(--text-bedienung); font-weight: var(--gewicht-semibold); }
 .landmarken-gebietgruppe[data-gebietgruppe="east-rohan"] { border-left-color: var(--llb-palette-7eb6c6); }
 .landmarken-gebietgruppe[data-gebietgruppe="west-rohan"] { border-left-color: var(--llb-palette-c5a56b); }
 .landmarken-gebietgruppe[data-gebietgruppe="dunland"] { border-left-color: var(--llb-palette-83a276); }

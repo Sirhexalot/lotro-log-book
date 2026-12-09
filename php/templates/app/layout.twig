@@ -61,7 +61,7 @@
 			<p class="footer-statistik">
 			<span data-statistik-aktiv hidden><a class="unterwegs-symbol" href="https://icons8.com/icon/TZNgFj31O74L/gandalf" target="_blank" rel="noopener" aria-label="Gandalf icon by Icons8"><img src="/bild/gandalf.png" alt=""></a><span data-statistik-aktiv-text></span></span>
 			</p>
-			{% if datenstand %}<p class="footer-stand">{% include 'components/datenstand.twig' %}</p>{% endif %}
+			{% block footer_datenstand %}{% if datenstand %}<p class="footer-stand">{% include 'components/datenstand.twig' %}</p>{% endif %}{% endblock %}
 		</div>
 		<nav class="sprachen" aria-label="Sprache">{% for sprache in sprachen %}<a href="{{ sprache.url }}" hreflang="{{ sprache.lang }}" lang="{{ sprache.lang }}"{% if sprache.aktiv %} aria-current="page"{% endif %}><span aria-hidden="true">{% if sprache.lang == 'de' %}🇩🇪{% elseif sprache.lang == 'en' %}🇬🇧{% else %}🇫🇷{% endif %}</span> {{ sprache.label }}</a>{% endfor %}</nav>
 		<p class="footer-rechts">{% include '_feedback_footer.twig' %}{% if ki_sichtbar %} · <a href="/{{ lang }}/{{ chat_segmente[lang] }}/">{{ chat_texte[lang] }}</a>{% endif %} · <a href="/{{ lang }}/plugin/">Plugin</a> · <a href="/impressum.html?lang={{ lang }}">Impressum</a> · <a href="/datenschutz.html?lang={{ lang }}">Datenschutz</a></p>

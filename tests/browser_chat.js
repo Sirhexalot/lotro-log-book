@@ -99,8 +99,8 @@ const seiten = [
 			assert.equal(await page.locator('.ki-gefaehrte').count(), 1, design + ': Startseitenblock fehlt');
 			assert.match(await page.locator('.ki-gefaehrte a').first().getAttribute('href'), /\/de\/im-chat\/$/);
 			const kiOben = (await page.locator('.ki-gefaehrte').boundingBox()).y;
-			const familienOben = (await page.locator('.familien').boundingBox()).y;
-			assert.equal(kiOben < familienOben, true, design + ': KI-Block steht nicht über den Familien');
+			const neuigkeitenOben = (await page.locator('.neuigkeiten').boundingBox()).y;
+			assert.ok(kiOben > neuigkeitenOben, design + ': Chat-Hinweis steht nicht bei den Extras nach den Neuigkeiten');
 			const nav = page.locator('.chat-nav-link');
 			assert.equal(await nav.count(), 1, design + ': Menü-Link zur Anleitung fehlt');
 			assert.match(await nav.getAttribute('href'), /\/de\/im-chat\/$/);
