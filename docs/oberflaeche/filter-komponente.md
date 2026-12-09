@@ -89,6 +89,48 @@ without its own value (the landmark area groups) is a `heading` node: it is
 not selectable and appears with its children. The older form/markup scan stays
 in `filter-server.js` for lists without a model.
 
+### Progressive loading (09.12.2026)
+
+Server lists opt in with `pagination.auto` in their definition. The client then
+appends the next block on the sentinel through the same request and the same
+state (`page + 1`); no fragment endpoint and no second data path. Without the
+flag a `kind:page` list keeps its server pager, so bosses and instances are
+unchanged.
+
+Rules the shell owns:
+
+- A filter, search or sort change replaces the list and starts at page 1; only
+  an unchanged question appends.
+- A changed total or sort between two pages replaces the list instead of
+  appending; a page out of sequence never appends.
+- Appended rows are imported from the response `tbody`; an already present
+  link is not appended twice.
+- The total stays the server total. The URL follows the newest page with
+  `replaceState`; the remembered filter state stores the question and starts
+  again at page 1.
+- The focusable **Weitere anzeigen** button stays visible while more rows
+  exist, also where the observer is active. After five automatic blocks it is
+  the only way on; one click re-arms five more. A direct `?page=N` answers with
+  that page.
+- A visually hidden polite live region names each appended block once; the end
+  of the list is stated once with the button gone.
+- A failed append keeps the shown rows, shows the existing error row and
+  retries the same page; an in-flight request is aborted when the question
+  changes.
+- After an explicit click focus moves to the first appended row; appended rows
+  fire `mql:filterchange`, so suitability and the faction reputation column are
+  decorated again. The server pager stays in the source and is hidden only
+  after mounting.
+
+`web/katalogseiten.js` does the same for the plain alphabetical indexes
+(200 rows per server page, three automatic blocks, address unchanged). The deed
+index page 1 keeps the client filter; its server list is now visible without
+JavaScript and hidden only when the filter mounts.
+
+Checked by `tests/browser_nachladen.js` (DE/EN/FR, desktop and 390 px, direct
+page address, error/retry, end state, sets, vendor sources, plain indexes and
+the no-JS deed index) and `tests/test_listen_nachladen.py`.
+
 ### Wording of the component (05.12.2026)
 
 `filter-ui.js` holds no text of its own beyond the fallback table it reads from

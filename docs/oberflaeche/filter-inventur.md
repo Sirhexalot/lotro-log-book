@@ -89,8 +89,10 @@ direction, `aria-sort` names the state.
   in the reference. Quest and deed lists carry the control in the progress cell.
 - **Unknown levels** stand last in both directions, the name is the tie-breaker.
   The rule is unchanged, see [Filter memory and sorting](filter-sortierung.md).
-- **Page links** stay in the no-JS source of catalogue pages. In the browser both
-  kinds become scrolling, "Weitere anzeigen" stays as the fallback.
+- **Page links** stay in the no-JS source of catalogue pages. In the browser
+  both kinds become scrolling: client lists extend `kind:limit`, server lists
+  append the next server page (`pagination.auto`), and "Weitere anzeigen"
+  stays the focusable fallback once the automatic budget is spent.
 - **The chance of instance loot** depends on level, tier and players of the
   chest; it is a value, not a sort key.
 - **Rewards stay a source browser.** Name sorts, rarity and suitability filter.

@@ -1,9 +1,11 @@
 # Progressive loading for the paginated catalogue lists
 
-Status: planned. This file is the binding work order for the automatic loading
-of the next block on the public catalogue lists. No code is part of this step;
-the implementation follows on its own branch after the running NPC/map release
-has passed its live gate.
+Status: implemented on branch `feature/catalogue-infinite-scroll`; not
+released. The shared server append, the eight server lists, sets, the vendor
+and barter source groups, the plain alphabetical indexes and the deed no-JS
+fix are in the working tree, with `tests/test_listen_nachladen.py` and
+`tests/browser_nachladen.js`. Nothing is uploaded; a release stays with its
+own session after the live gate.
 
 ## Goal
 
@@ -223,18 +225,44 @@ page 1 unchanged and usable without JavaScript, deed pages 2+ append.
 Stage 5: keyboard and screen reader pass, 200 % zoom, end state once, error and
 retry, no duplicate append under rapid scrolling, documentation updated.
 
-## Open decisions
+## Decisions taken
 
-1. Reload and back on `?page=N`: show only that page, backfill earlier pages
-   with a cap, or move the list to a loaded-count address.
-2. Automatic budget: unlimited, or a cap followed by the focusable control;
-   keep the 30-row step or introduce a larger block.
-3. Scope: only the interactive catalogues, or also the plain alphabetical SEO
-   indexes.
-4. Whether bosses and instances should follow the 30-row rhythm at all.
-5. Whether the global search's 300-hit cap becomes its own task.
-6. Whether the map list is documented only as already progressive or joins the
-   shared behaviour.
+1. **Reload and back on `?page=N`:** the address answers with exactly that
+   server page; scrolling continues from it. There is no backfill of earlier
+   pages. The address follows the newest loaded page with `replaceState`, so
+   scrolling does not fill the browser history. The remembered filter state
+   keeps the question only and starts again at page 1; a return to the list
+   does not open at scroll depth 10.
+2. **Automatic budget:** five automatic blocks, then the focusable
+   **Weitere anzeigen** button. One click re-arms five more. The 30-row server
+   step stays; the plain indexes keep their 200-row step with three automatic
+   blocks.
+3. **Scope:** all three groups — the eight server lists, the client lists
+   (sets and the vendor/barter source groups) and the plain alphabetical
+   indexes. The deed index page 1 keeps its client filter and gets its no-JS
+   fallback fixed.
+4. **Bosses and instances** stay at 200 rows and keep no pager; they are not
+   part of this work order.
+5. **The global search's 300-hit cap** is unchanged and stays its own task;
+   it is no pagination.
+6. **The map list** stays as it is and is only documented as already
+   progressive.
+
+## Implemented surfaces
+
+- Shared: `pagination.auto` in the server definition, append in
+  `web/filter-ui.js` and `web/filteradapter.js`, the focusable button, polite
+  announcements, the end state, abort/dedupe/retry and the decoration event.
+- Server lists: mounts, titles, quest givers, vendors, barter, factions,
+  resources, landmarks.
+- Client lists: sets switch to `kind:limit`; `?page=N` opens the first
+  `N × 30` rows and leaves the address alone. The vendor and barter source
+  groups on item and recipe pages do the same. `web/sets-filter.js` is now
+  trackable (the `sets-*.js` ignore pattern had hidden the hand-written file).
+- Plain indexes: quests, deeds (pages 2+), recipes and areas append their
+  next 200-row server page; the nav links stay in the source (`rel="prev"`/
+  `rel="next"`), the address does not change, and the deed index page 1 shows
+  its server list again without JavaScript.
 
 ## Release separation
 
