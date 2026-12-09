@@ -202,11 +202,43 @@ try {
     $mcpDaten = ['stand' => gmdate('c'), 'tag' => $tag, 'zeitraum' => 7]
         + $mcp->bericht($tag, 7);
     $mcpDaten['werte'] = $mcp->valueReport($tag);
+    $mcpWerte = $mcpDaten['werte'];
+    if ($mcpWerte !== []) {
+        $ueberschrift = 'MCP-Nutzung am ' . $tag . ' (UTC)';
+        $zusammenfassung = sprintf(
+            'HTTP-Anfragen: %d. Werkzeugaufrufe: %d. Verbindungsaufbauten: %d (keine Nutzerzahl).',
+            array_sum($mcpWerte['accept_language'] ?? []),
+            $mcpDaten['gesamt'],
+            array_sum($mcpWerte['initialize_client'] ?? []),
+        );
+        $html .= '<h2>' . $ueberschrift . '</h2><p>' . $zusammenfassung . '</p>';
+        $text .= "\n" . $ueberschrift . "\n" . $zusammenfassung . "\n";
+        $felder = [
+            'accept_language' => 'Gemeldete Sprache (HTTP-Anfragen)',
+            'initialize_client' => 'Verbindungsaufbauten nach Client',
+            'area' => 'Häufigste Gebiete (Katalog-ID)', 'id' => 'Häufigste Eintrags-IDs',
+            'min_level' => 'Häufigste Untergrenzen (Stufe)', 'max_level' => 'Häufigste Obergrenzen (Stufe)',
+            'category' => 'Häufigste Gegenstandskategorien',
+        ];
+        foreach ($felder as $feld => $titel) {
+            $werte = array_slice($mcpWerte[$feld] ?? [], 0, 5, true);
+            if ($werte === []) {
+                continue;
+            }
+            $teile = [];
+            foreach ($werte as $wert => $zahl) {
+                $teile[] = $wert . ' (' . $zahl . ')';
+            }
+            $zeile = $titel . ': ' . implode(', ', $teile);
+            $html .= '<p>' . htmlspecialchars($zeile, ENT_QUOTES) . '</p>';
+            $text .= $zeile . "\n";
+        }
+    }
     if (!$optionen['trocken']) {
         $mcp->pruneValues();
+        @file_put_contents($root . '/phptmp/llb-mcp-bericht.json',
+            json_encode($mcpDaten, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     }
-    @file_put_contents($root . '/phptmp/llb-mcp-bericht.json',
-        json_encode($mcpDaten, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 } catch (\Throwable) {
     // The page-view report must not fail because the MCP counter is quiet.
 }

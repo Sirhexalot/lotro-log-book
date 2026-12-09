@@ -28,8 +28,9 @@ is read-only and serves the public catalogue only.
 - [x] Daily counts of confirmed filter values, entry IDs, HTTP language buckets
       and client families on `initialize` in `llb_mcp_wert`. No free text or
       source identifiers; 365 UTC days of value counts.
-- [ ] Apply `deploy/mcp-werte-schema.sql` on the host for the next MCP release
-      and verify the report against a live test call.
+- [x] Apply `deploy/mcp-werte-schema.sql` on the host (confirmed by the operator).
+- [ ] Deploy the MCP counters and the expanded daily report, then verify both
+      against a live test call.
 - [x] `^mcp/?$` in the PHP rewrite block (`tools/umschalten.py`).
 - [x] `llms.txt` names the endpoint; release guard checks `Mcp.php` and the
       index files.

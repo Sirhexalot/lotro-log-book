@@ -29,12 +29,12 @@ run writes `phptmp/llb-mcp-bericht.json`; failures go to
 1. **Own cron job** in konsoleH (Settings → Cronjob Manager), like the entity
    report: interpreter `/usr/bin/php84`, script
    `/usr/www/users/<konto>/mm/php/cron/mcp-bericht.php`, schedule `0 9 * * *`.
-2. **Without a second cron job:** the existing 08:00 `php/cron/report.php` also
-   writes `phptmp/llb-mcp-bericht.json`. The OpenChamber task **LOTRO
-   MCP-Nutzung morgens 09:05** reads that file over FTPS, compares it with the
-   previous day and reports totals, empty-result rate, errors and new filter
-   patterns. It changes no repository or server file except its own state under
-   `~/.cache/llb-mcp-bericht.json`.
+2. **Without a second cron job:** the existing 08:00 `php/cron/report.php`
+   includes a compact section for the preceding UTC day in both versions of
+   the page-view email. It shows request, tool-call and handshake totals,
+   reported languages and clients, and selected top catalogue values.
+   The job also writes `phptmp/llb-mcp-bericht.json` for automated evaluation.
+   Dry runs print the email without writing the hand-off file.
 
 Apply `deploy/mcp-nutzung-schema.sql` and `deploy/mcp-werte-schema.sql` by
 hand in the same database. The regular jobs keep 365 UTC days in the value
