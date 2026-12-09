@@ -3,23 +3,26 @@
 	'use strict';
 	var root = document.documentElement;
 	var current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-	var lang = (document.documentElement.lang || 'de').slice(0, 2);
-	var words = {
+	var labels = {
 		de: { light: 'Hell', dark: 'Dunkel', label: 'Darstellung wechseln' },
 		en: { light: 'Light', dark: 'Dark', label: 'Change appearance' },
 		fr: { light: 'Clair', dark: 'Sombre', label: 'Changer l’apparence' }
-	}[lang] || { light: 'Light', dark: 'Dark', label: 'Change appearance' };
+	};
+
+	function updateButton() {
+		var lang = (root.lang || 'de').slice(0, 2);
+		var words = labels[lang] || labels.en;
+		button.textContent = current === 'light' ? '☀ ' + words.light : '☾ ' + words.dark;
+		button.setAttribute('aria-pressed', String(current === 'light'));
+		button.setAttribute('aria-label', words.label + ': ' + words[current]);
+	}
 
 	function apply(theme) {
 		current = theme === 'light' ? 'light' : 'dark';
 		root.setAttribute('data-theme', current);
 		root.style.colorScheme = current;
 		try { window.localStorage.setItem('mql.theme', current); } catch (_) {}
-		if (button) {
-			button.textContent = (current === 'light' ? '☀ ' + words.light : '☾ ' + words.dark);
-			button.setAttribute('aria-pressed', String(current === 'light'));
-			button.setAttribute('aria-label', words.label + ': ' + words[current]);
-		}
+		updateButton();
 	}
 
 	var header = document.querySelector('.kopf .menue') ||
@@ -31,4 +34,5 @@
 	button.addEventListener('click', function () { apply(current === 'dark' ? 'light' : 'dark'); });
 	header.appendChild(button);
 	apply(current);
+	new MutationObserver(updateButton).observe(root, { attributes: true, attributeFilter: ['lang'] });
 })();

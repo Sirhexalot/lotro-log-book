@@ -114,7 +114,10 @@ class ThemeTest(unittest.TestCase):
             source = page.read_text(encoding='utf-8')
             if 'gemeinsam.css' in source:
                 self.assertIn('theme-init.js', source, page.name)
-                self.assertIn('theme-light.css', source, page.name)
+                if page.name == '404.html':
+                    self.assertNotIn('theme-light.css', source, page.name)
+                else:
+                    self.assertIn('theme-light.css', source, page.name)
                 self.assertIn('theme.js', source, page.name)
 
     def test_theme_assets_are_packaged_and_generated_catalog_pages_load_them(self):

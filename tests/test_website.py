@@ -64,6 +64,18 @@ class WebsiteBuildTests(unittest.TestCase):
         self.assertIn('insertBefore(j,f)', text)
         self.assertNotIn('insertBefore(j,s)', text)
 
+    def test_error_page_assets_resolve_from_deep_missing_urls(self):
+        source = BUILD.WEB / '404.html'
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / source.name
+            page.write_bytes(source.read_bytes())
+            BUILD.stemple_html(page, 'testversion')
+            text = page.read_text(encoding='utf-8')
+        for asset in ('theme-init.js', 'theme.js', 'gemeinsam.css', 'knopf.css'):
+            with self.subTest(asset=asset):
+                self.assertIn(f'="/{asset}?v=testversion"', text)
+        self.assertIn('src="//gc.zgo.at/count.js"', text)
+
 
 if __name__ == '__main__':
     unittest.main()

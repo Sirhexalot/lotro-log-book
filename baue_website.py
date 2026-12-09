@@ -27,7 +27,7 @@ HIER = Path(__file__).resolve().parent
 WEB = HIER / 'web'
 SPRACHEN = ('de', 'en', 'fr')
 
-DATEIEN = ('app.js', 'start.css', 'style.css', 'gemeinsam.css', 'sets.css', 'landschaft.css', 'aufgabenfinder.css', 'aufgabenfinder.js', 'filter-ui.css', 'filterzustand.js',
+DATEIEN = ('app.js', 'start.css', 'style.css', 'gemeinsam.css', 'knopf.css', 'sets.css', 'landschaft.css', 'aufgabenfinder.css', 'aufgabenfinder.js', 'filter-ui.css', 'filterzustand.js',
            'filtergedaechtnis.js', 'filteradapter.js', 'filter-texte.js', 'filter-ui.js', 'karten-aufgabenfilter.js', 'favicon.svg', 'texte-i18n.js',
            'sprache.js', 'speicher.js', 'menue.js', 'theme.js', 'theme-init.js', 'theme-light.css', 'symbole.js', 'companion.js', 'reise.js', 'reise.css', 'reise.html',
            'spielstand.js', 'plugin.js', 'anleitung.js', 'referenz.js', 'ruf.js', 'belohnungen.js', 'gegenstand.js', 'rezepte.js',
@@ -52,6 +52,14 @@ def kopiere(ziel):
         if not quelle.is_file():
             raise SystemExit('MISSING: %s' % quelle)
         shutil.copy2(quelle, ziel / name)
+    # The PHP routes have no equivalent directories in the legacy static build.
+    fehlerseite = ziel / '404.html'
+    text = fehlerseite.read_text(encoding='utf-8')
+    for sprache, start, suche in (('de', 'start', 'suche'), ('en', 'start-en', 'search'),
+                                  ('fr', 'start-fr', 'recherche')):
+        text = text.replace(f'href="/{sprache}/"', f'href="/{start}.html"')
+        text = text.replace(f'href="/{sprache}/{suche}/"', f'href="/suche.html?lang={sprache}"')
+    fehlerseite.write_text(text, encoding='utf-8')
     for name in BILDER:
         quelle = WEB / name
         if not quelle.is_file():
@@ -98,6 +106,14 @@ def index_bauen(ziel):
         (ziel / name).write_text(text, encoding='utf-8')
 
 
+def stemple_html(datei, marke):
+    """Version a page's local script and stylesheet URLs."""
+    text = datei.read_text(encoding='utf-8')
+    text = re.sub(r'(<(?:script|link)[^>]+(?:src|href)=")(/?[\w.-]+\.(?:js|css))(")',
+                  lambda m: m.group(1) + m.group(2) + '?v=' + marke + m.group(3), text)
+    datei.write_text(text, encoding='utf-8')
+
+
 def stempeln(ziel):
     """Version tag on every static script and stylesheet of the HTML pages.
 
@@ -141,12 +157,8 @@ def stempeln(ziel):
                                    % daten.hexdigest()[:10], encoding='utf-8')
     for seite in ('index.html', 'spielstand.html', 'plugin.html', 'companion.html', 'ruf.html', 'handwerk.html', 'belohnungen.html', 'reise.html',
                   'start.html', 'start-en.html', 'start-fr.html', 'impressum.html', 'datenschutz.html', 'suche.html',
-                  'gegenstaende.html'):
-        datei = ziel / seite
-        text = datei.read_text(encoding='utf-8')
-        text = re.sub(r'(<(?:script|link)[^>]+(?:src|href)=")([\w.-]+\.(?:js|css))(")',
-                      lambda m: m.group(1) + m.group(2) + '?v=' + marke + m.group(3), text)
-        datei.write_text(text, encoding='utf-8')
+                  'gegenstaende.html', '404.html'):
+        stemple_html(ziel / seite, marke)
     return marke
 
 
