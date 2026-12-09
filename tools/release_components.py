@@ -78,7 +78,7 @@ def classify(relative: str | Path) -> str | None:
     top = parts[0]
     if top not in _KNOWN_DIRS and len(parts) > 1:
         raise ReleaseError(f"Unbekannter Releaseordner: {path}")
-    if top in {"bild", "fonts", "gelaende", "karten"}:
+    if top in {"bild", "start-bilder", "fonts", "gelaende", "karten"}:
         return "assets"
     # The recognition shards are generated data (tools/build_gegenstand_erkennung.py),
     # like the map and note shards.
