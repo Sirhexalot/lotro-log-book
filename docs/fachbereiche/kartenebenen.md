@@ -21,7 +21,7 @@ and the layer switches below it:
 
 | Row | Source category | Content |
 | --- | --- | --- |
-| Kartenzeichen (group) | map notes (`MapNote_Type`) | the game's own 25 map signs, as before |
+| Kartenzeichen (group) | map notes (`MapNote_Type`) | the remaining 21 map signs (the game's 25 filter entries, 23 with points; 55/57 moved to their own switches) |
 | Pflanzen | 77 | wild plants and field crops |
 | Tiere | 78 | animals |
 | Gegner | 71 | enemies |
@@ -32,10 +32,12 @@ and the layer switches below it:
 | Marksteine | class 804, travel link 3 | milestones of the world |
 | Jäger-Lagerfeuerstätten | class 804, travel link 12 | hunter camp sites of the world |
 
-Only the 25 map signs are folded away, because only they are a long list. A
-layer is one row with checkbox, colour and its number of points on the current
-map; a group around a single switch would hide it instead of shortening the
-panel. A map without any layer points hides the rows and their note entirely.
+Only the remaining 21 map signs are folded away, because only they are a long
+list. A layer is one row with checkbox, colour and its number of points on the
+current map; a group around a single switch would hide it instead of shortening
+the panel. The two travel-point kinds are their own switches below the group
+and never appear as map signs. A map without any layer points hides the rows
+and their note entirely.
 **Personen** never appears on a landscape map: there it would only repeat quest
 givers and vendors. Inside a room it is the opposite — the NPCs are what a
 player looks for, so the same layer id is offered there only.
@@ -81,14 +83,22 @@ milestones on 130 maps** and **112 camp sites on 62 maps** out of 351 and 129
 placements: 92 placements sit in content layers, 4 are interior coordinates and
 3 have no map frame. The raw counts are coverage, not a target.
 
-The game's own map filter already shows these places as the signs **Markstein**
-(55) and **Lagerfeuerstätte** (57). While the matching switch draws a spot, its
-map sign at that exact place is not drawn; every other sign of the kind stays.
-A place therefore carries either the layer marker or the map sign, never both.
-The rule lives in `web/app.js` (`NOTIZ_MARKE`) and needs no second data set. The
-switch count names the layer's own points; the tooltip names the game's own word
-(DE/EN/FR) and the world coordinate. Both switches start off and are stored with
-the other layers in `mql.ebenen`; no list, counter or progress filter changes.
+The old map signs **Markstein** (55) and **Lager** (57) no longer exist as
+Kartenzeichen: the group keeps the remaining 21 signs, and the two switches are
+the only controls for these places. The old note data had **343 milestones and
+126 camp sites**. Of those, 269/112 are world placements (the two switches) and
+74/14 are **content-layer (layer 1) placements of the same objects**, not
+additional world places; they stay out of regular pins and remain in the raw
+data. The old label "Lager"/"Camp-site"/"Campement" was only the enum name:
+every point was named "Lagerfeuerstätte"/"Camp Site Fire"/"Feu de camp", so no
+ordinary-camp switch is evidenced. At load, a stored `mql.notizen` choice for
+55/57 is carried to `mql.ebenen.marksteine`/`lagerfeuer` once, and only when the
+new key is absent — an explicit `false` wins — after which the old keys are
+removed. **Alle Zeichen** and **Zeichen löschen** act on the remaining 21 signs
+only and never change the two travel-point layers. The switch count names the
+layer's own points; the tooltip names the game's own word (DE/EN/FR) and the
+world coordinate. Both switches start off and are stored with the other layers
+in `mql.ebenen`; no list, counter or progress filter changes.
 
 Interior entrances use the link's `from` coordinate on the most precise game
 map whose frame contains it. They use the same large, clickable marker style as
@@ -157,6 +167,12 @@ and the client's own map definitions:
   the raw export in `lotro-data` stays an input and is not changed.
 - `tools/zonen.py` — which room a marker's `parentZoneId` belongs to and where
   its point sits on the picture, from the same neutral room frames.
+
+The **Kartenzeichen** group is written by `build_notizen.py` into
+`web/notizen-<lang>.js`. Its `FILTER` deliberately omits 55/57; the remaining
+21 signs are the same note set as before minus those 469 rows. The local preview
+was rebuilt from the same `placed` export and `did-positions-2026-12-08`: all
+other note rows are unchanged.
 
 Output, all generated and outside the repository (`.gitignore`):
 
@@ -237,7 +253,8 @@ the map page is served by PHP, the static build uses the HTML page.
   languages, keeps their points inside the map frame, never in a room, and
   compares them with the neutral catalogue: every drawn spot is a world
   placement (`layer == 0`, outdoor cell), none comes from a content layer or an
-  interior coordinate.
+  interior coordinate. A separate check keeps the Kartenzeichen data at 21
+  categories and confirms that no note point with code 55 or 57 remains.
 - `tests/test_vorkommen.py` — the resource layer stays untouched.
 - Browser check against the local preview (`tests/browser_kartenebenen.js`):
   only `Kartenzeichen` is a group and it is closed on open, the seven layer rows
@@ -248,14 +265,16 @@ the map page is served by PHP, the static build uses the HTML page.
   widths, and checks the room layer switches: only proven layers appear, none is
   on, a dot draws and names its kind without a world coordinate, and a room
   without points keeps no bar.
-- `tests/browser_marksteine.js` — Dunland carries both kinds. The check switches
-  the map signs 55/57 (7 + 6 signs), then Marksteine alone (5 signs step back,
-  the canvas draws), then camp sites as well (all 6 camp signs step back, 2
-  marker signs without an own layer remain), opens a dot and names its kind and
-  world coordinate, measures the fill at 20 × 20 and 22 × 20 CSS px, and switches
-  both off again. It repeats label, count,
-  drawing, storage and the absence of horizontal overflow in DE/EN/FR on the
-  phone and in the light design.
+- `tests/browser_marksteine.js` — Dunland carries both kinds. The check confirms
+  that Kartenzeichen has 21 rows and no 55/57, opens Marksteine alone, then
+  camp sites as well, names a dot's kind and world coordinate, measures the
+  fill at 20 × 20 and 22 × 20 CSS px, and switches both off again. It repeats
+  label, count, drawing, storage and the absence of horizontal overflow in
+  DE/EN/FR on the phone and in the light design. It also covers a relaunch,
+  the collective **Alle Zeichen**/**Zeichen löschen** actions (which leave both
+  travel-point switches untouched), the one-time migration of stored 55/57
+  values (explicit `false` wins; old keys removed), and an old generated
+  `notizen-de.js` with 55/57 injected: no old row and no old marker appear.
 
 ## Limits
 

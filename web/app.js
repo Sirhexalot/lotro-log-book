@@ -1463,10 +1463,28 @@
 	// categories and icons as the game's filter list. All off by default; the
 	// choice is kept in this browser. The data file loads on first use.
 	var notizen = null, notizenAn = {};
-	// Map signs that are also their own switch. While that switch draws a spot,
-	// its sign at the same place steps back; the sign stays for every other spot.
-	var NOTIZ_MARKE = { 55: 'marksteine', 57: 'lagerfeuer' };
+	// 55/57 are the two travel-point switches now, not map signs. The old map
+	// sign selection is carried over to `mql.ebenen` once and then removed.
+	var REISEPUNKT = { 55: 'marksteine', 57: 'lagerfeuer' };
+	var REISEPUNKT_ZEICHEN = { 55: true, 57: true };
 	try { notizenAn = JSON.parse(window.localStorage.getItem('mql.notizen') || '{}') || {}; } catch (fehler) { notizenAn = {}; }
+	var alterEbenenStand = {};
+	try { alterEbenenStand = JSON.parse(window.localStorage.getItem('mql.ebenen') || 'null') || {}; } catch (fehler) { alterEbenenStand = {}; }
+	var reisepunktGeaendert = false;
+	Object.keys(REISEPUNKT).forEach(function (code) {
+		if (!Object.prototype.hasOwnProperty.call(notizenAn, code)) { return; }
+		var ebene = REISEPUNKT[code];
+		// An explicit new value, including false, wins over the old sign.
+		if (!Object.prototype.hasOwnProperty.call(alterEbenenStand, ebene)) {
+			alterEbenenStand[ebene] = !!notizenAn[code];
+		}
+		delete notizenAn[code];
+		reisepunktGeaendert = true;
+	});
+	if (reisepunktGeaendert) {
+		try { window.localStorage.setItem('mql.ebenen', JSON.stringify(alterEbenenStand)); } catch (fehler) { /* private mode */ }
+		try { window.localStorage.setItem('mql.notizen', JSON.stringify(notizenAn)); } catch (fehler) { /* private mode */ }
+	}
 	var notizenKnopf = document.getElementById('notizen-knopf');
 	var notizenFeld = document.getElementById('notizen-feld');
 	var notizenListe = document.getElementById('notizen-liste');
@@ -1508,12 +1526,14 @@
 		if (!notizen || !notizen.k.length) {
 			notizenListe.appendChild(eltern('p', t('notizen_leer')));
 		} else {
-			// The game's own map signs used to be one flat list of 25 rows. They
-			// keep their rows, but folded away: the panel stays short.
+			// The game's own map signs keep their rows, folded away: the panel
+			// stays short. The two travel-point signs (55/57) are their own
+			// switches and never appear here.
 			var gruppe = filterGruppe(t('notizen_gruppe'));
 			gruppe.setAttribute('data-gruppe', 'zeichen');
 			var liste = eltern('ul', null);
 			notizen.k.forEach(function (art) {
+				if (REISEPUNKT_ZEICHEN[art[0]]) { return; }
 				var zeile = eltern('li', null);
 				var feld = eltern('label', null);
 				var bildchen = eltern('img', null);
@@ -1544,7 +1564,10 @@
 		notizenListe.appendChild(hinweis);
 	}
 	function alleNotizen(an) {
-		notizen.k.forEach(function (art) { notizenAn[art[0]] = an; });
+		notizen.k.forEach(function (art) {
+			if (REISEPUNKT_ZEICHEN[art[0]]) { return; }
+			notizenAn[art[0]] = an;
+		});
 		merkeNotizen();
 		notizenListe.querySelectorAll('input[data-code]').forEach(function (haken) {
 			haken.checked = an;
@@ -1556,24 +1579,10 @@
 		notizenEbene.textContent = '';
 		var karte = ansichtsKarte(zustand.karte);
 		if (!notizen || !karte || karte.rahmen === 'unklar') { return; }
-		// A milestone or camp fire that the matching switch already draws keeps
-		// its sign off this map; the other map signs of the kind stay.
-		var abgedeckt = {};
-		Object.keys(NOTIZ_MARKE).forEach(function (code) {
-			var ebene = NOTIZ_MARKE[code];
-			if (!ebenenAn[ebene]) { return; }
-			(ebenenKarten[karte.idx + '-' + ebene] || []).forEach(function (punkt) {
-				if (!anteil(karte, punkt[0], punkt[1])) { return; }
-				abgedeckt[code + '|' + Math.round(punkt[0] * 100) + ',' +
-					Math.round(punkt[1] * 100)] = true;
-			});
-		});
 		// Things at one spot share one icon place; the tooltip names them all.
 		var stellen = {};
 		notizen.p.forEach(function (ding) {
-			if (ding[0] !== karte.idx || !notizenAn[ding[3]]) { return; }
-			if (abgedeckt[ding[3] + '|' + Math.round(ding[1] * 100) + ',' +
-				Math.round(ding[2] * 100)]) { return; }
+			if (ding[0] !== karte.idx || !notizenAn[ding[3]] || REISEPUNKT_ZEICHEN[ding[3]]) { return; }
 			var punkt = anteil(karte, ding[1], ding[2]);
 			if (!punkt) { return; }
 			var schluessel = ding[1] + ',' + ding[2];
@@ -2012,9 +2021,9 @@
 	// who only wanted the animals.
 	// The last two switches come from class 804. They keep their own shape as
 	// well as their colour: a diamond is a milestone, a triangle a camp fire
-	// (colour alone would not be readable for every visitor). Their places are
-	// also among the game's map signs; `NOTIZ_MARKE` keeps a place from
-	// carrying both markers at once.
+	// (colour alone would not be readable for every visitor). They are the only
+	// controls for these places; the old map signs 55/57 no longer exist in the
+	// note data and are filtered out of an older generated file as well.
 	var EBENEN = [
 		{ id: 'pflanzen', farbe: '--ebene-pflanzen', text: 'ebene_pflanzen' },
 		{ id: 'tiere', farbe: '--ebene-tiere', text: 'ebene_tiere' },

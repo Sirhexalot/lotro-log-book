@@ -266,6 +266,23 @@ class KartenebenenTests(unittest.TestCase):
         self.assertGreaterEqual(len(karte('268437716-innenkarten')), 33)
 
 
+class ReisepunktZeichenTests(unittest.TestCase):
+    """The old map signs 55/57 are their own switches now, not Kartenzeichen."""
+
+    def test_map_notes_no_longer_carry_milestones_or_camp_sites(self):
+        for sprache in SPRACHEN:
+            datei = WEB / ('notizen-%s.js' % sprache)
+            if not datei.is_file():
+                raise unittest.SkipTest('keine notizen-%s.js – build_notizen.py zuerst' % sprache)
+            text = datei.read_text(encoding='utf-8')
+            daten = json.loads(text[text.index('{'):text.rindex(';')])
+            codes = [eintrag[0] for eintrag in daten['k']]
+            self.assertEqual(len(codes), 21, sprache)
+            self.assertNotIn(55, codes, sprache)
+            self.assertNotIn(57, codes, sprache)
+            self.assertFalse(any(punkt[3] in (55, 57) for punkt in daten['p']), sprache)
+
+
 class MapPageTests(unittest.TestCase):
     """The filter panel, the loader and the texts have to agree."""
 

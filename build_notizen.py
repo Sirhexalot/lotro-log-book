@@ -8,8 +8,12 @@ outdoor positions, and writes web/notizen-<lang>.js:
 
 MapNote_Type is a 64-bit field; bit b stands for key b+1 of the game's
 MapNoteType enum (587202775), whose names are the filter list in the game.
-Only the 25 categories the game's map filter offers are kept. Indoor positions
-(cell != 0) have their own coordinates and are left out.
+The 25 categories the game's map filter offers are kept here except 55 and 57:
+milestones and hunter camp sites are their own map switches now, with one
+control and one marker per place. Indoor positions (cell != 0) have their own
+coordinates and are left out. The two omitted signs are not lost proof: their
+world placements live in the layer data, their content-layer placements stay
+out of regular pins.
 """
 import argparse
 import json
@@ -26,7 +30,10 @@ from game_maps import GameMaps  # noqa: E402
 from build_daten import STANDARD_KARTEN  # noqa: E402
 
 # The game's filter list (world map, "Filter/Notizen"), as MapNoteType keys.
-FILTER = (24, 61, 27, 42, 60, 34, 35, 28, 22, 58, 33, 38, 57, 55, 29, 54, 43, 52, 31, 51, 23, 21, 45, 40, 53)
+# 55 (Markstein) and 57 (Lager/Camp-site) are deliberately absent: the map app
+# draws them as their own switches from the neutral milestone catalogue, so a
+# place never carries a map sign and a travel-point marker at the same time.
+FILTER = (24, 61, 27, 42, 60, 34, 35, 28, 22, 58, 33, 38, 29, 54, 43, 52, 31, 51, 23, 21, 45, 40, 53)
 MARKE = re.compile(r'\[[a-z]{1,3}\]')
 
 
