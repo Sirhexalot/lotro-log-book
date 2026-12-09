@@ -113,6 +113,10 @@ class MountPageTest(unittest.TestCase):
         self.assertIn('Auch als: Rotbraunes Pony', html)
         self.assertIn('data-filter-total="1"', html)
         self.assertIn('"id":"art"', html)
+        # The list picture fills the shared 64/54 tile like every item row.
+        # The bare `symbol` class would shrink it to 22 px.
+        self.assertIn('mql-row-icon mql-row-icon-item"><img src="/bild/items/', html)
+        self.assertNotIn('class="symbol" src="/bild/items/', html)
 
     def test_hidden_mounts_come_back_with_the_switch(self):
         html = self.render('/de/reittier/?anzeige%5B%5D=hidden')

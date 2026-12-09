@@ -33,7 +33,7 @@
                 <tbody>
                 {% for row in mounts %}
                     <tr role="row"><td role="cell"><a class="gs-zeile" href="{{ row.url }}">
-                        <span class="mql-row-icon{% if row.icon %} mql-row-icon-item{% else %} mql-row-icon-entity{% endif %}">{% if row.icon %}<img class="symbol" src="/bild/items/{{ row.icon }}.webp" alt="" width="22" height="22" decoding="async">{% else %}{{ entity_symbol|raw }}{% endif %}</span>
+                        <span class="mql-row-icon{% if row.icon %} mql-row-icon-item{% else %} mql-row-icon-entity{% endif %}">{% if row.icon %}<img src="/bild/items/{{ row.icon }}.webp" alt="" loading="lazy" decoding="async">{% else %}{{ entity_symbol|raw }}{% endif %}</span>
                         <span class="gs-name">{{ row.name }}</span>
                         {% if row.meta %}<span class="gs-meta">{{ row.meta }}</span>{% endif %}
                     </a></td></tr>
