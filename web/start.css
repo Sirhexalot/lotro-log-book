@@ -393,11 +393,6 @@ body.landing main > :is(.familien, .beliebt, .neuigkeiten, .start-extras) > h2 {
 .neuigkeit a { color: var(--text); text-decoration: underline; text-underline-offset: .15em; }
 .neuigkeit a:hover, .neuigkeit a:focus-visible { color: var(--akzent); }
 
-.beliebt-stand {
-	margin: -8px 0 12px;
-	color: var(--schwach);
-	font-size: var(--text-fliesstext-kompakt);
-}
 .beliebt-gruppen {
 	display: grid;
 	gap: 12px;

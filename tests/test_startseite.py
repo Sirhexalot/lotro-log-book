@@ -128,8 +128,18 @@ class BeliebtTest(unittest.TestCase):
         for lang in ('de', 'en', 'fr'):
             with self.subTest(lang=lang):
                 seite = (APP / ('start-%s.twig' % lang)).read_text()
-                for key in ('beliebt', 'beliebtSeit', 'landscapes', 'items', 'quests', 'deeds'):
+                for key in ('beliebt', 'landscapes', 'items', 'quests', 'deeds'):
                     self.assertRegex(seite, r"\b%s: '[^']+'" % key)
+
+    def test_the_block_carries_no_explanatory_line(self):
+        # Heading, rank boxes and links only: no sentence under the heading.
+        self.assertNotIn('beliebt-stand', START)
+        self.assertNotIn('Seit Beginn der Aufzeichnung', START)
+        self.assertNotIn('beliebt-stand', CSS)
+        for lang in ('de', 'en', 'fr'):
+            with self.subTest(lang=lang):
+                self.assertNotIn('beliebtSeit',
+                                 (APP / ('start-%s.twig' % lang)).read_text())
 
     def test_styles_follow_the_start_page_sections(self):
         # The block belongs to the landing rhythm, not beside it.
