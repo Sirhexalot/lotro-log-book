@@ -68,8 +68,8 @@ class Sprachinventur(unittest.TestCase):
 
     def test_filter_vocabulary_complete(self):
         filter_table = self.report['filter']
-        self.assertEqual(filter_table['keys'].get('de'), 15,
-                         'web/filter-texte.js: nicht 15 Schlüssel')
+        self.assertEqual(filter_table['keys'].get('de'), 17,
+                         'web/filter-texte.js: nicht 17 Schlüssel')
         for lang, diff in filter_table['parity'].items():
             self.assertEqual(diff, [], 'web/filter-texte.js: %s weicht ab' % lang)
 

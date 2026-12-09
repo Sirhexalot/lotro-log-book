@@ -50,7 +50,9 @@ class GrantsSourceTest(unittest.TestCase):
                             self.assertIn(row[1], quests if row[0] == 'q' else deeds)
                             self.assertTrue(row[2], '%s %s has an unnamed source' % (lang, ident))
                     if entries is self.titles:
-                        self.assertEqual(len(pairs), 2592)
+                        # 2,593 since the client patch of 09.12.2026 added the
+                        # Yule deed and its title ("Party-planner").
+                        self.assertEqual(len(pairs), 2593)
                     else:
                         self.assertEqual(len(pairs), 592)
 

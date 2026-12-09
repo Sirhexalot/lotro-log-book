@@ -123,7 +123,8 @@ class FilterJsTest(unittest.TestCase):
 
     def test_every_control_word_is_in_the_catalogue(self):
         erwartet = ('search', 'filter', 'close', 'sort', 'reset', 'more', 'count', 'show',
-                    'loading', 'error', 'retry', 'fallback', 'invalidRange', 'min', 'max')
+                    'loading', 'error', 'retry', 'fallback', 'invalidRange', 'min', 'max',
+                    'appended', 'end')
         for key in erwartet:
             self.assertTrue(texte_i18n.text('de', 'filter.' + key))
         self.assertEqual(set(texte_i18n.texte('de', 'filter')), set(erwartet))

@@ -161,6 +161,16 @@ def client_titles():
                 namen[sprache] = name
         if not namen:
             continue
+        # A title the client ships untranslated carries one language only; the
+        # page still needs three names. Use the existing text, cleaned for the
+        # target language, instead of leaving the page out.
+        roh = next(((row.get('name') or {}).get(sprache)
+                    for sprache in SPRACHEN if (row.get('name') or {}).get(sprache)), '')
+        for sprache in SPRACHEN:
+            if not namen.get(sprache):
+                name = titelname(roh, sprache)
+                if name:
+                    namen[sprache] = name
         titel[ident] = {'n': namen, 'k': kind_key(row.get('category') or '')}
     return titel
 

@@ -1,4 +1,6 @@
 {
   "hinweis": "Bestand vom 08.12.2026. Zahl darf nur sinken; --neu schreibt sie fort.",
-  "dateien": {}
+  "dateien": {
+    "filter-ui.css": 1
+  }
 }
