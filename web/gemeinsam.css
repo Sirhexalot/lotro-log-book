@@ -480,7 +480,7 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eaeae7); }
 /* The page title of an application page uses the same serif as a catalogue
    title, so the site does not read like two products. Section headings inside
    the app keep the sans face: filters and panels are scanned, not read. */
-body[data-seite] h1, .landschaften h2 {
+body[data-seite] :is(h1, h2, h3) {
 	font-family: var(--schrift-serif);
 	font-weight: var(--gewicht-semibold);
 	letter-spacing: normal;

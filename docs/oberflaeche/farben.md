@@ -80,9 +80,9 @@ in `web/fonts/`), everything operated on stays sans (Roboto):
   the heading inside a surface, a plain section, a tab panel and a disclosure
   that acts as a heading, so the same level never renders in three weights.
 - `h3` and below, plus tabs, filters, lists and values — Roboto.
-- An application page (map, quest overview, finder) uses the serif for its page
-  title as well; its panel and filter headings stay sans, because those are
-  scanned rather than read.
+- An application page (map, quest overview, finder) uses the same serif for its
+  page title and its section headings — they are `h1`–`h3` there. `h4` and below
+  stay sans, like the panels and filter groups they head.
 
 ## Where the theme is applied
 

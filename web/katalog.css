@@ -34,7 +34,6 @@ body.katalog-seite .instanz-listenflaeche > h2 {
 	border-radius: 2px;
 }
 .katalog-orientierung { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; }
-.entity-feedback-link { flex: 0 0 auto; }
 .katalog-orientierung .katalog-pfad a {
 	color: var(--schwach);
 	text-decoration: none;
