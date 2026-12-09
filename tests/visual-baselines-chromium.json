@@ -1,31 +1,31 @@
 {
   "start-de": {
-    "sha256": "ecf96467acf637ee880f529c10683b964296a542cca30d1fb99b600d061ddf92",
+    "sha256": "3e823804e602d157993e2e8eb827b0599f0773f53c8f40bb5ba125ac66054787",
     "width": 1440,
     "height": 900
   },
   "start-en": {
-    "sha256": "b7dc15ea65001dfd85d440e309ad3af084ac2ddeb057b96d4522bcff8aaf81a5",
+    "sha256": "be1a62a46ccb6501da2b9522ca0787e2872fcfbb917130d0edec89b2c1f61ad4",
     "width": 1440,
     "height": 900
   },
   "start-fr": {
-    "sha256": "8c1c07a5116c5a4235a93b1237e3ab2eefb218402d44669dcdbc5cf2189cee17",
+    "sha256": "15606377a4876e22b2b8b35295c11faf756bdf116e82f1c0a117af0b70ecfddf",
     "width": 1440,
     "height": 900
   },
   "item-de-mobile": {
-    "sha256": "2ce948adacf7df767ca38130322bc0f7ef6fce239f488dac9efb6ee962bd69e9",
+    "sha256": "dd8acf5bb9bb1aa1a5a37ea3f1fb42d9a4018f64789e528654073ef01fb1fe2f",
     "width": 390,
     "height": 844
   },
   "adventure-de": {
-    "sha256": "3b392aa67d1d043b95dcba141e6dea5aec15dd20ebfca38705f76c4434baae85",
+    "sha256": "e91d31d14de2053d2d72618855147e9c9fbaaada7cc325aecc514c2112cef4b0",
     "width": 1440,
     "height": 900
   },
   "finder-de": {
-    "sha256": "cbcda32fe28873a5f7edbcb1b969110b0cac2312b3dda2e5287827f7c5ae94ab",
+    "sha256": "21b7e16bb02c123d9bffa9670c717bf47ca2722aa465ac1d8f16485725e0f3fc",
     "width": 390,
     "height": 844
   }
