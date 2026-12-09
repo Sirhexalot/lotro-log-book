@@ -5,6 +5,15 @@ deed view. They sit in the map's filter panel, start switched
 off and change nothing about the quest or deed list, its counters or the
 progress filter.
 
+## Client content layers are no map layer
+
+The placements of the client carry a content layer. It is **not** a map layer
+and never appears as one: no switch, no filter, no name on a page. Only a
+landscape placement becomes a regular point; a placement recorded only in a
+content-layer variant or in an instance copy yields no regular pin. The rule,
+the fields behind it and the NPC identity that applies it are in
+[npc-identitaeten.md](npc-identitaeten.md).
+
 ## What the player sees
 
 The map's filter panel (`Filter` in the map bar) has **one** collapsible group
@@ -46,7 +55,13 @@ Loaded layers draw as small coloured squares above the game map and above the
 terrain view. **Marksteine** and **Jäger-Lagerfeuerstätten** keep a second cue
 besides their colour: a diamond (stone blue) and a triangle (ember orange), also
 in the switch and the tooltip, so the two kinds stay apart for colour-blind
-visitors. Spots that share a 5-pixel screen cell become one dot, so a
+visitors. They are sized like map markers, not specks: at the standard zoom the
+outline measures about **24 × 24 px** (diamond) and **26 × 24 px** (triangle),
+with a **20 × 20 px** and **22 × 20 px** fill; the 18-px quest dots, 24-px
+interior entrances and 26-px stacked quest dots are the reference. Their hit
+radius is **22 px**, so the whole symbol opens the tooltip; the other layers
+keep their 18-px radius. The filter row and the tooltip swatch stay compact. Spots that share a 5-pixel screen cell
+become one dot, so a
 landscape with 11.000 enemy markers stays readable at overview zoom; the
 tooltip names the kinds and says how many places are grouped there. The legend
 gets **one** entry for all active layers, carrying their colours: one entry per
@@ -237,7 +252,8 @@ the map page is served by PHP, the static build uses the HTML page.
   the map signs 55/57 (7 + 6 signs), then Marksteine alone (5 signs step back,
   the canvas draws), then camp sites as well (all 6 camp signs step back, 2
   marker signs without an own layer remain), opens a dot and names its kind and
-  world coordinate, and switches both off again. It repeats label, count,
+  world coordinate, measures the fill at 20 × 20 and 22 × 20 CSS px, and switches
+  both off again. It repeats label, count,
   drawing, storage and the absence of horizontal overflow in DE/EN/FR on the
   phone and in the light design.
 

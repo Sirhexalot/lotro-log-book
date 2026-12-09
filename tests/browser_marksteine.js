@@ -40,6 +40,54 @@ async function stand(page) {
 	});
 }
 
+/* Die sichtbare Füllfläche der beiden Formen in CSS-Pixeln. Die Karte ist
+ * 18-px-Aufgabenpunkten nachempfunden; eine Raute unter 14 px wäre wieder
+ * ein Punkt statt eines Symbols. */
+async function markerGroessen(page) {
+	return page.evaluate(() => {
+		const bild = document.querySelector('.ebenen-ebene');
+		const rahmen = bild.getBoundingClientRect();
+		const daten = bild.getContext('2d').getImageData(0, 0, bild.width, bild.height).data;
+		const faktor = rahmen.width / bild.width;
+		function groesste(cr, cg, cb) {
+			const gesehen = new Uint8Array(bild.width * bild.height);
+			let beste = null;
+			for (let y = 0; y < bild.height; y += 1) {
+				for (let x = 0; x < bild.width; x += 1) {
+					const i = y * bild.width + x;
+					if (gesehen[i]) { continue; }
+					const j = i * 4;
+					if (!(daten[j] === cr && daten[j + 1] === cg && daten[j + 2] === cb &&
+						daten[j + 3] > 200)) { continue; }
+					const stapel = [i];
+					let minx = x, maxx = x, miny = y, maxy = y, anzahl = 0;
+					gesehen[i] = 1;
+					while (stapel.length) {
+						const k = stapel.pop(), kx = k % bild.width, ky = (k - kx) / bild.width;
+						anzahl += 1;
+						minx = Math.min(minx, kx); maxx = Math.max(maxx, kx);
+						miny = Math.min(miny, ky); maxy = Math.max(maxy, ky);
+						for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+							const nx = kx + ox, ny = ky + oy;
+							if (nx < 0 || ny < 0 || nx >= bild.width || ny >= bild.height) { continue; }
+							const ni = ny * bild.width + nx;
+							if (gesehen[ni]) { continue; }
+							const nj = ni * 4;
+							if (daten[nj] === cr && daten[nj + 1] === cg && daten[nj + 2] === cb &&
+								daten[nj + 3] > 200) { gesehen[ni] = 1; stapel.push(ni); }
+						}
+					}
+					const masse = { anzahl, w: (maxx - minx + 1) * faktor,
+						h: (maxy - miny + 1) * faktor };
+					if (!beste || masse.anzahl > beste.anzahl) { beste = masse; }
+				}
+			}
+			return beste;
+		}
+		return { raute: groesste(127, 176, 214), dreieck: groesste(226, 112, 58) };
+	});
+}
+
 async function zeile(page, ebene) {
 	const knoten = page.locator('.ebenen-zeile[data-ebene="' + ebene + '"]');
 	await knoten.waitFor({ state: 'visible' });
@@ -147,6 +195,14 @@ async function karteOeffnen(browser, sprache, ansicht, design) {
 		const tip = await punktOeffnen(page);
 		assert.ok(de.arten.some((art) => tip.includes(art)), 'Punkt nennt seine Art: ' + tip);
 		assert.match(tip, /\d+(?:\.\d+)?\s*[NSEW]/, 'Punkt nennt eine Weltkoordinate');
+		const groessen = await markerGroessen(page);
+		assert.ok(groessen.raute && groessen.raute.w >= 18 && groessen.raute.h >= 18,
+			'Markstein-Raute ist kein Punkt mehr: ' + JSON.stringify(groessen.raute));
+		assert.ok(groessen.dreieck && groessen.dreieck.w >= 20 && groessen.dreieck.h >= 18,
+			'Lagerfeuer-Dreieck ist kein Punkt mehr: ' + JSON.stringify(groessen.dreieck));
+		console.log('Markergrößen (Füllfläche, CSS px): Raute ' +
+			groessen.raute.w.toFixed(1) + '×' + groessen.raute.h.toFixed(1) + ', Dreieck ' +
+			groessen.dreieck.w.toFixed(1) + '×' + groessen.dreieck.h.toFixed(1));
 		await page.keyboard.press('Escape');
 		await page.screenshot({ path: process.env.HOME + '/.cache/llb-marksteine-de-beide.png',
 			fullPage: false });

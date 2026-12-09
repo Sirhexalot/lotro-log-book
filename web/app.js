@@ -2224,10 +2224,11 @@
 		var rahmen = ebenenBild.getBoundingClientRect();
 		var faktor = gelaende ? gelaende.scale() : 1;
 		var x = (ereignis.clientX - rahmen.left) / faktor, y = (ereignis.clientY - rahmen.top) / faktor;
-		var beste = null, abstand = 324;
+		var beste = null, abstand = Infinity;
 		ebenenStellen.forEach(function (stelle) {
+			var radius = stelle.radius || 18;
 			var d = (stelle.x - x) * (stelle.x - x) + (stelle.y - y) * (stelle.y - y);
-			if (d < abstand) { abstand = d; beste = stelle; }
+			if (d < radius * radius && d < abstand) { abstand = d; beste = stelle; }
 		});
 		return beste;
 	}
@@ -2709,7 +2710,11 @@
 				var zelle = zellen[schluessel];
 				if (!zelle) {
 					zelle = zellen[schluessel] = {
-						x: x, y: y, lat: punkt[0], lon: punkt[1], anzahl: 0, arten: []
+						x: x, y: y, lat: punkt[0], lon: punkt[1], anzahl: 0, arten: [],
+						// A larger symbol needs a matching hit area; 22 px covers
+						// the whole diamond/triangle including its corners. The
+						// other layers keep the previous 18-px radius.
+						radius: ebene.form ? 22 : 18
 					};
 				}
 				zelle.anzahl += 1;
@@ -2717,9 +2722,15 @@
 			});
 			Object.keys(zellen).forEach(function (schluessel) {
 				var zelle = zellen[schluessel];
+				// The two class-804 markers carry real information on a busy map:
+				// at the standard zoom they sit next to the 18-px quest dots, so
+				// their shape must be as readable as a pin, not a speck. Normal
+				// spots draw with a 20-px fill (diamond) and 22-px (triangle),
+				// about 24–26 px with the outline; a pile grows to 29–31 px.
+				// The filter rows and tooltip swatches keep their compact size.
 				var halb = ebene.id === 'innenkarten' ? 3.5 / zoom
 					: (ebene.form
-						? (zelle.anzahl > 12 ? 3.4 : (zelle.anzahl > 3 ? 2.8 : 2.3))
+						? (zelle.anzahl > 12 ? 10 : (zelle.anzahl > 3 ? 9.2 : 8.4))
 						: (zelle.anzahl > 12 ? 2.4 : (zelle.anzahl > 3 ? 2 : 1.5))) / zoom;
 				var form = ebene.form || 'quadrat';
 				// The outline is the same shape one pixel wider, so a diamond
