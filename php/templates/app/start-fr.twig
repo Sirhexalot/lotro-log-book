@@ -3,7 +3,7 @@
 	map: '/fr/carte/', deeds: '/fr/carte/prouesses/', search: '/fr/recherche/', progress: '/fr/progression/',
 	landmarks: '/fr/site/', items: '/fr/recherche-objets/', barter: '/fr/troc/',
 	resources: '/fr/ressources/', recipes: '/fr/artisanat/recettes/', rewards: '/fr/recompenses/',
-	titles: '/fr/titre/', virtues: '/fr/vertu/', travel: '/fr/voyage/', reputation: '/fr/reputation/', chat: '/fr/dans-le-chat/'
+	titles: '/fr/titre/', virtues: '/fr/vertu/', mounts: '/fr/monture/', travel: '/fr/voyage/', reputation: '/fr/reputation/', chat: '/fr/dans-le-chat/'
 } %}
 {% set start = {
 	game: 'Le Seigneur des Anneaux Online', title: 'Votre guide de la Terre du Milieu',
@@ -18,7 +18,7 @@
 	breeLink: 'Le Pays de Bree sur la carte',
 	items: 'Objets', findItems: 'Trouver de l’équipement et savoir où l’obtenir', barter: 'Consulter les offres de troc',
 	resources: 'Trouver des ressources sur la carte', findRecipes: 'Consulter les recettes et leurs ingrédients',
-	achievements: 'Récompenses', rewards: 'Trouver les objets offerts en récompense', findTitles: 'Obtenir des titres', findVirtues: 'Consulter les vertus',
+	achievements: 'Récompenses', rewards: 'Trouver les objets offerts en récompense', findTitles: 'Obtenir des titres', findVirtues: 'Consulter les vertus', mounts: 'Montures',
 	character: 'Votre personnage', characterIntro: 'Importez votre progression pour retrouver les quêtes et prouesses terminées, votre réputation et les recettes que vous connaissez.',
 	reputation: 'Ma réputation', knownRecipes: 'Mes recettes', recipes: 'Recettes', titles: 'Titres', virtues: 'Vertus',
 	stations: 'Étapes de voyage', catalogue: 'Contenu du catalogue', news: 'Nouveau dans le journal', extras: 'Aller plus loin avec le journal',
@@ -30,6 +30,9 @@
 	chatQuestion: '« Quelles quêtes du Pays de Bree permettent d’obtenir un arc ? »', chatLink: 'Connecter le journal à votre chat'
 } %}
 {% set news = [
+	{date: '2026-12-09', title: 'Les montures dans le journal',
+	 text: 'Les 335 montures collectionnables et leur provenance – cheval et poney partagent une page.',
+	 url: links.mounts, link: 'Voir les montures'},
 	{date: '2026-12-08', title: 'Trouvez plus vite vos quêtes et prouesses',
 	 text: 'Choisissez une région sur la carte ou recherchez par thème, zone et niveau.',
 	 url: links.map, link: 'Parcourir les quêtes'},

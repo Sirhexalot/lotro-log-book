@@ -3,7 +3,7 @@
 	map: '/en/map/', deeds: '/en/map/deeds/', search: '/en/search/', progress: '/en/progress/',
 	landmarks: '/en/landmark/', items: '/en/item-search/', barter: '/en/barter/',
 	resources: '/en/resources/', recipes: '/en/crafting/recipes/', rewards: '/en/rewards/',
-	titles: '/en/title/', virtues: '/en/virtue/', travel: '/en/travel/', reputation: '/en/reputation/', chat: '/en/in-chat/'
+	titles: '/en/title/', virtues: '/en/virtue/', mounts: '/en/mount/', travel: '/en/travel/', reputation: '/en/reputation/', chat: '/en/in-chat/'
 } %}
 {% set start = {
 	game: 'The Lord of the Rings Online', title: 'Your guide to Middle-earth',
@@ -18,7 +18,7 @@
 	breeLink: 'Bree-land on the map',
 	items: 'Items', findItems: 'Find gear and where to get it', barter: 'Browse barter offers',
 	resources: 'Find resources on the map', findRecipes: 'Look up recipes and ingredients',
-	achievements: 'Achievements', rewards: 'Find item rewards', findTitles: 'Earn titles', findVirtues: 'Look up virtues',
+	achievements: 'Achievements', rewards: 'Find item rewards', findTitles: 'Earn titles', findVirtues: 'Look up virtues', mounts: 'Mounts',
 	character: 'Your character', characterIntro: 'Import your progress to see completed quests and deeds, your reputation and the recipes you know.',
 	reputation: 'My reputation', knownRecipes: 'My recipes', recipes: 'Recipes', titles: 'Titles', virtues: 'Virtues',
 	stations: 'Travel stations', catalogue: 'Size of the catalogue', news: 'New in the log book', extras: 'More ways to use the log book',
@@ -30,6 +30,9 @@
 	chatQuestion: '“Which quests in Bree-land reward a bow?”', chatLink: 'Connect the log book to your chat'
 } %}
 {% set news = [
+	{date: '2026-12-09', title: 'Mounts in the log book',
+	 text: 'All 335 collectible mounts and where they come from – horse and pony share one page.',
+	 url: links.mounts, link: 'Open the mounts'},
 	{date: '2026-12-08', title: 'Find quests and deeds faster',
 	 text: 'Pick an area on the map or search all entries by theme, area and level.',
 	 url: links.map, link: 'Browse quests'},

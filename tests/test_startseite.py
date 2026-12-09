@@ -54,6 +54,17 @@ class ZahlenTest(unittest.TestCase):
                     self.assertIn(f'href="{{{{ links.{target} }}}}"><span data-katalogzahl=', START)
                     self.assertRegex(seite, rf"\b{target}: '/{lang}/[^']+'")
 
+    def test_mounts_keep_their_entry_and_announcement(self):
+        # The achievements card names the mounts for good; the news item links
+        # straight to the catalogue segment of its language.
+        self.assertIn('href="{{ links.mounts }}"', START)
+        for lang, segment in (('de', 'reittier'), ('en', 'mount'), ('fr', 'monture')):
+            with self.subTest(lang=lang):
+                seite = (APP / ('start-%s.twig' % lang)).read_text()
+                self.assertRegex(seite, rf"mounts: '/{lang}/{segment}/'")
+                self.assertIn('url: links.mounts', seite)
+                self.assertIn("date: '2026-12-09'", seite)
+
 
 class HeroTest(unittest.TestCase):
     def test_each_language_points_at_its_own_map(self):

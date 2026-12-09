@@ -3,7 +3,7 @@
 	map: '/de/karte/', deeds: '/de/karte/taten/', search: '/de/suche/', progress: '/de/spielstand/',
 	landmarks: '/de/landmarke/', items: '/de/gegenstandssuche/', barter: '/de/tausch/',
 	resources: '/de/vorkommen/', recipes: '/de/handwerk/rezepte/', rewards: '/de/belohnungen/',
-	titles: '/de/titel/', virtues: '/de/tugend/', travel: '/de/reise/', reputation: '/de/ruf/', chat: '/de/im-chat/'
+	titles: '/de/titel/', virtues: '/de/tugend/', mounts: '/de/reittier/', travel: '/de/reise/', reputation: '/de/ruf/', chat: '/de/im-chat/'
 } %}
 {% set start = {
 	game: 'Der Herr der Ringe Online', title: 'Mittelerde zum Nachschlagen',
@@ -18,7 +18,7 @@
 	breeLink: 'Breeland auf der Karte',
 	items: 'Gegenstände', findItems: 'Ausrüstung und Quellen finden', barter: 'Tauschangebote prüfen',
 	resources: 'Rohstoffe auf der Karte finden', findRecipes: 'Rezepte und Zutaten nachschlagen',
-	achievements: 'Erfolge', rewards: 'Gegenstandsbelohnungen finden', findTitles: 'Titel verdienen', findVirtues: 'Tugenden nachschlagen',
+	achievements: 'Erfolge', rewards: 'Gegenstandsbelohnungen finden', findTitles: 'Titel verdienen', findVirtues: 'Tugenden nachschlagen', mounts: 'Reittiere',
 	character: 'Dein Charakter', characterIntro: 'Mit deinem Spielstand siehst du erledigte Aufgaben und Taten, deinen Ruf und gelernte Rezepte.',
 	reputation: 'Mein Ruf', knownRecipes: 'Meine Rezepte', recipes: 'Rezepte', titles: 'Titel', virtues: 'Tugenden',
 	stations: 'Reisestationen', catalogue: 'Umfang des Katalogs', news: 'Neu im Logbuch', extras: 'Mehr Möglichkeiten',
@@ -30,6 +30,9 @@
 	chatQuestion: '„Welche Aufgaben in Breeland geben mir einen Bogen?“', chatLink: 'Logbuch mit deinem Chat verbinden'
 } %}
 {% set news = [
+	{date: '2026-12-09', title: 'Reittiere im Logbuch',
+	 text: 'Alle 335 sammelbaren Reittiere mit ihrer Herkunft – Pferd und Pony stehen auf einer Seite.',
+	 url: links.mounts, link: 'Zu den Reittieren'},
 	{date: '2026-12-08', title: 'Aufgaben und Taten schneller finden',
 	 text: 'Wähle eine Landschaft auf der Karte oder durchsuche alle Einträge nach Thema, Gebiet und Stufe.',
 	 url: links.map, link: 'Zur Aufgabenübersicht'},
