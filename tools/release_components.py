@@ -30,7 +30,7 @@ _PROGRAM_EXTENSIONS = {
     ".css", ".html", ".htaccess", ".js", ".json", ".php", ".txt", ".xml",
 }
 _KNOWN_DIRS = {
-    "bild", "chattest", "erkennung", "fonts", "gelaende", "karten", "karten-daten",
+    "bild", "chattest", "erkennung", "start-bilder", "fonts", "gelaende", "karten", "karten-daten",
     "kartenebenen", "landmarken-karte", "listen", "notizen", "php", "phpdata", "vendor", "vorkommen",
 }
 _EXCLUDED_DIRS = {"phptmp", ".git", "__pycache__", "tests"}
