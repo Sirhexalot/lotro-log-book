@@ -316,3 +316,7 @@ body[data-art="i"] .katalog-kopf h1.q5 { color: var(--selten-5); }
 @media (max-width: 700px) {
 	.item-vergleich-zeile { grid-template-columns: minmax(0, 1fr) 58px 78px 62px; gap: 4px; font-size: var(--text-klein); }
 }
+
+/* Progressive loading of the alphabetical catalogue indexes. The control
+   sits below the rows; the server pager stays hidden in the source. */
+.katalog-nachladen { margin-top: 16px; }

@@ -119,6 +119,7 @@ final class Shell
               $this->scriptTag('listen/gegenstaende.js'),
               $this->scriptTag('gegenstaende-filter.js'),
               $this->scriptTag('item-detail.js'), $this->scriptTag('item-task-filter.js'),
+              $this->scriptTag('katalogseiten.js'),
               $this->scriptTag('ort.js')]);
     }
 

@@ -10,6 +10,10 @@
 	var rows = window.MQL_INDEX_ROWS.rows || [];
 	if (rows.length < 2) { return; }
 	var filter = window.MQL_FILTER_UI.mount(root, window.MQL_TASK_FILTER_SETUP(rows, 'd'));
+	// Without JavaScript the alphabetical server list stays visible; the
+	// enhanced page shows only the filter, as before.
+	var bisher = document.getElementById('taten-bisher');
+	if (bisher) { bisher.hidden = true; }
 	window.addEventListener('mql-status', function () { filter.reload(); });
 	document.addEventListener('mql:characterchange', function () { filter.reload(); });
 	document.addEventListener('change', function (event) {
