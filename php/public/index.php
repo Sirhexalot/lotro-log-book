@@ -141,7 +141,7 @@ if ($path === '/mcp' || $path === '/mcp/') {
     if (function_exists('fastcgi_finish_request')) {
         fastcgi_finish_request();
     }
-    $mcp->nachzaehlen();
+    $mcp->nachzaehlen((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
     return;
 }
 

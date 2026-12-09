@@ -201,6 +201,10 @@ try {
     $tag = gmdate('Y-m-d', time() - 86400);
     $mcpDaten = ['stand' => gmdate('c'), 'tag' => $tag, 'zeitraum' => 7]
         + $mcp->bericht($tag, 7);
+    $mcpDaten['werte'] = $mcp->valueReport($tag);
+    if (!$optionen['trocken']) {
+        $mcp->pruneValues();
+    }
     @file_put_contents($root . '/phptmp/llb-mcp-bericht.json',
         json_encode($mcpDaten, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 } catch (\Throwable) {

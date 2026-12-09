@@ -16,10 +16,9 @@ final class McpError extends RuntimeException
  *
  * The server speaks stateless Streamable HTTP: the transport lives in
  * `public/index.php`, this class answers JSON-RPC 2.0 (`initialize`,
- * `tools/list`, `tools/call`, `ping`). Two tools are offered: a search across
- * the catalogue and a detail lookup by stable ID. Nothing is written except
- * two aggregate counters, no session is used and no character progress is
- * reachable.
+ * `tools/list`, `tools/call`, `ping`). The tools search the catalogue, look up
+ * entries by stable ID and plan stable-master routes. Usage writes only daily
+ * aggregates; there is no session or access to character progress.
  *
  * Data comes from the same prepared shards as the pages (`mcp-<kind>.json`
  * next to the entity shards), so answers cannot drift from the website.
@@ -216,6 +215,9 @@ final class Mcp
 
     /** What the last tool call was, for the counter written after the response. */
     private ?array $lastUsage = null;
+    /** Canonical catalogue values selected by the last tool call. */
+    private array $lastUsageValues = [];
+    private ?string $lastInitializeClient = null;
 
     public static function supportsVersion(string $version): bool
     {
@@ -229,13 +231,15 @@ final class Mcp
      */
     public function handle(array $request): array
     {
+        $this->lastUsage = null;
+        $this->lastUsageValues = [];
+        $this->lastInitializeClient = null;
         if (($request['jsonrpc'] ?? '') !== '2.0') {
             return $this->fail(null, -32600, 'Invalid Request');
         }
         $method = (string) ($request['method'] ?? '');
         $hasId = array_key_exists('id', $request);
         $id = $request['id'] ?? null;
-        $this->lastUsage = null;
         $params = $request['params'] ?? [];
         if (!is_array($params)) {
             return $this->fail($id, -32602, 'Invalid params');
@@ -270,6 +274,10 @@ final class Mcp
 
     private function initialize(array $params): array
     {
+        if ($this->nutzung !== null) {
+            $info = $params['clientInfo'] ?? null;
+            $this->lastInitializeClient = McpNutzung::client(is_array($info) ? ($info['name'] ?? null) : null);
+        }
         $requested = (string) ($params['protocolVersion'] ?? '');
         $version = self::supportsVersion($requested) ? $requested : self::VERSIONS[0];
         return [
@@ -650,6 +658,33 @@ TEXT;
             $categories = $this->itemCategoryFilter($lang, $category, $itemType, $slot);
         }
         $foldedArea = $area === '' ? '' : self::fold($area);
+        $foldedCluster = $cluster === '' ? '' : self::fold($cluster);
+        if ($this->nutzung !== null) {
+            $values = [
+                'class' => $classes['key'] ?? null,
+                'category' => $categories['category'] ?? null,
+                'item_type' => $categories['type'] ?? null,
+                'slot' => $categories['slot'] ?? null,
+                'profession' => $recipes['profession'] ?? null,
+                'tier' => $recipes['tier'] ?? null,
+                'min_level' => $minLevel !== null && $minLevel >= 0 && $minLevel <= 200 ? $minLevel : null,
+                'max_level' => $maxLevel !== null && $maxLevel >= 0 && $maxLevel <= 200 ? $maxLevel : null,
+                'players' => $players !== null && $players >= 1 && $players <= 24 ? $players : null,
+                'max_duration' => $maxDuration !== null && $maxDuration >= 1 && $maxDuration <= 600
+                    ? $maxDuration : null,
+            ];
+            if ($foldedArea !== '') {
+                foreach (['region', 'area'] as $areaType) {
+                    foreach ($this->indexRows($lang, $areaType) as [$key, $label]) {
+                        if (self::fold((string) $label) === $foldedArea || (string) $key === $area) {
+                            $values['area'] = (string) $key;
+                            break 2;
+                        }
+                    }
+                }
+            }
+            $this->lastUsageValues = $values;
+        }
         $rewardTerms = $reward === '' ? [] : explode(' ', self::fold($reward));
         $terms = $query === '' ? [] : explode(' ', self::fold($query));
 
@@ -660,9 +695,12 @@ TEXT;
                 if ($classes !== null && ($classes['byId'][$id] ?? '') !== $classes['key']) {
                     continue;
                 }
-                if ($cluster !== '' && !str_contains(self::fold((string) $context),
-                        self::fold($cluster))) {
+                $instanceCluster = $cluster === '' ? '' : self::fold((string) $context);
+                if ($cluster !== '' && !str_contains($instanceCluster, $foldedCluster)) {
                     continue;
+                }
+                if ($this->nutzung !== null && $foldedCluster !== '' && $instanceCluster === $foldedCluster) {
+                    $this->lastUsageValues['cluster'] = (string) $context;
                 }
                 if ($instances !== null) {
                     $meta = $instances[$id] ?? null;
@@ -1166,6 +1204,7 @@ TEXT;
         }
         $start = $this->travelNode($nodes, $fromArg, $labels);
         $goal = $this->travelNode($nodes, $toArg, $labels);
+        $this->lastUsageValues = ['from' => (string) $start[0], 'to' => (string) $goal[0]];
         if ((string) $start[0] === (string) $goal[0]) {
             throw new McpError($labels['travel_same']);
         }
@@ -1486,6 +1525,7 @@ TEXT;
         $entry = $this->absolute($entry);
         }
 
+        $this->lastUsageValues = ['id' => $entry['id']];
         $labels = self::LABEL[$lang];
         $lines = [$entry['name'] . ' — ' . self::TYPE_LABEL[$lang][$type]];
         if ($entry['facts'] !== []) {
@@ -2296,13 +2336,22 @@ TEXT;
      * Write the counter of the last call. Called after the response is sent,
      * so an unreachable database cannot delay or break the answer.
      */
-    public function nachzaehlen(): void
+    public function nachzaehlen(string $acceptLanguage = ''): void
     {
-        if ($this->nutzung === null || $this->lastUsage === null) {
+        if ($this->nutzung === null) {
             return;
         }
-        [$werkzeug, $sprache, $typ, $filter, $ergebnis] = $this->lastUsage;
-        $this->nutzung->zaehle($werkzeug, $sprache, $typ, $filter, $ergebnis);
+        $tag = McpNutzung::tag();
+        $events = [['http', '', [
+            'accept_language' => McpNutzung::acceptLanguage($acceptLanguage),
+            'initialize_client' => $this->lastInitializeClient,
+        ]]];
+        if ($this->lastUsage !== null) {
+            [$werkzeug, $sprache, $typ, $filter, $ergebnis] = $this->lastUsage;
+            $this->nutzung->zaehle($werkzeug, $sprache, $typ, $filter, $ergebnis, $tag);
+            $events[] = [$werkzeug, $typ, $this->lastUsageValues];
+        }
+        $this->nutzung->countValues($tag, $events);
     }
 
     /** The call metadata the counter would store; null outside a tool call. */

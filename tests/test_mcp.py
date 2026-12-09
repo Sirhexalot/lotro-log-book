@@ -816,6 +816,36 @@ echo json_encode($out);
         self.assertEqual(out['error'], ['get_entry', 'de', '', [], 'fehler'])
         self.assertIsNone(out['ping'])
 
+    def test_usage_values_come_from_resolved_catalogue_data(self):
+        requests = [
+            ('search_catalog', {'query': 'private note', 'reward': 'private reward',
+                                'type': 'item', 'category': 'Legendäre Waffe',
+                                'area': 'Helms Klamm', 'min_level': 0, 'max_level': 201}),
+            ('search_catalog', {'area': 'private place'}),
+            ('get_entry', {'type': 'quest', 'id': '700000a4'}),
+            ('get_entry', {'type': 'quest', 'id': '70000000'}),
+            ('plan_travel', {'from': 'Bree', 'to': 'Rivendell'}),
+        ]
+        code = r'''require 'vendor/autoload.php';
+$mcp = new \Llb\Mcp(new \Llb\Catalogue($argv[1] . '/labels.json', 'https://llb.sirhexalot.de'),
+    new \Llb\Data($argv[1]), 'de', null, new \Llb\McpNutzung('/nonexistent/llb.env'));
+$usage = new ReflectionProperty($mcp, 'lastUsageValues');
+$out = [];
+foreach (json_decode($argv[2], true) as [$name, $arguments]) {
+    $mcp->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+        'params' => ['name' => $name, 'arguments' => $arguments]]);
+    $out[] = array_filter($usage->getValue($mcp), static fn ($value) => $value !== null && $value !== '');
+}
+echo json_encode($out);
+'''
+        result = subprocess.run(
+            ['php', '-r', code, str(self.data), json.dumps(requests)], cwd=ROOT,
+            capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout), [
+            {'category': 'LEGENDARY_WEAPON', 'min_level': 0, 'area': '268450273'},
+            [], {'id': '700000A4'}, [], {'from': '1', 'to': '3'},
+        ])
+
 
 class McpIndexTest(unittest.TestCase):
     def test_index_from_shards(self):

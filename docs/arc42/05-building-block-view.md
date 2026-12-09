@@ -295,8 +295,10 @@ limits, type aliases (`giver`, `zone`) and the language rules are part of
 character: progress questions are answered against a local Companion export on
 the client side. Usage is counted per day as aggregate counters
 (`php/src/McpNutzung.php`, table `llb_mcp_nutzung`: day, tool, language, type,
-filter names, result) — never the query text. The rate limit is a file under
-`phptmp/`.
+filter names, result). `llb_mcp_wert` adds independent daily counts of resolved
+catalogue values, preferred HTTP language and handshake client family. Neither
+table stores query text, raw headers or source identifiers. Handshakes can
+repeat and do not measure unique users. The rate limit is a file under `phptmp/`.
 
 **Publication.** The endpoint itself is not gated. The guide pages under
 `/de/im-chat/`, `/en/in-chat/`, `/fr/dans-le-chat/`, the start-page block and the

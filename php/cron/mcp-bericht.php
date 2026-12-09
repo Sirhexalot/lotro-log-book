@@ -13,7 +13,7 @@ declare(strict_types=1);
  * `--tag=2026-11-26` reads another day, `--tage=14` another trend length.
  *
  * Every run writes `phptmp/llb-mcp-bericht.json` for the morning evaluation
- * session. Stored are aggregates only: no address, no query text, no values.
+ * session. Stored are aggregates only: no address or query text.
  */
 
 use Llb\Feedback;
@@ -64,8 +64,14 @@ if (!$nutzung->verbunden()) {
     exit(1);
 }
 $bericht = $nutzung->bericht($tag, $optionen['tage']);
+$berichteWerte = $nutzung->valueReport($tag);
+$bericht['werte'] = $berichteWerte;
+if (!$optionen['trocken']) {
+    $nutzung->pruneValues();
+}
 
-$WERKZEUG = ['search_catalog' => 'Suche', 'get_entry' => 'Detail', 'error' => 'Fehler'];
+$WERKZEUG = ['search_catalog' => 'Suche', 'get_entry' => 'Detail', 'plan_travel' => 'Reise',
+              'error' => 'Fehler'];
 $ERGEBNIS = ['treffer' => 'Treffer', 'leer' => 'ohne Treffer', 'fehler' => 'Fehler'];
 $TYP = ['quest' => 'Aufgabe', 'deed' => 'Tat', 'item' => 'Gegenstand',
         'recipe' => 'Rezept', 'title' => 'Titel', 'virtue' => 'Tugend', 'set' => 'Set',
@@ -75,6 +81,16 @@ $TYP = ['quest' => 'Aufgabe', 'deed' => 'Tat', 'item' => 'Gegenstand',
 $FILTER = ['query' => 'Textsuche', 'type' => 'Typ', 'area' => 'Gebiet',
            'reward' => 'Belohnung', 'min_level' => 'Stufe ab', 'max_level' => 'Stufe bis'];
 $SPRACHE = ['de' => 'Deutsch', 'en' => 'Englisch', 'fr' => 'Französisch'];
+$WERTFELD = [
+    'accept_language' => 'Gemeldete Sprache (HTTP-Anfragen)',
+    'initialize_client' => 'Verbindungsaufbauten nach gemeldetem Client',
+    'area' => 'Gebiet (Katalog-ID)', 'class' => 'Klasse', 'category' => 'Gegenstandskategorie',
+    'item_type' => 'Gegenstandsart', 'slot' => 'Ausrüstungsplatz', 'profession' => 'Beruf',
+    'tier' => 'Handwerksstufe', 'cluster' => 'Instanzgruppe', 'players' => 'Gruppengröße',
+    'max_duration' => 'Dauer bis (Minuten)', 'min_level' => 'Stufe ab',
+    'max_level' => 'Stufe bis', 'id' => 'Eintrags-ID', 'from' => 'Reise: Startstation',
+    'to' => 'Reise: Zielstation',
+];
 
 $gesamt = (int) $bericht['gesamt'];
 $treffer = (int) ($bericht['ergebnisse']['treffer'] ?? 0);
@@ -83,8 +99,8 @@ $fehler = (int) ($bericht['ergebnisse']['fehler'] ?? 0);
 $leerquote = $treffer + $leer > 0 ? round($leer * 100 / ($treffer + $leer)) : 0;
 
 $einleitung = $gesamt === 0
-    ? 'Am ' . $tag . ' gab es keine MCP-Aufrufe.'
-    : 'Am ' . $tag . ' gab es ' . $gesamt . ' MCP-Aufrufe: ' . $treffer
+    ? 'Am ' . $tag . ' gab es keine MCP-Werkzeugaufrufe.'
+    : 'Am ' . $tag . ' gab es ' . $gesamt . ' MCP-Werkzeugaufrufe: ' . $treffer
         . ' mit Treffern, ' . $leer . ' ohne Treffer (' . $leerquote . ' %) und '
         . $fehler . ' Fehler.';
 
@@ -105,29 +121,47 @@ if ($gesamt > 0) {
     if ($tage !== []) {
         $html .= '<h3 style="font-family:sans-serif;font-size:15px">Verlauf</h3>'
             . '<table cellpadding="6" cellspacing="0" border="0" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">'
-            . '<tr style="background:#eee;text-align:left"><th>Tag</th><th>Suche</th><th>Detail</th><th>Fehler</th><th>gesamt</th></tr>';
+            . '<tr style="background:#eee;text-align:left"><th>Tag</th><th>Suche</th><th>Detail</th><th>Reise</th><th>Fehler</th><th>gesamt</th></tr>';
         ksort($tage);
         foreach ($tage as $datum => $werte) {
             $html .= '<tr style="border-top:1px solid #ddd">'
                 . '<td>' . htmlspecialchars((string) $datum, ENT_QUOTES) . '</td>'
                 . '<td>' . (int) ($werte['search_catalog'] ?? 0) . '</td>'
-                . '<td>' . (int) ($werte['get_entry'] ?? 0) . '</td>'
+            . '<td>' . (int) ($werte['get_entry'] ?? 0) . '</td>'
+            . '<td>' . (int) ($werte['plan_travel'] ?? 0) . '</td>'
                 . '<td>' . (int) ($werte['error'] ?? 0) . '</td>'
                 . '<td><b>' . (int) ($werte['__gesamt'] ?? 0) . '</b></td></tr>';
         }
         $html .= '</table>';
     }
 }
+$abschnitte = [['Werkzeug', $bericht['werkzeuge'], $WERKZEUG],
+               ['Ergebnis', $bericht['ergebnisse'], $ERGEBNIS],
+               ['Sprache', $bericht['sprachen'], $SPRACHE],
+               ['Eintragstyp', $bericht['typen'], $TYP],
+               ['Filter', $bericht['filter'], $FILTER]];
+if ($berichteWerte !== []) {
+    $verbindungen = array_sum($berichteWerte['initialize_client'] ?? []);
+    $anfragen = array_sum($berichteWerte['accept_language'] ?? []);
+    $nutzungsinfo = "HTTP-Anfragen: $anfragen. Verbindungsaufbauten: $verbindungen "
+        . '(keine Anzahl eindeutiger Nutzer).';
+    $html .= '<p>' . htmlspecialchars($nutzungsinfo, ENT_QUOTES) . '</p>';
+    foreach ($WERTFELD as $feld => $titel) {
+        if (!isset($berichteWerte[$feld])) {
+            continue;
+        }
+        $namen = $feld === 'accept_language' ? $SPRACHE + ['unknown' => 'Unbekannt']
+            : ($feld === 'initialize_client' ? ['other' => 'Sonstige / unbekannt'] : []);
+        $html .= tabelle($titel, $berichteWerte[$feld], $namen);
+        $abschnitte[] = [$titel, $berichteWerte[$feld], $namen];
+    }
+}
 $html .= '<p style="color:#666;font-size:12px">Aggregate aus llb_mcp_nutzung: Tag (UTC), '
-    . 'Werkzeug, Sprache, Typ, gesetzte Filter und Ergebnis. Keine Suchtexte, keine '
-    . 'Filterwerte, keine Adressen. „ohne Treffer“ heißt: die Suche fand nichts.</p>';
+    . 'Werkzeug, Sprache, Typ, gesetzte Filter und Ergebnis. Katalogwerte und HTTP-Zählwerte '
+    . 'stammen aus llb_mcp_wert. Keine Suchtexte oder Adressen.</p>';
 
-$text = $einleitung . "\n\n";
-foreach ([['Werkzeug', $bericht['werkzeuge'], $WERKZEUG],
-          ['Ergebnis', $bericht['ergebnisse'], $ERGEBNIS],
-          ['Sprache', $bericht['sprachen'], $SPRACHE],
-          ['Eintragstyp', $bericht['typen'], $TYP],
-          ['Filter', $bericht['filter'], $FILTER]] as [$titel, $werte, $namen]) {
+$text = $einleitung . "\n\n" . (isset($nutzungsinfo) ? $nutzungsinfo . "\n\n" : '');
+foreach ($abschnitte as [$titel, $werte, $namen]) {
     if ($werte === []) {
         continue;
     }

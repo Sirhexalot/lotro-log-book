@@ -56,6 +56,21 @@ class McpNutzungTest(unittest.TestCase):
     def test_day_is_utc(self):
         self.assertEqual(self.wert['tag'], '2026-11-26')
 
+    def test_transport_values_are_fixed_buckets(self):
+        code = r'''require 'vendor/autoload.php';
+use Llb\McpNutzung;
+echo json_encode([
+    McpNutzung::acceptLanguage('fr-FR;q=0.3, en-US;q=0.8, de;q=0'),
+    McpNutzung::acceptLanguage('es-MX, fr;q=0.5'),
+    McpNutzung::acceptLanguage(''),
+    McpNutzung::client(' Claude-Code '),
+    McpNutzung::client('custom-user-entered-name'),
+]);
+'''
+        result = subprocess.run(['php', '-r', code], cwd=ROOT, capture_output=True,
+                                text=True, check=True)
+        self.assertEqual(json.loads(result.stdout), ['en', 'unknown', 'unknown', 'claude-code', 'other'])
+
     def test_without_a_database_nothing_throws(self):
         self.assertEqual(self.wert['writeWithoutDb'], [])
 

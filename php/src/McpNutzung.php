@@ -18,9 +18,24 @@ namespace Llb;
  */
 final class McpNutzung
 {
-    public const TOOLS = ['search_catalog', 'get_entry', 'error'];
+    public const TOOLS = ['search_catalog', 'get_entry', 'plan_travel', 'error'];
     public const RESULTS = ['treffer', 'leer', 'fehler'];
-    public const FILTERS = ['query', 'type', 'area', 'reward', 'min_level', 'max_level'];
+    public const FILTERS = ['query', 'type', 'area', 'reward', 'class', 'category', 'item_type',
+                            'slot', 'profession', 'tier', 'cluster', 'players', 'max_duration',
+                            'min_level', 'max_level'];
+
+    private const VALUE_FIELDS = [
+        'http' => ['accept_language', 'initialize_client'],
+        'search_catalog' => ['area', 'class', 'category', 'item_type', 'slot', 'profession',
+                             'tier', 'cluster', 'players', 'max_duration', 'min_level', 'max_level'],
+        'get_entry' => ['id'],
+        'plan_travel' => ['from', 'to'],
+    ];
+
+    private const CLIENTS = [
+        'claude-ai', 'claude-code', 'claude-desktop', 'chatgpt', 'codex',
+        'codex-mcp-client', 'cursor', 'mcp-inspector', 'opencode', 'vscode',
+    ];
 
     private ?\PDO $pdo = null;
 
@@ -53,6 +68,101 @@ final class McpNutzung
                 ':filterfeld' => $filter,
                 ':ergebnis' => $ergebnis,
             ]);
+        } catch (\Throwable) {
+            $this->pdo = null;
+        }
+    }
+
+    /** A fixed client label from initialize, not a client identifier. */
+    public static function client(mixed $value): string
+    {
+        $name = is_string($value) ? strtolower(trim($value)) : '';
+        return in_array($name, self::CLIENTS, true) ? $name : 'other';
+    }
+
+    /** Highest-priority valid language tag, reduced to the three catalogue languages. */
+    public static function acceptLanguage(string $header): string
+    {
+        $quality = 0.0;
+        $primary = '';
+        foreach (explode(',', $header) as $entry) {
+            if (preg_match('/^\s*(\*|[a-z]{1,8})(?:[-_][a-z0-9]{1,8})*'
+                    . '\s*(?:;\s*q\s*=\s*(0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?))?\s*$/i',
+                    $entry, $parts) !== 1) {
+                continue;
+            }
+            $candidate = isset($parts[2]) ? (float) $parts[2] : 1.0;
+            if ($candidate > $quality) {
+                $quality = $candidate;
+                $primary = strtolower($parts[1]);
+            }
+        }
+        return in_array($primary, Catalogue::LANGS, true) ? $primary : 'unknown';
+    }
+
+    /**
+     * Count already resolved catalogue values and fixed HTTP metadata.
+     * Each field is counted separately; no free-text fields are accepted.
+     *
+     * @param list<array{string, string, array<string, int|string|null>}> $events
+     */
+    public function countValues(string $day, array $events): void
+    {
+        $rows = [];
+        $parameters = [];
+        foreach ($events as [$tool, $type, $values]) {
+            foreach (self::VALUE_FIELDS[$tool] ?? [] as $field) {
+                $value = (string) ($values[$field] ?? '');
+                if ($value === '' || mb_strlen($value, 'UTF-8') > 64) {
+                    continue;
+                }
+                $rows[] = '(?, ?, ?, ?, ?, 1)';
+                array_push($parameters, $day, $tool, $type, $field, $value);
+            }
+        }
+        if ($rows === []) {
+            return;
+        }
+        try {
+            $statement = $this->database()->prepare(
+                'INSERT INTO llb_mcp_wert (tag, werkzeug, typ, feld, wert, zahl) VALUES '
+                . implode(', ', $rows) . ' ON DUPLICATE KEY UPDATE zahl = zahl + 1');
+            $statement->execute($parameters);
+        } catch (\Throwable) {
+            $this->pdo = null;
+        }
+    }
+
+    /** The most frequent values per field; all HTTP buckets fit in the report. */
+    public function valueReport(string $day): array
+    {
+        try {
+            $statement = $this->database()->prepare(
+                'SELECT feld, wert, zahl FROM (SELECT feld, wert, SUM(zahl) AS zahl, '
+                . 'ROW_NUMBER() OVER (PARTITION BY feld ORDER BY SUM(zahl) DESC, wert) AS rang '
+                . 'FROM llb_mcp_wert WHERE tag = :tag GROUP BY feld, wert) AS ranking '
+                . 'WHERE rang <= :limit OR feld IN (\'accept_language\', \'initialize_client\') '
+                . 'ORDER BY feld, rang');
+            $statement->bindValue(':tag', $day);
+            $statement->bindValue(':limit', 10, \PDO::PARAM_INT);
+            $statement->execute();
+            $values = [];
+            foreach ($statement->fetchAll() as $row) {
+                $values[(string) $row['feld']][(string) $row['wert']] = (int) $row['zahl'];
+            }
+            return $values;
+        } catch (\Throwable) {
+            $this->pdo = null;
+            return [];
+        }
+    }
+
+    /** Keep today's UTC date and the preceding 364 dates. */
+    public function pruneValues(): void
+    {
+        try {
+            $statement = $this->database()->prepare('DELETE FROM llb_mcp_wert WHERE tag < :cutoff');
+            $statement->execute([':cutoff' => self::tag(time() - 364 * 86400)]);
         } catch (\Throwable) {
             $this->pdo = null;
         }

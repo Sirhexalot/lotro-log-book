@@ -246,9 +246,17 @@ the constant; `build_release.py` also ships `llms.txt` now.
   day, tool, language, type, active filters, result) into `llb_mcp_nutzung`
   (`deploy/mcp-nutzung-schema.sql`, applied by hand like the page-view table).
   Stored are only the names of the filters that were set (`area,query,reward`),
-  never their values, never a query text, address or character state. The write
-  happens after the response (`fastcgi_finish_request`); a missing table or a
-  dead database only costs the count.
+  with no filter values in that table. The independent `llb_mcp_wert` table
+  counts resolved catalogue IDs, known filter values and bounded numeric
+  filters, one field at a time. `query` and `reward` remain name-only filters:
+  no query text, raw header, address, address hash or character state enters
+  either table. The write happens after the response (`fastcgi_finish_request`);
+  a missing table or a dead database only costs the count.
+- HTTP statistics: each request dispatched to the MCP handler counts towards
+  one preferred-language bucket (`de`, `en`, `fr` or `unknown`). Each
+  `initialize` also counts towards one known client family or `other`. These
+  are request and handshake totals; reconnects count again, so they cannot
+  measure unique users or attribute tool calls to a client.
 - Rate limit: `phptmp/llb-mcp-rate.json` holds salted hashes of addresses for
   one minute. A write failure is ignored, so the catalogue never depends on it.
 - Reading the counters (SQL by hand, no page):
