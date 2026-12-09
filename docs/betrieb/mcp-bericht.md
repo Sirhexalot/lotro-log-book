@@ -48,5 +48,7 @@ files were deployed as a programme-only update based on the published release
 (`stand.js` `ac8667da52`). Catalogue data and assets were unchanged. All five
 remote file hashes matched the staged files, and live `initialize`,
 `search_catalog` and `get_entry` requests succeeded. Both email formats were
-checked locally with MariaDB. Live database rows and the first scheduled email
-were not inspected during deployment.
+checked locally with MariaDB. The complete live gate passed, including six
+visual references and the inventory of 389,560 URLs across 62 sitemaps.
+Live database rows and the first scheduled email were not inspected during
+deployment.
