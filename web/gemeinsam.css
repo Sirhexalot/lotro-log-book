@@ -12,6 +12,8 @@ html, body { background: var(--grund); color: var(--text); }
 
 :root {
 	--schrift: "Roboto", Arial, sans-serif;
+	/* Titles and section headings are serif; everything operated on stays sans. */
+	--schrift-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
 	--schrift-marke: var(--schrift);
 	--mono: "SF Mono", Menlo, Consolas, monospace;
 	--gewicht-normal: 400;
@@ -49,22 +51,33 @@ html, body { background: var(--grund); color: var(--text); }
 	--llb-icon-dat-bg: var(--llb-palette-rgba-214-179-90-p07);
 	--llb-icon-dat-border: var(--llb-palette-rgba-214-179-90-p22);
 	--llb-icon-dat-filter: brightness(1.3) contrast(1.05);
-	/* Site palette. Dark remains the default for existing visitors. */
-	--grund: var(--llb-palette-14110e);
-	--fläche: var(--llb-palette-1e1a16);
-	--fläche-hell: var(--llb-palette-2a251f);
-	--rand: var(--llb-palette-3a332b);
-	--text: var(--llb-palette-e8e1d5);
-	--schwach: var(--llb-palette-a89c8a);
+	/* Farbwelt "Schieferblau": warme Beige-Töne sind ersetzt, Gold bleibt der
+	 * Marke vorbehalten, Akzent und Marker sind eigene Rollen. */
+	--grund: var(--llb-palette-151618);
+	--fläche: var(--llb-palette-222427);
+	--fläche-hell: var(--llb-palette-2b2d31);
+	--rand: var(--llb-palette-404247);
+	--text: var(--llb-palette-efefed);
+	--schwach: var(--llb-palette-b3b6b9);
 	--gold: var(--llb-palette-d6b35a);
+	--akzent: var(--llb-palette-a9c5ff);
+	--akzent-schrift: var(--llb-palette-151a27);
+	--akzent-leise: var(--llb-palette-293751);
+	/* Item quality keeps the game's five hues as its own set, never the UI accent. */
+	--selten-1: var(--llb-palette-d8d2c4);
+	--selten-2: var(--llb-palette-e0c15c);
+	--selten-3: var(--llb-palette-b98cd6);
+	--selten-4: var(--llb-palette-6fc3c3);
+	--selten-5: var(--llb-palette-e6a94d);
+	--wert: var(--llb-palette-8ab681);
 	--offen: var(--llb-palette-f0a63c);
 	--fertig: var(--llb-palette-7fbb72);
 	--laufend: var(--llb-palette-7fa6c9);
 	/* Eignung eines Gegenstands; der Name behält die Seltenheitsfarbe. */
 	--eignung-falsch: var(--llb-palette-e0827a);
-	--eignung-warnung: var(--llb-palette-d6b35a);
-	--marke-aktiv: var(--llb-palette-e8e1d5);
-	--auswahl: var(--llb-palette-3a3226);
+	--eignung-warnung: var(--selten-2);
+	--marke-aktiv: var(--llb-palette-efefed);
+	--auswahl: var(--llb-palette-293751);
 	/* Raw colour values live here; components and themes reference these tokens. */
 	--llb-palette-000: #000;
 	--llb-palette-0009: #0009;
@@ -279,10 +292,10 @@ html, body { background: var(--grund); color: var(--text); }
 	--ebene-funde: var(--llb-palette-c9a227);
 	--ebene-innenkarten: var(--llb-palette-d6b35a);
 	--ebene-personen: var(--llb-palette-b8a6f0);
-	--rand-bedienung: var(--llb-palette-84745f);
-	--hover-flaeche: var(--llb-palette-342d25);
-	--gold-hover: var(--llb-palette-ecd08a);
-	--gold-knopf-hover: var(--llb-palette-4a3c22);
+	--rand-bedienung: var(--llb-palette-858a93);
+	--hover-flaeche: var(--fläche-hell);
+	--akzent-hover: var(--llb-palette-c9d9ff);
+	--akzent-knopf-hover: var(--llb-palette-c3d4ff);
 	/* Fixed illustration colours; kept out of interactive theme roles. */
 	--llb-palette-303a2d: #303a2d;
 	--llb-palette-382b22: #382b22;
@@ -301,6 +314,39 @@ html, body { background: var(--grund); color: var(--text); }
 	--llb-palette-a38b60: #a38b60;
 	--llb-palette-ae8f4e: #ae8f4e;
 	--llb-palette-b69b74: #b69b74;
+	/* Farbwelt "Schieferblau" (09.12.2026): Papier, Linien, Akzent und die
+	 * Marker, die bewusst außerhalb des Themes stehen. */
+	--llb-palette-151618: #151618;
+	--llb-palette-1b1c1e: #1b1c1e;
+	--llb-palette-212326: #212326;
+	--llb-palette-222427: #222427;
+	--llb-palette-2b2d31: #2b2d31;
+	--llb-palette-2c6a3c: #2c6a3c;
+	--llb-palette-2f6b3a: #2f6b3a;
+	--llb-palette-294d93: #294d93;
+	--llb-palette-293751: #293751;
+	--llb-palette-3a63b0: #3a63b0;
+	--llb-palette-404247: #404247;
+	--llb-palette-4a4a4a: #4a4a4a;
+	--llb-palette-595e62: #595e62;
+	--llb-palette-8a5e00: #8a5e00;
+	--llb-palette-858a93: #858a93;
+	--llb-palette-7f848a: #7f848a;
+	--llb-palette-a9c5ff: #a9c5ff;
+	--llb-palette-b3b6b9: #b3b6b9;
+	--llb-palette-b5540a: #b5540a;
+	--llb-palette-c3d4ff: #c3d4ff;
+	--llb-palette-c9d9ff: #c9d9ff;
+	--llb-palette-d5d7d4: #d5d7d4;
+	--llb-palette-e6ecf8: #e6ecf8;
+	--llb-palette-eaeae7: #eaeae7;
+	--llb-palette-efefed: #efefed;
+	--llb-palette-f1f1ee: #f1f1ee;
+	--llb-palette-f5f5f3: #f5f5f3;
+	--llb-palette-fafafa: #fafafa;
+	--llb-palette-fbfbfa: #fbfbfa;
+	--llb-palette-151a27: #151a27;
+	--llb-palette-1c3c78: #1c3c78;
 }
 
 /* Roboto is self-hosted; Latin and Latin Extended cover DE/EN/FR and game names. */
@@ -325,35 +371,68 @@ html, body { background: var(--grund); color: var(--text); }
 		U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
 		U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* Source Serif 4 (OFL, Adobe) carries page titles and section headings; the
+   files are the variable weights 400-700, latin and latin-ext only. */
+@font-face {
+	font-family: "Source Serif 4";
+	font-style: normal;
+	font-weight: 400 700;
+	font-display: swap;
+	src: url("/fonts/source-serif-4-latin-ext.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+		U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+		U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+		U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: "Source Serif 4";
+	font-style: normal;
+	font-weight: 400 700;
+	font-display: swap;
+	src: url("/fonts/source-serif-4-latin.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC,
+		U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+		U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 html { color-scheme: dark; }
 html[data-theme="light"] {
 	color-scheme: light;
-	--llb-icon-tile-bg: var(--llb-palette-fffdf8);
-	--llb-icon-tile-border: var(--llb-palette-d7d0c1);
+	--llb-icon-tile-bg: var(--llb-palette-fbfbfa);
+	--llb-icon-tile-border: var(--llb-palette-d5d7d4);
 	--llb-icon-item-filter: none;
-	--llb-icon-dat-bg: var(--llb-palette-rgba-118-86-12-p06);
-	--llb-icon-dat-border: var(--llb-palette-rgba-118-86-12-p2);
+	--llb-icon-dat-bg: var(--llb-palette-rgba-41-77-147-p06);
+	--llb-icon-dat-border: var(--llb-palette-rgba-41-77-147-p2);
 	--llb-icon-dat-filter: none;
-	--grund: var(--llb-palette-f3f0e8);
-	--fläche: var(--llb-palette-fffdf8);
-	--fläche-hell: var(--llb-palette-eee9dd);
-	--rand: var(--llb-palette-d7d0c1);
-	--text: var(--llb-palette-29261f);
-	--schwach: var(--llb-palette-655e52);
+	--grund: var(--llb-palette-f5f5f3);
+	--fläche: var(--llb-palette-fbfbfa);
+	--fläche-hell: var(--llb-palette-f1f1ee);
+	--rand: var(--llb-palette-d5d7d4);
+	--text: var(--llb-palette-212326);
+	--schwach: var(--llb-palette-595e62);
 	--gold: var(--llb-palette-76560c);
+	--akzent: var(--llb-palette-294d93);
+	--akzent-schrift: var(--llb-palette-fafafa);
+	--akzent-leise: var(--llb-palette-e6ecf8);
+	--selten-1: var(--llb-palette-4a4a4a);
+	--selten-2: var(--llb-palette-8a5e00);
+	--selten-3: var(--llb-palette-70428f);
+	--selten-4: var(--llb-palette-176b70);
+	--selten-5: var(--llb-palette-b5540a);
+	--wert: var(--llb-palette-2f6b3a);
 	--offen: var(--llb-palette-b9380a);
-	--fertig: var(--llb-palette-367344);
+	--fertig: var(--llb-palette-2c6a3c);
 	--laufend: var(--llb-palette-1d4ed8);
 	--eignung-falsch: var(--llb-palette-b9380a);
-	--eignung-warnung: var(--llb-palette-76560c);
-	--marke-aktiv: var(--llb-palette-29261f);
-	--auswahl: var(--llb-palette-f2e7c7);
+	--eignung-warnung: var(--selten-2);
+	--marke-aktiv: var(--llb-palette-212326);
+	--auswahl: var(--llb-palette-e6ecf8);
 	--hover-flaeche: var(--fläche-hell);
-	--gold-hover: var(--gold);
-	--gold-knopf-hover: var(--llb-palette-e6c46d);
-	--llb-flaechen-ton: var(--llb-palette-f4f0e6);
-	--llb-flaechen-rand: var(--llb-palette-d7d0c1);
+	--akzent-hover: var(--llb-palette-1c3c78);
+	--akzent-knopf-hover: var(--llb-palette-3a63b0);
+	--rand-bedienung: var(--llb-palette-7f848a);
+	--llb-flaechen-ton: var(--fläche);
+	--llb-flaechen-rand: var(--rand);
 }
 /* Reserve the scrollbar's space on every page, so the centred column does not
  * shift by its width when a short page becomes a long one. */
@@ -390,17 +469,23 @@ small { font-size: var(--text-bedienung); }
 	--abstand-48: 48px;
 	--abstand-64: 64px;
 	--llb-flaechen-innen: clamp(12px, 1.6vw, 20px);
-	--llb-flaechen-ton: var(--llb-palette-29241e);
-	--llb-flaechen-rand: var(--llb-palette-605343);
+	--llb-flaechen-ton: var(--fläche);
+	--llb-flaechen-rand: var(--rand);
 	--llb-flaechen-radius: 5px;
 }
-html[data-theme="light"] {
-	--llb-flaechen-ton: var(--llb-palette-f4f0e6);
-	--llb-flaechen-rand: var(--llb-palette-d7d0c1);
+/* The band keeps one step of its own, so header and footer read as chrome
+   without becoming a second content surface. */
+:root { --kopf-flaeche: var(--llb-palette-1b1c1e); }
+html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eaeae7); }
+/* The page title of an application page uses the same serif as a catalogue
+   title, so the site does not read like two products. Section headings inside
+   the app keep the sans face: filters and panels are scanned, not read. */
+body[data-seite] h1, .landschaften h2 {
+	font-family: var(--schrift-serif);
+	font-weight: var(--gewicht-semibold);
+	letter-spacing: normal;
 }
 .llb-raster { display: grid; grid-template-columns: var(--llb-raster); gap: var(--llb-raster-abstand); align-items: start; }
-:root { --kopf-flaeche: var(--llb-flaechen-ton); }
-html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 .kopf, .seitenfuss { background: var(--kopf-flaeche); }
 .theme-toggle {
 	align-self: center;
@@ -417,7 +502,7 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 	white-space: nowrap;
 }
 .theme-toggle:hover { background: var(--fläche-hell); }
-.theme-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.theme-toggle:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .kopf h1 { margin: 0; font-size: var(--text-normal); font-weight: var(--gewicht-normal); letter-spacing: .04em; }
 .kopf :is(.logo, .katalog-marke) {
 	display: inline-flex;
@@ -426,7 +511,7 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 	color: var(--gold);
 	text-decoration: none;
 }
-.kopf :is(.logo, .katalog-marke):hover { color: var(--gold-hover); }
+.kopf :is(.logo, .katalog-marke):hover { color: var(--gold); }
 .marken-zeichen { display: block; width: 32px; height: 32px; flex: 0 0 auto; overflow: visible; }
 .marken-text {
 	display: inline-block;
@@ -490,7 +575,7 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 	font-size: var(--text-bedienung);
 }
 .kopf :is(.kopf-suche input, .globalsuche input)::placeholder { color: var(--schwach); opacity: 1; }
-.kopf .kopf-suche input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.kopf .kopf-suche input:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .kopf .charakterwahl { position: relative; margin: 0; }
 .kopf .charakterwahl select { width: 180px; }
 .kopf .charakterwahl.mit-standsalter select { padding-inline-start: 32px; }
@@ -528,8 +613,8 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 	padding: 4px 0; border-bottom: 1px solid var(--llb-palette-transparent);
 }
 .kopf .suchen-knopf::after { content: ' →'; }
-.kopf .suchen-knopf:hover { color: var(--gold); }
-.kopf .importieren { display: inline-flex; align-items: center; min-height: var(--kopf-control); color: var(--gold); text-decoration: none; white-space: nowrap; font-size: var(--text-bedienung); font-weight: var(--gewicht-medium); }
+.kopf .suchen-knopf:hover { color: var(--akzent); }
+.kopf .importieren { display: inline-flex; align-items: center; min-height: var(--kopf-control); color: var(--akzent); text-decoration: none; white-space: nowrap; font-size: var(--text-bedienung); font-weight: var(--gewicht-medium); }
 .kopf .importieren:hover, .kopf .importieren[aria-current="page"] { text-decoration: underline; }
 /* Age of the imported progress: one clock, three colours. */
 .kopf .standsalter {
@@ -538,11 +623,11 @@ html[data-theme="light"] { --kopf-flaeche: var(--llb-palette-eee9dd); }
 }
 .kopf .standsalter svg { width: 14px; height: 14px; }
 .kopf .standsalter.frisch { color: var(--fertig); }
-.kopf .standsalter.mittel { color: var(--gold); }
+.kopf .standsalter.mittel { color: var(--akzent); }
 .kopf .standsalter.alt { color: var(--llb-palette-e0827a); }
 .kopf .standsalter.unbekannt { color: var(--schwach); }
 .kopf .menue-plugin { margin-left: auto; color: var(--schwach); font-size: var(--text-bedienung); }
-.kopf .menue-plugin:hover { color: var(--gold); }
+.kopf .menue-plugin:hover { color: var(--akzent); }
 
 .import-statistik {
 	display: flex;
@@ -565,14 +650,14 @@ button:disabled:hover { background: var(--fläche-hell); }
 	border-radius: 4px;
 }
 .menue .chat-nav-link { display: inline-flex; align-items: center; min-height: 2.25rem; }
-.menue a:hover, .menue .familie-knopf:hover { color: var(--gold); }
-.menue a[aria-current="page"] { color: var(--gold); font-weight: var(--gewicht-semibold); }
+.menue a:hover, .menue .familie-knopf:hover { color: var(--akzent); }
+.menue a[aria-current="page"] { color: var(--akzent); font-weight: var(--gewicht-semibold); }
 .menue .familie-knopf {
 	display: inline-flex; align-items: center; gap: 4px;
 	background: none; border: 0; padding: 4px 0; min-height: 2.25rem;
 	cursor: pointer;
 }
-.menue .familie-feld.aktiv > .familie-knopf { color: var(--gold); font-weight: var(--gewicht-semibold); }
+.menue .familie-feld.aktiv > .familie-knopf { color: var(--akzent); font-weight: var(--gewicht-semibold); }
 .menue .familie-pfeil { font-size: var(--text-mikro); line-height: var(--zeile-einfach); transition: transform .15s ease; }
 .menue .familie-feld.offen .familie-pfeil { transform: rotate(180deg); }
 .charakterwahl { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
@@ -591,14 +676,14 @@ button:disabled:hover { background: var(--fläche-hell); }
    alone. Whole-row cards and button-like links keep their component styling. */
 .seite-text main :is(p, li, dd, td) a:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit, .hinweis-link, .hinweis-karte, .karte-gebiete a)),
 .seite-start main :is(p, li) a:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit)) {
-	color: var(--gold);
+	color: var(--akzent);
 	text-decoration-line: underline;
 	text-decoration-thickness: .08em;
 	text-underline-offset: .16em;
 }
 .seite-text main :is(p, li, dd, td) a:visited:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit, .hinweis-link, .hinweis-karte, .karte-gebiete a)),
 .seite-start main :is(p, li) a:visited:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit)) {
-	color: var(--gold);
+	color: var(--akzent);
 }
 
 /* Scrollbars: thin and dark, gold when touched. */
@@ -612,7 +697,7 @@ button:disabled:hover { background: var(--fläche-hell); }
 	border: 2px solid var(--llb-palette-transparent);
 	background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background: var(--gold); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--akzent); background-clip: padding-box; }
 ::-webkit-scrollbar-corner { background: var(--llb-palette-transparent); }
 
 /* One type scale across the app and the editorial pages. Colour, not smaller
@@ -658,7 +743,7 @@ body[data-recht] main > h2 { font-size: var(--text-titel); }
 }
 .huelle-pfad .katalog-pfad a { color: var(--schwach); text-decoration: none; }
 .huelle-pfad .katalog-pfad a:hover, .huelle-pfad .katalog-pfad a:focus-visible {
-	color: var(--gold); text-decoration: underline;
+	color: var(--akzent); text-decoration: underline;
 }
 /* Footer: legal links left, language right, readable colours. */
 footer {
@@ -689,8 +774,8 @@ footer {
 footer p { margin: 0; padding: 0; color: var(--schwach); }
 footer.seitenfuss p { padding: 0; }
 footer a { color: var(--schwach); text-decoration: none; }
-footer a:hover, footer a:focus-visible { color: var(--gold); text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+footer a:hover, footer a:focus-visible { color: var(--akzent); text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; }
 footer .sprachen { display: flex; gap: 6px; margin: 0; }
 footer .sprachen button { font-size: var(--text-bedienung); padding: 2px 8px; }
 footer p { margin: 0 auto; padding: 12px 20px; color: var(--schwach); }
@@ -713,13 +798,13 @@ body.seite-start main { flex: 1; }
 .import-seite .import-verwaltung { margin-top: 2rem; }
 .import-seite #import-fertig { margin-top: 1rem; }
 .import-seite .import-plugin { margin: 1.5rem 0 0; color: var(--schwach); font-size: var(--text-bedienung); }
-.import-seite .import-plugin a { color: var(--gold); text-decoration: none; }
+.import-seite .import-plugin a { color: var(--akzent); text-decoration: none; }
 .import-seite .import-plugin a:hover,
 .import-seite .import-plugin a:focus-visible { text-decoration: underline; }
 
 .zutat-mit-herkunft { display: inline-block; vertical-align: top; margin: 0 .5rem .5rem 0; }
 .zutaten-herkunft { font-size: var(--text-bedienung); max-width: 40rem; }
-.zutaten-herkunft summary { color: var(--gold); cursor: pointer; }
+.zutaten-herkunft summary { color: var(--akzent); cursor: pointer; }
 .zutaten-herkunft h4 { font-size: var(--text-normal); margin: .75rem 0 .25rem; }
 .zutaten-herkunft section { margin: .75rem 0; }
 .zutaten-herkunft ul { padding-left: 1.25rem; }
@@ -781,8 +866,8 @@ body[data-seite="start"] main { max-width: var(--huelle); margin-inline: auto; p
 	background: var(--llb-palette-transparent);
 }
 .familie-reiter a { color: var(--schwach); text-decoration: none; padding: 2px 0; }
-.familie-reiter a:hover { color: var(--gold); }
-.familie-reiter a[aria-current="page"] { color: var(--gold); font-weight: var(--gewicht-semibold); }
+.familie-reiter a:hover { color: var(--akzent); }
+.familie-reiter a[aria-current="page"] { color: var(--akzent); font-weight: var(--gewicht-semibold); }
 @media (max-width: 1000px) {
 	/* Under the burger the families come first, then their tabs. */
 	.familie-reiter { display: none; padding: 0 12px 10px; gap: 12px; }
@@ -864,11 +949,11 @@ html[data-theme="light"] .kopf .menue,
 html[data-theme="light"] .menue a,
 html[data-theme="light"] .menue .familie-knopf { color: var(--schwach); }
 html[data-theme="light"] .menue a[aria-current="page"],
-html[data-theme="light"] .menue .familie-feld.aktiv > .familie-knopf { color: var(--gold); }
+html[data-theme="light"] .menue .familie-feld.aktiv > .familie-knopf { color: var(--akzent); }
 html[data-theme="light"] * { scrollbar-color: var(--llb-palette-c7bda9) var(--llb-palette-transparent); }
 html[data-theme="light"] *:hover { scrollbar-color: var(--llb-palette-a8956d) var(--llb-palette-transparent); }
 html[data-theme="light"] ::-webkit-scrollbar-thumb { background: var(--llb-palette-c7bda9); background-clip: padding-box; }
-html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gold); background-clip: padding-box; }
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--akzent); background-clip: padding-box; }
 
 /* Item symbols: one 32×32 client image per symbol ID, shared by all languages.
    They are decoration next to the name, so they never replace the text. */
@@ -913,7 +998,7 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gol
 .familie-flieger a { text-decoration: none; }
 .familie-flieger a strong { display: block; font-weight: var(--gewicht-medium); color: var(--text); }
 .familie-flieger a span { display: block; margin-top: 2px; color: var(--schwach); font-size: var(--text-bedienung); }
-.familie-flieger a[aria-current="page"] strong { color: var(--gold); }
+.familie-flieger a[aria-current="page"] strong { color: var(--akzent); }
 
 /* Phones have no hover: inside the burger menu every family is an accordion.
  * All its pages stay visible; nothing is hidden because it shares a name. */
@@ -959,13 +1044,13 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gol
 .manueller-status-auswahl { color-scheme: dark; }
 .manueller-status-auswahl option { color: var(--text); background: var(--fläche); }
 .manueller-status-auswahl:focus-visible,
-.manueller-status-zurueck:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.manueller-status-zurueck:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .manueller-status-zurueck {
 	border: 0; background: var(--llb-palette-transparent); color: var(--schwach); padding: 0 2px;
 	cursor: pointer; font: inherit; font-size: var(--text-fliesstext-kompakt); line-height: var(--zeile-einfach);
 }
 .manueller-status-zurueck:hover,
-.manueller-status-zurueck:focus-visible { color: var(--gold); }
+.manueller-status-zurueck:focus-visible { color: var(--akzent); }
 .status-kennung { display: flex; align-items: center; gap: 6px; margin-top: -6px; }
 .status-kennung .manueller-status { margin-left: 0; }
 .status-zeile { display: flex; align-items: center; gap: 8px; }
@@ -982,7 +1067,7 @@ html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: var(--gol
    Farbe auf der Zahl. `html` hält die Farbe über den gedämpften Zeilentönen. */
 html [data-eignung] { color: var(--schwach); }
 html [data-eignung="passt"], html [data-eignung="achtung"] { color: var(--fertig); }
-html [data-eignung="aelter"] { color: var(--gold); }
+html [data-eignung="aelter"] { color: var(--akzent); }
 html [data-eignung="ueberholt"], html [data-eignung="unklar"] { color: var(--schwach); }
 html [data-eignung="zu-hoch"], html [data-eignung="falsch"] { color: var(--eignung-falsch); }
 .eignung-chip {
@@ -992,7 +1077,7 @@ html [data-eignung="zu-hoch"], html [data-eignung="falsch"] { color: var(--eignu
 	color: inherit;
 }
 html .eignung-chip[data-eignung="passt"], html .eignung-chip[data-eignung="achtung"] { color: var(--fertig); }
-html .eignung-chip[data-eignung="aelter"] { color: var(--gold); }
+html .eignung-chip[data-eignung="aelter"] { color: var(--akzent); }
 html .eignung-chip[data-eignung="ueberholt"], html .eignung-chip[data-eignung="unklar"] { color: var(--schwach); }
 html .eignung-chip[data-eignung="zu-hoch"], html .eignung-chip[data-eignung="falsch"] { color: var(--eignung-falsch); }
 html .eignung-chip[data-eignung="unklar"] { border-style: dashed; }

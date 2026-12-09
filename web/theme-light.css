@@ -2,13 +2,13 @@
  * fixed dark-map and game-art colours in the default theme. */
 /* Gold-outline action turns into a filled gold button on the light surface. */
 html[data-theme="light"] .llb-knopf[data-art="rand"] {
-	background: var(--gold);
-	border-color: var(--gold);
-	color: var(--fläche);
+	background: var(--akzent);
+	border-color: var(--akzent);
+	color: var(--akzent-schrift);
 }
 html[data-theme="light"] .llb-knopf[data-art="rand"]:hover,
 html[data-theme="light"] .llb-knopf[data-art="rand"]:focus-visible {
-	background: var(--gold-knopf-hover);
+	background: var(--akzent-knopf-hover);
 	color: var(--text);
 }
 html[data-theme="light"] .buehne { background: var(--llb-palette-e9e4d7); }
@@ -26,7 +26,7 @@ html[data-theme="light"] body.landing .hero::after {
 		var(--llb-palette-transparent) 100%);
 }
 html[data-theme="light"] .buehne.keinbild .raster {
-	background-color: var(--llb-palette-f3f0e8);
+	background-color: var(--grund);
 	background-image:
 		linear-gradient(to right, var(--llb-palette-ded7c8) 1px, var(--llb-palette-transparent) 1px),
 		linear-gradient(to bottom, var(--llb-palette-ded7c8) 1px, var(--llb-palette-transparent) 1px);
@@ -48,7 +48,7 @@ html[data-theme="light"] .notizen-feld {
 }
 html[data-theme="light"] .detail h2,
 html[data-theme="light"] .detail .wechseln,
-html[data-theme="light"] .detail .gebietsprung:hover { color: var(--gold); }
+html[data-theme="light"] .detail .gebietsprung:hover { color: var(--akzent); }
 html[data-theme="light"] .filter button[aria-pressed="true"],
 html[data-theme="light"] .zweig.aktiv,
 html[data-theme="light"] .zweig.einzeln.aktiv,
@@ -70,21 +70,21 @@ html[data-theme="light"] .lader {
 	border-color: var(--rand);
 	box-shadow: 0 8px 24px var(--llb-palette-rgba-40-33-20-p18);
 }
-html[data-theme="light"] .lader-kreis { border-color: var(--fläche-hell); border-top-color: var(--gold); }
+html[data-theme="light"] .lader-kreis { border-color: var(--fläche-hell); border-top-color: var(--akzent); }
 html[data-theme="light"] .punkt {
-	border-color: var(--llb-palette-fffdf8);
+	border-color: var(--fläche);
 	box-shadow: 0 0 0 2px var(--llb-palette-rgba-255-253-248-p9), 0 0 0 3px var(--llb-palette-rgba-70-58-35-p6), 0 2px 5px var(--llb-palette-rgba-0-0-0-p3);
 }
 html[data-theme="light"] .punkt.zielort {
 	background: var(--llb-palette-rgba-255-253-248-p9);
 	box-shadow: 0 0 0 2px var(--llb-palette-rgba-255-253-248-p95), 0 0 0 4px var(--llb-palette-rgba-70-58-35-p65), 0 2px 6px var(--llb-palette-rgba-0-0-0-p3);
 }
-html[data-theme="light"] .punkt.stapel { color: var(--llb-palette-29261f); }
+html[data-theme="light"] .punkt.stapel { color: var(--text); }
 html[data-theme="light"] .schritt {
-	border-color: var(--llb-palette-fffdf8);
+	border-color: var(--fläche);
 	box-shadow: 0 0 0 2px var(--llb-palette-6b5d45), inset 0 0 0 1px var(--llb-palette-6b5d45);
 }
-html[data-theme="light"] .schritt.nummer::after { color: var(--llb-palette-29261f); }
+html[data-theme="light"] .schritt.nummer::after { color: var(--text); }
 html[data-theme="light"] .legende-symbol.gestrichelt { color: var(--llb-palette-8a570d); border-color: var(--llb-palette-8a570d); }
 html[data-theme="light"] .vorkommen-farbe,
 html[data-theme="light"] .vorkommen-feld label i { box-shadow: 0 0 0 1px var(--llb-palette-rgba-0-0-0-p35); }
@@ -99,7 +99,7 @@ html[data-theme="light"] .befehl { color: var(--text); }
 /* The travel planner's controls follow the selected theme, while its map
    stage deliberately stays dark in both themes. */
 html[data-theme="light"] .reise-panel {
-	background: linear-gradient(180deg, var(--llb-palette-fffdf8), var(--llb-palette-f4f0e6));
+	background: linear-gradient(180deg, var(--fläche), var(--fläche-hell));
 }
 html[data-theme="light"] .reise-karten-titel { color: var(--llb-palette-d6b35a); }
 html[data-theme="light"] .reise-welt-hinweis {
@@ -114,7 +114,7 @@ html[data-theme="light"] .reise-karten-leer {
 }
 html[data-theme="light"] .reise-marker[data-art="start"] {
 	background: var(--llb-palette-e8e1d5);
-	color: var(--llb-palette-29261f);
+	color: var(--text);
 }
 
 /* Region labels sit on dark game art; keep their text and muted subline light.
@@ -133,7 +133,7 @@ html[data-theme="light"] .welt-marke.passt { color: var(--llb-palette-d6b35a); }
 html[data-theme="light"] .welt-marke.drueber { color: var(--llb-palette-f0a63c); }
 html[data-theme="light"] .welt-text small { color: var(--llb-palette-a89c8a); }
 html[data-theme="light"] .welt-marke[aria-pressed="true"] .welt-text small { color: var(--schwach); }
-html[data-theme="light"] .welt-marke[aria-pressed="true"].passt { color: var(--gold); }
+html[data-theme="light"] .welt-marke[aria-pressed="true"].passt { color: var(--akzent); }
 html[data-theme="light"] .welt-marke[aria-pressed="true"].drueber { color: var(--offen); }
 html[data-theme="light"] .welt-marke .welt-ring circle:first-child {
 	stroke: var(--llb-palette-5b5348);

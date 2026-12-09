@@ -36,6 +36,39 @@ own place block, reward row, objectives fold or fact grid.**
 A zone without data disappears completely. No empty heading, no placeholder
 line, no reserved column.
 
+## Block spacing
+
+**A block gives the gap below itself; the next one adds none** (09.12.2026).
+`web/katalog.css` owns the rule for every entity detail page, not the single
+page:
+
+| Between | Gap |
+|---|---|
+| two blocks (surfaces, facts, lists, actions) | 16 px (`--llb-block-abstand`) |
+| two head parts (title, chips, meta line, filter link, type line) | 8 px |
+| a tab bar and its own panel | 0 px (the bar overlaps by one pixel) |
+| two blocks inside a stack of the reading column or the detail grid | 16 px (`row-gap`) |
+
+Consequences that keep the rhythm without per-page work:
+
+- A hidden or missing block leaves no gap behind, because the gap belongs to
+  the block that exists.
+- A container ends exactly once: its boxes carry no margin, `row-gap` keeps the
+  stack, and the container's own 16 px closes the block. A 7/5 split and a
+  phone stack therefore end at the same distance from what follows.
+- A heading opens its block: `h2` inside a section has no top margin, and the
+  divider of a relation list sits in the gap, not on top of the next heading.
+- The last head part keeps 16 px to the content below it; only a head part that
+  is followed by another head part closes with 8 px (`:has(+ …)`).
+- Components do not ship their own vertical margins on a detail page
+  (`karte.css`'s 12 px, `auftraggeber.css`'s 4 px). The layout rule wins, so a
+  page never has to repeat it.
+
+`tests/browser_abstaende.js` measures the rendered boxes of every entity detail
+page at 1280 and 390 px and fails on any distance outside 8/16/0 px.
+`tests/test_abstaende.py` still guards the declared values against the spacing
+scale.
+
 A section's surface is `components/flaeche.twig`:
 `flaeche.flaeche(titel, inhalt, ebene, klasse, kennung)`. Twig has no `{% call %}`
 tag, so the content is built with `{% set inhalt %}…{% endset %}` and passed as

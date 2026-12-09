@@ -20,12 +20,14 @@ def read(path):
 class ThemeTest(unittest.TestCase):
     def test_dark_is_default_and_light_has_complete_palette(self):
         css = read('web/gemeinsam.css')
-        self.assertIn('--grund: var(--llb-palette-14110e)', css)
+        self.assertIn('--grund: var(--llb-palette-151618)', css)
         self.assertIn('html { color-scheme: dark; }', css)
         light = css[css.index('html[data-theme="light"] {'):css.index('.llb-raster {')]
         for token in ('--grund:', '--fläche:', '--fläche-hell:', '--rand:',
-                      '--text:', '--schwach:', '--gold:', '--offen:',
-                      '--fertig:', '--laufend:', '--auswahl:'):
+                      '--text:', '--schwach:', '--gold:', '--akzent:',
+                      '--akzent-schrift:', '--selten-1:', '--selten-5:',
+                      '--wert:', '--offen:', '--fertig:', '--laufend:',
+                      '--auswahl:'):
             self.assertIn(token, light)
         self.assertIn('--offen: var(--llb-palette-b9380a)', light)
         self.assertIn('--laufend: var(--llb-palette-1d4ed8)', light)
@@ -79,9 +81,12 @@ class ThemeTest(unittest.TestCase):
             self.assertGreaterEqual(contrast(resolve(block, 'schwach'), resolve(block, 'grund')), 4.5,
                                     'secondary text contrast on page background')
         boundary = resolve(dark, 'rand-bedienung')
-        for surface in ('#1e1a16', '#2a251f', '#fffdf8', '#eee9dd'):
-            self.assertGreaterEqual(contrast(boundary, surface), 3.0,
-                                    f'control border contrast on {surface}')
+        for block in (dark, light):
+            for surface_token in ('grund', 'fläche', 'fläche-hell'):
+                surface = resolve(block, surface_token)
+                self.assertGreaterEqual(contrast(boundary if block is dark
+                                                 else resolve(light, 'rand-bedienung'), surface), 3.0,
+                                        f'control border contrast on {surface_token}')
 
     def test_theme_is_applied_before_styles_and_saved_locally(self):
         init = read('web/theme-init.js')
@@ -179,15 +184,15 @@ class ThemeTest(unittest.TestCase):
         self.assertIn('color: var(--schwach)', tabs)
         self.assertIn('border: 1px solid var(--llb-flaechen-rand)', tabs)
         aktiv = css.split('.llb-reiter button[aria-selected="true"] {', 1)[1].split('}', 1)[0]
-        self.assertIn('color: var(--gold)', aktiv)
+        self.assertIn('color: var(--akzent)', aktiv)
 
-    def test_light_theme_gold_buttons_have_contrasting_text(self):
+    def test_light_theme_accent_buttons_have_contrasting_text(self):
         css = read('web/theme-light.css')
         button = css.split('html[data-theme="light"] .llb-knopf[data-art="rand"] {', 1)[1].split('}', 1)[0]
         hover = css.split('html[data-theme="light"] .llb-knopf[data-art="rand"]:hover,', 1)[1].split('}', 1)[0]
-        self.assertIn('background: var(--gold)', button)
-        self.assertIn('color: var(--fläche)', button)
-        self.assertIn('background: var(--gold-knopf-hover)', hover)
+        self.assertIn('background: var(--akzent)', button)
+        self.assertIn('color: var(--akzent-schrift)', button)
+        self.assertIn('background: var(--akzent-knopf-hover)', hover)
         self.assertIn('color: var(--text)', hover)
 
     def test_entity_tabs_use_shared_surface_border(self):

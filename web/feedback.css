@@ -12,10 +12,10 @@
 	font: inherit;
 }
 .feedback-feld textarea { resize: vertical; min-height: 150px; }
-.feedback-feld :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.feedback-feld :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .feedback-bezug {
 	margin: 16px 0; padding: 10px 12px;
-	background: var(--fläche); border-left: 3px solid var(--gold);
+	background: var(--fläche); border-left: 3px solid var(--akzent);
 	color: var(--schwach); overflow-wrap: anywhere;
 }
 .feedback-hinweis, .feedback-datenschutz {

@@ -214,6 +214,7 @@
 	"katalog.css": [
 		"entity-detail-overview-pair",
 		"familie-reiter",
+		"giver-art",
 		"ist-besser",
 		"ist-gleich",
 		"ist-schlechter",

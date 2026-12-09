@@ -22,13 +22,6 @@
 }
 
 .vendor-barter .gs-zeile .gs-meta {
-	color: var(--gold);
+	color: var(--akzent);
 }
 
-/* Rarity colours are tuned for the dark catalogue. Use darker equivalents on
-   the light surface so item names remain readable without losing their grade. */
-html[data-theme="light"] .vendor-goods .gs-name.q1 { color: var(--text); }
-html[data-theme="light"] .vendor-goods .gs-name.q2 { color: var(--llb-palette-805900); }
-html[data-theme="light"] .vendor-goods .gs-name.q3 { color: var(--llb-palette-70428f); }
-html[data-theme="light"] .vendor-goods .gs-name.q4 { color: var(--llb-palette-176b70); }
-html[data-theme="light"] .vendor-goods .gs-name.q5 { color: var(--llb-palette-805000); }

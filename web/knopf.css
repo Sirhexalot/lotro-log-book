@@ -2,8 +2,8 @@
  *
  * Three arts:
  *   default          quiet surface button (catalogue, secondary actions)
- *   data-art="haupt" filled gold, the page's main action
- *   data-art="rand"  gold outline on dark ground (import, plugin, feedback)
+ *   data-art="haupt" filled accent, the page's main action
+ *   data-art="rand"  accent outline on the surface (import, plugin, feedback)
  *
  * Three sizes, chosen by context:
  *   default  8/14 px, inherits the surrounding type
@@ -17,26 +17,26 @@
 	border: 1px solid var(--rand);
 	border-radius: 3px;
 	background: var(--fläche-hell);
-	color: var(--gold);
+	color: var(--akzent);
 	font: inherit;
 	text-decoration: none;
 	cursor: pointer;
 }
-.llb-knopf:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.llb-knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 
 .llb-knopf[data-art="haupt"] {
-	background: var(--gold);
-	border-color: var(--gold);
-	color: var(--grund);
+	background: var(--akzent);
+	border-color: var(--akzent);
+	color: var(--akzent-schrift);
 }
-.llb-knopf[data-art="haupt"]:hover { background: var(--gold-knopf-hover); border-color: var(--gold-knopf-hover); }
+.llb-knopf[data-art="haupt"]:hover { background: var(--akzent-knopf-hover); border-color: var(--akzent-knopf-hover); }
 
 .llb-knopf[data-art="rand"] {
-	background: var(--llb-palette-3a2f1c);
-	border-color: var(--gold);
-	color: var(--gold);
+	background: var(--llb-palette-transparent);
+	border-color: var(--akzent);
+	color: var(--akzent);
 }
-.llb-knopf[data-art="rand"]:hover { background: var(--gold-knopf-hover); }
+.llb-knopf[data-art="rand"]:hover { background: var(--akzent-leise); }
 
 .llb-knopf[data-groesse="gross"] {
 	display: inline-flex;
@@ -59,7 +59,7 @@
 	gap: 10px;
 	margin: 4px 0 0;
 }
-.llb-aktionen a { color: var(--gold); }
+.llb-aktionen a { color: var(--akzent); }
 .llb-aktionen[data-dichte="kompakt"] {
 	gap: 4px 12px;
 	margin: 0 0 12px;

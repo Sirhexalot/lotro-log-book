@@ -9,14 +9,14 @@ html, body {
 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 
-a { color: var(--gold); }
+a { color: var(--akzent); }
 
 .kopf h1 {
 	margin: 0;
 	font-size: var(--text-normal);
 	font-weight: var(--gewicht-normal);
 	letter-spacing: .04em;
-	color: var(--gold);
+	color: var(--akzent);
 }
 
 .sprachen {
@@ -71,7 +71,7 @@ main {
 	font-weight: var(--gewicht-normal);
 }
 
-.intro h2 em { color: var(--gold); font-style: normal; }
+.intro h2 em { color: var(--akzent); font-style: normal; }
 
 .lead { margin: 0; color: var(--schwach); font-size: var(--text-zwischen); }
 
@@ -107,7 +107,7 @@ h3 {
 	margin: 0 0 12px;
 	font-size: var(--text-fliesstext-kompakt);
 	font-weight: var(--gewicht-normal);
-	color: var(--gold);
+	color: var(--akzent);
 	text-transform: uppercase;
 	letter-spacing: .08em;
 }
@@ -136,7 +136,7 @@ h3 {
 	border-radius: 50%;
 	display: grid;
 	place-items: center;
-	color: var(--gold);
+	color: var(--akzent);
 	font-size: var(--text-kompakt);
 }
 
@@ -229,8 +229,8 @@ body.landing .lead { font-size: var(--text-zwischen); max-width: 720px; margin: 
 	border-radius: 3px;
 	padding: 10px 12px;
 }
-.suche-start input[type="search"]:focus { border-color: var(--gold); outline: none; }
-.suche-start .llb-knopf { border-color: var(--gold); }
+.suche-start input[type="search"]:focus { border-color: var(--akzent); outline: none; }
+.suche-start .llb-knopf { border-color: var(--akzent); }
 
 /* gemeinsam.css makes this a flex row; centre it like the search field above. */
 body.landing .einstieg { margin: 0 auto; justify-content: center; flex-wrap: wrap; }
@@ -325,8 +325,8 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 }
 .zahlen a:hover small,
 .zahlen a:focus-visible small { color: var(--text); text-decoration: underline; }
-.zahlen a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
-.zahlen span { font-size: var(--text-abschnitt); color: var(--gold); margin-right: 6px; }
+.zahlen a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 4px; }
+.zahlen span { font-size: var(--text-abschnitt); color: var(--akzent); margin-right: 6px; }
 .zahlen small { font-size: var(--text-fliesstext-kompakt); color: var(--schwach); }
 /* The date of the newest client data, right under the figures. */
 .zahlen-stand {
@@ -360,13 +360,13 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 	background: var(--fläche-hell);
 	padding: 20px 20px 20px;
 }
-.ki-gefaehrte h3 { margin: 0 0 8px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--gold); }
+.ki-gefaehrte h3 { margin: 0 0 8px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--text); }
 .ki-gefaehrte p { margin: 0 0 10px; max-width: 72ch; color: var(--text); font-size: var(--text-fliesstext-kompakt); }
 .ki-gefaehrte .ki-frage { color: var(--schwach); font-size: var(--text-normal); }
 .ki-gefaehrte .ki-aktion { margin: 12px 0 0; }
 
 .neuigkeit {
-	border-left: 3px solid var(--gold);
+	border-left: 3px solid var(--akzent);
 	padding: 0 0 0 16px;
 }
 .neuigkeit + .neuigkeit { margin-top: 20px; }
@@ -374,7 +374,7 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 .neuigkeit h4 { margin: 2px 0 6px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--text); }
 .neuigkeit p { margin: 0 0 6px; color: var(--schwach); font-size: var(--text-fliesstext-kompakt); }
 .neuigkeit p:last-child { color: var(--text); }
-.neuigkeit a { color: var(--gold); }
+.neuigkeit a { color: var(--akzent); }
 
 body.landing .bild { margin: 32px 0 4px; }
 body.landing section { margin-top: 32px; }

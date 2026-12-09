@@ -13,7 +13,7 @@
 	height: var(--llb-kachel, 64px);
 	display: grid;
 	place-items: center;
-	color: var(--gold);
+	color: var(--akzent);
 	background: var(--fläche);
 	border: 1px solid var(--llb-icon-tile-border);
 	border-radius: 4px;

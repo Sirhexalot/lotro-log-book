@@ -43,13 +43,13 @@
 .mql-row-no-levels.mql-row-no-progress,.mql-row-no-levels.mql-row-heading-no-progress { grid-template-columns:minmax(0,1fr); }
 .mql-row-hit { display:grid; grid-template-columns:64px minmax(0,1fr); gap:12px; align-items:start; min-width:0; color:inherit; text-decoration:none; }
 .mql-row-hit:is(button) { width:100%; padding:0; border:0; background:var(--llb-palette-transparent); color:inherit; text-align:left; font:inherit; cursor:pointer; }
-.mql-row-hit:hover .mql-row-name { color:var(--gold); text-decoration:underline; }
-.mql-row-hit:focus-visible { outline:2px solid var(--gold); outline-offset:3px; border-radius:3px; }
+.mql-row-hit:hover .mql-row-name { color:var(--akzent); text-decoration:underline; }
+.mql-row-hit:focus-visible { outline:2px solid var(--akzent); outline-offset:3px; border-radius:3px; }
 /* Tile look and size from kachel.css. */
 .mql-row-icon-missing img { display:none; }
 .mql-row-body { min-width:0; }
 .mql-row .mql-row-name { display:block; color:var(--text); font-weight: var(--gewicht-medium); line-height: var(--zeile-label); overflow-wrap:anywhere; }
-.mql-row-hit:focus-visible .mql-row-name,.mql-row-hit:hover .mql-row-name { color:var(--gold); }
+.mql-row-hit:focus-visible .mql-row-name,.mql-row-hit:hover .mql-row-name { color:var(--akzent); }
 .mql-row-meta { display:block; margin-top:4px; color:var(--schwach); font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); }
 /* Wertunterschiede des Ratgebers: ein Posten je Wert, Gewinn und Verlust getrennt. */
 .mql-row-deltas { display:flex; flex-wrap:wrap; gap:2px 12px; margin-top:4px; font-size: var(--text-bedienung); line-height: var(--zeile-zusatz); }
@@ -63,7 +63,7 @@
 .mql-row-status-symbol { color:var(--fertig); font-weight: var(--gewicht-bold); }
 .mql-row-progress .manueller-status { margin:0; }
 .mql-row-help { display:flex; flex-wrap:wrap; gap:4px 12px; padding:10px 12px; color:var(--schwach); background:var(--fläche); font-size: var(--text-bedienung); }
-.mql-row-help a { color:var(--gold); text-decoration:underline; }
+.mql-row-help a { color:var(--akzent); text-decoration:underline; }
 .mql-row-progress .manueller-status { display:inline-flex; align-items:center; gap:4px; min-width:0; }
 .mql-row-progress .manueller-status-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .mql-row-progress select { max-width:100%; padding:4px 8px; font-size: var(--text-bedienung); }
@@ -83,7 +83,7 @@
 	.sets-list.mql-row-list > li > .mql-row-hit { display:contents; }
 	.mql-row-icon { grid-column:1; grid-row:1 / span 3; }
 	.mql-row-body { grid-column:2; }
-	.mql-row-hit:focus-visible .mql-row-body { outline:2px solid var(--gold); outline-offset:3px; }
+	.mql-row-hit:focus-visible .mql-row-body { outline:2px solid var(--akzent); outline-offset:3px; }
 	.mql-row-levels,.mql-row-progress { grid-column:2; }
 }
 .filter-toolbar { display:flex; gap:8px; align-items:stretch; margin-bottom:24px; }
@@ -270,7 +270,7 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 	cursor: pointer;
 	text-align: start;
 }
-.filter-panel .filter-lazy button:hover { border-color: var(--gold); color: var(--gold); }
-.filter-panel .filter-lazy button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.filter-panel .filter-lazy button:hover { border-color: var(--akzent); color: var(--akzent); }
+.filter-panel .filter-lazy button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .filter-panel .filter-lazy button:disabled { cursor: progress; color: var(--schwach); }
 @media (max-width: 900px) { .filter-panel .filter-lazy button { min-height: 44px; } }

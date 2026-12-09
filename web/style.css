@@ -20,7 +20,7 @@ body {
 	font-size: var(--text-normal);
 	font-weight: var(--gewicht-normal);
 	letter-spacing: .04em;
-	color: var(--gold);
+	color: var(--akzent);
 }
 
 .feld { display: flex; align-items: center; gap: 8px; }
@@ -37,7 +37,7 @@ input, button {
 }
 
 input { width: 100%; }
-input:focus, button:focus { outline: 1px solid var(--gold); }
+input:focus, button:focus { outline: 1px solid var(--akzent); }
 button { cursor: pointer; }
 button:hover { background: var(--hover-flaeche); }
 
@@ -69,8 +69,8 @@ button:hover { background: var(--hover-flaeche); }
 	padding: 2px 0;
 	border-bottom: 2px solid var(--llb-palette-transparent);
 }
-.menue a:hover { color: var(--gold); }
-.menue a[aria-current="page"] { color: var(--text); border-bottom-color: var(--gold); }
+.menue a:hover { color: var(--akzent); }
+.menue a[aria-current="page"] { color: var(--text); border-bottom-color: var(--akzent); }
 .charakterwahl { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
 .charakterwahl span { color: var(--schwach); font-size: var(--text-klein); text-transform: uppercase; letter-spacing: .08em; }
 select {
@@ -83,7 +83,7 @@ select {
 	padding: 4px 6px;
 	max-width: 240px;
 }
-select:focus { outline: 1px solid var(--gold); }
+select:focus { outline: 1px solid var(--akzent); }
 
 main {
 	display: grid;
@@ -123,13 +123,13 @@ main {
 .filter-kopf { display: flex; align-items: stretch; flex-wrap: nowrap; gap: 6px; padding: 6px 10px; min-height: 34px; }
 .filter-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--text-klein); padding: 2px 8px; flex: 0 0 auto; }
 .filter-knopf svg { width: 14px; height: 14px; }
-.filter-knopf.aktiv { border-color: var(--gold); color: var(--gold); }
+.filter-knopf.aktiv { border-color: var(--akzent); color: var(--akzent); }
 #filter-anzahl { font-weight: var(--gewicht-medium); white-space: nowrap; }
 /* A word would take 92px of a 380px list column; the cross keeps the search
    next to the filter. The full wording stays for screen readers. */
 .filter-reset { flex: 0 0 auto; align-self: center; width: 22px; height: 24px; padding: 0; border: 0; background: none;
 	color: var(--schwach); font-size: var(--text-normal); line-height: var(--zeile-einfach); cursor: pointer; }
-.filter-reset:hover { color: var(--gold); }
+.filter-reset:hover { color: var(--akzent); }
 .aufgaben-suche {
 	display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 90px;
 	padding: 0 6px; border: 1px solid var(--rand); border-radius: 3px;
@@ -152,10 +152,10 @@ main {
 .kartenfilter[open] { display: flex; flex-direction: column; }
 .kartenfilter-inhalt { overflow: auto; min-height: 0; overscroll-behavior: contain; }
 .kartenfilter-status { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; gap: 2px; }
-.kartenfilter-status legend { color: var(--gold); font-weight: var(--gewicht-bold); margin: 0 0 4px; padding: 0 6px; }
+.kartenfilter-status legend { color: var(--akzent); font-weight: var(--gewicht-bold); margin: 0 0 4px; padding: 0 6px; }
 .kartenfilter-status label { display: flex; align-items: baseline; gap: 8px; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
 .kartenfilter-status label:has(input:checked) { background: var(--auswahl); }
-.kartenfilter-status input { width: auto; align-self: flex-start; flex: none; margin: .28em 0 0; accent-color: var(--gold); }
+.kartenfilter-status input { width: auto; align-self: flex-start; flex: none; margin: .28em 0 0; accent-color: var(--akzent); }
 .kartenfilter-status label > span { min-width: 0; overflow-wrap: anywhere; }
 .kartenfilter-status small { display: block; margin-top: 2px; color: var(--schwach); font-size: var(--text-klein); }
 /* Count beside a progress option, like the finder's facet numbers: the state
@@ -290,7 +290,7 @@ main {
 	font: inherit;
 	cursor: pointer;
 }
-#liste li button.listen-knopf:hover { border-color: var(--gold); color: var(--gold); }
+#liste li button.listen-knopf:hover { border-color: var(--akzent); color: var(--akzent); }
 /* Detail column of the vendor view: one action per line, no card around it. */
 .hinweis-aktionen { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
 .hinweis-aktionen button {
@@ -302,7 +302,7 @@ main {
 	text-decoration: underline;
 	cursor: pointer;
 }
-.hinweis-aktionen button:hover { color: var(--gold); }
+.hinweis-aktionen button:hover { color: var(--akzent); }
 /* Level range of a region, on its own small line under the name. */
 .zweig .name .bereich { display: block; color: var(--schwach); font-size: var(--text-mikro); line-height: var(--zeile-titel); }
 
@@ -643,7 +643,7 @@ main {
 	border: 0;
 	border-radius: 2px;
 }
-.haufen button:hover { background: var(--fläche-hell); color: var(--gold); }
+.haufen button:hover { background: var(--fläche-hell); color: var(--akzent); }
 .haufen button.fertig { color: var(--fertig); }
 /* Vendor stack: the rows are links to the pages, not buttons on the map. */
 .haufen a {
@@ -657,7 +657,7 @@ main {
 	color: var(--text);
 	text-decoration: none;
 }
-.haufen a:hover { background: var(--fläche-hell); color: var(--gold); }
+.haufen a:hover { background: var(--fläche-hell); color: var(--akzent); }
 /* The selected quest's dot pulses with a widening ring, so it is found at once
    among hundreds of dots. */
 .punkt.aktiv::after {
@@ -765,7 +765,7 @@ main {
 	margin: 0 0 4px;
 	font-size: var(--text-fliesstext-kompakt);
 	font-weight: var(--gewicht-normal);
-	color: var(--gold);
+	color: var(--akzent);
 }
 
 .detail .kennung { color: var(--schwach); font-size: var(--text-klein); margin-bottom: 12px; }
@@ -774,14 +774,14 @@ main {
 .detail li { margin-bottom: 4px; }
 .detail .leer { color: var(--schwach); }
 
-.zahl { color: var(--gold); }
+.zahl { color: var(--akzent); }
 
 .detail .wechseln {
 	margin: 0 0 12px;
 	font-size: var(--text-klein);
 	padding: 4px 10px;
-	border-color: var(--gold);
-	color: var(--gold);
+	border-color: var(--akzent);
+	color: var(--akzent);
 }
 
 @media (max-width: 1200px) {
@@ -817,12 +817,12 @@ main.seite {
 .seite .bild { margin: 16px 0 6px; max-width: 100%; }
 .seite .bild img { max-width: 100%; height: auto; border: 1px solid var(--rand); border-radius: 3px; }
 .seite .bild figcaption { color: var(--schwach); margin-top: 6px; }
-.seite h2 { color: var(--gold); font-size: var(--text-abschnitt); font-weight: var(--gewicht-normal); margin: 32px 0 10px; letter-spacing: .03em; }
+.seite h2 { color: var(--text); font-size: var(--text-abschnitt); font-weight: var(--gewicht-normal); margin: 32px 0 10px; letter-spacing: .03em; }
 .seite h2:first-child { margin-top: 8px; }
 .seite h3 { font-size: var(--text-fliesstext-kompakt); margin: 16px 0 6px; color: var(--text); }
 .seite p, .seite li { color: var(--text); }
 .seite .schwach { color: var(--schwach); font-size: var(--text-kompakt); }
-.seite a { color: var(--gold); }
+.seite a { color: var(--akzent); }
 .seite code, .seite kbd {
 	font-family: var(--mono);
 	font-size: var(--text-klein);
@@ -863,7 +863,7 @@ main.seite {
 	color: var(--schwach);
 	margin: 12px 0;
 }
-.ablage.ueber { border-color: var(--gold); color: var(--text); background: var(--fläche); }
+.ablage.ueber { border-color: var(--akzent); color: var(--text); background: var(--fläche); }
 .meldung { margin: 8px 0; min-height: 1.5em; }
 .meldung.fehler { color: var(--llb-palette-d9826b); }
 .meldung.gut { color: var(--fertig); }
@@ -888,7 +888,7 @@ main.seite {
 .belohnungsfilter select { flex: 1 1 auto; min-width: 0; font-size: var(--text-klein); padding: 2px 6px; }
 .bl-liste { margin: 10px 0 0; }
 .bl-art h4 { margin: 6px 0 4px; font-size: var(--text-normal); }
-.bl-region h5 { margin: 8px 0 2px; font-size: var(--text-bedienung); color: var(--gold); }
+.bl-region h5 { margin: 8px 0 2px; font-size: var(--text-bedienung); color: var(--schwach); }
 .bl-zone h6 { margin: 4px 0 2px; font-size: var(--text-bedienung); color: var(--schwach); font-weight: var(--gewicht-normal); }
 .bl-quellen { margin: 0 0 6px; }
 .bl-quellen td { padding: 2px 6px; border-bottom: none; }
@@ -896,11 +896,11 @@ main.seite {
 .rezept-steuerung { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
 .rezept-steuerung input[type="search"] { flex: 1 1 240px; }
 .rezept-haken { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--text-bedienung); color: var(--schwach); cursor: pointer; }
-.rezept-haken input { width: auto; accent-color: var(--gold); }
+.rezept-haken input { width: auto; accent-color: var(--akzent); }
 .rezept-haken[hidden] { display: none; }
 .rezept-zeile-kopf { display: flex; align-items: baseline; gap: 12px; margin: 16px 0 2px; }
 .rezept-filter { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 2px; cursor: pointer; max-width: 640px; }
-.rezept-filter input { width: auto; margin: 2px 0 0; accent-color: var(--gold); flex: 0 0 auto; }
+.rezept-filter input { width: auto; margin: 2px 0 0; accent-color: var(--akzent); flex: 0 0 auto; }
 .rezept-filter-text { display: flex; flex-direction: column; gap: 2px; }
 .rezept-filter-text > span:first-child { color: var(--text); font-size: var(--text-bedienung); }
 .rezept-filter .schwach { font-size: var(--text-bedienung); }
@@ -915,8 +915,8 @@ main.seite {
 	font-size: var(--text-bedienung); padding: 4px 8px; border: 1px solid var(--rand);
 	background: var(--fläche); color: var(--text); border-radius: 3px; cursor: pointer;
 }
-.rezept-knopf.aktiv { border-color: var(--gold); color: var(--gold); background: var(--fläche-hell); }
-.rezept-knopf:hover { border-color: var(--gold); }
+.rezept-knopf.aktiv { border-color: var(--akzent); color: var(--akzent); background: var(--fläche-hell); }
+.rezept-knopf:hover { border-color: var(--akzent); }
 .rezept-stand { display: inline-block; width: 1.1em; margin-right: 4px; }
 .rezept-stand.bekannt { color: var(--fertig); }
 .rezept-stand.fehlt { color: var(--schwach); }
@@ -926,7 +926,7 @@ main.seite {
 .roh-farbe { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .roh-tabelle tr.hervor td { background: var(--llb-palette-2a2419); }
 .roh-tabelle td.roh-gebiete { font-size: var(--text-bedienung); line-height: var(--zeile-normal); }
-.roh-tabelle td.roh-gebiete a { color: var(--gold); }
+.roh-tabelle td.roh-gebiete a { color: var(--akzent); }
 .roh-ohne { margin: 2px 0 12px; color: var(--text); font-size: var(--text-fliesstext-kompakt); line-height: var(--zeile-normal); }
 .rezept-tabelle tr.rezept-gruppe th {
 	text-transform: uppercase; letter-spacing: .06em; font-size: var(--text-mikro); font-weight: var(--gewicht-normal);
@@ -956,14 +956,14 @@ main.seite {
 	padding: 6px 2px; border-bottom: 1px solid var(--rand); color: var(--text); text-decoration: none;
 }
 .su-haupt { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.su-symbol { display: inline-flex; align-items: center; justify-content: center; color: var(--gold); flex: 0 0 auto; }
+.su-symbol { display: inline-flex; align-items: center; justify-content: center; color: var(--akzent); flex: 0 0 auto; }
 .su-symbol svg { width: 16px; height: 16px; }
-.su-zeile:hover span:first-child { color: var(--gold); }
+.su-zeile:hover span:first-child { color: var(--akzent); }
 .su-zusatz { color: var(--schwach); white-space: nowrap; font-size: var(--text-bedienung); }
 .su-mehr { margin: 12px 0 0; }
 .zurueck { margin: 0 0 4px; }
 .zurueck a { color: var(--schwach); text-decoration: none; }
-.zurueck a:hover { color: var(--gold); }
+.zurueck a:hover { color: var(--akzent); }
 .werte { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin: 12px 0 4px; }
 .werte dt { color: var(--schwach); }
 .werte dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -1010,7 +1010,7 @@ li.ziel-fertig { color: var(--fertig); }
 .kopf-zeile #anzahl.alle-begonnen { color: var(--fertig); font-weight: var(--gewicht-semibold); }
 .beruf { margin: 16px 0 24px; }
 .beruf h3 { margin-bottom: 4px; }
-.beruf .naechste { color: var(--gold); margin: 4px 0 8px; }
+.beruf .naechste { color: var(--akzent); margin: 4px 0 8px; }
 td.haken-zelle { width: 1.5em; text-align: center; }
 td.haken-zelle.fertig { color: var(--fertig); }
 td.haken-zelle.offen { color: var(--schwach); }
@@ -1038,7 +1038,7 @@ td.haken-zelle.teil { color: var(--laufend); }
 	width: 18px;
 	height: 18px;
 	border: 2px solid var(--fläche-hell);
-	border-top-color: var(--gold);
+	border-top-color: var(--akzent);
 	border-radius: 50%;
 	animation: lader-dreht .9s linear infinite;
 }
@@ -1047,7 +1047,7 @@ td.haken-zelle.teil { color: var(--laufend); }
 #liste li .qname .geber { display: block; color: var(--schwach); font-size: var(--text-mikro); }
 
 /* Requirements in the detail view */
-.bedingungen h3 { font-size: var(--text-kompakt); color: var(--gold); margin: 10px 0 4px; }
+.bedingungen h3 { font-size: var(--text-kompakt); color: var(--schwach); margin: 10px 0 4px; }
 .bedingungen ul { list-style: none; padding: 0; margin: 0 0 8px; }
 .bedingungen li { font-size: var(--text-kompakt); padding: 1px 0; }
 .bedingungen li .zeichen { display: inline-block; width: 1em; color: var(--schwach); }
@@ -1066,7 +1066,7 @@ td.haken-zelle.teil { color: var(--laufend); }
 /* Area search above the tree */
 .baumsuche { padding: 6px 10px; border-bottom: 1px solid var(--rand); }
 .baumsuche input { font-size: var(--text-kompakt); padding: 4px 8px; }
-.zweig.treffer .name { color: var(--gold); }
+.zweig.treffer .name { color: var(--akzent); }
 
 /* Legend: the rings of a selected quest */
 .tupfen.ring { background: var(--llb-palette-transparent); border: 2px solid var(--llb-palette-fff5d6); box-shadow: 0 0 0 1px var(--llb-palette-211a12); }
@@ -1134,7 +1134,7 @@ td.haken-zelle.teil { color: var(--laufend); }
 .karten-pfad .katalog-pfad [aria-current="page"] { flex: 0 0 auto; }
 .karten-pfad .katalog-pfad a { color: var(--schwach); text-decoration: none; }
 .karten-pfad .katalog-pfad a:hover,
-.karten-pfad .katalog-pfad a:focus-visible { color: var(--gold); text-decoration: underline; }
+.karten-pfad .katalog-pfad a:focus-visible { color: var(--akzent); text-decoration: underline; }
 .karten-pfad .katalog-pfad [aria-current="page"] { color: var(--text); }
 /* On a phone the overview step costs the space the place name needs. */
 @media (max-width: 700px) {
@@ -1173,14 +1173,14 @@ td.haken-zelle.teil { color: var(--laufend); }
 .kartenansicht, .gelaende-zoom { background: var(--llb-palette-transparent); border-radius: 3px; }
 .kartenansicht button, .gelaende-zoom button { font-size: var(--text-bedienung); line-height: var(--zeile-einfach); }
 .kartenkopf .geber-schalter { min-height: 30px; font-size: var(--text-bedienung); line-height: var(--zeile-einfach); }
-.kartenkopf .geber-schalter[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.kartenkopf .geber-schalter[aria-pressed="true"] { border-color: var(--akzent); color: var(--akzent); }
 .kartenkopf .geber-schalter[aria-pressed="false"] { color: var(--schwach); }
 /* Same switch in the lower bar on a phone (ordneKartenwerkzeuge). */
 .kartenleiste .geber-schalter {
 	min-height: 32px; padding: 2px 6px; font-size: var(--text-klein);
 	line-height: var(--zeile-einfach); white-space: nowrap;
 }
-.kartenleiste .geber-schalter[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.kartenleiste .geber-schalter[aria-pressed="true"] { border-color: var(--akzent); color: var(--akzent); }
 .kartenleiste .geber-schalter[aria-pressed="false"] { color: var(--schwach); }
 .kartenleiste .koordinate { text-align: right; }
 
@@ -1207,7 +1207,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .nav.liste-offen .nav-baum { display: none; }
 .nav.liste-offen .nav-liste { display: flex; }
 .nav #liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.liste-titel { display: block; padding: 10px 12px 6px; color: var(--gold); font-size: var(--text-bedienung); }
+.liste-titel { display: block; padding: 10px 12px 6px; color: var(--akzent); font-size: var(--text-bedienung); }
 
 /* Header search with a result panel. Width per gemeinsam.css: one fixed size. */
 .globalsuche { position: relative; }
@@ -1225,7 +1225,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 	padding: 4px 0;
 }
 .such-gruppe { display: flex; align-items: center; gap: 6px; padding: 6px 12px 2px; font-size: var(--text-mikro); color: var(--schwach); text-transform: uppercase; letter-spacing: .08em; }
-.such-gruppe-symbol, .such-symbol { display: inline-flex; align-items: center; justify-content: center; color: var(--gold); flex: 0 0 auto; }
+.such-gruppe-symbol, .such-symbol { display: inline-flex; align-items: center; justify-content: center; color: var(--akzent); flex: 0 0 auto; }
 .such-gruppe-symbol svg, .such-symbol svg { width: 16px; height: 16px; }
 .such-zeile {
 	display: flex; justify-content: space-between; gap: 10px; width: 100%;
@@ -1234,11 +1234,11 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 }
 .such-zeile:hover, .such-zeile:focus { background: var(--fläche-hell); }
 .such-haupt { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.such-mehr { display: block; padding: 4px 12px 4px; color: var(--gold); font-size: var(--text-mikro); text-decoration: none; }
+.such-mehr { display: block; padding: 4px 12px 4px; color: var(--akzent); font-size: var(--text-mikro); text-decoration: none; }
 .such-mehr:hover { text-decoration: underline; }
 .such-laden { padding: 6px 12px 4px; color: var(--schwach); font-size: var(--text-mikro); }
 .such-zusatz { color: var(--schwach); font-size: var(--text-mikro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
-.such-andere { display: block; padding: 6px 12px 4px; font-size: var(--text-klein); color: var(--gold); text-decoration: none; border-top: 1px solid var(--rand); margin-top: 4px; }
+.such-andere { display: block; padding: 6px 12px 4px; font-size: var(--text-klein); color: var(--akzent); text-decoration: none; border-top: 1px solid var(--rand); margin-top: 4px; }
 /* The header keeps one line; its widths live in gemeinsam.css so the row does
  * not move when the content changes. */
 .kopf .menue { flex-wrap: nowrap; white-space: nowrap; }
@@ -1256,12 +1256,12 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .marke { font-size: var(--text-mikro); padding: 1px 6px; border: 1px solid var(--rand); border-radius: 9px; color: var(--schwach); background: var(--fläche-hell); }
 
 /* List sections and region overview */
-#liste li.abschnitt { background: var(--fläche-hell); color: var(--gold); font-size: var(--text-klein); padding: 4px 12px; position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--rand); }
+#liste li.abschnitt { background: var(--fläche-hell); color: var(--akzent); font-size: var(--text-klein); padding: 4px 12px; position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--rand); }
 #liste li.abschnitt span:first-child { flex: 1 1 auto; }
 #liste li.abschnitt.zu { color: var(--schwach); }
 .gebietsliste { list-style: none; padding: 0; margin: 10px 0; }
 .gebietsliste li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--rand); cursor: pointer; font-size: var(--text-kompakt); }
-.gebietsliste li:hover { color: var(--gold); }
+.gebietsliste li:hover { color: var(--akzent); }
 .gebietsliste .stufe { color: var(--schwach); font-size: var(--text-klein); white-space: nowrap; }
 
 .detail ul { margin: 4px 0 12px; }
@@ -1299,7 +1299,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .ebenen-punkt { width: 10px; height: 10px; border-radius: 1px; flex: none; box-shadow: 0 0 0 1px var(--llb-palette-0009); }
 .ebenen-hinweis { margin: 6px 4px 0; color: var(--schwach); font-size: var(--text-mikro); }
 .ebenen-ebene { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; }
-#notizen.an > button { border-color: var(--gold); color: var(--gold); }
+#notizen.an > button { border-color: var(--akzent); color: var(--akzent); }
 
 /* Vorkommen: crafting resources from the game's placements. One switch group of
    its own next to the game's filter list; the colour is the legend. */
@@ -1311,7 +1311,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .vorkommen-zeile > span { flex: 0 0 auto; min-width: 62px; }
 .vorkommen-zeile select { flex: 1 1 auto; min-width: 0; font-size: var(--text-klein); padding: 2px; }
 .vorkommen-ebene { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; }
-#vorkommen.an > button { border-color: var(--gold); color: var(--gold); }
+#vorkommen.an > button { border-color: var(--akzent); color: var(--akzent); }
 /* One entry, not one per profession: the swatch carries all chosen colours and
    the list next to the switch names them (08.11.2026). */
 .vorkommen-farbe { width: 9px; height: 9px; border-radius: 1px; flex: none; box-shadow: 0 0 0 1px var(--llb-palette-rgba-0-0-0-p6); }
@@ -1334,7 +1334,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .vorkommen-tip ul { list-style: none; margin: 0; padding: 0; }
 .vorkommen-tip li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 .vorkommen-tip li i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
-.vorkommen-tip a { display: inline-block; margin-top: 6px; font-size: var(--text-klein); color: var(--gold); }
+.vorkommen-tip a { display: inline-block; margin-top: 6px; font-size: var(--text-klein); color: var(--akzent); }
 .vorkommen-tip .klein { color: var(--schwach); font-size: var(--text-mikro); margin: 4px 0 0; }
 .geber-schalter { white-space: nowrap; }
 .notizen-ebene { position: absolute; inset: 0; pointer-events: none; }
@@ -1343,15 +1343,15 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .zielorte { margin: 8px 0 16px; padding: 6px 10px; background: var(--fläche-hell); border-radius: 3px; }
 .zielorte p { margin: 2px 0; font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
 .detail h2 { display: flex; align-items: center; gap: 8px; }
-.detail h2 .entitaet-symbol { width: 20px; height: 20px; flex: none; color: var(--gold); }
+.detail h2 .entitaet-symbol { width: 20px; height: 20px; flex: none; color: var(--akzent); }
 .detail .gebietsprung { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--schwach); }
-.detail .gebietsprung:hover { color: var(--gold); }
+.detail .gebietsprung:hover { color: var(--akzent); }
 /* Item quality, the game's own colours: common, uncommon, rare, incomparable, legendary. */
 .q1 { color: var(--llb-palette-d8d2c4); } .q2 { color: var(--llb-palette-e0c15c); } .q3 { color: var(--llb-palette-b98cd6); }
 .q4 { color: var(--llb-palette-6fc3c3); } .q5 { color: var(--llb-palette-e6a94d); } .q0 { color: inherit; }
 .jagdpunkt { position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; border: 2px dashed var(--llb-palette-f3bc65); border-radius: 50%; background: var(--llb-palette-4a301bd9); color: var(--llb-palette-fff2d9); font: var(--gewicht-bold) var(--text-mikro)/20px var(--schrift); text-align: center; box-sizing: border-box; }
 /* Places of the quests a deed asks for: a hint like a hunting spot, but dotted gold. */
-.hinweispunkt { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border: 2px dotted var(--gold); border-radius: 50%; background: var(--llb-palette-3a2f1cd9); color: var(--llb-palette-f4e6c4); font: var(--gewicht-bold) var(--text-mikro)/18px var(--schrift); text-align: center; box-sizing: border-box; }
+.hinweispunkt { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border: 2px dotted var(--akzent); border-radius: 50%; background: var(--llb-palette-3a2f1cd9); color: var(--llb-palette-f4e6c4); font: var(--gewicht-bold) var(--text-mikro)/18px var(--schrift); text-align: center; box-sizing: border-box; }
 .jagdhinweis { border-left: 3px dashed var(--llb-palette-dba54e); }
 .jagdhinweis button { margin: 4px 6px 0 0; }
 .marker.ohne-geber .punkt.questgeber { display: none; }
@@ -1392,7 +1392,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 		flex: 1 1 0; border: 0; border-radius: 0; padding: 12px 6px;
 		font-size: var(--text-kompakt); color: var(--schwach); background: none;
 	}
-	.mobil-reiter button[aria-pressed="true"] { color: var(--gold); box-shadow: inset 0 2px 0 var(--gold); }
+	.mobil-reiter button[aria-pressed="true"] { color: var(--akzent); box-shadow: inset 0 2px 0 var(--akzent); }
 	/* Filter panels stay anchored below the map controls and inside the screen. */
 	.kartenspalte { overflow: visible; }
 	.kartenkopf .notizen-feld { width: min(300px, calc(100cqw - 12px)); max-height: 60vh; }
@@ -1458,11 +1458,11 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 	.kartenfilter::backdrop { background: var(--llb-palette-rgba-0-0-0-p35); }
 	.kartenfilter-kopf, .kartenfilter-fuss {
 		display: flex; flex: none; align-items: center; justify-content: space-between;
-		gap: 6px; color: var(--gold);
+		gap: 6px; color: var(--akzent);
 	}
 	.kartenfilter-fuss { border-top: 1px solid var(--rand); margin-top: 4px; }
 	.kartenfilter-kopf button, .kartenfilter-fuss button {
-		min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--gold);
+		min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--akzent);
 	}
 	.kartenfilter-fuss button:last-child { font-weight: var(--gewicht-bold); }
 	.kartenfilter-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1519,7 +1519,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 	margin: 12px 0 0;
 	padding: 8px 0 0 12px;
 	border-top: 1px solid color-mix(in srgb, var(--rand) 65%, var(--llb-palette-transparent));
-	border-left: 2px solid color-mix(in srgb, var(--gold) 60%, var(--llb-palette-transparent));
+	border-left: 2px solid color-mix(in srgb, var(--akzent) 60%, var(--llb-palette-transparent));
 }
 .spalte.detail .belohnungen .auswahl > strong {
 	margin-bottom: 6px;
@@ -1541,13 +1541,13 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 .detail .kennung, .detail .marken { font-size: var(--text-klein); }
 
 /* Travel planner link under the facts line of the detail column. */
-.detail-reise { color: var(--gold); }
+.detail-reise { color: var(--akzent); }
 
 /* Preview flyout for linked quests: small map cut, first line, nothing more. */
 .vorschau { position: fixed; z-index: 70; width: 250px; padding: 10px 12px;
 	background: var(--llb-palette-rgba-20-17-14-p98); border: 1px solid var(--rand); border-radius: 4px;
 	box-shadow: 0 6px 18px var(--llb-palette-rgba-0-0-0-p55); font-size: var(--text-kompakt); color: var(--text); }
-.vorschau strong { display: block; color: var(--gold); font-weight: var(--gewicht-medium); margin-bottom: 2px; }
+.vorschau strong { display: block; color: var(--akzent); font-weight: var(--gewicht-medium); margin-bottom: 2px; }
 .vorschau-zeile { color: var(--schwach); font-size: var(--text-klein); margin-bottom: 6px; }
 .vorschau-karte { position: relative; aspect-ratio: 4 / 3; margin: 0 0 6px; border-radius: 3px;
 	overflow: hidden; background: var(--llb-palette-14110e); border: 1px solid var(--rand); }
@@ -1558,8 +1558,8 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 
 /* The way to the full catalogue page stays at the bottom of the column. */
 .detail-ganz { display: none; }
-.detail-ganz:hover, .detail-ganz:focus-visible { background: var(--fläche); border-color: var(--gold); }
-.detail-geber { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
+.detail-ganz:hover, .detail-ganz:focus-visible { background: var(--fläche); border-color: var(--akzent); }
+.detail-geber { color: var(--akzent); text-decoration: underline; text-underline-offset: 2px; }
 .detail-geber:hover, .detail-geber:focus-visible { color: var(--text); }
 
 /* Phones: the result panel belongs to the viewport, not to the narrow search
@@ -1571,16 +1571,16 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 
 /* Recipe list: result, ingredients and the recipe itself are links. */
 .rezept-tabelle a.zutat { color: inherit; text-decoration: none; }
-.rezept-tabelle a.zutat:hover { color: var(--gold); text-decoration: underline; }
+.rezept-tabelle a.zutat:hover { color: var(--akzent); text-decoration: underline; }
 .rezept-tabelle td a { text-decoration: none; }
 .rezept-tabelle td a:hover { text-decoration: underline; }
 .rezept-tabelle td:first-child a { color: inherit; }
-.rezept-tabelle td:first-child a:hover { color: var(--gold); text-decoration: underline; }
+.rezept-tabelle td:first-child a:hover { color: var(--akzent); text-decoration: underline; }
 
 /* Detail panel on the map: labelled facts and framed sections instead of a
    run-on line. The same 54 px icon tile as the mobile result rows. */
 .detail-kopf { margin: 0 0 10px; }
-.detail-art { margin: 0 0 2px; color: var(--gold); font-size: var(--text-mikro); letter-spacing: .06em; text-transform: uppercase; }
+.detail-art { margin: 0 0 2px; color: var(--akzent); font-size: var(--text-mikro); letter-spacing: .06em; text-transform: uppercase; }
 .detail-titel { display: flex; align-items: flex-start; gap: 10px; }
 .detail-titel h2 { margin: 0; font-size: var(--text-zwischen); line-height: var(--zeile-label); font-weight: var(--gewicht-semibold); color: var(--text); }
 /* Tile frame and size from kachel.css; only the layout hook stays here. */
@@ -1601,10 +1601,10 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 	color: var(--text); font-size: var(--text-abschnitt); font-weight: var(--gewicht-medium);
 	line-height: var(--zeile-kompakt); cursor: pointer;
 }
-.ziele-kopf::after { content: '▸'; margin-left: auto; font-size: var(--text-bedienung); color: var(--gold); }
+.ziele-kopf::after { content: '▸'; margin-left: auto; font-size: var(--text-bedienung); color: var(--akzent); }
 .ziele-kopf[aria-expanded="true"]::after { content: '▾'; }
-.ziele-kopf:hover, .ziele-kopf:focus-visible { color: var(--gold); }
-.ziele-kopf:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ziele-kopf:hover, .ziele-kopf:focus-visible { color: var(--akzent); }
+.ziele-kopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .ziele-anzahl { color: var(--schwach); font-size: var(--text-bedienung); font-weight: var(--gewicht-normal); }
 .ziele-inhalt { margin-top: 8px; }
 .ziele-inhalt[hidden] { display: none; }
@@ -1632,12 +1632,12 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 .detail-bedingungen .zeichen, .detail-kette-liste .zeichen { display: inline-block; width: 1em; color: var(--schwach); }
 .detail-bedingungen .zeichen.ok, .detail-kette-liste .zeichen.ok { color: var(--fertig); }
 .detail-bedingungen li.sprung, .detail-kette-liste li.sprung { cursor: pointer; }
-.detail-bedingungen li.sprung:hover, .detail-kette-liste li.sprung:hover { color: var(--gold); text-decoration: underline; }
+.detail-bedingungen li.sprung:hover, .detail-kette-liste li.sprung:hover { color: var(--akzent); text-decoration: underline; }
 .detail-kartenaktion { margin: 12px 0; }
 
 /* One place named by a detail page: a temporary marker, not a quest dot. */
 .punkt.ortspunkt {
-	background: var(--gold);
+	background: var(--akzent);
 	cursor: default;
 	box-shadow: 0 0 0 2px var(--llb-palette-rgba-13-11-9-p85), 0 0 0 3px var(--llb-palette-rgba-255-244-214-p72), 0 2px 5px var(--llb-palette-rgba-0-0-0-p7);
 }

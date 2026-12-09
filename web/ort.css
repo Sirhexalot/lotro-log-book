@@ -91,7 +91,7 @@
 }
 
 .llb-ort-wahl-liste li.ist-aktiv {
-	box-shadow: inset 3px 0 0 var(--gold);
+	box-shadow: inset 3px 0 0 var(--akzent);
 }
 
 .ort-zeile {
@@ -150,7 +150,7 @@
  * is the subject. */
 .wo-liste { margin: 6px 0 0; }
 .wo-liste > summary {
-	cursor: pointer; color: var(--gold);
+	cursor: pointer; color: var(--akzent);
 	font-size: var(--text-bedienung); list-style-position: inside;
 }
 .wo-liste .wo-orte { margin: 4px 0 0; padding-left: 0; list-style: none; }

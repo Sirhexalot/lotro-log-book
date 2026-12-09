@@ -17,23 +17,23 @@
 	background: var(--fläche-hell); }
 .rat-bild svg { width: 118px; height: 200px; }
 .rat-silhouette { fill: var(--rand); }
-.rat-kopf-silhouette { fill: var(--gold); opacity: .35; }
+.rat-kopf-silhouette { fill: var(--akzent); opacity: .35; }
 .rat-zeile { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
 
 .rat-platz { display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 2px 6px;
 	text-align: left; background: var(--grund); color: var(--text);
 	border: 1px solid var(--rand); border-radius: 3px; font: inherit; font-size: var(--text-klein); cursor: pointer; }
-.rat-platz:hover { border-color: var(--gold); }
-.rat-platz[aria-pressed="true"] { border-color: var(--gold); background: var(--auswahl); }
+.rat-platz:hover { border-color: var(--akzent); }
+.rat-platz[aria-pressed="true"] { border-color: var(--akzent); background: var(--auswahl); }
 .rat-symbol { display: grid; place-items: center; flex: none; width: 26px; height: 26px;
-	background: var(--fläche-hell); color: var(--gold); border-radius: 3px; font-size: var(--text-bedienung); }
+	background: var(--fläche-hell); color: var(--akzent); border-radius: 3px; font-size: var(--text-bedienung); }
 .rat-symbol-klein { width: 22px; height: 22px; font-size: var(--text-klein); }
 .rat-platzname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rat-platz.belegt .rat-symbol { background: var(--auswahl); }
 
 .rat-detail { margin-top: 10px; background: var(--fläche-hell); border-radius: 4px; padding: 12px; }
 .rat-detail h3 { margin: 0 0 4px; }
-.rat-detail h4 { margin: 10px 0 2px; font-size: var(--text-klein); color: var(--gold); }
+.rat-detail h4 { margin: 10px 0 2px; font-size: var(--text-klein); color: var(--schwach); }
 .rat-kandidaten { margin-top: 12px; }
 .rat-direktvergleich { margin: 12px 0; border: 1px solid var(--rand); border-radius: 4px; overflow: hidden; }
 .rat-direktvergleich-kopf { display: grid; grid-template-columns: 1fr 1fr; background: var(--grund); }
@@ -41,7 +41,7 @@
 .rat-direktvergleich-kopf > label { border-left: 1px solid var(--rand); background: var(--fläche-hell); }
 .rat-direktvergleich-kopf span { color: var(--schwach); font-size: var(--text-klein); }
 .rat-direktvergleich-kopf strong { overflow-wrap: anywhere; }
-.rat-direktvergleich-kopf select { width: 100%; min-width: 0; padding: 6px; color: var(--text); background: var(--grund); border: 1px solid var(--gold); border-radius: 3px; font: inherit; }
+.rat-direktvergleich-kopf select { width: 100%; min-width: 0; padding: 6px; color: var(--text); background: var(--grund); border: 1px solid var(--akzent); border-radius: 3px; font: inherit; }
 .rat-vergleich-zeile { display: grid; grid-template-columns: minmax(0,1fr) 72px 72px 82px; gap: 8px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--rand); font-size: var(--text-klein); }
 .rat-vergleich-kopf { color: var(--schwach); font-size: var(--text-klein); }
 .rat-vergleich-kopf span:first-child { text-align: left !important; }
@@ -49,15 +49,15 @@
 .rat-vergleich-zeile .besser { color: var(--fertig); }
 .rat-vergleich-zeile .schlechter { color: var(--offen); }
 .rat-set-vergleich { margin: 12px 0; padding: 10px 12px; background: var(--grund); border-radius: 4px; }
-.rat-set-vergleich h5 { margin: 0; color: var(--gold); }
+.rat-set-vergleich h5 { margin: 0; color: var(--schwach); }
 .rat-set-vergleich > p { margin: 2px 0 8px; font-size: var(--text-klein); }
 .rat-set-vergleich-teile { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 6px; }
 .rat-set-teil { min-width: 0; padding: 6px; text-align: center; border: 1px solid var(--rand); border-radius: 3px; font-size: var(--text-klein); overflow-wrap: anywhere; }
 .rat-set-teil.angelegt { border-color: var(--fertig); }
-.rat-set-teil.auswahl { border-color: var(--gold); background: var(--auswahl); }
-.rat-set-teil-symbol { color: var(--gold); font-size: var(--text-normal); }
+.rat-set-teil.auswahl { border-color: var(--akzent); background: var(--auswahl); }
+.rat-set-teil-symbol { color: var(--akzent); font-size: var(--text-normal); }
 .rat-set-vergleich-boni { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.rat-set-page-link { display: inline-block; margin-top: .55rem; color: var(--gold); }
+.rat-set-page-link { display: inline-block; margin-top: .55rem; color: var(--akzent); }
 .rat-set-karten { margin-top: .6rem; }
 .rat-set-karten > summary { cursor: pointer; font-size: var(--text-bedienung); }
 .rat-set-karten-inhalt { margin-top: .7rem; }
@@ -66,10 +66,10 @@
 .rat-set-karten .set-card.angelegt, .rat-set-karten .set-card.auswahl { outline-offset: 1px; }
 .rat-set-bonus-chip { padding: 4px 6px; border-radius: 3px; background: var(--fläche-hell); font-size: var(--text-klein); }
 .rat-set-bonus-chip.aktiv { color: var(--fertig); }
-.rat-set-bonus-chip.naechster { color: var(--gold); }
+.rat-set-bonus-chip.naechster { color: var(--akzent); }
 /* Die gesperrten Stücke stehen als eigener Block unter den Vorschlägen. */
 #rat-kandidaten-gesperrt, #rat-kandidaten-tausch { margin-top: 16px; border-top: 1px solid var(--rand); padding-top: 12px; }
-#rat-kandidaten-gesperrt h5, #rat-kandidaten-tausch h5 { margin: 0 0 4px; font-size: var(--text-klein); color: var(--gold); }
+#rat-kandidaten-gesperrt h5, #rat-kandidaten-tausch h5 { margin: 0 0 4px; font-size: var(--text-klein); color: var(--schwach); }
 /* Die Zeilen selbst kommen aus treffer-zeile.js und filter-ui.css; hier bleibt
    nur der Abstand. Keine eigenen Rahmen, sonst zeichnet die Liste doppelt. */
 .rat-kandidaten .mql-row-list { margin-top: 6px; }
@@ -80,7 +80,7 @@
 .rat-lager { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .rat-lagerknopf { font: inherit; font-size: var(--text-klein); padding: 4px 10px; cursor: pointer;
 	background: var(--fläche-hell); color: var(--text); border: 1px solid var(--rand); border-radius: 3px; }
-.rat-lagerknopf[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.rat-lagerknopf[aria-pressed="true"] { border-color: var(--akzent); color: var(--akzent); }
 .rat-suche { display: flex; align-items: center; gap: 6px; max-width: 360px;
 	border: 1px solid var(--rand); border-radius: 3px; padding: 0 6px; background: var(--fläche-hell); }
 .rat-suche svg { width: 15px; height: 15px; flex: none; color: var(--schwach); }
@@ -107,7 +107,7 @@
 #rat-sets-pruefen { margin-top: 10px; }
 #rat-sets-ergebnis { margin-top: 12px; }
 #rat-sets-vorschlaege, #rat-sets-besser { margin-top: 12px; }
-#rat-sets-vorschlaege h5, #rat-sets-besser h5 { margin: 0; font-size: var(--text-klein); color: var(--gold); }
+#rat-sets-vorschlaege h5, #rat-sets-besser h5 { margin: 0; font-size: var(--text-klein); color: var(--schwach); }
 
 /* --- Continue playing ----------------------------------------------------- */
 .rat-wege { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 10px 0; }

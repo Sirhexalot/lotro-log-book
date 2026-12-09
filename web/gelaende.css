@@ -2,7 +2,7 @@
 .kartenansicht button { border-radius:0; }
 .kartenansicht button:first-child { border-radius:3px 0 0 3px; }
 .kartenansicht button:last-child { border-radius:0 3px 3px 0; margin-left:-1px; }
-.kartenansicht button[aria-pressed="true"] { color:var(--gold); background:var(--llb-palette-rgba-214-179-90-p14); border-color:var(--gold); position:relative; }
+.kartenansicht button[aria-pressed="true"] { color:var(--akzent); background:var(--llb-palette-rgba-214-179-90-p14); border-color:var(--akzent); position:relative; }
 .kartenansicht button:disabled { opacity:.45; cursor:default; }
 .gelaende-zoom { display:inline-flex; gap:2px; flex:0 0 auto; }
 .gelaende-zoom.inaktiv { visibility:hidden; }

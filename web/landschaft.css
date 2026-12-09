@@ -7,8 +7,8 @@ main.karte-laedt { visibility: hidden; }
 main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc(100% - 690px)) minmax(320px, 1fr) 360px; }
 main > #nav { position: relative; padding-right: 10px; min-width: 0; }
 .listen-trenner { position: absolute; top: 0; right: 0; bottom: 0; width: 10px; cursor: col-resize; touch-action: none; background: var(--fläche); z-index: 6; }
-.listen-trenner::after { content: ''; position: absolute; top: 40%; bottom: 40%; left: 3px; width: 3px; border-radius: 3px; background: var(--gold); opacity: .65; }
-.listen-trenner:hover, .listen-trenner:focus-visible { background: var(--rand); outline: 1px solid var(--gold); outline-offset: -1px; }
+.listen-trenner::after { content: ''; position: absolute; top: 40%; bottom: 40%; left: 3px; width: 3px; border-radius: 3px; background: var(--akzent); opacity: .65; }
+.listen-trenner:hover, .listen-trenner:focus-visible { background: var(--rand); outline: 1px solid var(--akzent); outline-offset: -1px; }
 body.liste-ziehen { cursor: col-resize; user-select: none; }
 @media (max-width: 1200px) { main { grid-template-columns: clamp(280px, var(--listenbreite, 350px), calc(100% - 630px)) minmax(320px, 1fr) 300px; } }
 @media (max-width: 1000px) { main { grid-template-columns: clamp(280px, var(--listenbreite, 350px), calc(100% - 270px)) minmax(260px, 1fr); } }
@@ -16,20 +16,20 @@ main.landschaft-start { display: block; overflow: auto; }
 main.landschaft-start > :not(#landschaften) { display: none; }
 /* Side padding matches .kopf-innen, so the cards start on the header's edge. */
 .landschaften { padding: 24px 16px; max-width: var(--huelle); margin: auto; }
-.landschaften h2 { font-size: var(--text-titel); color: var(--gold); margin: 0 0 8px; }
+.landschaften h2 { font-size: var(--text-titel); color: var(--text); margin: 0 0 8px; }
 .aufgaben-einstieg-kopf { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; margin:0 0 8px; }
 .aufgaben-einstieg-kopf h2 { margin:0; }
 /* Two equal entries: the area list on this page, or the finder/search. */
 .aufgaben-einstiege { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0 0 24px; }
 .aufgaben-einstieg { display:flex; flex-direction:column; gap:4px; min-width:0; padding:12px 16px; border:1px solid var(--rand); border-radius:3px; background:var(--fläche); color:var(--text); text-decoration:none; }
-.aufgaben-einstieg:hover { border-color:var(--gold); }
-.aufgaben-einstieg strong { color:var(--gold); font-size:var(--text-normal); font-weight:var(--gewicht-semibold); text-decoration:underline; text-underline-offset:3px; }
+.aufgaben-einstieg:hover { border-color:var(--akzent); }
+.aufgaben-einstieg strong { color:var(--akzent); font-size:var(--text-normal); font-weight:var(--gewicht-semibold); text-decoration:underline; text-underline-offset:3px; }
 .aufgaben-einstieg span { color:var(--schwach); font-size:var(--text-bedienung); }
-.aufgaben-einstieg:focus-visible { outline:2px solid var(--gold); outline-offset:2px; border-color:var(--gold); }
+.aufgaben-einstieg:focus-visible { outline:2px solid var(--akzent); outline-offset:2px; border-color:var(--akzent); }
 /* The landscape list owns its heading and the terrain/game-map choice. */
 .landschaft-liste-kopf { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin:0 0 8px; }
 .landschaft-liste-kopf h3 { margin:0; font-size:var(--text-abschnitt); }
-.landschaft-liste-kopf h3:focus { outline:2px solid var(--gold); outline-offset:4px; }
+.landschaft-liste-kopf h3:focus { outline:2px solid var(--akzent); outline-offset:4px; }
 .landschaft-ansicht { margin-left:auto; }
 .landschaft-ansicht button { min-height:44px; }
 @media (max-width:700px) { .aufgaben-einstiege { grid-template-columns:minmax(0,1fr); } .landschaft-ansicht { margin-left:0; } }
@@ -37,12 +37,12 @@ main.landschaft-start > :not(#landschaften) { display: none; }
 .landschaft-suche-label { display: block; max-width: 420px; }
 .landschaft-suche { width: 100%; }
 .landschaft-spruenge { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; top: 0; z-index: 5; padding: 10px 0; background: var(--grund); }
-.landschaft-spruenge a { padding: 4px 12px; border: 1px solid var(--rand); border-radius: 3px; color: var(--gold); text-decoration: none; background: var(--fläche); }
-.landschaft-spruenge a:hover, .landschaft-spruenge a:focus { border-color: var(--gold); }
+.landschaft-spruenge a { padding: 4px 12px; border: 1px solid var(--rand); border-radius: 3px; color: var(--akzent); text-decoration: none; background: var(--fläche); }
+.landschaft-spruenge a:hover, .landschaft-spruenge a:focus { border-color: var(--akzent); }
 .landschaft-gruppe { scroll-margin-top: 90px; }
 .landschaft-gruppe h3 { font-size: var(--text-abschnitt); margin-top: 32px; }
 .landschaft-kacheln { display: grid; grid-template-columns: repeat(auto-fill,minmax(235px,1fr)); grid-auto-rows: auto; align-items:stretch; gap: 16px; }
-.landschaft-kachelgruppe { grid-column: 1 / -1; margin: 8px 0 -6px; padding: 6px 10px; border-left: 3px solid var(--gold); background: var(--fläche); color: var(--gold); font-size: var(--text-normal); font-weight: var(--gewicht-semibold); }
+.landschaft-kachelgruppe { grid-column: 1 / -1; margin: 8px 0 -6px; padding: 6px 10px; border-left: 3px solid var(--akzent); background: var(--fläche); color: var(--akzent); font-size: var(--text-normal); font-weight: var(--gewicht-semibold); }
 .landschaft-kachelgruppe[data-gebietgruppe="east-rohan"] { border-left-color: var(--llb-palette-7eb6c6); color: var(--llb-palette-9ac9d4); }
 .landschaft-kachelgruppe[data-gebietgruppe="west-rohan"] { border-left-color: var(--llb-palette-c5a56b); color: var(--llb-palette-d6b982); }
 .landschaft-kachelgruppe[data-gebietgruppe="dunland"] { border-left-color: var(--llb-palette-83a276); color: var(--llb-palette-a6c096); }
@@ -52,11 +52,11 @@ main.landschaft-start > :not(#landschaften) { display: none; }
 .landschaft-kachel { text-align: left; padding: 0; overflow: hidden; background: var(--fläche); width: 100%; border: 0; }
 .landschaft-untergebiete { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 0 12px 12px; }
 .landschaft-untergebiete a { color: var(--text); font-size: var(--text-bedienung); text-decoration: underline; text-underline-offset: 3px; }
-.landschaft-untergebiete a:hover { color: var(--gold); }
+.landschaft-untergebiete a:hover { color: var(--akzent); }
 .landschaft-kachel img { width: 100%; height: 145px; object-fit: cover; display: block; }
 .landschaft-bild-leer { display:block; height:145px; background:var(--grund); }
 .landschaft-kachel .inhalt { display: block; padding: 12px; }
-.landschaft-kachel strong { display: block; color: var(--gold); font-size: var(--text-normal); }
+.landschaft-kachel strong { display: block; color: var(--akzent); font-size: var(--text-normal); }
 .landschaft-kachel small { display: block; color: var(--schwach); margin-top: 4px; }
 .landschaft-kachel progress {
 	width: 100%;
@@ -69,28 +69,28 @@ main.landschaft-start > :not(#landschaften) { display: none; }
 	border-radius: 999px;
 	overflow: hidden;
 	background: var(--grund);
-	accent-color: var(--gold);
+	accent-color: var(--akzent);
 }
 .landschaft-kachel progress::-webkit-progress-bar { border-radius: inherit; background: var(--grund); }
-.landschaft-kachel progress::-webkit-progress-value { border-radius: inherit; background: linear-gradient(90deg, var(--gold), color-mix(in srgb, var(--gold) 72%, var(--llb-palette-white))); }
-.landschaft-kachel progress::-moz-progress-bar { border-radius: inherit; background: linear-gradient(90deg, var(--gold), color-mix(in srgb, var(--gold) 72%, var(--llb-palette-white))); }
+.landschaft-kachel progress::-webkit-progress-value { border-radius: inherit; background: linear-gradient(90deg, var(--akzent), color-mix(in srgb, var(--akzent) 72%, var(--llb-palette-white))); }
+.landschaft-kachel progress::-moz-progress-bar { border-radius: inherit; background: linear-gradient(90deg, var(--akzent), color-mix(in srgb, var(--akzent) 72%, var(--llb-palette-white))); }
 .aufgaben-themen-titel { margin-top:32px; font-size: var(--text-abschnitt); }
 .aufgaben-themen { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
 .aufgaben-thema { display:flex; flex-direction:column; gap:4px; min-width:0; padding:12px; border:1px solid var(--rand); border-radius:3px; background:var(--fläche); text-decoration:none; }
-.aufgaben-thema:hover,.aufgaben-thema:focus-visible { border-color:var(--gold); }
-.aufgaben-thema strong { color:var(--gold); font-size: var(--text-normal); font-weight: var(--gewicht-normal); }
+.aufgaben-thema:hover,.aufgaben-thema:focus-visible { border-color:var(--akzent); }
+.aufgaben-thema strong { color:var(--akzent); font-size: var(--text-normal); font-weight: var(--gewicht-normal); }
 .aufgaben-thema small { color:var(--schwach); }
 .aufgaben-thema span { margin-top:auto; padding-top:4px; color:var(--text); font-size: var(--text-bedienung); }
 .landschaft-orte { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; flex-shrink: 0; background: var(--fläche); border-bottom: 1px solid var(--rand); }
 .landschaft-orte-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
-.landschaft-orte-kopf strong { font-size: var(--text-normal); color: var(--gold); }
+.landschaft-orte-kopf strong { font-size: var(--text-normal); color: var(--akzent); }
 .landschaft-orte-kopf > span { display: none; }
 .landschaft-orte-auswahl { display: flex; flex: 1 1 300px; min-width: 0; gap: 4px; overflow-x: auto; }
 .landschaft-orte-auswahl > button { flex: 0 0 auto; white-space: nowrap; }
 .inhalts-auswahl { margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .landschaft-orte button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 32px; padding: 4px 8px; font-size: var(--text-bedienung); text-align: left; }
 .landschaft-orte button small { color: var(--schwach); font-size: var(--text-bedienung); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.landschaft-orte button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: var(--grund); font-weight: var(--gewicht-bold); }
+.landschaft-orte button[aria-pressed="true"] { border-color: var(--akzent); background: var(--akzent); color: var(--grund); font-weight: var(--gewicht-bold); }
 .landschaft-orte button[aria-pressed="true"] small { color: var(--grund); }
 
 /* Group chip next to its region, and the direct links to every map of a

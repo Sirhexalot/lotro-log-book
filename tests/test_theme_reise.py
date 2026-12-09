@@ -14,8 +14,8 @@ class TravelThemeTest(unittest.TestCase):
         light = read('web/theme-light.css')
         self.assertIn(
             'html[data-theme="light"] .reise-panel {\n'
-            '\tbackground: linear-gradient(180deg, var(--llb-palette-fffdf8), '
-            'var(--llb-palette-f4f0e6));',
+            '\tbackground: linear-gradient(180deg, var(--fläche), '
+            'var(--fläche-hell));',
             light,
         )
         self.assertIn('html[data-theme="light"] .reise-welt-hinweis', light)

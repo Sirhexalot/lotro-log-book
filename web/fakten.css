@@ -13,7 +13,7 @@
 .llb-fakten dt { color: var(--schwach); }
 .llb-fakten dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .llb-fakten a,
-.llb-fakten .gebietsprung { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
+.llb-fakten .gebietsprung { color: var(--akzent); text-decoration: underline; text-underline-offset: 2px; }
 
 .llb-fakten[data-dichte="kompakt"] {
 	grid-template-columns: max-content minmax(0, 1fr);

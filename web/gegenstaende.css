@@ -1,4 +1,4 @@
-a { color: var(--gold); }
+a { color: var(--akzent); }
 
 .gs { max-width: var(--huelle); margin: 0 auto; padding: 24px 16px 48px; }
 
@@ -13,7 +13,7 @@ a { color: var(--gold); }
 	margin: .5rem 0; font-size: var(--text-bedienung);
 }
 .item-browse-pages a, .item-browse-pages strong { padding: .4rem .45rem; }
-.item-browse-pages strong { color: var(--gold); background: var(--fläche-hell); }
+.item-browse-pages strong { color: var(--akzent); background: var(--fläche-hell); }
 .item-browse h2 { font-size: var(--text-abschnitt); margin: 0 0 .4rem; }
 .item-browse th:first-child { width: 43%; }
 .item-browse .item-catalogue-name { font-weight: var(--gewicht-medium); text-decoration: none; }
@@ -24,19 +24,19 @@ a { color: var(--gold); }
 	flex: 1; min-width: 0; font: inherit; font-size: var(--text-normal); color: var(--text);
 	background: var(--fläche); border: 1px solid var(--rand); border-radius: 3px; padding: 10px 12px;
 }
-.gs-suche input[type="search"]:focus { border-color: var(--gold); outline: none; }
+.gs-suche input[type="search"]:focus { border-color: var(--akzent); outline: none; }
 
 .gs-raster { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; }
 
 /* --- Filter ---------------------------------------------------------- */
 .gs-filter { position: sticky; top: 16px; border-right: 1px solid var(--rand); padding-right: 20px; }
 .gs-filter-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.gs-filter-kopf strong { font-size: var(--text-normal); color: var(--gold); font-weight: var(--gewicht-normal); }
+.gs-filter-kopf strong { font-size: var(--text-normal); color: var(--akzent); font-weight: var(--gewicht-normal); }
 .gs-reset {
 	background: none; border: 0; padding: 0; color: var(--schwach);
 	font: inherit; font-size: var(--text-klein); cursor: pointer; text-decoration: underline;
 }
-.gs-reset:hover { color: var(--gold); }
+.gs-reset:hover { color: var(--akzent); }
 
 .gs-filter-knopf { display: none; }
 .gs-gruppe { border-top: 1px solid var(--rand); padding-top: 12px; margin-bottom: 12px; }
@@ -49,20 +49,20 @@ a { color: var(--gold); }
 	display: flex; align-items: center; gap: 8px; padding: 2px 0;
 	font-size: var(--text-bedienung); cursor: pointer; border-radius: 3px;
 }
-.gs-option:hover { color: var(--gold); }
+.gs-option:hover { color: var(--akzent); }
 .gs-option input {
 	appearance: none; -webkit-appearance: none; flex: 0 0 auto;
 	width: 15px; height: 15px; margin: 0; border: 1px solid var(--rand);
 	border-radius: 3px; background: var(--fläche); cursor: pointer;
 	display: grid; place-content: center;
 }
-.gs-option input:checked { border-color: var(--gold); }
-.gs-option input:checked::after { content: ''; width: 9px; height: 9px; background: var(--gold); border-radius: 1px; }
-.gs-option input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gs-option input:checked { border-color: var(--akzent); }
+.gs-option input:checked::after { content: ''; width: 9px; height: 9px; background: var(--akzent); border-radius: 1px; }
+.gs-option input:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .gs-option span:first-of-type { flex: 1; }
 .gs-anzahl { color: var(--schwach); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
 .gs-mehr-optionen {
-	background: none; border: 0; padding: 4px 0; color: var(--gold);
+	background: none; border: 0; padding: 4px 0; color: var(--akzent);
 	font: inherit; font-size: var(--text-klein); cursor: pointer; text-align: left;
 }
 .gs-stufenbereich p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--text-klein); color: var(--schwach); }
@@ -75,7 +75,7 @@ a { color: var(--gold); }
 .gs-stand { margin: 0 0 10px; color: var(--schwach); font-size: var(--text-bedienung); }
 .gs-sortierung { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin: 0 0 10px; font-size: var(--text-bedienung); }
 .gs-sortierung select { font: inherit; color: var(--text); background: var(--fläche); border: 1px solid var(--rand); border-radius: 3px; padding: .2rem .4rem; }
-.gs-sortierung select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gs-sortierung select:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .gs-ergebnis { list-style: none; margin: 0; padding: 0; }
 .gs-ergebnis li { border-bottom: 1px solid var(--rand); }
 .gs-zeile {
@@ -85,8 +85,8 @@ a { color: var(--gold); }
 .gs-zeile:hover { background: var(--fläche); }
 .gs-zeile .symbol { grid-row: span 2; width: 22px; height: 22px; }
 .gs-name { color: inherit; font-size: var(--text-fliesstext-kompakt); }
-.gs-name.q1 { color: var(--llb-palette-d8d2c4); } .gs-name.q2 { color: var(--llb-palette-e0c15c); } .gs-name.q3 { color: var(--llb-palette-b98cd6); }
-.gs-name.q4 { color: var(--llb-palette-6fc3c3); } .gs-name.q5 { color: var(--llb-palette-e6a94d); }
+.gs-name.q1 { color: var(--selten-1); } .gs-name.q2 { color: var(--selten-2); } .gs-name.q3 { color: var(--selten-3); }
+.gs-name.q4 { color: var(--selten-4); } .gs-name.q5 { color: var(--selten-5); }
 .gs-meta { grid-column: 2; color: var(--schwach); font-size: var(--text-klein); }
 .gs-werte { grid-column: 2; color: var(--text); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
 .gs-leer { padding: 12px 4px; color: var(--schwach); }
@@ -96,7 +96,7 @@ a { color: var(--gold); }
 	.gs-raster { grid-template-columns: minmax(0, 1fr); }
 	.gs-filter-knopf {
 		display: block; width: 100%; font: inherit; font-size: var(--text-fliesstext-kompakt); cursor: pointer;
-		background: var(--fläche); color: var(--gold); border: 1px solid var(--rand);
+		background: var(--fläche); color: var(--akzent); border: 1px solid var(--rand);
 		border-radius: 3px; padding: 8px 12px; text-align: left; margin-bottom: 10px;
 	}
 	.gs-filter-knopf::after { content: ' ▾'; }
@@ -123,7 +123,7 @@ a { color: var(--gold); }
 	width: 18px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer;
 	color: var(--schwach); font-size: var(--text-klein); line-height: var(--zeile-einfach);
 }
-.gs-pfeil:hover { color: var(--gold); }
+.gs-pfeil:hover { color: var(--akzent); }
 .gs-pfeil-leer { display: inline-block; width: 18px; }
 .gs-tiefe-1 { padding-left: 12px; }
 .gs-tiefe-2 { padding-left: 32px; }

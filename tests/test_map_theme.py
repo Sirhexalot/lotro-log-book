@@ -24,13 +24,13 @@ class MapThemeTest(unittest.TestCase):
         shared = read('web/gemeinsam.css')
         self.assertIn('--llb-icon-tile-bg: var(--llb-palette-362f26);', shared)
         light = shared.split('html[data-theme="light"] {', 1)[1].split('\n}', 1)[0]
-        self.assertIn('--llb-icon-tile-bg: var(--llb-palette-fffdf8);', light)
+        self.assertIn('--llb-icon-tile-bg: var(--llb-palette-fbfbfa);', light)
         self.assertIn('--llb-icon-item-filter: none;', light)
         self.assertIn('background: var(--llb-icon-dat-bg);', shared)
         # The tile frame and item-picture filter live in the shared component.
         tiles = read('web/kachel.css')
         self.assertIn('background: var(--llb-icon-tile-bg);', tiles)
-        self.assertIn('color: var(--gold);', tiles)
+        self.assertIn('color: var(--akzent);', tiles)
         self.assertIn('filter: var(--llb-icon-item-filter);', tiles)
         self.assertIn('border: 1px solid var(--llb-icon-tile-border);', tiles)
 

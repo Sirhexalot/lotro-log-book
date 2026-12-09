@@ -11,7 +11,7 @@
 .bausteine-kopf { margin-bottom: 32px; }
 .bausteine-marke {
 	margin: 0 0 4px;
-	color: var(--gold);
+	color: var(--akzent);
 	font-size: var(--text-bedienung);
 	text-transform: uppercase;
 	letter-spacing: .08em;

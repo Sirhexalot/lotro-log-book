@@ -35,8 +35,8 @@
 }
 .llb-tabelle th.llb-zahl { width: 10ch; min-width: 10ch; text-align: right; }
 .llb-tabelle th.llb-zahl :is(button,a) { justify-content: flex-end; }
-.llb-tabelle th :is(button,a) .llb-sort-pfeil { color: var(--gold); }
-.llb-tabelle th :is(button,a):focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.llb-tabelle th :is(button,a) .llb-sort-pfeil { color: var(--akzent); }
+.llb-tabelle th :is(button,a):focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; }
 .llb-tabelle td {
 	border-top: 1px solid var(--rand);
 	padding: 8px 0;
@@ -73,11 +73,11 @@
 	text-decoration: none;
 }
 .llb-tabelle .gs-name { font-size: var(--text-fliesstext-kompakt); }
-.llb-tabelle .gs-name.q1 { color: var(--llb-palette-d8d2c4); }
-.llb-tabelle .gs-name.q2 { color: var(--llb-palette-e0c15c); }
-.llb-tabelle .gs-name.q3 { color: var(--llb-palette-b98cd6); }
-.llb-tabelle .gs-name.q4 { color: var(--llb-palette-6fc3c3); }
-.llb-tabelle .gs-name.q5 { color: var(--llb-palette-e6a94d); }
+.llb-tabelle .gs-name.q1 { color: var(--selten-1); }
+.llb-tabelle .gs-name.q2 { color: var(--selten-2); }
+.llb-tabelle .gs-name.q3 { color: var(--selten-3); }
+.llb-tabelle .gs-name.q4 { color: var(--selten-4); }
+.llb-tabelle .gs-name.q5 { color: var(--selten-5); }
 .llb-tabelle .gs-zeile > .mql-row-icon,
 .llb-tabelle .gs-zeile > .bl-symbol { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
 .llb-tabelle .gs-zeile > .symbol { grid-column: 1; grid-row: 1 / span 2; align-self: start; width: 22px; height: 22px; }
@@ -97,7 +97,7 @@
 	text-align: left;
 	cursor: pointer;
 }
-.llb-tabelle .gs-zeile:is(button):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.llb-tabelle .gs-zeile:is(button):focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .llb-tabelle .gs-zeile:hover .gs-name,
-.llb-tabelle .gs-zeile:focus-visible .gs-name { color: var(--gold); text-decoration: underline; }
+.llb-tabelle .gs-zeile:focus-visible .gs-name { color: var(--akzent); text-decoration: underline; }
 
