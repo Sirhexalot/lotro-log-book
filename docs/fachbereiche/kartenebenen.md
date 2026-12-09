@@ -8,7 +8,7 @@ progress filter.
 ## What the player sees
 
 The map's filter panel (`Filter` in the map bar) has **one** collapsible group
-and six plain switches:
+and the layer switches below it:
 
 | Row | Source category | Content |
 | --- | --- | --- |
@@ -20,6 +20,8 @@ and six plain switches:
 | Funde | 72 | bundles, corpses, relics, crystals and other finds |
 | Innenkarten | `TO_DUNGEON` links | entrances to interior maps |
 | Personen (rooms only) | 70 | NPCs inside a room |
+| Marksteine | class 804, travel link 3 | milestones of the world |
+| Jäger-Lagerfeuerstätten | class 804, travel link 12 | hunter camp sites of the world |
 
 Only the 25 map signs are folded away, because only they are a long list. A
 layer is one row with checkbox, colour and its number of points on the current
@@ -41,11 +43,37 @@ gatherable plants. Category 70 (NPCs) stays out because it overlaps the quest
 giver and vendor data.
 
 Loaded layers draw as small coloured squares above the game map and above the
-terrain view. Spots that share a 5-pixel screen cell become one dot, so a
+terrain view. **Marksteine** and **Jäger-Lagerfeuerstätten** keep a second cue
+besides their colour: a diamond (stone blue) and a triangle (ember orange), also
+in the switch and the tooltip, so the two kinds stay apart for colour-blind
+visitors. Spots that share a 5-pixel screen cell become one dot, so a
 landscape with 11.000 enemy markers stays readable at overview zoom; the
 tooltip names the kinds and says how many places are grouped there. The legend
 gets **one** entry for all active layers, carrying their colours: one entry per
 layer pushed the bar into new lines.
+
+### Milestones and hunter camp sites
+
+Two own switches read the neutral `milestones.json`
+(`~/.cache/llb-catalogue/milestones.json`, written by
+`llb.catalogue.milestones` from the class-804 records and their placements;
+exporter `export_milestones.py`). The raw export stays untouched. Only a world
+placement becomes a regular pin: `layer == 0` and an outdoor cell. A position
+that exists only in a content layer belongs to one game phase, and an interior
+coordinate has no landscape frame, so both stay out; the client's map
+definitions decide the map, never an ID. On 09.12.2026 that leaves **269
+milestones on 130 maps** and **112 camp sites on 62 maps** out of 351 and 129
+placements: 92 placements sit in content layers, 4 are interior coordinates and
+3 have no map frame. The raw counts are coverage, not a target.
+
+The game's own map filter already shows these places as the signs **Markstein**
+(55) and **Lagerfeuerstätte** (57). While the matching switch draws a spot, its
+map sign at that exact place is not drawn; every other sign of the kind stays.
+A place therefore carries either the layer marker or the map sign, never both.
+The rule lives in `web/app.js` (`NOTIZ_MARKE`) and needs no second data set. The
+switch count names the layer's own points; the tooltip names the game's own word
+(DE/EN/FR) and the world coordinate. Both switches start off and are stored with
+the other layers in `mql.ebenen`; no list, counter or progress filter changes.
 
 Interior entrances use the link's `from` coordinate on the most precise game
 map whose frame contains it. They use the same large, clickable marker style as
@@ -108,6 +136,10 @@ and the client's own map definitions:
   guessed from the numbers because two regions share the coordinate space.
 - `lotro-data/map-definitions.json` (with `MagicQuestLog/tools/game_maps.py`) —
   map tree, frames, links, the room frames and the `TO_DUNGEON` entrances.
+- `~/.cache/llb-catalogue/milestones.json` — the neutral class-804 catalogue
+  (`llb.catalogue.milestones`): kind, DE/EN/FR name and every placement with
+  region, cell, coordinate and content layer. The two own switches read it;
+  the raw export in `lotro-data` stays an input and is not changed.
 - `tools/zonen.py` — which room a marker's `parentZoneId` belongs to and where
   its point sits on the picture, from the same neutral room frames.
 
@@ -168,7 +200,9 @@ python3 tools/build_release.py --ziel "$HOME/.cache/llb-release"
 `build_kartenebenen.py` names only rooms whose picture is on disk
 (`webp/<lang>/<room>.webp`), so `tools/hole_innenkarten.py` and `baue_webp.py`
 run before it when the exported pictures changed; the output line
-`Räume mit Bild und Namen` counts them.
+`Räume mit Bild und Namen` counts them. It stops when
+`~/.cache/llb-catalogue/milestones.json` is missing; the catalogue run in the
+exporter produces it before the layer build.
 
 `tools/build_release.py::pruefen()` refuses a release without the overview, the
 three language files and the `kartenebenen/` folder; `baue_website.py` copies
@@ -184,17 +218,28 @@ the map page is served by PHP, the static build uses the HTML page.
   the overview keeps room maps out, landscape points stay inside their frame,
   room points are pin percentages, every room with a picture has a name in all
   three languages, no plant repeats a crafting spot, texts exist three times,
-  layers start off.
+  layers start off. The milestone/camp-site check names both kinds in all three
+  languages, keeps their points inside the map frame, never in a room, and
+  compares them with the neutral catalogue: every drawn spot is a world
+  placement (`layer == 0`, outdoor cell), none comes from a content layer or an
+  interior coordinate.
 - `tests/test_vorkommen.py` — the resource layer stays untouched.
 - Browser check against the local preview (`tests/browser_kartenebenen.js`):
-  only `Kartenzeichen` is a group and it is closed on open, the five layer rows
-  name their number, the panel stays below 300 px, switching a layer draws the
-  canvas and writes the choice to `mql.ebenen`. It also opens a pinned vendor
-  room directly in DE/EN/FR, verifies the selected marker, the off-by-default
-  vendor switch and the exterior return link, including phone widths, and
-  checks the room layer switches: only proven layers appear, none is on, a dot
-  draws and names its kind without a world coordinate, and a room without
-  points keeps no bar.
+  only `Kartenzeichen` is a group and it is closed on open, the seven layer rows
+  on Ered Luin name their number, the panel stays below 380 px, switching a
+  layer draws the canvas and writes the choice to `mql.ebenen`. It also opens a
+  pinned vendor room directly in DE/EN/FR, verifies the selected marker, the
+  off-by-default vendor switch and the exterior return link, including phone
+  widths, and checks the room layer switches: only proven layers appear, none is
+  on, a dot draws and names its kind without a world coordinate, and a room
+  without points keeps no bar.
+- `tests/browser_marksteine.js` — Dunland carries both kinds. The check switches
+  the map signs 55/57 (7 + 6 signs), then Marksteine alone (5 signs step back,
+  the canvas draws), then camp sites as well (all 6 camp signs step back, 2
+  marker signs without an own layer remain), opens a dot and names its kind and
+  world coordinate, and switches both off again. It repeats label, count,
+  drawing, storage and the absence of horizontal overflow in DE/EN/FR on the
+  phone and in the light design.
 
 ## Limits
 

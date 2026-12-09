@@ -144,6 +144,7 @@ a { color: var(--text); }
 	--llb-palette-7a6233: #7a6233;
 	--llb-palette-7eb6c6: #7eb6c6;
 	--llb-palette-7fa6c9: #7fa6c9;
+	--llb-palette-7fb0d6: #7fb0d6;
 	--llb-palette-7fbb72: #7fbb72;
 	--llb-palette-83a276: #83a276;
 	--llb-palette-84745f: #84745f;
@@ -190,6 +191,7 @@ a { color: var(--text); }
 	--llb-palette-e0b062: #e0b062;
 	--llb-palette-e0c15c: #e0c15c;
 	--llb-palette-e19a82: #e19a82;
+	--llb-palette-e2703a: #e2703a;
 	--llb-palette-e2a34e: #e2a34e;
 	--llb-palette-e2e6ed: #e2e6ed;
 	--llb-palette-e5dfd3: #e5dfd3;
@@ -296,6 +298,8 @@ a { color: var(--text); }
 	--ebene-funde: var(--llb-palette-c9a227);
 	--ebene-innenkarten: var(--llb-palette-d6b35a);
 	--ebene-personen: var(--llb-palette-b8a6f0);
+	--ebene-marksteine: var(--llb-palette-7fb0d6);
+	--ebene-lagerfeuer: var(--llb-palette-e2703a);
 	--rand-bedienung: var(--llb-palette-858a93);
 	--hover-flaeche: var(--fläche-hell);
 	--akzent-hover: var(--llb-palette-c9d9ff);

@@ -10,7 +10,8 @@ const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817')
 /* Ered Luin carries every layer: plants, animals, enemies and finds. */
 const KARTE = '#map-268437576';
 const GRUPPEN = ['Kartenzeichen'];
-const EBENEN = ['Pflanzen', 'Tiere', 'Gegner', 'Truhen', 'Funde'];
+const EBENEN = ['Pflanzen', 'Tiere', 'Gegner', 'Truhen', 'Funde',
+	'Marksteine', 'Jäger-Lagerfeuerstätten'];
 
 async function ebeneStand(page) {
 	return page.evaluate(() => {
@@ -124,13 +125,13 @@ async function ebeneStand(page) {
 		await page.waitForTimeout(500);
 		const innen = page.locator('.ebenen-zeile[data-ebene="innenkarten"]');
 		assert.equal(await innen.isVisible(), true, 'Innenkarten ist auf Bree verfügbar');
-		assert.equal(await innen.locator('.ebenen-zahl').textContent(), '33');
+		assert.equal(await innen.locator('.ebenen-zahl').textContent(), '46');
 		assert.equal(await innen.locator('input').isChecked(), false, 'Innenkarten startet ausgeschaltet');
 		await innen.locator('input').check();
 		await page.waitForTimeout(1200);
 		const stand = await ebeneStand(page);
 		const markerAnzahl = await page.locator('.innenkarten-punkt').count();
-		assert.ok(markerAnzahl > 0 && markerAnzahl <= 33,
+		assert.ok(markerAnzahl > 0 && markerAnzahl <= 46,
 			'Innenkarten-Eingänge werden als gruppierte klickbare Marker gezeichnet');
 		assert.equal(stand.gespeichert.innenkarten, true);
 		await page.keyboard.press('Escape');

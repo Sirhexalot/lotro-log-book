@@ -11,6 +11,16 @@ localised names. Only the categories a player can use as a map layer are read:
     72  chests/finds       -> truhen or funde, by marker kind
     70  NPCs               -> personen (inside rooms only)
     TO_DUNGEON map links   -> innenkarten
+    class 804, travel link 3  milestones -> marksteine
+    class 804, travel link 12 hunter camp sites -> lagerfeuer
+
+Milestones and camp sites come from the neutral `milestones.json` of the
+catalogue. Only world positions (`layer == 0`) outside rooms become pins: a
+place that exists only in one content layer belongs to one game phase, and an
+interior coordinate has no landscape frame. The game's own map signs already
+show these places (`Markstein`, `Lagerfeuerstätte`); the map app suppresses a
+sign where the matching switch draws the same spot, so a place never carries
+two markers.
 
 Markers inside a room use the room's own coordinate frame (the neutral map
 definitions name its basemap) and are stored as pin percentages, so they land on the exported
@@ -49,6 +59,12 @@ STANDARD_MARKER = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
                    / 'map-markers.json')
 STANDARD_MAPDEF = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
                    / 'map-definitions.json')
+# Milestones and hunter camp sites: one neutral catalogue file, written by
+# `llb.catalogue.milestones` (exporter `export_milestones.py`). The raw export
+# stays untouched; only its world placements become map points.
+STANDARD_MILESTONES = (Path.home() / '.cache' / 'llb-catalogue'
+                       / 'milestones.json')
+MARKEN = {'milestone': 'marksteine', 'camp_site': 'lagerfeuer'}
 # Marker category -> layer id. Order is the order in the filter panel.
 # Category 73 ("interactive props": supplies, memories, checkpoints, barrels)
 # is deliberately absent: it is a grab bag of quest props, not a layer a player
@@ -57,6 +73,9 @@ EBENEN = (
     (77, 'pflanzen'), (78, 'tiere'), (71, 'gegner'),
     (72, 'truhen'), (72, 'funde'), (-1, 'innenkarten'),
     (70, 'personen'),
+    # Class 804 (milestones and hunter camp sites) is no marker category; the
+    # negative key only gives the two switches their place at the end.
+    (-2, 'marksteine'), (-3, 'lagerfeuer'),
 )
 # What a landscape layer accepts. NPCs (70) are a room layer: on a world map
 # they would only repeat quest givers and vendors.
@@ -197,11 +216,16 @@ def main() -> int:
                                        formatter_class=argparse.RawDescriptionHelpFormatter)
     optionen.add_argument('--marker', type=Path, default=STANDARD_MARKER)
     optionen.add_argument('--definitionen', type=Path, default=STANDARD_MAPDEF)
+    optionen.add_argument('--milestones', type=Path, default=STANDARD_MILESTONES)
     optionen.add_argument('--ziel', type=Path, default=REPO / 'web')
     args = optionen.parse_args()
 
     marker_daten = json.loads(args.marker.read_text(encoding='utf-8'))
     karten_daten = json.loads(args.definitionen.read_text(encoding='utf-8'))
+    if not args.milestones.is_file():
+        raise SystemExit('MISSING: %s (run llb.catalogue in the exporter first: '
+                         'milestone and camp-site switches need it)' % args.milestones)
+    marken_daten = json.loads(args.milestones.read_text(encoding='utf-8'))
     spiel = GameMaps(map_file=args.definitionen)
     beschriftung = beschriftungen(marker_daten)
     bekannt = set(spiel.maps)
@@ -251,6 +275,44 @@ def main() -> int:
         else:
             roh.append((karte, ebene, did,
                         round(eintrag['lat'], 2), round(eintrag['lon'], 2)))
+
+    # Milestones and hunter camp sites have their own switches. Only world
+    # placements become regular pins: a position that exists solely in a
+    # content layer belongs to one game phase, and an interior coordinate has
+    # no landscape frame. Both rules are semantic, not derived from an ID.
+    marken_nummer = {ebene: nummer for nummer, (_kennung, ebene) in enumerate(EBENEN)}
+    marke_ids: dict[str, int] = {}
+    for eintrag in sorted(marken_daten.get('milestones') or [],
+                          key=lambda e: (e.get('kind') or '', e.get('id') or 0)):
+        ebene = MARKEN.get(eintrag.get('kind'))
+        if ebene is None:
+            verworfen['marke_art'] += 1
+            continue
+        kennung = int(eintrag['id'])
+        if ebene not in marke_ids:
+            marke_ids[ebene] = kennung
+            for sprache in SPRACHEN:
+                name = sauber(((eintrag.get('name') or {}).get(sprache)) or '')
+                if name:
+                    beschriftung[sprache][kennung] = name
+        kennung = marke_ids[ebene]
+        for punkt in eintrag.get('positions') or []:
+            if punkt.get('layer') != 0:
+                verworfen['marke_phase'] += 1
+                continue
+            if punkt.get('instance') or punkt.get('cell') != '00000000':
+                verworfen['marke_innen'] += 1
+                continue
+            karte = spiel.attribute(punkt['latitude'], punkt['longitude'], punkt['region'])
+            if karte is None or karte not in bekannt or karte in spiel.interior:
+                verworfen['marke_ohne_karte'] += 1
+                continue
+            if not spiel.contains(spiel.maps[karte], punkt['latitude'], punkt['longitude']):
+                verworfen['marke_ausserhalb'] += 1
+                continue
+            roh.append((karte, marken_nummer[ebene], kennung,
+                        round(punkt['latitude'], 2), round(punkt['longitude'], 2)))
+    ids.update(marke_ids.values())
 
     uebersetzte_karten = {sprache: spiel.names(sprache) for sprache in SPRACHEN}
     uebergaenge = []
@@ -357,6 +419,10 @@ def main() -> int:
     print('Ohne Karte:', verworfen['ohne_karte'], '| ist Vorkommen:', verworfen['ist_vorkommen'],
           '| ohne brauchbaren Namen:', verworfen['ohne_namen'],
           '| außerhalb des Raums:', verworfen['ausserhalb_raum'])
+    print('Marksteine/Lagerfeuerstätten ohne Karte:', verworfen['marke_ohne_karte'],
+          '| in einer Inhaltsebene:', verworfen['marke_phase'],
+          '| Innenraum:', verworfen['marke_innen'],
+          '| außerhalb des Rahmens:', verworfen['marke_ausserhalb'])
     for nummer, (_kennung, ebene) in enumerate(EBENEN):
         print('  %-9s %7d Punkte' % (ebene, je_ebene[nummer]))
     # Only rooms whose picture exists are offered: a direct link to a missing

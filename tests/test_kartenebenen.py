@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 SPRACHEN = ('de', 'en', 'fr')
-EBENEN = ['pflanzen', 'tiere', 'gegner', 'truhen', 'funde', 'innenkarten', 'personen']
+EBENEN = ['pflanzen', 'tiere', 'gegner', 'truhen', 'funde', 'innenkarten',
+          'personen', 'marksteine', 'lagerfeuer']
 
 
 def weltkarten():
@@ -144,6 +145,71 @@ class KartenebenenTests(unittest.TestCase):
                     return
         self.assertGreater(geprueft, 0, 'keine Innenraumpunkte erzeugt')
 
+    def test_milestones_and_camp_sites_are_world_places(self):
+        """Class 804 is a regular pin only for a world placement.
+
+        A position in a content layer belongs to one game phase, and an interior
+        coordinate has no landscape frame; the generator drops both. The three
+        language files name the two kinds with the game's own words.
+        """
+        de = lies('de')
+        rahmen = {int(e['idx']): e for e in
+                  json.loads((ROOT / 'daten' / 'karten.json').read_text(encoding='utf-8'))}
+        raeume = {int(k) for k in de['i']}
+        for sprache, markstein, lagerfeuer in (
+                ('de', 'Markstein', 'Lagerfeuerstätte'),
+                ('en', 'Milestone', 'Camp Site Fire'),
+                ('fr', 'Point de repère', 'Feu de camp')):
+            namen = dict(lies(sprache)['k'])
+            self.assertEqual(namen[1879063371], markstein, sprache)
+            self.assertEqual(namen[1879089870], lagerfeuer, sprache)
+        gesehen = {}
+        for kennung, paare in de['m']:
+            for nummer, anzahl in paare:
+                ebene = EBENEN[nummer]
+                if ebene not in ('marksteine', 'lagerfeuer'):
+                    continue
+                self.assertNotIn(int(kennung), raeume, kennung)
+                eintrag = rahmen[int(kennung)]
+                punkte = karte('%s-%s' % (kennung, ebene))
+                self.assertEqual(len(punkte), anzahl, kennung)
+                for lat, lon, art in punkte:
+                    self.assertLess(art, len(de['k']), kennung)
+                    self.assertGreaterEqual(lat, eintrag['south'] - 1, kennung)
+                    self.assertLessEqual(lat, eintrag['north'] + 1, kennung)
+                    self.assertGreaterEqual(lon, eintrag['west'] - 1, kennung)
+                    self.assertLessEqual(lon, eintrag['east'] + 1, kennung)
+                gesehen[ebene] = gesehen.get(ebene, 0) + len(punkte)
+        self.assertGreater(gesehen.get('marksteine', 0), 0)
+        self.assertGreater(gesehen.get('lagerfeuer', 0), 0)
+        katalog = Path.home() / '.cache' / 'llb-catalogue' / 'milestones.json'
+        if not katalog.is_file():
+            return
+        rohdaten = json.loads(katalog.read_text(encoding='utf-8'))
+        welt, phase = set(), set()
+        for eintrag in rohdaten['milestones']:
+            for punkt in eintrag['positions']:
+                schluessel = (eintrag['kind'], round(punkt['latitude'], 2),
+                              round(punkt['longitude'], 2))
+                if punkt.get('layer') == 0 and punkt.get('cell') == '00000000':
+                    welt.add(schluessel)
+                else:
+                    phase.add(schluessel)
+        gezeichnet = set()
+        for kennung, paare in de['m']:
+            for nummer, _anzahl in paare:
+                if EBENEN[nummer] == 'marksteine':
+                    art = 'milestone'
+                elif EBENEN[nummer] == 'lagerfeuer':
+                    art = 'camp_site'
+                else:
+                    continue
+                for lat, lon, _ in karte('%s-%s' % (kennung, EBENEN[nummer])):
+                    gezeichnet.add((art, round(lat, 2), round(lon, 2)))
+        self.assertLessEqual(gezeichnet, welt, sorted(gezeichnet - welt)[:5])
+        self.assertFalse(gezeichnet & (phase - welt),
+                         'Standort einer Inhaltsebene als regulärer Pin')
+
     def test_plants_do_not_repeat_a_crafting_spot(self):
         """The agreed rule: what the resource layer already shows is not shown twice."""
         de = lies('de')
@@ -221,7 +287,7 @@ class MapPageTests(unittest.TestCase):
                            'ebene_titel', 'legende_ebenen',
                            'ebene_pflanzen', 'ebene_tiere', 'ebene_gegner',
                            'ebene_truhen', 'ebene_funde', 'ebene_innenkarten',
-                           'ebene_personen'):
+                           'ebene_personen', 'ebene_marksteine', 'ebene_lagerfeuer'):
             for lang, texte in katalog.items():
                 self.assertIn('app.' + schluessel, texte, '%s/%s' % (lang, schluessel))
 

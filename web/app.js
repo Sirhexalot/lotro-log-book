@@ -1463,6 +1463,9 @@
 	// categories and icons as the game's filter list. All off by default; the
 	// choice is kept in this browser. The data file loads on first use.
 	var notizen = null, notizenAn = {};
+	// Map signs that are also their own switch. While that switch draws a spot,
+	// its sign at the same place steps back; the sign stays for every other spot.
+	var NOTIZ_MARKE = { 55: 'marksteine', 57: 'lagerfeuer' };
 	try { notizenAn = JSON.parse(window.localStorage.getItem('mql.notizen') || '{}') || {}; } catch (fehler) { notizenAn = {}; }
 	var notizenKnopf = document.getElementById('notizen-knopf');
 	var notizenFeld = document.getElementById('notizen-feld');
@@ -1553,10 +1556,24 @@
 		notizenEbene.textContent = '';
 		var karte = ansichtsKarte(zustand.karte);
 		if (!notizen || !karte || karte.rahmen === 'unklar') { return; }
+		// A milestone or camp fire that the matching switch already draws keeps
+		// its sign off this map; the other map signs of the kind stay.
+		var abgedeckt = {};
+		Object.keys(NOTIZ_MARKE).forEach(function (code) {
+			var ebene = NOTIZ_MARKE[code];
+			if (!ebenenAn[ebene]) { return; }
+			(ebenenKarten[karte.idx + '-' + ebene] || []).forEach(function (punkt) {
+				if (!anteil(karte, punkt[0], punkt[1])) { return; }
+				abgedeckt[code + '|' + Math.round(punkt[0] * 100) + ',' +
+					Math.round(punkt[1] * 100)] = true;
+			});
+		});
 		// Things at one spot share one icon place; the tooltip names them all.
 		var stellen = {};
 		notizen.p.forEach(function (ding) {
 			if (ding[0] !== karte.idx || !notizenAn[ding[3]]) { return; }
+			if (abgedeckt[ding[3] + '|' + Math.round(ding[1] * 100) + ',' +
+				Math.round(ding[2] * 100)]) { return; }
 			var punkt = anteil(karte, ding[1], ding[2]);
 			if (!punkt) { return; }
 			var schluessel = ding[1] + ',' + ding[2];
@@ -1993,6 +2010,11 @@
 	// never show the same place twice. Every layer starts off; the points load
 	// per map and per layer, so nobody downloads the enemies of a landscape
 	// who only wanted the animals.
+	// The last two switches come from class 804. They keep their own shape as
+	// well as their colour: a diamond is a milestone, a triangle a camp fire
+	// (colour alone would not be readable for every visitor). Their places are
+	// also among the game's map signs; `NOTIZ_MARKE` keeps a place from
+	// carrying both markers at once.
 	var EBENEN = [
 		{ id: 'pflanzen', farbe: '--ebene-pflanzen', text: 'ebene_pflanzen' },
 		{ id: 'tiere', farbe: '--ebene-tiere', text: 'ebene_tiere' },
@@ -2000,7 +2022,9 @@
 		{ id: 'truhen', farbe: '--ebene-truhen', text: 'ebene_truhen' },
 		{ id: 'funde', farbe: '--ebene-funde', text: 'ebene_funde' },
 		{ id: 'innenkarten', farbe: '--ebene-innenkarten', text: 'ebene_innenkarten' },
-		{ id: 'personen', farbe: '--ebene-personen', text: 'ebene_personen' }
+		{ id: 'personen', farbe: '--ebene-personen', text: 'ebene_personen' },
+		{ id: 'marksteine', farbe: '--ebene-marksteine', text: 'ebene_marksteine', form: 'raute' },
+		{ id: 'lagerfeuer', farbe: '--ebene-lagerfeuer', text: 'ebene_lagerfeuer', form: 'dreieck' }
 	];
 	// Inside a room the people and enemies are what a player looks for; the
 	// vendor switch in the header is separate from these layers.
@@ -2167,7 +2191,7 @@
 				});
 				zeile.appendChild(haken);
 				var punkt = eltern('i', null);
-				punkt.className = 'ebenen-punkt';
+				punkt.className = 'ebenen-punkt' + (ebene.form ? ' form-' + ebene.form : '');
 				punkt.style.background = ebeneFarbe(ebene);
 				zeile.appendChild(punkt);
 				var name = eltern('span', t(ebene.text));
@@ -2230,6 +2254,8 @@
 			var zeile = eltern('li', null);
 			var farbe = eltern('i', null);
 			farbe.style.background = ebeneFarbe(EBENEN[eintrag.ebene]);
+			var form = EBENEN[eintrag.ebene].form;
+			if (form) { farbe.className = 'form-' + form; }
 			zeile.appendChild(farbe);
 			zeile.appendChild(eltern('span', eintrag.name));
 			liste.appendChild(zeile);
@@ -2628,6 +2654,7 @@
 			ebenenStellen = [];
 			ebenenSchliesseTip();
 			ebenenLegendeSetzen([]);
+			zeichneNotizen();
 			return;
 		}
 		var breite = marker.clientWidth;
@@ -2691,12 +2718,34 @@
 			Object.keys(zellen).forEach(function (schluessel) {
 				var zelle = zellen[schluessel];
 				var halb = ebene.id === 'innenkarten' ? 3.5 / zoom
-					: (zelle.anzahl > 12 ? 2.4 : (zelle.anzahl > 3 ? 2 : 1.5)) / zoom;
+					: (ebene.form
+						? (zelle.anzahl > 12 ? 3.4 : (zelle.anzahl > 3 ? 2.8 : 2.3))
+						: (zelle.anzahl > 12 ? 2.4 : (zelle.anzahl > 3 ? 2 : 1.5))) / zoom;
+				var form = ebene.form || 'quadrat';
+				// The outline is the same shape one pixel wider, so a diamond
+				// and a triangle stay readable on a bright or dark map.
+				function marke(groesse) {
+					strich.beginPath();
+					if (form === 'raute') {
+						strich.moveTo(zelle.x, zelle.y - groesse * 1.3);
+						strich.lineTo(zelle.x + groesse * 1.3, zelle.y);
+						strich.lineTo(zelle.x, zelle.y + groesse * 1.3);
+						strich.lineTo(zelle.x - groesse * 1.3, zelle.y);
+					} else if (form === 'dreieck') {
+						strich.moveTo(zelle.x, zelle.y - groesse * 1.5);
+						strich.lineTo(zelle.x + groesse * 1.4, zelle.y + groesse);
+						strich.lineTo(zelle.x - groesse * 1.4, zelle.y + groesse);
+					} else {
+						strich.rect(zelle.x - groesse, zelle.y - groesse,
+							groesse * 2, groesse * 2);
+					}
+					strich.closePath();
+					strich.fill();
+				}
 				strich.fillStyle = umriss;
-				strich.fillRect(zelle.x - halb - 1 / zoom, zelle.y - halb - 1 / zoom,
-					(halb + 1 / zoom) * 2, (halb + 1 / zoom) * 2);
+				marke(halb + 1 / zoom);
 				strich.fillStyle = farbe;
-				strich.fillRect(zelle.x - halb, zelle.y - halb, halb * 2, halb * 2);
+				marke(halb);
 				ebenenStellen.push(zelle);
 			});
 		});
@@ -2709,6 +2758,9 @@
 		});
 		ebenenStellen = Object.keys(zusammen).map(function (schluessel) { return zusammen[schluessel]; });
 		ebenenLegendeSetzen(aktiv);
+		// The note signs share their places with the two new switches; their
+		// suppression follows the layer drawing.
+		zeichneNotizen();
 	}
 
 	document.addEventListener('click', function (ereignis) {

@@ -1298,6 +1298,11 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .ebenen-zeile .ebenen-name { flex: 1; min-width: 0; }
 .ebenen-zeile .ebenen-zahl { flex: none; margin-left: auto; }
 .ebenen-punkt { width: 10px; height: 10px; border-radius: 1px; flex: none; box-shadow: 0 0 0 1px var(--llb-palette-0009); }
+/* Milestone and camp fire keep a second cue besides their colour. */
+.ebenen-punkt.form-raute { border-radius: 0; box-shadow: none;
+	clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ebenen-punkt.form-dreieck { border-radius: 0; box-shadow: none;
+	clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .ebenen-hinweis { margin: 6px 4px 0; color: var(--schwach); font-size: var(--text-mikro); }
 .ebenen-ebene { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; }
 #notizen.an > button { border-color: var(--akzent); color: var(--akzent); }
@@ -1335,6 +1340,10 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .vorkommen-tip ul { list-style: none; margin: 0; padding: 0; }
 .vorkommen-tip li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 .vorkommen-tip li i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.vorkommen-tip li i.form-raute { border-radius: 0;
+	clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.vorkommen-tip li i.form-dreieck { border-radius: 0;
+	clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .vorkommen-tip a { display: inline-block; margin-top: 6px; font-size: var(--text-klein); color: var(--text); }
 .vorkommen-tip .klein { color: var(--schwach); font-size: var(--text-mikro); margin: 4px 0 0; }
 .geber-schalter { white-space: nowrap; }
