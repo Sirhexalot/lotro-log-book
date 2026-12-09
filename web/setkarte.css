@@ -4,7 +4,8 @@
 .set-card-head { display: flex; gap: .7rem; align-items: flex-start; margin: 0 0 .75rem; }
 .set-card-head h3 { flex: 1 1 auto; min-width: 0; font-size: var(--text-normal); margin: 0; }
 .set-card-head .mql-row-icon { flex: 0 0 auto; }
-.set-card h3 a { color: var(--akzent); }
+.set-card h3 a { color: var(--text); }
+.set-card h3 a:hover, .set-card h3 a:focus-visible { text-decoration: underline; }
 .set-card h3 a.q1 { color: var(--selten-1); }
 .set-card h3 a.q2 { color: var(--selten-2); }
 .set-card h3 a.q3 { color: var(--selten-3); }
@@ -29,9 +30,11 @@
 .set-card-source-group h5 { color: var(--schwach); font-size: var(--text-bedienung); font-weight: var(--gewicht-normal); margin: 0; }
 .set-card-source-group ul { list-style: none; margin: .15rem 0 0; padding: 0; }
 .set-card-source-group li { display: flex; flex-wrap: wrap; column-gap: .35rem; }
-.set-card-source-group a { color: var(--akzent); }
+.set-card-source-group a { color: var(--text); }
+.set-card-source-group a:hover, .set-card-source-group a:focus-visible { color: var(--akzent); }
 .set-card-source-group li span { color: var(--schwach); }
-.set-card-item { display: inline-block; margin-top: .65rem; color: var(--akzent); }
+.set-card-item { display: inline-block; margin-top: .65rem; color: var(--text); }
+.set-card-item:hover, .set-card-item:focus-visible { color: var(--akzent); }
 .set-card-missing { color: var(--schwach); }
 .set-card.angelegt { outline: 2px solid var(--fertig); }
 .set-card.auswahl { outline: 2px solid var(--akzent); background: var(--auswahl); }

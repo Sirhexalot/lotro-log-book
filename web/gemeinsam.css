@@ -9,6 +9,10 @@ html, body { margin: 0; }
    colour came from gegenstaende.css, which only catalogue pages load. */
 html, body { background: var(--grund); color: var(--text); }
 [hidden] { display: none !important; }
+/* No page may fall back to the browser's default link blue. Components and the
+ * text-link rules below set their own colour; this is the floor for every
+ * remaining anchor. */
+a { color: var(--text); }
 
 :root {
 	--schrift: "Roboto", Arial, sans-serif;
@@ -672,18 +676,26 @@ button:disabled:hover { background: var(--fläche-hell); }
 	max-width: 240px;
 }
 
-/* Text links in editorial/app content: link meaning is not carried by gold
-   alone. Whole-row cards and button-like links keep their component styling. */
+/* Text links read as text: body colour plus an underline. The accent stays
+   with the primary action, the active state and hover/focus, so a page full of
+   references does not turn into a field of blue. Whole-row cards and
+   button-like links keep their component styling. */
 .seite-text main :is(p, li, dd, td) a:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit, .hinweis-link, .hinweis-karte, .karte-gebiete a)),
 .seite-start main :is(p, li) a:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit)) {
-	color: var(--akzent);
+	color: var(--text);
 	text-decoration-line: underline;
 	text-decoration-thickness: .08em;
 	text-underline-offset: .16em;
 }
+.seite-text main :is(p, li, dd, td) a:hover:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit, .hinweis-link, .hinweis-karte, .karte-gebiete a)),
+.seite-start main :is(p, li) a:hover:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit)),
+.seite-text main :is(p, li, dd, td) a:focus-visible:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit, .hinweis-link, .hinweis-karte, .karte-gebiete a)),
+.seite-start main :is(p, li) a:focus-visible:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit)) {
+	color: var(--akzent);
+}
 .seite-text main :is(p, li, dd, td) a:visited:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit, .hinweis-link, .hinweis-karte, .karte-gebiete a)),
 .seite-start main :is(p, li) a:visited:not(:where(.llb-knopf, .gs-zeile, .related-result, .mql-row-hit)) {
-	color: var(--akzent);
+	color: var(--text);
 }
 
 /* Scrollbars: thin and dark, gold when touched. */

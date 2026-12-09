@@ -19,14 +19,20 @@ body.katalog-seite .instanz-listenflaeche > h2 {
 .katalog-inhalt h2 { font-size: var(--text-abschnitt); margin-top: 24px; }
 .katalog-inhalt h3 { font-size: var(--text-normal); }
 .katalog-inhalt article { font-size: var(--text-normal); line-height: var(--zeile-lesetext); }
+/* Catalogue references read as text; the accent marks the primary action,
+   the active choice and the hover, not every row of places. */
 .katalog-inhalt a:not(:where(.llb-knopf, .katalog-chip, .katalog-ortlink, .mql-row-hit)) {
-	color: var(--akzent);
+	color: var(--text);
 	text-decoration-line: underline;
 	text-decoration-thickness: .08em;
 	text-underline-offset: .16em;
 }
-.katalog-inhalt a:visited:not(:where(.llb-knopf, .katalog-chip, .katalog-ortlink, .mql-row-hit)) {
+.katalog-inhalt a:hover:not(:where(.llb-knopf, .katalog-chip, .katalog-ortlink, .mql-row-hit)),
+.katalog-inhalt a:focus-visible:not(:where(.llb-knopf, .katalog-chip, .katalog-ortlink, .mql-row-hit)) {
 	color: var(--akzent);
+}
+.katalog-inhalt a:visited:not(:where(.llb-knopf, .katalog-chip, .katalog-ortlink, .mql-row-hit)) {
+	color: var(--text);
 }
 .katalog-inhalt a:focus-visible {
 	outline: 2px solid var(--akzent);
@@ -194,7 +200,6 @@ body.katalog-seite article.entity-detail-layout > :is(.katalog-kopf, .katalog-ch
 	.katalog-kompaktleiste #katalog-status { margin-inline-start: 0; }
 }
 .katalog-kopf .llb-aktionen { margin: 0; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
-.katalog-kopf .llb-aktionen .katalog-link { color: var(--akzent); }
 .katalog-abschnitt { margin-block-start: 0; }
 /* Section headings read as sections on every entity page, not as fine print. */
 .katalog-abschnitt > h2 {

@@ -20,8 +20,12 @@ Rules that follow from it:
 
 - Gold appears in the logo and nowhere else. A gold button or a gold link is a
   bug.
-- The accent carries interaction only. A heading, an eyebrow or a subheading
-  never uses it; those use `--text` or `--schwach`.
+- The accent carries interaction only: the one primary action of a page, the
+  active tab, the current navigation entry, a selected control, the focus ring
+  and hover. Text links keep the body colour with an underline and turn accent
+  on hover, so a page of references stays readable instead of turning blue. A
+  heading, an eyebrow or a subheading never uses it; those use `--text` or
+  `--schwach`.
 - Marker colours are game semantics. They stay out of the interface palette and
   are identical in every colour world; only their per-theme value changes.
 - A component references a token, never a hex value. `tests/test_theme.py`

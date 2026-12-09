@@ -21,7 +21,7 @@
 .filter-ui input[type=number]::-webkit-inner-spin-button,
 .filter-ui input[type=number]::-webkit-outer-spin-button { opacity: .85; }
 .filter-ui input[type=number] { color-scheme: inherit; }
-.filter-ui button:focus-visible,.filter-ui input:focus-visible,.filter-ui select:focus-visible,.filter-ui summary:focus-visible { outline:2px solid var(--gold,var(--llb-palette-d9b96f)); outline-offset:3px; }
+.filter-ui button:focus-visible,.filter-ui input:focus-visible,.filter-ui select:focus-visible,.filter-ui summary:focus-visible { outline:2px solid var(--akzent); outline-offset:3px; }
 
 /* One result-row contract for filter-backed entity lists. */
 .mql-row-heading,.mql-row {
@@ -63,7 +63,8 @@
 .mql-row-status-symbol { color:var(--fertig); font-weight: var(--gewicht-bold); }
 .mql-row-progress .manueller-status { margin:0; }
 .mql-row-help { display:flex; flex-wrap:wrap; gap:4px 12px; padding:10px 12px; color:var(--schwach); background:var(--fläche); font-size: var(--text-bedienung); }
-.mql-row-help a { color:var(--akzent); text-decoration:underline; }
+.mql-row-help a { color:var(--text); text-decoration:underline; }
+.mql-row-help a:hover, .mql-row-help a:focus-visible { color:var(--akzent); }
 .mql-row-progress .manueller-status { display:inline-flex; align-items:center; gap:4px; min-width:0; }
 .mql-row-progress .manueller-status-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .mql-row-progress select { max-width:100%; padding:4px 8px; font-size: var(--text-bedienung); }
@@ -152,14 +153,14 @@
 /* One-line options are centred in their row. Wrapped labels opt into
  * first-line control alignment below. */
 .filter-panel .filter-group-heading {
-	font-weight: var(--gewicht-normal); font-size: var(--text-bedienung); color:var(--gold,var(--llb-palette-d9b96f));
+	font-weight: var(--gewicht-normal); font-size: var(--text-bedienung); color:var(--text);
 	margin:0; padding:12px 0 6px; background:none; border:0; border-radius:0;
 }
 .filter-panel .filter-group[open]>.filter-group-heading { border:0; }
 .filter-panel .filter-group[open]>.filter-group-heading { padding-bottom:8px; }
 .filter-panel .filter-group:not([open]) { padding-bottom:6px; }
 .filter-panel .filter-group:not([open])>.filter-group-heading { margin:0; border:0; border-radius:0; }
-.filter-panel .filter-arrow { color:var(--gold,var(--llb-palette-d9b96f)); }
+.filter-panel .filter-arrow { color:var(--schwach); }
 .filter-group-heading>span { grid-column:2 / 5; }
 .filter-arrow { grid-column:1; width:16px; height:16px; display:block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-arrow { transform:rotate(90deg); }
@@ -175,9 +176,9 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 .filter-panel .filter-branch>summary,.filter-panel .filter-option { padding-left:calc(var(--depth,0) * var(--filter-indent)); font-size: var(--text-bedienung); line-height: var(--zeile-kompakt); }
 /* A heading inside a branch groups its children without a value of its own. */
 .filter-panel .filter-heading { padding-left:calc(var(--depth,0) * var(--filter-indent)); }
-.filter-panel .filter-heading-label { grid-column:2 / 5; min-width:0; color: var(--gold,var(--llb-palette-d9b96f)); font-weight: var(--gewicht-semibold); font-size: var(--text-bedienung); }
+.filter-panel .filter-heading-label { grid-column:2 / 5; min-width:0; color: var(--text); font-weight: var(--gewicht-semibold); font-size: var(--text-bedienung); }
 .filter-panel .filter-branch>summary>.filter-option { grid-column:2 / 5; grid-template-columns:var(--filter-control) minmax(0,1fr) var(--filter-count); padding-left:0; width:100%; }
-.filter-panel .filter-option>input { grid-column:2; width:var(--filter-control); height:var(--filter-control); margin:0; padding:0; accent-color:var(--gold,var(--llb-palette-d9b96f)); }
+.filter-panel .filter-option>input { grid-column:2; width:var(--filter-control); height:var(--filter-control); margin:0; padding:0; accent-color:var(--akzent); }
 .filter-panel .filter-option>span { grid-column:3; min-width:0; overflow-wrap:anywhere; text-indent:0; }
 .filter-panel .filter-option>small { grid-column:4; text-align:right; color:var(--schwach,var(--llb-palette-a89c8a)); font:inherit; font-variant-numeric:tabular-nums; }
 .filter-panel .filter-branch>summary>.filter-option>input { grid-column:1; }
@@ -198,12 +199,12 @@ details[open]>.filter-group-heading>.filter-arrow,details[open]>summary>.filter-
 .filter-range label { display:block; min-width:0; font-size: var(--text-bedienung); }
 .filter-range input { display:block; width:100%; }
 .filter-panel-head {
-	display:block; margin:0 0 10px; font-size: var(--text-abschnitt); font-weight: var(--gewicht-normal); color:var(--gold,var(--llb-palette-d9b96f));
+	display:block; margin:0 0 10px; font-size: var(--text-abschnitt); font-weight: var(--gewicht-normal); color:var(--text);
 }
 .filter-panel>.filter-actions { margin:12px 0 0; }
 .filter-ui .filter-panel>button {
 	margin:12px 0 0; padding:0; min-height:0; background:none; border:0;
-	color:var(--gold,var(--llb-palette-d9b96f)); text-decoration:underline; cursor:pointer;
+	color:var(--text); text-decoration:underline; cursor:pointer;
 }
 .filter-open { display:none; }
 .filter-error { margin-top:12px; padding:12px; border-left:3px solid var(--llb-palette-d98169); }

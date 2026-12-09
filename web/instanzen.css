@@ -10,7 +10,7 @@
 .instanz-gegner-gruppen { margin: .75rem 0 0; display: grid; gap: .9rem; }
 .instanz-gattung h3 { margin: 0 0 .35rem; font-size: var(--text-normal); font-weight: var(--gewicht-medium); }
 .instanz-art { margin: 0 0 .3rem; padding-left: .9rem; }
-.instanz-art-name { color: var(--akzent); font-size: var(--text-kompakt); font-weight: var(--gewicht-medium); margin-right: .45rem; }
+.instanz-art-name { color: var(--schwach); font-size: var(--text-kompakt); font-weight: var(--gewicht-medium); margin-right: .45rem; }
 .instanz-art-namen { color: var(--schwach); font-size: var(--text-kompakt); line-height: var(--zeile-detail); }
 .instanz-reiter > [role="tabpanel"] > h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }.instanz-listenflaeche:not([role="tabpanel"]) {
 	box-sizing:border-box; min-width:0; padding:var(--llb-flaechen-innen);

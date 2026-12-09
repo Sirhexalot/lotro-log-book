@@ -20,7 +20,7 @@ body {
 	font-size: var(--text-normal);
 	font-weight: var(--gewicht-normal);
 	letter-spacing: .04em;
-	color: var(--akzent);
+	color: var(--gold);
 }
 
 .feld { display: flex; align-items: center; gap: 8px; }
@@ -765,7 +765,7 @@ main {
 	margin: 0 0 4px;
 	font-size: var(--text-fliesstext-kompakt);
 	font-weight: var(--gewicht-normal);
-	color: var(--akzent);
+	color: var(--text);
 }
 
 .detail .kennung { color: var(--schwach); font-size: var(--text-klein); margin-bottom: 12px; }
@@ -822,7 +822,9 @@ main.seite {
 .seite h3 { font-size: var(--text-fliesstext-kompakt); margin: 16px 0 6px; color: var(--text); }
 .seite p, .seite li { color: var(--text); }
 .seite .schwach { color: var(--schwach); font-size: var(--text-kompakt); }
-.seite a { color: var(--akzent); }
+.seite a:not(.llb-knopf):not(.katalog-chip) { color: var(--text); text-decoration: underline; text-underline-offset: .15em; }
+.seite a:not(.llb-knopf):not(.katalog-chip):hover,
+.seite a:not(.llb-knopf):not(.katalog-chip):focus-visible { color: var(--akzent); }
 .seite code, .seite kbd {
 	font-family: var(--mono);
 	font-size: var(--text-klein);
@@ -926,7 +928,7 @@ main.seite {
 .roh-farbe { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .roh-tabelle tr.hervor td { background: var(--llb-palette-2a2419); }
 .roh-tabelle td.roh-gebiete { font-size: var(--text-bedienung); line-height: var(--zeile-normal); }
-.roh-tabelle td.roh-gebiete a { color: var(--akzent); }
+.roh-tabelle td.roh-gebiete a { color: var(--text); }
 .roh-ohne { margin: 2px 0 12px; color: var(--text); font-size: var(--text-fliesstext-kompakt); line-height: var(--zeile-normal); }
 .rezept-tabelle tr.rezept-gruppe th {
 	text-transform: uppercase; letter-spacing: .06em; font-size: var(--text-mikro); font-weight: var(--gewicht-normal);
@@ -1010,7 +1012,7 @@ li.ziel-fertig { color: var(--fertig); }
 .kopf-zeile #anzahl.alle-begonnen { color: var(--fertig); font-weight: var(--gewicht-semibold); }
 .beruf { margin: 16px 0 24px; }
 .beruf h3 { margin-bottom: 4px; }
-.beruf .naechste { color: var(--akzent); margin: 4px 0 8px; }
+.beruf .naechste { color: var(--schwach); margin: 4px 0 8px; }
 td.haken-zelle { width: 1.5em; text-align: center; }
 td.haken-zelle.fertig { color: var(--fertig); }
 td.haken-zelle.offen { color: var(--schwach); }
@@ -1207,7 +1209,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .nav.liste-offen .nav-baum { display: none; }
 .nav.liste-offen .nav-liste { display: flex; }
 .nav #liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.liste-titel { display: block; padding: 10px 12px 6px; color: var(--akzent); font-size: var(--text-bedienung); }
+.liste-titel { display: block; padding: 10px 12px 6px; color: var(--text); font-size: var(--text-bedienung); }
 
 /* Header search with a result panel. Width per gemeinsam.css: one fixed size. */
 .globalsuche { position: relative; }
@@ -1234,11 +1236,11 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 }
 .such-zeile:hover, .such-zeile:focus { background: var(--fläche-hell); }
 .such-haupt { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.such-mehr { display: block; padding: 4px 12px 4px; color: var(--akzent); font-size: var(--text-mikro); text-decoration: none; }
+.such-mehr { display: block; padding: 4px 12px 4px; color: var(--text); font-size: var(--text-mikro); text-decoration: underline; }
 .such-mehr:hover { text-decoration: underline; }
 .such-laden { padding: 6px 12px 4px; color: var(--schwach); font-size: var(--text-mikro); }
 .such-zusatz { color: var(--schwach); font-size: var(--text-mikro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
-.such-andere { display: block; padding: 6px 12px 4px; font-size: var(--text-klein); color: var(--akzent); text-decoration: none; border-top: 1px solid var(--rand); margin-top: 4px; }
+.such-andere { display: block; padding: 6px 12px 4px; font-size: var(--text-klein); color: var(--text); text-decoration: underline; border-top: 1px solid var(--rand); margin-top: 4px; }
 /* The header keeps one line; its widths live in gemeinsam.css so the row does
  * not move when the content changes. */
 .kopf .menue { flex-wrap: nowrap; white-space: nowrap; }
@@ -1334,7 +1336,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .vorkommen-tip ul { list-style: none; margin: 0; padding: 0; }
 .vorkommen-tip li { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 .vorkommen-tip li i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
-.vorkommen-tip a { display: inline-block; margin-top: 6px; font-size: var(--text-klein); color: var(--akzent); }
+.vorkommen-tip a { display: inline-block; margin-top: 6px; font-size: var(--text-klein); color: var(--text); }
 .vorkommen-tip .klein { color: var(--schwach); font-size: var(--text-mikro); margin: 4px 0 0; }
 .geber-schalter { white-space: nowrap; }
 .notizen-ebene { position: absolute; inset: 0; pointer-events: none; }
@@ -1361,7 +1363,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 .koordinate { font-variant-numeric: tabular-nums; min-width: 9em; }
 
 /* Places below the shown map, at the top of its list. */
-#liste li.unterkarte { color: var(--gold, var(--llb-palette-e0b062)); cursor: pointer; font-weight: var(--gewicht-semibold); }
+#liste li.unterkarte { color: var(--text); cursor: pointer; font-weight: var(--gewicht-semibold); }
 #liste li.unterkarte:hover { background: var(--llb-palette-rgba-255-255-255-p05); }
 
 /* --- Phone and tablet (06.11.): one pane at a time --------------------- */
@@ -1458,7 +1460,7 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 	.kartenfilter::backdrop { background: var(--llb-palette-rgba-0-0-0-p35); }
 	.kartenfilter-kopf, .kartenfilter-fuss {
 		display: flex; flex: none; align-items: center; justify-content: space-between;
-		gap: 6px; color: var(--akzent);
+		gap: 6px; color: var(--text);
 	}
 	.kartenfilter-fuss { border-top: 1px solid var(--rand); margin-top: 4px; }
 	.kartenfilter-kopf button, .kartenfilter-fuss button {
@@ -1541,13 +1543,13 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 .detail .kennung, .detail .marken { font-size: var(--text-klein); }
 
 /* Travel planner link under the facts line of the detail column. */
-.detail-reise { color: var(--akzent); }
+.detail-reise { color: var(--text); }
 
 /* Preview flyout for linked quests: small map cut, first line, nothing more. */
 .vorschau { position: fixed; z-index: 70; width: 250px; padding: 10px 12px;
 	background: var(--llb-palette-rgba-20-17-14-p98); border: 1px solid var(--rand); border-radius: 4px;
 	box-shadow: 0 6px 18px var(--llb-palette-rgba-0-0-0-p55); font-size: var(--text-kompakt); color: var(--text); }
-.vorschau strong { display: block; color: var(--akzent); font-weight: var(--gewicht-medium); margin-bottom: 2px; }
+.vorschau strong { display: block; color: var(--text); font-weight: var(--gewicht-medium); margin-bottom: 2px; }
 .vorschau-zeile { color: var(--schwach); font-size: var(--text-klein); margin-bottom: 6px; }
 .vorschau-karte { position: relative; aspect-ratio: 4 / 3; margin: 0 0 6px; border-radius: 3px;
 	overflow: hidden; background: var(--llb-palette-14110e); border: 1px solid var(--rand); }
@@ -1559,8 +1561,8 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 /* The way to the full catalogue page stays at the bottom of the column. */
 .detail-ganz { display: none; }
 .detail-ganz:hover, .detail-ganz:focus-visible { background: var(--fläche); border-color: var(--akzent); }
-.detail-geber { color: var(--akzent); text-decoration: underline; text-underline-offset: 2px; }
-.detail-geber:hover, .detail-geber:focus-visible { color: var(--text); }
+.detail-geber { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+.detail-geber:hover, .detail-geber:focus-visible { color: var(--akzent); }
 
 /* Phones: the result panel belongs to the viewport, not to the narrow search
    field; otherwise it is clipped on the left. */
@@ -1580,7 +1582,7 @@ body main { grid-template-columns: clamp(280px, var(--listenbreite, 390px), calc
 /* Detail panel on the map: labelled facts and framed sections instead of a
    run-on line. The same 54 px icon tile as the mobile result rows. */
 .detail-kopf { margin: 0 0 10px; }
-.detail-art { margin: 0 0 2px; color: var(--akzent); font-size: var(--text-mikro); letter-spacing: .06em; text-transform: uppercase; }
+.detail-art { margin: 0 0 2px; color: var(--schwach); font-size: var(--text-mikro); letter-spacing: .06em; text-transform: uppercase; }
 .detail-titel { display: flex; align-items: flex-start; gap: 10px; }
 .detail-titel h2 { margin: 0; font-size: var(--text-zwischen); line-height: var(--zeile-label); font-weight: var(--gewicht-semibold); color: var(--text); }
 /* Tile frame and size from kachel.css; only the layout hook stays here. */

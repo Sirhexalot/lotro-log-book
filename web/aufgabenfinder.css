@@ -33,7 +33,8 @@
 	border-radius: 0;
 }
 .questfinder .finder-treffer:hover { background: var(--fläche); }
-.questfinder .finder-treffer strong { grid-column:1; grid-row:1; min-width:0; color:var(--akzent); font-size: var(--text-fliesstext-kompakt); font-weight: var(--gewicht-normal); }
+.questfinder .finder-treffer strong { grid-column:1; grid-row:1; min-width:0; color:var(--text); font-size: var(--text-fliesstext-kompakt); font-weight: var(--gewicht-normal); }
+.questfinder .finder-treffer:hover strong, .questfinder .finder-treffer:focus-visible strong { color:var(--akzent); }
 .questfinder .finder-treffer .questfinder-status { grid-column:2; grid-row:1; max-width:10rem; text-align:right; overflow-wrap:anywhere; font-size: var(--text-klein); }
 .questfinder-status-done { color:var(--fertig); }
 .questfinder-status-open { color:var(--offen); }

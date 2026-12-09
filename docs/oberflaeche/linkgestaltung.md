@@ -1,28 +1,35 @@
 # Rules for links and type
 
-Status as of 15.11.2026. These rules apply to all website pages and supplement the
+Status as of 09.12.2026. These rules apply to all website pages and supplement the
 common design rules in `AGENTS.md`.
 
 ## Links by function
 
-- **Content links** must be recognisable as links even without hover. They use
-  the existing accent colour gold and a visible underline.
-- **Visited content links** remain gold. There is no own visited colour.
+- **Text links** carry the body colour (`--text`) and a visible underline. The
+  accent belongs to the primary action and the active state, so a page full of
+  references does not read as a field of blue. Hover and keyboard focus turn a
+  text link accent (`--akzent`).
+- **Visited text links** keep the body colour. There is no own visited colour.
+- **The primary action** — the one filled button of a page
+  (`data-art="haupt"`) — and every **active state** (current tab, current
+  navigation entry, selected control, pressed toggle) carry the accent.
 - **Breadcrumbs and footer links** are subordinate: muted text colour, no
-  permanent underline; on hover and keyboard focus they are
-  highlighted.
-- **Buttons and button-like links** keep a surface and receive an
-  explicit text colour. For catalogue buttons (`.katalog-knopf`) that is gold.
-  An exception to the content link rule must never lead to the
-  browser default colour blue becoming visible.
+  permanent underline; on hover and keyboard focus they are highlighted.
+- **Buttons and button-like links** keep a surface and receive an explicit text
+  colour. A secondary bordered button keeps the accent label; a text action
+  beside a button follows the text link rule.
 - **Navigation, tiles, result surfaces and map links** keep their respective
-  own component rendering. Not every clickable surface is additionally
-  underlined like a text link.
-- Keyboard focus must be clearly visible (`:focus-visible`).
+  own component rendering: the name in body colour, the accent on hover. The
+  surface change already signals that the whole row is clickable, so it is not
+  additionally underlined like a text link.
+- Keyboard focus must be clearly visible (`:focus-visible`, accent ring).
+- No page may fall back to the browser's default link blue; `gemeinsam.css`
+  sets a body-colour floor for every anchor and the component rules refine it.
 
 ## Colours and information roles
 
-- Introduce no new colour. Existing gold accents remain.
+- Introduce no new colour. Gold stays in the mark and wordmark, the accent is
+  the interface colour, and semantic colours keep their own role.
 - Semantic colours, especially item rarities, must not be
   overwritten by a general link rule.
 - No broad rule like `.katalog-seite a { color: ... }`: it overrides

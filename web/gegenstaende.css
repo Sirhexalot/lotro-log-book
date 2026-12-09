@@ -1,4 +1,6 @@
-a { color: var(--akzent); }
+/* Text references stay text; the accent belongs to the controls. */
+a { color: var(--text); }
+a:hover, a:focus-visible { color: var(--akzent); }
 
 .gs { max-width: var(--huelle); margin: 0 auto; padding: 24px 16px 48px; }
 
@@ -31,7 +33,7 @@ a { color: var(--akzent); }
 /* --- Filter ---------------------------------------------------------- */
 .gs-filter { position: sticky; top: 16px; border-right: 1px solid var(--rand); padding-right: 20px; }
 .gs-filter-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.gs-filter-kopf strong { font-size: var(--text-normal); color: var(--akzent); font-weight: var(--gewicht-normal); }
+.gs-filter-kopf strong { font-size: var(--text-normal); color: var(--text); font-weight: var(--gewicht-normal); }
 .gs-reset {
 	background: none; border: 0; padding: 0; color: var(--schwach);
 	font: inherit; font-size: var(--text-klein); cursor: pointer; text-decoration: underline;
@@ -62,7 +64,7 @@ a { color: var(--akzent); }
 .gs-option span:first-of-type { flex: 1; }
 .gs-anzahl { color: var(--schwach); font-size: var(--text-klein); font-variant-numeric: tabular-nums; }
 .gs-mehr-optionen {
-	background: none; border: 0; padding: 4px 0; color: var(--akzent);
+	background: none; border: 0; padding: 4px 0; color: var(--text);
 	font: inherit; font-size: var(--text-klein); cursor: pointer; text-align: left;
 }
 .gs-stufenbereich p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--text-klein); color: var(--schwach); }

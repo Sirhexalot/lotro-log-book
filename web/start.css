@@ -9,14 +9,16 @@ html, body {
 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 
-a { color: var(--akzent); }
+/* Text references stay text; controls and the primary action carry the accent. */
+a { color: var(--text); }
+a:hover, a:focus-visible { color: var(--akzent); }
 
 .kopf h1 {
 	margin: 0;
 	font-size: var(--text-normal);
 	font-weight: var(--gewicht-normal);
 	letter-spacing: .04em;
-	color: var(--akzent);
+	color: var(--gold);
 }
 
 .sprachen {
@@ -107,7 +109,7 @@ h3 {
 	margin: 0 0 12px;
 	font-size: var(--text-fliesstext-kompakt);
 	font-weight: var(--gewicht-normal);
-	color: var(--akzent);
+	color: var(--schwach);
 	text-transform: uppercase;
 	letter-spacing: .08em;
 }
@@ -374,7 +376,8 @@ body.landing .einstieg .llb-knopf { margin: 0 4px; }
 .neuigkeit h4 { margin: 2px 0 6px; font-size: var(--text-zwischen); font-weight: var(--gewicht-normal); color: var(--text); }
 .neuigkeit p { margin: 0 0 6px; color: var(--schwach); font-size: var(--text-fliesstext-kompakt); }
 .neuigkeit p:last-child { color: var(--text); }
-.neuigkeit a { color: var(--akzent); }
+.neuigkeit a { color: var(--text); text-decoration: underline; text-underline-offset: .15em; }
+.neuigkeit a:hover, .neuigkeit a:focus-visible { color: var(--akzent); }
 
 body.landing .bild { margin: 32px 0 4px; }
 body.landing section { margin-top: 32px; }

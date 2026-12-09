@@ -59,7 +59,11 @@
 	gap: 10px;
 	margin: 4px 0 0;
 }
-.llb-aktionen a { color: var(--akzent); }
+/* A text action beside a button is a link, not a second button: body colour
+   with an underline until hover. The button itself keeps the accent. */
+.llb-aktionen a:not(.llb-knopf) { color: var(--text); text-decoration: underline; }
+.llb-aktionen a:not(.llb-knopf):hover,
+.llb-aktionen a:not(.llb-knopf):focus-visible { color: var(--akzent); }
 .llb-aktionen[data-dichte="kompakt"] {
 	gap: 4px 12px;
 	margin: 0 0 12px;
