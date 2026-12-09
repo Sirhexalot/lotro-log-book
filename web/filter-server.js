@@ -170,6 +170,26 @@
 		var oldSort=container.querySelector('.sets-sort');if(oldSort){oldSort.remove();}
 		return {state:state,total:Number(container.dataset.filterTotal),facets:facets,pagination:{kind:'page',page:state.pagination.page,hasMore:!!hasMore},capabilities:{personal:{}}};
 	}
+	/* On a slow load the server form is visible before this script runs. A
+	   checked box there must not be lost when the client UI takes over: adopt
+	   the pre-hydration checkbox state into the address before mounting. */
+	(function uebernimmVorabKlicks(){
+		var fallback=root.querySelector('[data-filter-fallback]');
+		if(!fallback){return;}
+		var url=new URL(location.href),changed=false;
+		fallback.querySelectorAll('input[type=checkbox][name],input[type=radio][name]').forEach(function(input){
+			var werte=url.searchParams.getAll(input.name),enthalten=werte.indexOf(input.value)>=0;
+			if(input.checked&&!enthalten){url.searchParams.append(input.name,input.value);changed=true;}
+			else if(!input.checked&&enthalten&&input.type==='radio'){
+				url.searchParams.delete(input.name);changed=true;
+			}else if(!input.checked&&enthalten){
+				url.searchParams.delete(input.name);
+				werte.filter(function(w){return w!==input.value;}).forEach(function(w){url.searchParams.append(input.name,w);});
+				changed=true;
+			}
+		});
+		if(changed){history.replaceState(history.state,'',url.href);}
+	})();
 	var adapter=A.server({area:area,url:form.action,codec:config.urlCodec,readModel:readModel});
 	window.MQL_SERVER_FILTER=window.MQL_FILTER_UI.mount(root,{config:config,adapter:adapter});
 })();
