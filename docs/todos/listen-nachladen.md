@@ -280,3 +280,26 @@ are separate packages and do not belong to this branch.
 - `AGENTS.md` – release records and the current data state.
 - `php/src/FilterModel.php`, `web/filter-server.js`, `web/filter-ui.js`,
   `web/filteradapter.js`, `web/sets-filter.js` – the code involved.
+
+## Verification (09.12.2026, local preview)
+
+- `node tests/browser_nachladen.js` – eight server lists (first and second
+  block, one page request, unchanged total, no duplicate row, announcement,
+  search reset), direct `?page=2` and continuation, error and retry, end state
+  with focus and budget, sets, vendor sources, quest index, no-JS pages, the
+  deed index and DE/EN/FR at 390 px: all passed.
+- `node tests/browser_serverlisten_tabelle.js` and `tests/browser_titel.js` –
+  filter model, table, sort, filters and no-JS sorting unchanged: passed.
+- `node tests/browser_filter_consistency.js` – synthetic DE/EN/FR client and
+  server lists, 60 viewports, dialog/history and transport errors: passed.
+- `node tests/browser_related_lists.js` – relation lists in all three
+  languages at 1280 and 390 px: the loop passed; a later fixture page in this
+  checkout answers 500 because the prepared `phpdata` predates the page model.
+- `python3 -m unittest tests.test_listen_nachladen tests.test_filter_model
+  tests.test_filterbereiche tests.test_sets_client tests.test_sets_seite
+  tests.test_seo` – passed.
+- `node tests/test_filterzustand.js`, `test_filteradapter.js`,
+  `test_filtergedaechtnis.js`, `test_sets_controls.js` – passed.
+
+Not run: the full entity-address run and a release build. The worktree also
+carries locally generated catalogue files that are not part of this work.

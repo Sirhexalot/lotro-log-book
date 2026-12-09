@@ -78,7 +78,7 @@ paging mode; the rest describes this response. `filter-server.js` builds its
 config from the definition and hands the response to the shared adapter, so
 nothing is scraped from the markup any more.
 
-All six server lists use the model since 23.11.2026: titles, factions,
+All server lists use the model since 23.11.2026 (eight today): titles, factions,
 landmarks, vendors, instances and quest givers. The result is a real table
 whose head is a link without JavaScript (`?sort=-name` or `?sort=stufe`, PHP
 sorts) and a button-like sort target with JavaScript. A changed question
