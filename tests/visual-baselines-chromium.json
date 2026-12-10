@@ -1,16 +1,16 @@
 {
   "start-de": {
-    "sha256": "3348b620e78336dc7c708373bc5f6b51ad6941b42366ff85133af24372b33d7b",
+    "sha256": "a3d4cd1975a76fcc286f011f6006140776cc53e26937507f072de34afff1802b",
     "width": 1440,
     "height": 900
   },
   "start-en": {
-    "sha256": "97f545960dfdbb040a4026d9be58eb91acd2b2e48e22b412a79ff62fd216600a",
+    "sha256": "5c5bb9f739d4755b5213cd56e7c86b6ea245cf1935f0cf752484753d81aad6bc",
     "width": 1440,
     "height": 900
   },
   "start-fr": {
-    "sha256": "27d55499d33a0c415a793bbcbca9a743d5c75866251304a5f081fe9453e19b3c",
+    "sha256": "d27a57ce5f7b4055776f64f25d6a6de240ccaa6aaab93729bf5909e01996b1e5",
     "width": 1440,
     "height": 900
   },
