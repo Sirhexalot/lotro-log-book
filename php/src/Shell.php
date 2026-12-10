@@ -162,7 +162,7 @@ final class Shell
             ['key' => 'aufgaben', 'text' => $w['familie_aufgaben'], 'tabs' => [
                 ['q', $app('karte'), Texte::get($lang, 'app.menue_aufgaben_karte'), Texte::get($lang, 'app.d_aufgaben_karte')],
                 ['d', $app('taten'), Texte::get($lang, 'app.menue_taten_karte'), Texte::get($lang, 'app.d_taten_karte')],
-                ['questfinder', $app('questfinder'), Texte::get($lang, 'app.menue_aufgabenfinder'), Texte::get($lang, 'app.d_aufgabenfinder')],
+                ['finden', $app('finden'), Texte::get($lang, 'app.menue_finden'), Texte::get($lang, 'app.d_finden')],
                 ['kampfgruppen', $app('kampfgruppen'), Texte::get($lang, 'app.menue_kampfgruppen'), Texte::get($lang, 'app.d_kampfgruppen')],
                 ['instances', $app('instances'), Texte::get($lang, 'app.menue_instanzen'), Texte::get($lang, 'app.d_instanzen')],
                 ['bosses', $app('bosses'), Texte::get($lang, 'app.menue_bosse'), Texte::get($lang, 'app.d_bosse')],
@@ -205,7 +205,7 @@ final class Shell
         return match ($kind) {
             'set' => 'gegenstaende',
             'mount' => 'belohnungen',
-            'questfinder', 'kampfgruppen', 'instances', 'bosses' => 'aufgaben',
+            'finden', 'finden-taten', 'kampfgruppen', 'instances', 'bosses' => 'aufgaben',
             'klassen' => 'welt',
             'ratgeber', 'spielstand', 'adventures' => 'charakter',
             'giver' => 'welt', 'l' => 'welt', 'f' => 'welt',
@@ -226,8 +226,10 @@ final class Shell
             $key = $family['key'];
             $flyout = '';
             foreach ($family['tabs'] as [$tabKind, $href, $title, $description]) {
+                // Both finder addresses share one menu entry.
+                $tabAktiv = $tabKind === $kind || ($tabKind === 'finden' && $kind === 'finden-taten');
                 $flyout .= '<a href="' . esc($href) . '"'
-                    . ($tabKind === $kind ? ' aria-current="page"' : '')
+                    . ($tabAktiv ? ' aria-current="page"' : '')
                     . '><strong>' . esc($title) . '</strong><span>' . esc($description) . '</span></a>';
             }
             $out .= '<span class="familie-feld' . ($current === $key ? ' aktiv' : '') . '">'
@@ -317,9 +319,16 @@ final class Shell
                 ['text' => ['de' => 'Feedback', 'en' => 'Feedback', 'fr' => 'Retour'][$lang], 'url' => null],
             ];
         }
+        if (in_array($page, ['finden', 'finden-taten'], true)) {
+            // Der Seitenname nennt die Familie bereits: keine doppelte Krumbe.
+            return [
+                ['text' => $w['home'], 'url' => $this->startPage()],
+                ['text' => Texte::get($lang, 'app.menue_finden'), 'url' => null],
+            ];
+        }
         $zuordnung = [
             'karte' => ['aufgaben', Texte::get($lang, 'app.menue_aufgaben_karte')],
-            'questfinder' => ['aufgaben', Texte::get($lang, 'app.menue_aufgabenfinder')],
+            'finden', 'finden-taten' => ['aufgaben', Texte::get($lang, 'app.menue_finden')],
             'taten' => ['aufgaben', Texte::get($lang, 'app.menue_taten_karte')],
             'kampfgruppen' => ['aufgaben', Texte::get($lang, 'app.menue_kampfgruppen')],
             'instances' => ['aufgaben', Texte::get($lang, 'app.menue_instanzen')],

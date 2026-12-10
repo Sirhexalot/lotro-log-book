@@ -6,9 +6,9 @@ const { chromium } = require('playwright');
 
 const base = (process.env.LLB_URL || 'http://127.0.0.1:8817').replace(/\/$/, '');
 const languages = [
-	['de', 'gegenstand', 'gegenstandssuche', 'aufgabenfinder', 'belohnungen', 'Alle Gegenstände', 'bogen'],
-	['en', 'item', 'item-search', 'quest-finder', 'rewards', 'All items', 'bow'],
-	['fr', 'objet', 'recherche-objets', 'recherche-quetes', 'recompenses', 'Tous les objets', 'arc'],
+	['de', 'gegenstand', 'gegenstandssuche', 'finden', 'belohnungen', 'Alle Gegenstände', 'bogen'],
+	['en', 'item', 'item-search', 'find', 'rewards', 'All items', 'bow'],
+	['fr', 'objet', 'recherche-objets', 'trouver', 'recompenses', 'Tous les objets', 'arc'],
 ];
 
 async function canonical(page, path) {

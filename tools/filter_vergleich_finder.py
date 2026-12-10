@@ -22,8 +22,9 @@ LIVE = 'https://llb.sirhexalot.de'
 LOKAL = 'http://127.0.0.1:8817'
 
 SEITEN = [
-    ('Aufgaben', '/de/aufgabenfinder/'),
-    ('Taten', '/de/tat/'),
+    ('Aufgaben', '/de/finden/'),
+    ('Taten', '/de/finden/taten/'),
+    ('Tatenindex', '/de/tat/'),
     ('Gegenstände', '/de/gegenstandssuche/'),
     ('Rezepte', '/de/handwerk/rezepte/'),
     ('Belohnungen', '/de/belohnungen/'),

@@ -399,6 +399,9 @@
 		}
 		});
 		var controller=window.MQL_FILTER_UI.mount(root,{config:config,adapter:adapter});
+		// Public parameter allowlist: the finder page keeps only shared facets
+		// when the visitor switches between quests and deeds.
+		controller.ownedParams=baseCodec.ownedParams.concat(['sort']);
 		if (window.addEventListener) {
 			window.addEventListener('mql-status', function () {
 				refreshProgress();

@@ -25,7 +25,12 @@
     "height": 900
   },
   "finder-de": {
-    "sha256": "f5f2f3bd060e3b2a8578fd575c2d4bcea29b802687f89a1067425090f4655944",
+    "sha256": "7f93bed833613c96ee23703bec9f2861f9711d3bb7a0d58319f42a46dc26b81a",
+    "width": 390,
+    "height": 844
+  },
+  "finder-deeds-de": {
+    "sha256": "38d240d3b01c967c3872b671296339945664fe194757566fee0ddf884d324d83",
     "width": 390,
     "height": 844
   }

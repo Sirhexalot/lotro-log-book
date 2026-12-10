@@ -27,7 +27,8 @@ const FLAECHEN = [
 	{name: 'Klassenprofil · Aufgaben', path: '/de/klassen/', tab: 'quests', filter: true},
 	{name: 'Klassenprofil · Taten', path: '/de/klassen/', tab: 'deeds', filter: true},
 	{name: 'Klassenprofil · Gegenstände', path: '/de/klassen/', tab: 'items', filter: true},
-	{name: 'Aufgabenfinder', path: '/de/aufgabenfinder/', table: true, filter: true},
+	{name: 'Aufgaben & Taten finden · Aufgaben', path: '/de/finden/', table: true, filter: true},
+	{name: 'Aufgaben & Taten finden · Taten', path: '/de/finden/taten/', table: true, filter: true},
 	{name: 'Tatenindex', path: '/de/tat/', table: true, filter: true},
 	{name: 'Belohnungen', path: '/de/belohnungen/', table: true, filter: true},
 	{name: 'Handwerk · Rezepte', path: '/de/handwerk/rezepte/', table: true, filter: true},
@@ -154,7 +155,8 @@ const FLAECHEN = [
 
 		// Mit Spielstand: Fortschrittsgruppe, Spalte und Steuerung.
 		const fortschritt = [
-			{name: 'Aufgabenfinder · mit Spielstand', path: '/de/aufgabenfinder/'},
+			{name: 'Aufgaben & Taten finden · Aufgaben mit Spielstand', path: '/de/finden/'},
+			{name: 'Aufgaben & Taten finden · Taten mit Spielstand', path: '/de/finden/taten/'},
 			{name: 'Tatenindex · mit Spielstand', path: '/de/tat/'},
 			{name: 'Klassenprofil · Aufgaben mit Spielstand', path: '/de/klassen/', tab: 'quests'},
 			{name: 'Klassenprofil · Taten mit Spielstand', path: '/de/klassen/', tab: 'deeds'},

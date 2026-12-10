@@ -5243,7 +5243,8 @@
 		zeichneKartenBreadcrumb();
 		landschaftAdresse(null, null, !!ohneVerlauf);
 		landschaftStart.textContent = '';
-		// The deeds view gets the deed finder, never the quest finder.
+		// Both map modes offer the same finder tile; only its target and its
+		// description differ: the deed view opens the deed side of it.
 		var tatenFinder = window.MQL_ART === 'taten';
 		var kopf = eltern('div'); kopf.className = 'aufgaben-einstieg-kopf';
 		kopf.appendChild(eltern('h2', (tatenFinder ? {
@@ -5272,25 +5273,23 @@
 		einstiege.appendChild(landschaftsEinstieg);
 
 		var finder = eltern('a'); finder.className = 'aufgaben-einstieg';
-		finder.appendChild(eltern('strong', (tatenFinder ? {
-			de:'Taten von A bis Z',en:'Deeds A–Z',fr:'Prouesses de A à Z'
-		} : {
-			de:'Im Aufgabenfinder suchen',en:'Open the quest finder',fr:'Ouvrir la recherche de quêtes'
-		})[sprache] || ''));
+		finder.appendChild(eltern('strong', {
+			de:'Im Aufgaben- und Tatenfinder suchen',en:'Search quests and deeds',fr:'Chercher quêtes et prouesses'
+		}[sprache] || ''));
 		finder.appendChild(eltern('span', (tatenFinder ? {
-			de:'Alle Taten als Liste, nach Namen sortiert.',
-			en:'All deeds as a list, sorted by name.',
-			fr:'Toutes les prouesses en liste, triées par nom.'
+			de:'Durchsuche alle Taten nach Landschaft, Fortschritt, Art und Belohnung.',
+			en:'Browse all deeds by landscape, progress, kind and reward.',
+			fr:'Parcourez toutes les prouesses par zone, progression, type et récompense.'
 		} : {
 			de:'Suche nach Namen oder filtere nach Stufe, Gebiet und Thema.',
 			en:'Search by name or filter by level, area or topic.',
 			fr:'Recherchez par nom ou filtrez par niveau, région ou thème.'
 		})[sprache] || ''));
 		finder.href = (tatenFinder ? {
-			de:'/de/tat/',en:'/en/deed/',fr:'/fr/prouesse/'
+			de:'/de/finden/taten/',en:'/en/find/deeds/',fr:'/fr/trouver/prouesses/'
 		} : {
-			de:'/de/aufgabenfinder/',en:'/en/quest-finder/',fr:'/fr/recherche-quetes/'
-		})[sprache] || '/de/tat/';
+			de:'/de/finden/',en:'/en/find/',fr:'/fr/trouver/'
+		})[sprache] || '/de/finden/';
 		einstiege.appendChild(finder);
 		landschaftStart.appendChild(einstiege);
 
@@ -5337,7 +5336,7 @@
 			en:{epic:['Epic Story','Volumes, books and chapters','Open in the map'],class:['Class quests','Quests explicitly tied to a class','Find in quest finder'],origin:['Origin quests','Quests explicitly tied to an origin','Find in quest finder'],festivals:['Festivals and events','Seasonal and event quests','Find in quest finder'],missions:['Missions','Missions and their quests','Find in quest finder'],instances:['Instances and battles','Quests from instances and battles','Find in quest finder'],craft:['Crafting','Quests about crafting','Find in quest finder'],board:['Task board','Quests from the task board','Find in quest finder'],other:['Other quests','Other documented quests','Find in quest finder']},
 			fr:{epic:['Histoire épique','Volumes, livres et chapitres','Ouvrir sur la carte'],class:['Quêtes de classe','Quêtes explicitement liées à une classe','Chercher dans le moteur'],origin:['Quêtes d’origine','Quêtes explicitement liées à une origine','Chercher dans le moteur'],festivals:['Fêtes et événements','Quêtes saisonnières et événementielles','Chercher dans le moteur'],missions:['Missions','Missions et leurs quêtes','Chercher dans le moteur'],instances:['Instances et batailles','Quêtes d’instances et de batailles','Chercher dans le moteur'],craft:['Artisanat','Quêtes liées à l’artisanat','Chercher dans le moteur'],board:['Tableau des tâches','Quêtes du tableau des tâches','Chercher dans le moteur'],other:['Autres quêtes','Autres quêtes documentées','Chercher dans le moteur']}
 		}[sprache] || {};
-		var finderBase = ({de:'/de/aufgabenfinder/',en:'/en/quest-finder/',fr:'/fr/recherche-quetes/'}[sprache] || '/de/aufgabenfinder/');
+		var finderBase = ({de:'/de/finden/',en:'/en/find/',fr:'/fr/trouver/'}[sprache] || '/de/finden/');
 		['epic','class','origin','festivals','missions','instances','craft','board','other'].forEach(function (key) {
 			var boardValue = {de:'Auftrag',en:'Task',fr:'Tâche'}[sprache] || 'Task';
 			// The compact start metadata knows every topic. The loaded entries are

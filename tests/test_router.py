@@ -84,11 +84,37 @@ class RouterTest(unittest.TestCase):
         self.assertEqual(self.aufloesen(['/de/beruf/'])['/de/beruf/'],
                          [301, '/de/handwerk/rezepte/'])
 
-    def test_quest_finder_has_one_standalone_route_per_language(self):
-        pfade = ['/de/aufgabenfinder/', '/en/quest-finder/', '/fr/recherche-quetes/']
+    def test_quest_and_deed_finder_have_one_route_per_language_and_kind(self):
+        pfade = ['/de/finden/', '/de/finden/taten/',
+                 '/en/find/', '/en/find/deeds/',
+                 '/fr/trouver/', '/fr/trouver/prouesses/']
         antworten = self.aufloesen(pfade)
         for pfad in pfade:
             self.assertEqual(antworten[pfad][0], 200, pfad)
+
+    def test_former_quest_finder_addresses_redirect_permanently(self):
+        # One hop, no chain, query string kept: old links keep their filters.
+        # The form without the trailing slash lands on the new page directly.
+        paare = [('/de/aufgabenfinder/', '/de/finden/'), ('/de/aufgabenfinder', '/de/finden/'),
+                 ('/en/quest-finder/', '/en/find/'), ('/en/quest-finder', '/en/find/'),
+                 ('/fr/recherche-quetes/', '/fr/trouver/'), ('/fr/recherche-quetes', '/fr/trouver/')]
+        antworten = self.aufloesen([alt for alt, _ in paare])
+        for alt, neu in paare:
+            self.assertEqual(antworten[alt], [301, neu], alt)
+        mit_filter = self.aufloesen(['/de/aufgabenfinder/?q=ring',
+                                     '/de/aufgabenfinder?q=ring'])
+        self.assertEqual(mit_filter['/de/aufgabenfinder/?q=ring'], [301, '/de/finden/?q=ring'])
+        self.assertEqual(mit_filter['/de/aufgabenfinder?q=ring'], [301, '/de/finden/?q=ring'])
+
+    def test_application_address_without_the_trailing_slash_gets_one_301(self):
+        # Multi-segment application pages used to fall through to the id
+        # pattern and answer 404; they now redirect to the canonical form.
+        paare = [('/de/finden/taten', '/de/finden/taten/'),
+                 ('/de/karte/taten', '/de/karte/taten/'),
+                 ('/de/handwerk/rezepte', '/de/handwerk/rezepte/')]
+        antworten = self.aufloesen([pfad for pfad, _ in paare])
+        for pfad, ziel in paare:
+            self.assertEqual(antworten[pfad], [301, ziel], pfad)
 
     def test_readable_map_state_paths_serve_the_existing_map_application(self):
         paths = ['/de/karte/Cardolan/', '/en/map/Cardolan/', '/fr/carte/Cardolan/']

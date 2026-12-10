@@ -34,7 +34,8 @@ APP = {
             'haendler': 'haendler',
            'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz',
            'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier',
-           'kampfgruppen': 'kampfgruppen'},
+           'kampfgruppen': 'kampfgruppen', 'finden': 'finden',
+           'finden-taten': 'finden/taten'},
     'en': {'start': '', 'karte': 'map', 'taten': 'map/deeds',
            'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
            'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
@@ -43,7 +44,8 @@ APP = {
             'haendler': 'vendor',
            'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance',
            'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount',
-           'kampfgruppen': 'warbands'},
+           'kampfgruppen': 'warbands', 'finden': 'find',
+           'finden-taten': 'find/deeds'},
     'fr': {'start': '', 'karte': 'carte', 'taten': 'carte/prouesses',
            'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
            'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
@@ -52,7 +54,8 @@ APP = {
             'haendler': 'marchand',
            'landmarks': 'site', 'factions': 'faction', 'instances': 'instance',
            'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture',
-           'kampfgruppen': 'troupes-de-guerre'},
+           'kampfgruppen': 'troupes-de-guerre', 'finden': 'trouver',
+           'finden-taten': 'trouver/prouesses'},
 }
 
 # Legacy file name without ".html" -> application page.

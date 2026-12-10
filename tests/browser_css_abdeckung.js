@@ -79,7 +79,7 @@ const TOUR = [
 		const band = page.locator('.epik-band, .epik-buch > summary, [data-epik-band]').first();
 		if (await band.count()) { await band.click({ timeout: 3000 }); await page.waitForTimeout(500); }
 	} },
-	{ name: 'aufgabenfinder', pfad: '/de/aufgabenfinder/', schritte: async (page) => {
+	{ name: 'aufgabenfinder', pfad: '/de/finden/', schritte: async (page) => {
 		await page.waitForTimeout(800);
 		const kasten = page.locator('.filter-panel input[type="checkbox"]:visible').first();
 		if (await kasten.count()) { await kasten.check({ timeout: 5000 }); await page.waitForTimeout(600); }

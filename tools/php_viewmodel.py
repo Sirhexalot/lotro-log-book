@@ -42,19 +42,19 @@ APP_SEGMENTS = {
            'reise': 'reise', 'ruf': 'ruf', 'belohnungen': 'belohnungen',
            'spielstand': 'spielstand', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'suche', 'givers': 'auftraggeber', 'vendors': 'haendler', 'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz',
-            'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier', 'kampfgruppen': 'kampfgruppen'},
+            'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier', 'kampfgruppen': 'kampfgruppen', 'finden': 'finden', 'finden-taten': 'finden/taten'},
     'en': {'start': '', 'karte': 'map', 'taten': 'map/deeds',
            'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
            'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
            'spielstand': 'progress', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'search', 'givers': 'quest-giver', 'vendors': 'vendor', 'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance',
-            'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount', 'kampfgruppen': 'warbands'},
+            'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount', 'kampfgruppen': 'warbands', 'finden': 'find', 'finden-taten': 'find/deeds'},
     'fr': {'start': '', 'karte': 'carte', 'taten': 'carte/prouesses',
            'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
            'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
            'spielstand': 'progression', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'recherche', 'givers': 'donneur-de-quete', 'vendors': 'marchand', 'landmarks': 'site', 'factions': 'faction', 'instances': 'instance',
-            'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture', 'kampfgruppen': 'troupes-de-guerre'},
+            'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture', 'kampfgruppen': 'troupes-de-guerre', 'finden': 'trouver', 'finden-taten': 'trouver/prouesses'},
 }
 
 

@@ -40,7 +40,7 @@ final class Catalogue
      * lives one level deeper.
      */
     private const APP = [
-        'de' => ['start' => '', 'karte' => 'karte', 'questfinder' => 'aufgabenfinder', 'taten' => 'karte/taten',
+        'de' => ['start' => '', 'karte' => 'karte', 'finden' => 'finden', 'finden-taten' => 'finden/taten', 'taten' => 'karte/taten',
                  'gegenstandssuche' => 'gegenstandssuche', 'handwerk' => 'handwerk/rezepte',
                  'reise' => 'reise', 'ruf' => 'ruf', 'belohnungen' => 'belohnungen',
                   'spielstand' => 'spielstand', 'companion' => 'companion', 'plugin' => 'plugin',
@@ -50,7 +50,7 @@ final class Catalogue
                   'bosses' => 'boss',
                   'adventures' => 'abenteuer', 'ratgeber' => 'ratgeber', 'chat' => 'im-chat', 'mounts' => 'reittier',
                    'kampfgruppen' => 'kampfgruppen'],
-        'en' => ['start' => '', 'karte' => 'map', 'questfinder' => 'quest-finder', 'taten' => 'map/deeds',
+        'en' => ['start' => '', 'karte' => 'map', 'finden' => 'find', 'finden-taten' => 'find/deeds', 'taten' => 'map/deeds',
                  'gegenstandssuche' => 'item-search', 'handwerk' => 'crafting/recipes',
                  'reise' => 'travel', 'ruf' => 'reputation', 'belohnungen' => 'rewards',
                    'spielstand' => 'progress', 'companion' => 'companion', 'plugin' => 'plugin',
@@ -60,7 +60,7 @@ final class Catalogue
                   'bosses' => 'bosses',
                   'adventures' => 'adventure', 'ratgeber' => 'advisor', 'chat' => 'in-chat', 'mounts' => 'mount',
                    'kampfgruppen' => 'warbands'],
-        'fr' => ['start' => '', 'karte' => 'carte', 'questfinder' => 'recherche-quetes', 'taten' => 'carte/prouesses',
+        'fr' => ['start' => '', 'karte' => 'carte', 'finden' => 'trouver', 'finden-taten' => 'trouver/prouesses', 'taten' => 'carte/prouesses',
                  'gegenstandssuche' => 'recherche-objets', 'handwerk' => 'artisanat/recettes',
                  'reise' => 'voyage', 'ruf' => 'reputation', 'belohnungen' => 'recompenses',
                    'spielstand' => 'progression', 'companion' => 'companion', 'plugin' => 'plugin',

@@ -27,6 +27,7 @@ const tests = [
   'live_abnahme.js',
   'live_entitaeten.js',
   'live_listen.js',
+  'live_weiterleitungen.js',
   'live_usecases.js',
   'live_import.js',
   'visual_live.js',

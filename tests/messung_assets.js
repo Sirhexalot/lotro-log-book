@@ -34,7 +34,7 @@ const SEITEN = [
 	{ typ: 'start', pfad: `/${SPRACHE}/` },
 	{ typ: 'liste', pfad: `/${SPRACHE}/haendler/` },
 	{ typ: 'itemsuche', pfad: `/${SPRACHE}/gegenstand/` },
-	{ typ: 'finder', pfad: `/${SPRACHE}/aufgabenfinder/` },
+	{ typ: 'finder', pfad: `/${SPRACHE}/finden/` },
 	{ typ: 'karte', pfad: `/${SPRACHE}/karte/` },
 	{ typ: 'setliste', pfad: `/${SPRACHE}/set/` },
 	{ typ: 'titel', pfad: `/${SPRACHE}/titel/` },

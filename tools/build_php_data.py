@@ -2064,7 +2064,8 @@ def main() -> int:
             stationen = len(reise.get('knoten') or [])
         (folder / 'browser-counts.json').write_text(
             json.dumps({
-                'questfinder': len(model['quests']),
+                'finden': len(data['q']),
+                'finden-taten': len(data['d']),
                 'belohnungen': len(rewards['g']),
                 'aufgaben': len(data['q']),
                 'taten': len(data['d']),

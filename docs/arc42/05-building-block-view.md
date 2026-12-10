@@ -41,7 +41,7 @@ The functional browser areas and their main modules are:
 | Area | Entry point / main modules | Data form or purpose |
 |---|---|---|
 | Quest and deed map | `app.js`, `karten-aufgabenfilter.js`, `karten-start-*.js`, `karten-kurz-*.js`, `karten-daten/` | Map tree and start metadata; separate quest/deed shards, detail shards (`detail-map-*`, `detail-region-*`) and details on opening |
-| Quest finder | `aufgabenfinder.js`, `aufgaben-filter.js` | Search/filter surface and result lists for quests |
+| Quest and deed finder | `finden.js`, `karten-aufgabenfilter.js`, `karten-tatenfilter.js` | One surface, two typed addresses (`/de/finden/`, `/de/finden/taten/`); quest facets unchanged, deed facets only evidenced |
 | Item search | `gegenstaende.js`, `gegenstaende-filter.js`, `gegenstaende-*.js` | Complete compact item search index |
 | Crafting | `handwerk.js`, `handwerk-filter.js`, `rohstoffe.js`, `zutaten.js`, `rezepte-*.js`, `referenz.js` | Professions, recipes, crafting knowledge, ingredients and resource occurrences |
 | Character progress import | `companion.js`, `spielstand.js`, `speicher.js` | Companion files, progress of several characters, local backup, progress dashboard |

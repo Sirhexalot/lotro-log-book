@@ -6,13 +6,13 @@ const vm = require('node:vm');
 const filterState = require('../web/filterzustand.js');
 
 assert.doesNotMatch(fs.readFileSync('web/menue.js', 'utf8'), /seite:\s*'questfinder'/,
-	'the standalone finder must not be a main-menu destination');
+	'the finder is one menu entry under its new name');
 assert.doesNotMatch(fs.readFileSync('php/src/Shell.php', 'utf8'), /\['questfinder',\s*\$app\('questfinder'\)/,
-	'the PHP family menu must not expose the finder');
+	'the PHP family menu uses the new finder entry');
 const finderStyles = fs.readFileSync('web/gemeinsam.css', 'utf8');
-const finderTemplate = fs.readFileSync('php/templates/app/aufgabenfinder.twig', 'utf8');
-assert.match(finderTemplate, /class="seite-text gs-seite" data-seite="questfinder"/,
-	'the quest finder must use the full-width text-page shell like the item browser');
+const finderTemplate = fs.readFileSync('php/templates/app/finden.twig', 'utf8');
+assert.match(finderTemplate, /class="seite-text gs-seite" data-seite="finden"/,
+	'the finder must use the full-width text-page shell like the item browser');
 assert.match(finderStyles, /--offen:\s*var\(--llb-palette-f0a63c\)/);
 assert.match(finderStyles, /--fertig:\s*var\(--llb-palette-7fbb72\)/);
 assert.match(finderStyles, /--laufend:\s*var\(--llb-palette-7fa6c9\)/);
@@ -44,7 +44,7 @@ function finder(imported) {
 			manuelleStatus: () => assert.fail('row predicates must not read local storage'),
 			status: () => assert.fail('prerequisites must not read local storage')
 		},
-		MQL_FILTERADAPTER: { codec: (fields, defaults) => ({fields,defaults}), client: options => options },
+		MQL_FILTERADAPTER: { codec: (fields, defaults) => ({fields,defaults,ownedParams:fields.map((f) => f.param)}), client: options => options },
 		MQL_FILTER_UI: { mount: (root, options) => { captured = options; return {setCharacterContext: () => { reloads++; }}; } }
 	};
 	const document = {
@@ -52,7 +52,7 @@ function finder(imported) {
 		createElement: fakeElement
 	};
   const context = {
-		window, document, location: { origin: 'https://example.test', pathname: '/de/aufgabenfinder/' },
+		window, document, location: { origin: 'https://example.test', pathname: '/de/finden/' },
 		URL, Set, Array, String, Number, Object, Math, JSON
 	};
 	vm.runInNewContext(fs.readFileSync('web/sortierung.js', 'utf8'), context);
@@ -213,4 +213,4 @@ choice.events.change();
 assert.equal(writes, 1);
 assert.equal(choice.value, 'fertig');
 
-console.log('Aufgabenfinder: Themen, getrennte Filter und Fortschritt ok');
+console.log('Finder: Themen, getrennte Filter und Fortschritt ok');

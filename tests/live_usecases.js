@@ -16,9 +16,9 @@ const viewports = [
   ['mobile', { width: 390, height: 844 }],
 ];
 const languages = [
-  ['de', 'aufgabenfinder', 'abenteuer', 'handwerk/rezepte', 'Rohstoffe', 'Rezepte'],
-  ['en', 'quest-finder', 'adventure', 'crafting/recipes', 'Resources', 'Recipes'],
-  ['fr', 'recherche-quetes', 'aventure', 'artisanat/recettes', 'Ressources', 'Recettes'],
+  ['de', 'finden', 'abenteuer', 'handwerk/rezepte', 'Rohstoffe', 'Rezepte'],
+  ['en', 'find', 'adventure', 'crafting/recipes', 'Resources', 'Recipes'],
+  ['fr', 'trouver', 'aventure', 'artisanat/recettes', 'Ressources', 'Recettes'],
 ];
 
 function own(url) {

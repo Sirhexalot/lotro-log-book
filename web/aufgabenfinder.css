@@ -60,3 +60,20 @@
 	background: var(--llb-palette-transparent);
 }
 .questfinder .filter-results-home > button:hover { background: var(--fläche); }
+
+/* Umschalter Aufgaben | Taten: sieht aus wie der Gelände/Spielkarte-Schalter,
+ * ist aber ein Adresspaar (zwei Typ-Seiten mit eigenem Canonical). */
+.finden-umschalter { margin: 0 0 .6rem; }
+.finden-umschalter a {
+	display: inline-flex; align-items: center; padding: 6px 16px;
+	border: 1px solid var(--rand); background: var(--fläche); color: var(--text);
+	text-decoration: none; border-radius: 0; line-height: 1.2;
+}
+.finden-umschalter a:first-child { border-radius: 3px 0 0 3px; }
+.finden-umschalter a:last-child { border-radius: 0 3px 3px 0; margin-left: -1px; }
+.finden-umschalter a:hover, .finden-umschalter a:focus-visible { background: var(--fläche-hell); }
+.finden-umschalter a[aria-current="page"] {
+	color: var(--akzent); background: var(--llb-palette-rgba-214-179-90-p14);
+	border-color: var(--akzent); position: relative;
+}
+.finden-hinweis { margin: 0 0 1rem; max-width: 70ch; }

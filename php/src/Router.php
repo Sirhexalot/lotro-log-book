@@ -42,6 +42,17 @@ final class Router
             return ['status' => 302,
                     'redirect' => $this->catalogue->appRoute($this->sprache, 'start')];
         }
+        // The quest finder moved to the shared quest-and-deed finder. Permanent
+        // and in one hop, with the query string intact; the form without the
+        // trailing slash lands there directly instead of via a second 301.
+        $finderAlt = ['de' => 'aufgabenfinder', 'en' => 'quest-finder',
+                      'fr' => 'recherche-quetes'];
+        if (preg_match('~^/([a-z]{2})/([a-z-]+)/?$~', $path, $m)
+            && $this->catalogue->isLang($m[1]) && ($finderAlt[$m[1]] ?? '') === $m[2]) {
+            return ['status' => 301,
+                    'redirect' => $this->catalogue->appRoute($m[1], 'finden')
+                        . ($query ? '?' . http_build_query($query) : '')];
+        }
         // A previous root redirect used the German segment for English. Keep
         // that leaked address recoverable instead of serving a noindex 404.
         if ($path === '/en/karte/') {
@@ -109,6 +120,14 @@ final class Router
             if ($app !== null) {
                 return ['status' => 200, 'app' => $app, 'lang' => $m[1]];
             }
+        }
+        // The same application address without the trailing slash: one 301 to
+        // the canonical form. Without this, /de/finden/taten fell through to
+        // the id pattern below and answered 404.
+        if (preg_match('~^/([a-z]{2})/((?:[a-z0-9-]+/)+[a-z0-9-]+)$~', $path, $m)
+            && $this->catalogue->isLang($m[1])
+            && $this->catalogue->appPage($m[1], $m[2] . '/') !== null) {
+            return ['status' => 301, 'redirect' => '/' . $m[1] . '/' . $m[2] . '/'];
         }
         // Readable map selections are application states, not catalogue pages.
         // Resolve the name server-side too, so arbitrary paths remain real 404s.

@@ -92,7 +92,7 @@ No work is needed here; these lists are the reference for the shared behaviour:
 - Item search `/de/gegenstandssuche/` (50, with a no-JS 200-per-page browse
   including numbered jump pages).
 - Crafting `/de/handwerk/` recipes and raw materials (50).
-- Quest finder `/de/aufgabenfinder/` (50).
+- Quest finder `/de/finden/` and deed finder `/de/finden/taten/` (50 each).
 - Rewards `/de/belohnungen/` (50).
 - Deed index page 1 `/de/tat/` (50, client side).
 - Class profile `/de/klassen/` quests, deeds and items (50).

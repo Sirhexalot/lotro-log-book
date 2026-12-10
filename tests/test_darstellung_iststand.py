@@ -86,7 +86,7 @@ class DarstellungIststandTest(unittest.TestCase):
         layout = read('php/templates/app/layout.twig')
         self.assertIn('kachel.css', layout)
         self.assertNotIn('kachel.css', read('php/templates/app/karte.twig'))
-        for page in ('php/templates/app/aufgabenfinder.twig',
+        for page in ('php/templates/app/finden.twig',
                      'php/templates/app/gegenstandssuche.twig',
                      'php/templates/app/belohnungen.twig',
                      'php/templates/app/handwerk.twig',

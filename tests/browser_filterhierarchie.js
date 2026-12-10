@@ -11,7 +11,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 	const browser = await chromium.launch({ channel: 'chrome' });
 	try {
 		const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-		await page.goto(base + '/de/aufgabenfinder/', { waitUntil: 'load' });
+		await page.goto(base + '/de/finden/', { waitUntil: 'load' });
 		await page.locator('.filter-ui').first().waitFor();
 		await page.evaluate(() => {
 			document.querySelectorAll('details.filter-branch').forEach(branch => {

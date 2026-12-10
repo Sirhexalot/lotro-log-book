@@ -1,11 +1,12 @@
 {% extends 'app/layout.twig' %}
 
-{% block koerper_attribute %} class="seite-text gs-seite" data-seite="questfinder"{% endblock %}
+{% block koerper_attribute %} class="seite-text gs-seite" data-seite="finden"{% endblock %}
 
 {% block stile %}<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/gegenstaende.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/filter-ui.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/tabelle.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/hinweis.css?v={{ asset_stand }}">
 <link rel="stylesheet" href="/aufgabenfinder.css?v={{ asset_stand }}">{% endblock %}
 
 {% block haupt %}
@@ -13,13 +14,17 @@
 	<div class="gs-kopf">
 		<h1>{{ page_seo.title }}</h1>
 		<p class="gs-unter">{{ browser_guide.intro ?? page_seo.description }}</p>
+		<nav class="finden-umschalter kartenansicht" aria-label="{{ page_seo.title }}">
+			{% for option in finder_switch %}<a href="{{ option.url }}" data-ziel="{{ option.ziel }}"{% if option.active %} aria-current="page"{% endif %}>{{ option.label }}</a>{% endfor %}
+		</nav>
+		<p class="llb-hinweis finden-hinweis">{{ finder_note }}</p>
 		{% include 'components/browser-guide.twig' %}
 	</div>
-	<section class="questfinder-root" id="aufgabenfinder">
+	<section class="questfinder-root" id="finden" data-finder-art="{{ finder_art }}">
 		<form data-filter-fallback method="get" role="search">
-			<label for="questfinder-fallback">{% if lang == 'de' %}Aufgaben suchen{% elseif lang == 'fr' %}Chercher des quêtes{% else %}Search quests{% endif %}</label>
-			<input id="questfinder-fallback" type="search" name="q">
-			<button type="submit">{% if lang == 'de' %}Suchen{% elseif lang == 'fr' %}Chercher{% else %}Search{% endif %}</button>
+			<label for="finden-fallback">{{ finder_switch[0].active ? finder_switch[0].label : finder_switch[1].label }}</label>
+			<input id="finden-fallback" type="search" name="q">
+			<button type="submit">{{ t('filter.search') }}</button>
 		</form>
 		<ol class="finder-ergebnisse" data-filter-results></ol>
 	</section>
@@ -41,8 +46,13 @@
 <script src="/symbole.js?v={{ asset_stand }}" defer></script>
 <script src="/treffer-zeile.js?v={{ asset_stand }}" defer></script>
 <script src="/treffer-tabelle.js?v={{ asset_stand }}" defer></script>
+{% if finder_art == 'finden-taten' %}
+<script src="/daten-taten-{{ lang }}.js?v={{ asset_stand }}" defer></script>
+<script src="/karten-tatenfilter.js?v={{ asset_stand }}" defer></script>
+{% else %}
 <script src="/listen/aufgabenfinder.js?v={{ asset_stand }}" defer></script>
-<script src="/karten-aufgabenfilter.js?v={{ asset_stand }}" defer></script>
 <script src="/karten-kurz-{{ lang }}.js?v={{ asset_stand }}" defer></script>
-<script src="/aufgabenfinder.js?v={{ asset_stand }}" defer></script>
+<script src="/karten-aufgabenfilter.js?v={{ asset_stand }}" defer></script>
+{% endif %}
+<script src="/finden.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

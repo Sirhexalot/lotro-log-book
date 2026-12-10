@@ -238,7 +238,7 @@ final class Page
         $template = match ($page) {
             'start' => 'start-' . $lang,
             'taten' => 'karte',
-            'questfinder' => 'aufgabenfinder',
+            'finden', 'finden-taten' => 'finden',
             'klassen' => 'klassen',
             'ratgeber' => 'ratgeber',
             'chat' => 'chat-' . $lang,
@@ -249,7 +249,7 @@ final class Page
             'start' => 'start' . ($lang === 'de' ? '' : '-' . $lang) . '.html',
             'karte', 'taten' => 'index.html',
             'gegenstandssuche' => 'gegenstaende.html',
-            'questfinder' => 'aufgabenfinder.html',
+            'finden', 'finden-taten' => 'finden.html',
             'klassen' => 'klassen.html',
             'ratgeber' => 'ratgeber.html',
             default => $page . '.html',
@@ -292,14 +292,21 @@ final class Page
                 ][$lang],
             ];
         }
-        if ($page === 'questfinder') {
+        if (in_array($page, ['finden', 'finden-taten'], true)) {
             $seo = [
-                'title' => ['de' => 'Aufgabenfinder', 'en' => 'Quest finder', 'fr' => 'Recherche de quêtes'][$lang],
-                'description' => [
-                    'de' => 'Finde Aufgaben nach Thema, Klasse, Herkunft, Region, Gebiet und weiteren Merkmalen.',
-                    'en' => 'Find quests by theme, class, origin or location.',
-                    'fr' => 'Trouvez des quêtes par thème, classe, origine ou lieu.',
-                ][$lang],
+                'title' => ['de' => 'Aufgaben & Taten finden', 'en' => 'Find quests & deeds',
+                    'fr' => 'Trouver quêtes et prouesses'][$lang],
+                'description' => $page === 'finden-taten'
+                    ? [
+                        'de' => 'Durchsuche alle Taten nach Landschaft, Fortschritt, Tatenart und Belohnung.',
+                        'en' => 'Browse all deeds by landscape, progress, kind and reward.',
+                        'fr' => 'Parcourez toutes les prouesses par zone, progression, type et récompense.',
+                    ][$lang]
+                    : [
+                        'de' => 'Durchsuche alle Aufgaben nach Thema, Klasse, Herkunft, Landschaft, Stufe und Fortschritt.',
+                        'en' => 'Browse all quests by topic, class, origin, landscape, level and progress.',
+                        'fr' => 'Parcourez toutes les quêtes par thème, classe, origine, zone, niveau et progression.',
+                    ][$lang],
             ];
         }
         if ($page === 'reise') {
@@ -385,8 +392,32 @@ final class Page
             'crumbs' => $this->shell->crumbHtml($this->shell->appCrumbs($page)),
             'noindex' => $istBausteine,
         ];
-        if (in_array($page, ['questfinder', 'belohnungen'], true)) {
+        if (in_array($page, ['finden', 'finden-taten', 'belohnungen'], true)) {
             $context['browser_guide'] = $this->browserGuide($page);
+        }
+        if (in_array($page, ['finden', 'finden-taten'], true)) {
+            // Der Umschalter nimmt nur die gemeinsamen Facetten mit: Suche,
+            // Fortschritt und Gebiet/Landschaft. Was nur eine Seite kennt
+            // (Thema, Klasse, Herkunft, Stufe, Tatenart, Belohnung), faellt weg.
+            $geteilt = ['q', 'status', 'gebiet'];
+            $mitnehmen = [];
+            foreach ($_GET as $name => $wert) {
+                if (in_array(preg_replace('/\[\d*\]$/', '', (string) $name), $geteilt, true)) {
+                    $mitnehmen[$name] = $wert;
+                }
+            }
+            $anhang = $mitnehmen !== [] ? '?' . http_build_query($mitnehmen) : '';
+            $context['finder_art'] = $page;
+            $quests = $this->catalogue->appRoute($lang, 'finden');
+            $deeds = $this->catalogue->appRoute($lang, 'finden-taten');
+            $context['finder_switch'] = [
+                ['key' => 'finden', 'ziel' => $quests, 'url' => $quests . $anhang,
+                 'label' => Texte::get($lang, 'app.finden_aufgaben'), 'active' => $page === 'finden'],
+                ['key' => 'finden-taten', 'ziel' => $deeds, 'url' => $deeds . $anhang,
+                 'label' => Texte::get($lang, 'app.finden_taten'), 'active' => $page === 'finden-taten'],
+            ];
+            $context['finder_note'] = Texte::get($lang,
+                $page === 'finden-taten' ? 'app.finden_hinweis_taten' : 'app.finden_hinweis');
         }
         if ($page === 'start') {
             $context['zahlen'] = $this->startZahlen($lang);
@@ -499,21 +530,31 @@ final class Page
         $count = $this->data->browserCounts($this->lang)[$page] ?? null;
         $count = $count === null ? null : number_format($count, 0, '',
             ['de' => '.', 'en' => ',', 'fr' => ' '][$this->lang]);
-        $finder = $page === 'questfinder';
+        $finder = in_array($page, ['finden', 'finden-taten'], true);
+        $deeds = $page === 'finden-taten';
         $copy = [
             'de' => $finder
-                ? ['Suche nach dem Namen einer Aufgabe oder ihres Auftraggebers. Wähle eine Landschaft, ein Thema oder einen Stufenbereich, um %s Aufgaben einzugrenzen.',
-                   'Nach Aufgaben stöbern', 'Weitere Wege zu Aufgaben', 'Aufgabenliste']
+                ? ($deeds
+                    ? ['Suche nach dem Namen einer Tat oder ihres Gebiets. Wähle eine Landschaft, eine Tatenart oder eine Belohnung, um %s Taten einzugrenzen.',
+                       'Nach Taten stöbern', 'Weitere Wege zu Taten', 'Tatenliste']
+                    : ['Suche nach dem Namen einer Aufgabe oder ihres Auftraggebers. Wähle eine Landschaft, ein Thema oder einen Stufenbereich, um %s Aufgaben einzugrenzen.',
+                       'Nach Aufgaben stöbern', 'Weitere Wege zu Aufgaben', 'Aufgabenliste'])
                 : ['Suche unter %s Gegenständen nach dem Namen einer Belohnung oder der Aufgabe oder Tat, die sie vergibt. Öffne einen Treffer für seine Bezugsquellen.',
                    'Andere Belohnungen', 'Gegenstände und Bezugsquellen'],
             'en' => $finder
-                ? ['Search by quest or quest giver name. Pick an area, theme or level range to narrow down %s quests.',
-                   'Browse quests', 'Other ways to find quests', 'Quest catalogue']
+                ? ($deeds
+                    ? ['Search by deed or area name. Pick an area, a deed kind or a reward to narrow down %s deeds.',
+                       'Browse deeds', 'Other ways to find deeds', 'Deed catalogue']
+                    : ['Search by quest or quest giver name. Pick an area, theme or level range to narrow down %s quests.',
+                       'Browse quests', 'Other ways to find quests', 'Quest catalogue'])
                 : ['Search %s items by reward name or by the quest or deed that grants it. Open an item to see where you can get it.',
                    'Other rewards', 'Items and where to get them'],
             'fr' => $finder
-                ? ['Cherchez par nom de quête ou de donneur de quête. Choisissez une zone, un thème ou une plage de niveaux pour affiner la recherche parmi %s quêtes.',
-                   'Parcourir les quêtes', 'Autres façons de trouver des quêtes', 'Catalogue des quêtes']
+                ? ($deeds
+                    ? ['Cherchez par nom de prouesse ou de zone. Choisissez une zone, un type de prouesse ou une récompense pour affiner la recherche parmi %s prouesses.',
+                       'Parcourir les prouesses', 'Autres façons de trouver des prouesses', 'Catalogue des prouesses']
+                    : ['Cherchez par nom de quête ou de donneur de quête. Choisissez une zone, un thème ou une plage de niveaux pour affiner la recherche parmi %s quêtes.',
+                       'Parcourir les quêtes', 'Autres façons de trouver des quêtes', 'Catalogue des quêtes'])
                 : ['Parmi %s objets, cherchez le nom d’une récompense, de la quête ou de la prouesse qui l’accorde. Ouvrez une fiche pour savoir comment obtenir l’objet.',
                    'Autres récompenses', 'Objets et moyens de les obtenir'],
         ][$this->lang];
@@ -521,15 +562,20 @@ final class Page
         $lang = $this->lang;
         // The menu words live in the i18n catalogue since the wording moved
         // out of labels.json; reading them from `$w` leaves empty link texts.
-        $groups = $finder ? [
-            [$copy[1], [[$list('q'), $copy[3]], [$app('karte'), Texte::get($lang, 'app.menue_karte')],
+        $groups = $finder ? ($deeds ? [
+            [$copy[1], [[$list('d'), $copy[3]], [$app('taten'), Texte::get($lang, 'app.menue_taten_karte')],
+                        [$app('kampfgruppen'), Texte::get($lang, 'app.menue_kampfgruppen')]]],
+            [$copy[2], [[$app('instances'), Texte::get($lang, 'app.menue_instanzen')],
+                        [$app('bosses'), Texte::get($lang, 'app.menue_bosse')]]],
+        ] : [
+            [$copy[1], [[$list('q'), $copy[3]], [$app('karte'), Texte::get($lang, 'app.menue_aufgaben_karte')],
                         [$app('givers'), Texte::get($lang, 'app.menue_auftraggeber')]]],
             [$copy[2], [[$app('adventures'), Texte::get($lang, 'app.menue_abenteuer')],
                         [$app('instances'), Texte::get($lang, 'app.menue_instanzen')]]],
-        ] : [
+        ]) : [
             [$copy[1], [[$app('titles'), Texte::get($lang, 'app.menue_titel')],
                         [$list('virtue'), Texte::get($lang, 'app.menue_tugenden')],
-                        [$app('taten'), Texte::get($lang, 'app.menue_taten')], [$app('questfinder'),
+                        [$app('taten'), Texte::get($lang, 'app.menue_taten')], [$app('finden'),
                             ['de' => 'Aufgabenfinder', 'en' => 'Quest finder', 'fr' => 'Recherche de quêtes'][$lang]]]],
             [$copy[2], [[$app('gegenstandssuche'), $w['ilist']], [$app('sets'), Sets::words($lang)['title']],
                         [$app('vendors'), Vendors::words($lang)['title']],
@@ -579,7 +625,7 @@ final class Page
     private function entityFilterUrl(string $kind): string
     {
         return match ($kind) {
-            'q' => $this->catalogue->appRoute($this->lang, 'questfinder'),
+            'q' => $this->catalogue->appRoute($this->lang, 'finden'),
             'd', 'virtue' => $this->catalogue->route($this->lang, $kind),
             'i' => $this->catalogue->appRoute($this->lang, 'gegenstandssuche'),
             'recipe', 'p' => $this->catalogue->appRoute($this->lang, 'handwerk'),

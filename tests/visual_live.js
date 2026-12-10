@@ -27,7 +27,8 @@ const cases = [
   ['start-fr', '/fr/', { width: 1440, height: 900 }],
   ['item-de-mobile', '/de/gegenstand/70001B7E/', { width: 390, height: 844 }],
   ['adventure-de', '/de/abenteuer/', { width: 1440, height: 900 }],
-  ['finder-de', '/de/aufgabenfinder/', { width: 390, height: 844 }],
+  ['finder-de', '/de/finden/', { width: 390, height: 844 }],
+  ['finder-deeds-de', '/de/finden/taten/', { width: 390, height: 844 }],
 ];
 
 async function main() {

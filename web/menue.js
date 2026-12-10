@@ -35,17 +35,17 @@
 	if (seite === 'karte' && window.MQL_ART === 'taten') { seite = 'taten'; }
 	// One address per page and language; the old .html?lang= forms redirect here.
 	var APP = {
-		de: { start: '', karte: 'karte', questfinder: 'aufgabenfinder', taten: 'karte/taten', gegenstandssuche: 'gegenstandssuche', klassen: 'klassen',
+		de: { start: '', karte: 'karte', finden: 'finden', 'finden-taten': 'finden/taten', taten: 'karte/taten', gegenstandssuche: 'gegenstandssuche', klassen: 'klassen',
 			handwerk: 'handwerk/rezepte', reise: 'reise', ruf: 'ruf', belohnungen: 'belohnungen',
 			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback', chat: 'im-chat',
 			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber',
 			vorkommen: 'vorkommen', kampfgruppen: 'kampfgruppen' },
-		en: { start: '', karte: 'map', questfinder: 'quest-finder', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
+		en: { start: '', karte: 'map', finden: 'find', 'finden-taten': 'find/deeds', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
 			handwerk: 'crafting/recipes', reise: 'travel', ruf: 'reputation', belohnungen: 'rewards',
 			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback', chat: 'in-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor',
 			vorkommen: 'resources', kampfgruppen: 'warbands' },
-		fr: { start: '', karte: 'carte', questfinder: 'recherche-quetes', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
+		fr: { start: '', karte: 'carte', finden: 'trouver', 'finden-taten': 'trouver/prouesses', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
 			handwerk: 'artisanat/recettes', reise: 'voyage', ruf: 'reputation', belohnungen: 'recompenses',
 			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour', chat: 'dans-le-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller',
@@ -88,7 +88,7 @@
 		{ key: 'aufgaben', text: t('nav_aufgaben'), tab: [
 			{ seite: 'karte', href: app('karte'), text: t('menue_aufgaben_karte'), desc: 'd_aufgaben_karte' },
 			{ seite: 'taten', href: app('taten'), text: t('menue_taten_karte'), desc: 'd_taten_karte' },
-			{ seite: 'questfinder', href: app('questfinder'), text: t('menue_aufgabenfinder'), desc: 'd_aufgabenfinder' },
+			{ seite: 'finden', href: app('finden'), text: t('menue_finden'), desc: 'd_finden' },
 			{ seite: 'kampfgruppen', href: app('kampfgruppen'), text: t('menue_kampfgruppen'), desc: 'd_kampfgruppen' },
 			{ seite: 'instanzen', href: app('instances'), text: t('menue_instanzen'), desc: 'd_instanzen' },
 			{ seite: 'bosses', href: app('bosses'), text: t('menue_bosse'), desc: 'd_bosse' }] },
@@ -118,7 +118,7 @@
 	];
 
 	// Which family the current page belongs to.
-	var ZUORDNUNG = { karte: 'aufgaben', questfinder: 'aufgaben', taten: 'aufgaben', kampfgruppen: 'aufgaben',
+	var ZUORDNUNG = { karte: 'aufgaben', finden: 'aufgaben', 'finden-taten': 'aufgaben', taten: 'aufgaben', kampfgruppen: 'aufgaben',
 		instanzen: 'aufgaben', bosses: 'aufgaben',
 		reise: 'welt', auftraggeber: 'welt', landmarke: 'welt', fraktion: 'welt', klassen: 'welt',
 		gegenstand: 'gegenstaende', vendor: 'gegenstaende', tausch: 'gegenstaende', vorkommen: 'gegenstaende',

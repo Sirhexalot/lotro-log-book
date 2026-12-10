@@ -33,7 +33,7 @@ const base = process.env.LLB_FILTER_PHP || 'http://127.0.0.1:8927';
     assert.match(await page.locator('#katalog-status .manueller-status-auswahl').inputValue(), /fertig/);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(base + '/de/aufgabenfinder/', { waitUntil: 'domcontentloaded' });
+  await page.goto(base + '/de/finden/', { waitUntil: 'domcontentloaded' });
   await page.locator('.filter-ui [data-filter-results]').waitFor();
   await page.waitForFunction(() => !document.querySelector('.filter-ui [data-filter-results]').hasAttribute('aria-busy'));
   assert.ok(await page.locator('.manueller-status').count() > 0, 'finder exposes manual status controls');
