@@ -21,6 +21,10 @@ import shutil
 from pathlib import Path
 
 import build_katalogseiten as katalog
+try:  # als Modul des Repos oder aus tools/
+    import kampfgruppen
+except ModuleNotFoundError:  # pragma: no cover
+    from tools import kampfgruppen
 
 HIER = Path(__file__).resolve().parent
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
@@ -58,6 +62,7 @@ class Renderer(katalog.Renderer):
         super().__init__(target, lang, models)
         self._gebiet_index = None
         self._art_index = None
+        self._kampfgruppen = None
 
     def build(self):
         for deed in self.selected['d'].values():
@@ -190,6 +195,27 @@ class Renderer(katalog.Renderer):
             return ''
         return katalog.section(w['wofuer'], inhalt)
 
+    def kampfgruppen(self, deed):
+        """Die Aufgaben, die diese als Kampfgruppe gekennzeichnete Tat zählt.
+
+        Belegt durch `counts`-Kanten im Katalog; ohne Kante bleibt der Block
+        weg, statt eine leere Aussage zu zeigen.
+        """
+        if self._kampfgruppen is None:
+            self._kampfgruppen = kampfgruppen.laden(self.lang)
+        eintrag = self._kampfgruppen['deeds'].get(deed['i'])
+        if not eintrag:
+            return ''
+        rows = []
+        for quest in eintrag.get('quests') or []:
+            other = self.model['all']['q'].get(quest)
+            if other:
+                rows.append('<li>%s</li>' % self.link('q', quest, self.klarer_name(other['n'])))
+        if not rows:
+            return ''
+        return '<h3>%s · %d</h3><ul>%s</ul>' % (
+            katalog.escape(self.w['warbands']), len(rows), ''.join(rows))
+
     def zusammenhang(self, deed):
         if self._gebiet_index is None:
             self._gebiet_index, self._art_index = {}, {}
@@ -201,7 +227,7 @@ class Renderer(katalog.Renderer):
                     self._art_index.setdefault(other['a'], []).append(other)
         w = self.w
         gebiet = self.gebiet(deed)
-        inhalt = ''
+        inhalt = self.kampfgruppen(deed)
         if gebiet and gebiet[-1] not in ('Ohne Gebiet', 'Weitere Inhalte'):
             andere = [q for q in self._gebiet_index.get(gebiet[-1], []) if q['i'] != deed['i']]
             if andere:

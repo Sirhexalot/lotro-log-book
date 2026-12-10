@@ -17,6 +17,10 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 import build_katalogseiten as katalog
+try:  # als Modul des Repos oder aus tools/
+    import kampfgruppen
+except ModuleNotFoundError:  # pragma: no cover
+    from tools import kampfgruppen
 
 
 def abschnitt(titel, inhalt):
@@ -34,6 +38,7 @@ class Renderer(katalog.Renderer):
         self._voraussetzer = None
         self._geber = None
         self._ort = None
+        self._kampfgruppen = None
 
     def build(self):
         for quest in self.selected['q'].values():
@@ -229,6 +234,33 @@ class Renderer(katalog.Renderer):
                                             'llb-hinweis')
         return abschnitt(w['rewards'], inhalt)
 
+    def kampfgruppe(self, quest):
+        """Der belegte Bezug einer als Kampfgruppe gekennzeichneten Aufgabe.
+
+        Anführer nur, wenn der sichtbare Titel ihn schon nennt: sonst wäre der
+        Name eine neue Spoiler-Aussage vor der aufklappbaren Zielanzeige. Die
+        Tat erscheint als Link, sobald der Katalog sie belegt (`counts`).
+        """
+        if self._kampfgruppen is None:
+            self._kampfgruppen = kampfgruppen.laden(self.lang)
+        eintrag = self._kampfgruppen['quests'].get(quest['i'])
+        if not eintrag:
+            return ''
+        w = self.w
+        teile = []
+        for gegner in eintrag.get('ziele') or []:
+            titel = (self._kampfgruppen['mobs'].get(gegner) or {}).get(self.lang) or ''
+            if kampfgruppen.nennt_gegner(quest.get('n') or '', titel):
+                teile.append('%s %s' % (katalog.escape(w['warband_leader']),
+                                        katalog.escape(titel)))
+                break
+        for tat in eintrag.get('taten') or []:
+            other = self.model['all']['d'].get(tat)
+            if other:
+                teile.append('%s %s' % (katalog.escape(w['warband_deed']),
+                                        self.link('d', tat, other['n'])))
+        return ' · '.join(teile)
+
     def zusammenhang(self, quest):
         w = self.w
         links = []
@@ -256,8 +288,13 @@ class Renderer(katalog.Renderer):
         nachbarn = self.selber_ort(quest)
         if nachbarn:
             links.append((w['same_place_label'], '%d %s' % (len(nachbarn), w['qlist'])))
-        # A "Taten" row was printed on every quest page and could never become a
-        # link; the catalogue records no quest-to-deed connection.
+        gruppe = self.kampfgruppe(quest)
+        if gruppe:
+            links.append((w['warband'], gruppe))
+        # A general "Taten" row used to stand on every quest page and could
+        # never become a link. The catalogue carries the deed connection now
+        # (`counts`), but only for entries the client names, so the row stays
+        # limited to those and never claims a deed that does not exist.
         if not links:
             return ''
         mitte = (len(links) + 1) // 2
