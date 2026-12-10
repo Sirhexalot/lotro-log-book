@@ -5273,14 +5273,14 @@
 
 		var finder = eltern('a'); finder.className = 'aufgaben-einstieg';
 		finder.appendChild(eltern('strong', (tatenFinder ? {
-			de:'Alle Taten durchsuchen',en:'Browse all deeds',fr:'Parcourir toutes les prouesses'
+			de:'Taten von A bis Z',en:'Deeds A–Z',fr:'Prouesses de A à Z'
 		} : {
-			de:'Alle Aufgaben durchsuchen',en:'Browse all quests',fr:'Parcourir toutes les quêtes'
+			de:'Im Aufgabenfinder suchen',en:'Open the quest finder',fr:'Ouvrir la recherche de quêtes'
 		})[sprache] || ''));
 		finder.appendChild(eltern('span', (tatenFinder ? {
-			de:'Suche nach Namen oder filtere nach Stufe, Gebiet und Art.',
-			en:'Search by name or filter by level, area or kind.',
-			fr:'Recherchez par nom ou filtrez par niveau, région ou type.'
+			de:'Alle Taten als Liste, nach Namen sortiert.',
+			en:'All deeds as a list, sorted by name.',
+			fr:'Toutes les prouesses en liste, triées par nom.'
 		} : {
 			de:'Suche nach Namen oder filtere nach Stufe, Gebiet und Thema.',
 			en:'Search by name or filter by level, area or topic.',

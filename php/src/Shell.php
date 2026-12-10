@@ -159,16 +159,20 @@ final class Shell
         $lang = $this->lang;
         $app = fn (string $page): string => $this->catalogue->appRoute($lang, $page);
         return [
-            ['key' => 'welt', 'text' => $w['familie_welt'], 'tabs' => [
-                ['q', $app('karte'), Texte::get($lang, 'app.menue_karte'), Texte::get($lang, 'app.d_karte')],
-                ['d', $app('taten'), Texte::get($lang, 'app.menue_taten'), Texte::get($lang, 'app.d_taten')],
+            ['key' => 'aufgaben', 'text' => $w['familie_aufgaben'], 'tabs' => [
+                ['q', $app('karte'), Texte::get($lang, 'app.menue_aufgaben_karte'), Texte::get($lang, 'app.d_aufgaben_karte')],
+                ['d', $app('taten'), Texte::get($lang, 'app.menue_taten_karte'), Texte::get($lang, 'app.d_taten_karte')],
+                ['questfinder', $app('questfinder'), Texte::get($lang, 'app.menue_aufgabenfinder'), Texte::get($lang, 'app.d_aufgabenfinder')],
                 ['kampfgruppen', $app('kampfgruppen'), Texte::get($lang, 'app.menue_kampfgruppen'), Texte::get($lang, 'app.d_kampfgruppen')],
-                ['adventures', $app('adventures'), Texte::get($lang, 'app.menue_abenteuer'), Texte::get($lang, 'app.d_abenteuer')],
-                ['reise', $app('reise'), Texte::get($lang, 'app.menue_reise'), Texte::get($lang, 'app.d_reise')],
-                 ['giver', $app('givers'), Givers::words($lang)['title'], Texte::get($lang, 'app.d_auftraggeber')],
-                ['l', $this->catalogue->route($lang, 'l'), Texte::get($lang, 'app.menue_landmarken'), Texte::get($lang, 'app.d_landmarken')],
                 ['instances', $app('instances'), Texte::get($lang, 'app.menue_instanzen'), Texte::get($lang, 'app.d_instanzen')],
                 ['bosses', $app('bosses'), Texte::get($lang, 'app.menue_bosse'), Texte::get($lang, 'app.d_bosse')],
+            ]],
+            ['key' => 'welt', 'text' => $w['familie_welt'], 'tabs' => [
+                ['reise', $app('reise'), Texte::get($lang, 'app.menue_reise'), Texte::get($lang, 'app.d_reise')],
+                ['giver', $app('givers'), Givers::words($lang)['title'], Texte::get($lang, 'app.d_auftraggeber')],
+                ['l', $this->catalogue->route($lang, 'l'), Texte::get($lang, 'app.menue_landmarken'), Texte::get($lang, 'app.d_landmarken')],
+                ['f', $this->catalogue->route($lang, 'f'), Texte::get($lang, 'app.menue_fraktionen'), Texte::get($lang, 'app.d_fraktionen')],
+                ['klassen', $app('klassen'), Texte::get($lang, 'menu.klassen_titel'), Texte::get($lang, 'menu.klassen_text')],
             ]],
             ['key' => 'gegenstaende', 'text' => $w['familie_gegenstaende'], 'tabs' => [
                 ['i', $app('gegenstandssuche'), Texte::get($lang, 'app.menue_gegenstandssuche'), Texte::get($lang, 'app.d_gegenstand')],
@@ -180,18 +184,17 @@ final class Shell
                 ['set', $app('sets'), Sets::words($lang)['title'], Sets::words($lang)['intro']],
                 ['craft', $app('handwerk'), Texte::get($lang, 'app.menue_handwerk'), Texte::get($lang, 'app.d_handwerk')],
             ]],
-            ['key' => 'erfolge', 'text' => $w['familie_erfolge'], 'tabs' => [
-                ['belohnungen', $app('belohnungen'), Texte::get($lang, 'app.menue_belohnungen'), Texte::get($lang, 'app.d_belohnungen')],
+            ['key' => 'belohnungen', 'text' => $w['familie_belohnungen'], 'tabs' => [
+                ['belohnungen', $app('belohnungen'), Texte::get($lang, 'app.menue_alle_belohnungen'), Texte::get($lang, 'app.d_alle_belohnungen')],
                 ['title', $this->catalogue->route($lang, 'title'), Texte::get($lang, 'app.menue_titel'), Texte::get($lang, 'app.d_titel')],
                 ['virtue', $this->catalogue->route($lang, 'virtue'), Texte::get($lang, 'app.menue_tugenden'), Texte::get($lang, 'app.d_tugend')],
                 ['mount', $this->catalogue->route($lang, 'mount'), Texte::get($lang, 'app.menue_reittiere'), Texte::get($lang, 'app.d_reittiere')],
                 ['ruf', $app('ruf'), Texte::get($lang, 'app.menue_ruf'), Texte::get($lang, 'app.d_ruf')],
-                ['f', $this->catalogue->route($lang, 'f'), Texte::get($lang, 'app.menue_fraktionen'), Texte::get($lang, 'app.d_fraktionen')],
             ]],
-             ['key' => 'charakter', 'text' => $w['familie_charakter'], 'tabs' => [
-                ['klassen', $app('klassen'), Texte::get($lang, 'menu.klassen_titel'),
-                    Texte::get($lang, 'menu.klassen_text')],
+            ['key' => 'charakter', 'text' => $w['familie_charakter'], 'tabs' => [
+                ['adventures', $app('adventures'), Texte::get($lang, 'app.menue_abenteuer'), Texte::get($lang, 'app.d_abenteuer')],
                 ['spielstand', $app('spielstand'), Texte::get($lang, 'app.menue_fortschritt'), Texte::get($lang, 'app.d_fortschritt')],
+                ['import', $app('spielstand') . '#ablage', Texte::get($lang, 'app.menue_spielstand'), Texte::get($lang, 'app.d_import')],
             ]],
         ];
     }
@@ -201,12 +204,13 @@ final class Shell
     {
         return match ($kind) {
             'set' => 'gegenstaende',
-            'mount' => 'erfolge',
-            'questfinder' => 'welt',
-            'klassen' => 'charakter',
-            'ratgeber', 'spielstand' => 'charakter',
-            'giver', 'instances', 'bosses', 'kampfgruppen' => 'welt',
+            'mount' => 'belohnungen',
+            'questfinder', 'kampfgruppen', 'instances', 'bosses' => 'aufgaben',
+            'klassen' => 'welt',
+            'ratgeber', 'spielstand', 'adventures' => 'charakter',
+            'giver' => 'welt', 'l' => 'welt', 'f' => 'welt',
             'vendor' => 'gegenstaende', 'barter' => 'gegenstaende', 'barterware' => 'gegenstaende', 'vorkommen' => 'gegenstaende',
+            'belohnungen', 'title', 'virtue', 'ruf' => 'belohnungen',
             default => $this->catalogue->famille()[$kind] ?? null,
         };
     }
@@ -314,30 +318,30 @@ final class Shell
             ];
         }
         $zuordnung = [
-            'karte' => ['welt', Texte::get($lang, 'app.menue_karte')],
-            'questfinder' => ['welt', ['de' => 'Aufgabenfinder', 'en' => 'Quest finder', 'fr' => 'Recherche de quêtes'][$lang]],
-            'taten' => ['welt', Texte::get($lang, 'app.menue_taten')],
+            'karte' => ['aufgaben', Texte::get($lang, 'app.menue_aufgaben_karte')],
+            'questfinder' => ['aufgaben', Texte::get($lang, 'app.menue_aufgabenfinder')],
+            'taten' => ['aufgaben', Texte::get($lang, 'app.menue_taten_karte')],
+            'kampfgruppen' => ['aufgaben', Texte::get($lang, 'app.menue_kampfgruppen')],
+            'instances' => ['aufgaben', Texte::get($lang, 'app.menue_instanzen')],
+            'bosses' => ['aufgaben', Texte::get($lang, 'app.menue_bosse')],
             'reise' => ['welt', Texte::get($lang, 'app.menue_reise')],
-            'adventures' => ['welt', Texte::get($lang, 'app.menue_abenteuer')],
              'givers' => ['welt', Givers::words($lang)['title']],
+            'landmarks' => ['welt', Texte::get($lang, 'app.menue_landmarken')],
+            'factions' => ['welt', Factions::words($lang)['title']],
+            'klassen' => ['welt', Texte::get($lang, 'menu.klassen_titel')],
              'vendors' => ['gegenstaende', Vendors::words($lang)['title']],
              'barter' => ['gegenstaende', Barter::words($lang)['title']],
              'vorkommen' => ['gegenstaende', Vorkommen::words($lang)['title']],
-            'landmarks' => ['welt', Texte::get($lang, 'app.menue_landmarken')],
-            'factions' => ['erfolge', Factions::words($lang)['title']],
-            'titles' => ['erfolge', Titles::words($lang)['title']],
-            'kampfgruppen' => ['welt', Texte::get($lang, 'app.menue_kampfgruppen')],
-            'mounts' => ['erfolge', Mounts::words($lang)['title']],
-            'instances' => ['welt', Texte::get($lang, 'app.menue_instanzen')],
-            'bosses' => ['welt', Texte::get($lang, 'app.menue_bosse')],
             'gegenstandssuche' => ['gegenstaende', Texte::get($lang, 'app.menue_gegenstandssuche')],
             'sets' => ['gegenstaende', Sets::words($lang)['title']],
             'handwerk' => ['gegenstaende', Texte::get($lang, 'app.menue_handwerk')],
-            'belohnungen' => ['erfolge', Texte::get($lang, 'app.menue_belohnungen')],
-            'ruf' => ['erfolge', Texte::get($lang, 'app.menue_ruf')],
+            'belohnungen' => ['belohnungen', Texte::get($lang, 'app.menue_alle_belohnungen')],
+            'titles' => ['belohnungen', Titles::words($lang)['title']],
+            'mounts' => ['belohnungen', Mounts::words($lang)['title']],
+            'ruf' => ['belohnungen', Texte::get($lang, 'app.menue_ruf')],
+            'adventures' => ['charakter', Texte::get($lang, 'app.menue_abenteuer')],
             'ratgeber' => ['charakter', Texte::get($lang, 'app.menue_ratgeber')],
             'spielstand' => ['charakter', Texte::get($lang, 'app.menue_fortschritt')],
-            'klassen' => ['charakter', ['de' => 'Klassen & Völker', 'en' => 'Classes & races', 'fr' => 'Classes et races'][$lang]],
             'companion' => ['charakter', null],
             'plugin' => ['charakter', null],
         ];

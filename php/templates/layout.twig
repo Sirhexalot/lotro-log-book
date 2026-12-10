@@ -35,7 +35,7 @@
 <button class="menue-knopf" type="button" aria-label="{{ t('word.menu') }}" aria-controls="menue" aria-expanded="false">☰</button>
 <nav class="menue" id="menue">{{ menu|raw }}</nav>
 
- <div class="charakter"><label class="charakterwahl" hidden><select id="katalog-charakter" aria-label="{{ t('word.none') }}"></select></label><a href="{{ spielstand_pfad }}" class="importieren">{{ t('word.import_') }}</a></div>
+ <div class="charakter"><label class="charakterwahl" hidden><select id="katalog-charakter" aria-label="{{ t('word.none') }}"></select></label></div>
 </div></header>
 <main class="katalog-inhalt" data-related-filter-limit="{{ related_direct_list_max|default(5) }}">
 <div class="katalog-orientierung">
