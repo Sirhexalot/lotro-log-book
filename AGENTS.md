@@ -97,6 +97,31 @@ Status as of 08.11.2026. These instructions apply to the `lotro-log-book` reposi
 - **Link roles and type:** Binding rules and check points are in [`docs/oberflaeche/linkgestaltung.md`](docs/oberflaeche/linkgestaltung.md). CSS implementation: `web/gemeinsam.css` and `web/katalog.css`.
 - **Home page (09.12.2026):** `app/start.twig` is shared across DE/EN/FR. Catalogue search and the map link stay available with and without an imported character. An active import adds a greeting, available progress numbers and a next-steps strip that follows the active character; without an import the hero introduces the catalogue and links to the import. The four topic cards (including a linked current screenshot of the Bree-land quest map) come ahead of build-generated numbers and their single date, followed by dated news and the compact Companion, Magic Quest Log and chat links. The start page uses the existing footer feedback link. See [`docs/fachbereiche/progress-dashboard.md`](docs/fachbereiche/progress-dashboard.md) for what the personal view counts.
 
+## Ausgelieferter Stand (10.12.2026)
+
+Veröffentlicht auf https://llb.sirhexalot.de; die Einzelheiten stehen in den
+Abschnitten oben, hier nur der ausgelieferte Stand.
+
+- **Menü:** fünf Familien — Aufgaben & Taten, Welt, Gegenstände, Belohnungen,
+  Mein Charakter — mit 25 Einträgen. `Shell::menuData()` und `web/menue.js`
+  führen dieselben Labels und Ziele in DE/EN/FR; die Familien sind Gruppen,
+  keine Seiten.
+- **Kampfgruppen:** 104 Zeilen (97 Aufgaben, 7 Taten) unter `/de/kampfgruppen/`,
+  `/en/warbands/`, `/fr/troupes-de-guerre/`. Die Zuordnung ist n:m über die
+  Spiel-IDs (`targets`, `counts`); einen Gruppenknoten gibt es nicht.
+- **Finder:** eine Oberfläche mit Typ-Umschalter. Suche, Fortschritt und
+  Landschaft/Gebiet wandern beim Wechsel mit; typspezifische Facetten fallen
+  weg. Die Taten-Seite zeigt nur belegte Merkmale (Ort, Fortschritt, Tatenart,
+  Belohnung).
+- **Adressen:** `/de/finden/` + `/de/finden/taten/`, EN `/en/find/` +
+  `/en/find/deeds/`, FR `/fr/trouver/` + `/fr/trouver/prouesses/`; jede
+  Typ-Seite mit eigenem Canonical und eigenen hreflang-Verweisen.
+- **Weiterleitungen:** `/de/aufgabenfinder/` → `/de/finden/`,
+  `/en/quest-finder/` → `/en/find/`, `/fr/recherche-quetes/` → `/fr/trouver/`,
+  jeweils 301 in einem Sprung und mit erhaltener Abfrage.
+- **Regel:** Eine bestehende Adresse wird nur ersetzt, wenn die alte dauerhaft
+  (301) auf die neue führt — keine Kette, kein stiller 404.
+
 ## Other web areas
 
 - **Progress dashboard:** `/de/spielstand/` (EN `progress`, FR `progression`) starts with suggestions for the imported character (next epic quest, near deeds, reputation, missing recipes at or below the character's level), then shows the region map or list, catalogue shares, level bands and crafting tiers. The dashboard index carries the six region marks from the game's own links and the crafting tier count per profession. Filled progress bars use the slate-blue accent; map rings and progress statuses keep their own colours. Rules, data and checks: [`docs/fachbereiche/progress-dashboard.md`](docs/fachbereiche/progress-dashboard.md).
