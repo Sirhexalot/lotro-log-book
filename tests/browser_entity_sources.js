@@ -1,9 +1,10 @@
 'use strict';
-/* Entity detail lists reuse the public list adapters with a fixed context.
+/* Entity detail pages name their sources.
  *
- * A landmark, title, virtue, faction or item page must offer the same list,
- * filter and search as the standalone catalogue, only restricted to the entity
- * in question. Marks appear only when that data type was imported.
+ * A landmark, title, virtue and faction page lists its sources as a
+ * server-rendered list inside the page; the shared filter component belongs to
+ * the pages whose list the catalogue adapter mounts (the item's usage list
+ * keeps it). Marks appear only when that data type was imported.
  *
  * Usage: node tests/browser_entity_sources.js [http://127.0.0.1:8817]
  */
@@ -31,36 +32,32 @@ async function bereit(page, area) {
 				importMeta: { quests: true, deeds: false, crafting: false, recipes: false, reputation: true } } }
 		})));
 
-		// Landmark: its quests as a real list with the quest filters.
+		// Landmark: the quests that lead there as the page's own source list.
 		await page.goto(basis + '/de/landmarke/70047384/', { waitUntil: 'networkidle' });
-		await bereit(page, 'related-q');
-		// The quests span several areas, so geography appears as its own group;
-		// what separates them is the quest property, never the mixed quest
-		// category. Filter groups follow the data, not a fixed list.
-		assert.deepEqual(await page.$$eval('.filter-group', (gs) => gs.map((g) => g.dataset.key)), ['status', 'flag', 'geography']);
-		assert.equal(await page.locator('.filter-group-multi').count(), 1, 'Merkmalsfilter in der Landmarke');
-		assert.equal(await page.locator('.filter-ui input[type=search]').count(), 1, 'Suche in der Landmarke');
-		assert.ok(await page.locator('.manueller-status.status-fertig').count() > 0, 'Landmarke ohne erledigten Nachweis');
-		assert.equal(await page.locator('.related-results').evaluate((n) => n.classList.contains('related-results')), true);
+		await page.waitForSelector('[data-quellen-liste] .mql-row');
+		assert.equal(await page.locator('[data-quellen-liste] .mql-row').count(), 11, 'Landmarke ohne ihre elf Quellen');
+		assert.ok(await page.locator('[data-quellen-liste] a[href^="/de/aufgabe/"]').count() >= 8,
+			'Landmarke ohne Aufgabenlinks');
+		assert.equal(await page.locator('.filter-ui').count(), 0, 'Landmarke mit eingebettetem Filter');
 
-		// Title: the awarding quests. Titles never reach the five-entry
-		// threshold, so the list stays direct and carries no filter.
+		// Title: the awarding sources as rows, direct and without a filter.
 		await page.goto(basis + '/de/titel/70006369/', { waitUntil: 'networkidle' });
-		await page.waitForSelector('.related-results > li');
-		assert.equal(await page.locator('.filter-ui').count(), 0, 'Titel unter der Schwelle ohne Filter');
-		assert.ok(await page.locator('.related-results > li').count() > 0, 'Titel ohne Quellen');
+		await page.waitForSelector('.mql-row');
+		assert.ok(await page.locator('.mql-row').count() > 0, 'Titel ohne Quellen');
+		assert.equal(await page.locator('.filter-ui').count(), 0, 'Titel mit eingebettetem Filter');
 
-		// Virtue: deed sources stay unmarked because deeds were not imported.
+		// Virtue: its deed sources as the page's own list; deeds were not
+		// imported, so no deed may carry a completion mark.
 		await page.goto(basis + '/de/tugend/268440448/', { waitUntil: 'networkidle' });
-		await bereit(page, 'related-d');
-		assert.ok(await page.locator('.related-results > li').count() > 0, 'Tugend ohne Quellen');
+		assert.ok(await page.locator('.quellen-liste').count() > 0, 'Tugend ohne Quellenliste');
+		assert.ok(await page.locator('.quellen-liste li').count() > 0, 'Tugend ohne Quellen');
 		assert.equal(await page.locator('.related-symbol.fertig').count(), 0, 'Tatmarke ohne Tatdaten');
 
-		// Faction: two source tabs (quests, deeds) and the own standing.
+		// Faction: quests and deeds in two source lists, the own standing shown.
 		await page.goto(basis + '/de/fraktion/70057CC8/', { waitUntil: 'networkidle' });
-		await bereit(page);
-		assert.deepEqual(await page.$$eval('[data-related-type]', (bs) => bs.map((b) => b.dataset.relatedType)), ['q', 'd']);
-		assert.match(await page.locator('#fraktion-ruf').innerText(), /Audit/);
+		assert.equal(await page.locator('.quellen-liste').count(), 2, 'Fraktion ohne beide Quellenlisten');
+		assert.ok(await page.locator('.quellen-liste li').count() > 0, 'Fraktion ohne Quellen');
+		assert.match(await page.locator('body').innerText(), /Audit/);
 
 		// Item: type line, whole usage list in the recipe adapter, no ownership.
 		await page.goto(basis + '/de/gegenstand/70001B7E/', { waitUntil: 'networkidle' });
@@ -76,15 +73,15 @@ async function bereit(page, area) {
 		assert.equal(await page.locator('a[href="/de/gegenstand/70005797/"]').count(), 1, 'Kritischer Erfolg ohne Itemlink');
 		assert.equal(await page.locator('.filter-ui').count(), 0, 'Rezept ohne eingebettete Liste');
 
-		// Set: both jumps exist and reach their sections.
+		// Set: pieces, bonuses and origin as their own sections; the page needs
+		// no in-page jump links for them.
 		await page.goto(basis + '/de/set/7000FAE9/', { waitUntil: 'networkidle' });
-		assert.equal(await page.locator('a[href="#setteile"]').count(), 1);
-		assert.equal(await page.locator('a[href="#setboni"]').count(), 1);
 		assert.equal(await page.locator('#setteile').count(), 1);
 		assert.equal(await page.locator('#setboni').count(), 1);
+		assert.equal(await page.locator('#setherkunft').count(), 1);
 
 		assert.deepEqual(errors, []);
-		console.log('Quellenlisten als gemeinsame Filter, Gegenstandsart, kritischer Erfolg und Set-Sprünge ok');
+		console.log('Quellenlisten an Landmarke, Titel, Tugend und Fraktion, Gegenstandsart, kritischer Erfolg und Set-Abschnitte ok');
 		await page.close();
 	} finally {
 		await browser.close();
