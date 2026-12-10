@@ -55,7 +55,9 @@ class RatgeberMenuTests(unittest.TestCase):
 
     def test_page_keeps_its_family_and_address(self):
         shell = read('php/src/Shell.php')
-        self.assertIn("'ratgeber', 'spielstand' => 'charakter'", shell)
+        block = shell.split('public function familyOf', 1)[1].split('public function menu', 1)[0]
+        self.assertIn("'ratgeber'", block)
+        self.assertRegex(block, r"'ratgeber'[^=]*=> 'charakter'")
         self.assertIn("app.menue_ratgeber", shell)
         menue = read('web/menue.js')
         self.assertIn("ratgeber: 'charakter'", menue)

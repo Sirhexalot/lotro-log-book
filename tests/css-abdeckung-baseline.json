@@ -134,6 +134,7 @@
 		"befehl",
 		"eignung-chip",
 		"eignung-zeichen",
+		"einstieg",
 		"familie-reiter",
 		"frisch",
 		"funktionen",
@@ -151,6 +152,7 @@
 		"pfad",
 		"pfadkopf",
 		"platzhalter",
+		"plugin",
 		"qname",
 		"quellen",
 		"related-result",
@@ -311,6 +313,8 @@
 		"sets-preview"
 	],
 	"start.css": [
+		"einstieg",
+		"feedback",
 		"grenzen",
 		"intro",
 		"leise",

@@ -25,7 +25,9 @@ KNOWN_SCRIPT_KEYS = {
 
 # Key names that occur in more than one layer. The number may only go down:
 # a cleanup that merges a layer lowers it, a new copy raises it.
-MAX_SHARED_KEY_NAMES = 122
+# 124 since 10.12.2026: the five-family header names `familie_aufgaben` and
+# `familie_belohnungen` in both the catalogue words and the extra table.
+MAX_SHARED_KEY_NAMES = 124
 
 
 class Sprachinventur(unittest.TestCase):

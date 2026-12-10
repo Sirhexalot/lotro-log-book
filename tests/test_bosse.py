@@ -102,7 +102,8 @@ class BossPageTest(unittest.TestCase):
         self.assertIn("'bosses' => 'boss'", catalogue)
         shell = (ROOT / 'php/src/Shell.php').read_text(encoding='utf-8')
         self.assertIn("app.menue_bosse", shell)
-        self.assertIn("'bosses' => ['welt'", shell)
+        # Since 10.12.2026 the bosses sit with the quests and deeds, not in Welt.
+        self.assertIn("'bosses' => 'aufgaben'", shell)
 
     def test_contract_names_the_filters_and_the_missing_detail_page(self):
         contract = json.loads((ROOT / 'docs/datenraum/lotro-datenraum-entitaeten.json')

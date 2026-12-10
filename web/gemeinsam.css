@@ -622,8 +622,6 @@ body[data-seite] :is(h1, h2, h3) {
 }
 .kopf .suchen-knopf::after { content: ' →'; }
 .kopf .suchen-knopf:hover { color: var(--akzent); }
-.kopf .importieren { display: inline-flex; align-items: center; min-height: var(--kopf-control); color: var(--akzent); text-decoration: none; white-space: nowrap; font-size: var(--text-bedienung); font-weight: var(--gewicht-medium); }
-.kopf .importieren:hover, .kopf .importieren[aria-current="page"] { text-decoration: underline; }
 /* Age of the imported progress: one clock, three colours. */
 .kopf .standsalter {
 	position: absolute; inset-inline-start: 9px; top: 50%; transform: translateY(-50%);
