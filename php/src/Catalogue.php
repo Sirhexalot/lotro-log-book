@@ -48,7 +48,8 @@ final class Catalogue
                    'suche' => 'suche', 'feedback' => 'feedback', 'sets' => 'set', 'givers' => 'auftraggeber',
                    'landmarks' => 'landmarke', 'vendors' => 'haendler', 'barter' => 'tausch', 'vorkommen' => 'vorkommen', 'titles' => 'titel', 'factions' => 'fraktion', 'instances' => 'instanz',
                   'bosses' => 'boss',
-                  'adventures' => 'abenteuer', 'ratgeber' => 'ratgeber', 'chat' => 'im-chat', 'mounts' => 'reittier'],
+                  'adventures' => 'abenteuer', 'ratgeber' => 'ratgeber', 'chat' => 'im-chat', 'mounts' => 'reittier',
+                   'kampfgruppen' => 'kampfgruppen'],
         'en' => ['start' => '', 'karte' => 'map', 'questfinder' => 'quest-finder', 'taten' => 'map/deeds',
                  'gegenstandssuche' => 'item-search', 'handwerk' => 'crafting/recipes',
                  'reise' => 'travel', 'ruf' => 'reputation', 'belohnungen' => 'rewards',
@@ -57,7 +58,8 @@ final class Catalogue
                    'suche' => 'search', 'feedback' => 'feedback', 'sets' => 'set', 'givers' => 'quest-giver',
                    'landmarks' => 'landmark', 'vendors' => 'vendor', 'barter' => 'barter', 'vorkommen' => 'resources', 'titles' => 'title', 'factions' => 'faction', 'instances' => 'instance',
                   'bosses' => 'bosses',
-                  'adventures' => 'adventure', 'ratgeber' => 'advisor', 'chat' => 'in-chat', 'mounts' => 'mount'],
+                  'adventures' => 'adventure', 'ratgeber' => 'advisor', 'chat' => 'in-chat', 'mounts' => 'mount',
+                   'kampfgruppen' => 'warbands'],
         'fr' => ['start' => '', 'karte' => 'carte', 'questfinder' => 'recherche-quetes', 'taten' => 'carte/prouesses',
                  'gegenstandssuche' => 'recherche-objets', 'handwerk' => 'artisanat/recettes',
                  'reise' => 'voyage', 'ruf' => 'reputation', 'belohnungen' => 'recompenses',
@@ -66,7 +68,8 @@ final class Catalogue
                    'suche' => 'recherche', 'feedback' => 'retour', 'sets' => 'ensemble', 'givers' => 'donneur-de-quete',
                    'landmarks' => 'site', 'vendors' => 'marchand', 'barter' => 'troc', 'vorkommen' => 'ressources', 'titles' => 'titre', 'factions' => 'faction', 'instances' => 'instance',
                   'bosses' => 'bosses',
-                  'adventures' => 'aventure', 'ratgeber' => 'conseiller', 'chat' => 'dans-le-chat', 'mounts' => 'monture'],
+                  'adventures' => 'aventure', 'ratgeber' => 'conseiller', 'chat' => 'dans-le-chat', 'mounts' => 'monture',
+                   'kampfgruppen' => 'troupes-de-guerre'],
     ];
 
     private array $labels;

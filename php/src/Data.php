@@ -145,6 +145,21 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/titles-index.json');
     }
 
+    /**
+     * The warband list. An older catalogue has no such file: the page then
+     * exists with an empty list instead of a 404, so a release built from that
+     * data still answers every address its menu names.
+     */
+    public function kampfgruppenIndex(string $lang): array
+    {
+        $data = $this->read($this->root . '/' . $lang . '/kampfgruppen-index.json');
+        if (!$data) {
+            return ['labels' => ['area' => [], 'region' => [], 'area_region' => []],
+                    'rows' => []];
+        }
+        return $data;
+    }
+
     public function mountIndex(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/mounts-index.json');

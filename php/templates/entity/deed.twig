@@ -24,6 +24,10 @@
 {{ ziele.ziele(t('word.objectives'), page.steps) }}
 {% endset %}
 {{ include('entity/_detail_grid.twig') }}
+{% if page.warband_quests|default([]) %}<section class="katalog-abschnitt llb-flaeche">
+<h2>{{ page.warband_label }}</h2>
+<ul data-quellen-liste>{% for entry in page.warband_quests %}<li><a href="{{ entry.url }}">{{ entry.text }}</a></li>{% endfor %}</ul>
+</section>{% endif %}
 {% if related_lists|default([]) %}<section class="katalog-abschnitt katalog-beziehungen llb-flaeche">
 <h2>{{ {de: 'Verwandte Taten', en: 'Related deeds', fr: 'Prouesses associées'}[lang] }}</h2>
 <p class="llb-hinweis" data-related-intro>{{ {de: 'Weitere Taten aus demselben Gebiet oder derselben Kategorie.', en: 'Other deeds in the same area or category.', fr: 'Autres prouesses de la même zone ou de la même catégorie.'}[lang] }}</p>

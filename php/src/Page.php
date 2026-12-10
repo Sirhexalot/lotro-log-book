@@ -218,6 +218,9 @@ final class Page
         if ($page === 'titles') {
             return (new Titles($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
+        if ($page === 'kampfgruppen') {
+            return (new Kampfgruppen($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
+        }
         if ($page === 'mounts') {
             return (new Mounts($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }

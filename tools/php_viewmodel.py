@@ -42,19 +42,19 @@ APP_SEGMENTS = {
            'reise': 'reise', 'ruf': 'ruf', 'belohnungen': 'belohnungen',
            'spielstand': 'spielstand', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'suche', 'givers': 'auftraggeber', 'vendors': 'haendler', 'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz',
-            'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier'},
+            'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier', 'kampfgruppen': 'kampfgruppen'},
     'en': {'start': '', 'karte': 'map', 'taten': 'map/deeds',
            'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
            'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
            'spielstand': 'progress', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'search', 'givers': 'quest-giver', 'vendors': 'vendor', 'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance',
-            'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount'},
+            'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount', 'kampfgruppen': 'warbands'},
     'fr': {'start': '', 'karte': 'carte', 'taten': 'carte/prouesses',
            'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
            'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
            'spielstand': 'progression', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'recherche', 'givers': 'donneur-de-quete', 'vendors': 'marchand', 'landmarks': 'site', 'factions': 'faction', 'instances': 'instance',
-            'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture'},
+            'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture', 'kampfgruppen': 'troupes-de-guerre'},
 }
 
 
@@ -193,7 +193,35 @@ class ViewBuilder:
         return {'url': route(self.lang, kind, str(map_id)), 'text': name}
 
 
-def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None) -> dict:
+
+def warband_context(w, lang, quest, warband):
+    """Zeile "Kampfgruppe" für den Zusammenhang einer Aufgabe.
+
+    Der Anführer steht nur offen, wenn der sichtbare Titel ihn schon nennt —
+    sonst bliebe er eine neue Spoiler-Aussage vor den aufgeklappten Zielen.
+    """
+    if not warband:
+        return []
+    eintrag = (warband.get('quests') or {}).get(quest['i'])
+    if not eintrag:
+        return []
+    teile = []
+    for gegner in eintrag.get('ziele') or []:
+        titel = (warband.get('mobs') or {}).get(gegner) or {}
+        name = titel.get(lang) or titel.get('en') or ''
+        if name and warband['nennt'](quest.get('n') or '', name):
+            teile.append({'url': None,
+                          'text': '%s %s' % (w['warband_leader'], name)})
+            break
+    for tat in eintrag.get('taten') or []:
+        name = (warband.get('namen') or {}).get(tat)
+        if name:
+            teile.append({'url': route(lang, 'd', tat),
+                          'text': '%s %s' % (w['warband_deed'], name)})
+    return teile
+
+def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
+               warband: dict | None = None) -> dict:
     """Everything a quest page prints, already resolved.
 
     `givers` is the complete list of evidenced bestowers for this quest
@@ -340,6 +368,9 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None) ->
         context.append({'label': w['same_place_label'],
                         'items': [{'url': None, 'text': '%d %s' % (rel['same_place'], w['qlist'])}],
                         'separator': ' · '})
+    gruppe = warband_context(w, lang, quest, warband)
+    if gruppe:
+        context.append({'label': w['warband'], 'items': gruppe, 'separator': ' · '})
     middle = (len(context) + 1) // 2
     context_columns = [column for column in (context[:middle], context[middle:]) if column]
 
@@ -431,7 +462,8 @@ def deed_index(model) -> dict:
     return {'by_area': by_area, 'by_art': by_art}
 
 
-def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict) -> dict:
+def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict,
+              warband: dict | None = None) -> dict:
     w, lang = builder.w, builder.lang
     area = clean_area(deed)
     category = categories.get(str(deed.get('i')).upper())
@@ -549,11 +581,20 @@ def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict) -
                 sorted(more_kind, key=lambda e: e['n'].lower())
                 if entry['i'] not in gesehen]
 
+    warband_quests = []
+    if warband:
+        for quest_id in (warband.get('deeds') or {}).get(deed['i'], {}).get('quests') or []:
+            name = (warband.get('namen') or {}).get(quest_id)
+            if name:
+                warband_quests.append({'url': route(lang, 'q', quest_id), 'text': name})
+
     return {
         'kind': 'd',
         'id': deed['i'],
         'name': deed['n'],
         'icon': 'tat',
+        'warband_quests': warband_quests,
+        'warband_label': w['warbands'],
         'chips': chips,
         'description': deed.get('d') or '',
         'map_link': app_url(lang, 'taten', id=deed['i']),

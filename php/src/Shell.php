@@ -162,6 +162,7 @@ final class Shell
             ['key' => 'welt', 'text' => $w['familie_welt'], 'tabs' => [
                 ['q', $app('karte'), Texte::get($lang, 'app.menue_karte'), Texte::get($lang, 'app.d_karte')],
                 ['d', $app('taten'), Texte::get($lang, 'app.menue_taten'), Texte::get($lang, 'app.d_taten')],
+                ['kampfgruppen', $app('kampfgruppen'), Texte::get($lang, 'app.menue_kampfgruppen'), Texte::get($lang, 'app.d_kampfgruppen')],
                 ['adventures', $app('adventures'), Texte::get($lang, 'app.menue_abenteuer'), Texte::get($lang, 'app.d_abenteuer')],
                 ['reise', $app('reise'), Texte::get($lang, 'app.menue_reise'), Texte::get($lang, 'app.d_reise')],
                  ['giver', $app('givers'), Givers::words($lang)['title'], Texte::get($lang, 'app.d_auftraggeber')],
@@ -204,7 +205,7 @@ final class Shell
             'questfinder' => 'welt',
             'klassen' => 'charakter',
             'ratgeber', 'spielstand' => 'charakter',
-            'giver', 'instances', 'bosses' => 'welt',
+            'giver', 'instances', 'bosses', 'kampfgruppen' => 'welt',
             'vendor' => 'gegenstaende', 'barter' => 'gegenstaende', 'barterware' => 'gegenstaende', 'vorkommen' => 'gegenstaende',
             default => $this->catalogue->famille()[$kind] ?? null,
         };
@@ -325,6 +326,7 @@ final class Shell
             'landmarks' => ['welt', Texte::get($lang, 'app.menue_landmarken')],
             'factions' => ['erfolge', Factions::words($lang)['title']],
             'titles' => ['erfolge', Titles::words($lang)['title']],
+            'kampfgruppen' => ['welt', Texte::get($lang, 'app.menue_kampfgruppen')],
             'mounts' => ['erfolge', Mounts::words($lang)['title']],
             'instances' => ['welt', Texte::get($lang, 'app.menue_instanzen')],
             'bosses' => ['welt', Texte::get($lang, 'app.menue_bosse')],

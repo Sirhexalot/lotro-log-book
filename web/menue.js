@@ -39,17 +39,17 @@
 			handwerk: 'handwerk/rezepte', reise: 'reise', ruf: 'ruf', belohnungen: 'belohnungen',
 			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback', chat: 'im-chat',
 			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber',
-			vorkommen: 'vorkommen' },
+			vorkommen: 'vorkommen', kampfgruppen: 'kampfgruppen' },
 		en: { start: '', karte: 'map', questfinder: 'quest-finder', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
 			handwerk: 'crafting/recipes', reise: 'travel', ruf: 'reputation', belohnungen: 'rewards',
 			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback', chat: 'in-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor',
-			vorkommen: 'resources' },
+			vorkommen: 'resources', kampfgruppen: 'warbands' },
 		fr: { start: '', karte: 'carte', questfinder: 'recherche-quetes', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
 			handwerk: 'artisanat/recettes', reise: 'voyage', ruf: 'reputation', belohnungen: 'recompenses',
 			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour', chat: 'dans-le-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller',
-			vorkommen: 'ressources' }
+			vorkommen: 'ressources', kampfgruppen: 'troupes-de-guerre' }
 	};
 	function app(seite) {
 		var teil = (APP[sprache] || {})[seite];
@@ -85,6 +85,7 @@
 		{ key: 'welt', text: t('nav_welt'), tab: [
 			{ seite: 'karte', href: app('karte'), text: t('menue_karte'), desc: 'd_karte' },
 			{ seite: 'taten', href: app('taten'), text: t('menue_taten'), desc: 'd_taten' },
+			{ seite: 'kampfgruppen', href: app('kampfgruppen'), text: t('menue_kampfgruppen'), desc: 'd_kampfgruppen' },
 			{ seite: 'abenteuer', href: app('adventures'), text: t('menue_abenteuer'), desc: 'd_abenteuer' },
 			{ seite: 'reise', href: app('reise'), text: t('menue_reise'), desc: 'd_reise' },
 			{ seite: 'auftraggeber', href: pfad('auftraggeber'), text: t('menue_auftraggeber'), desc: 'd_auftraggeber' },
@@ -111,6 +112,7 @@
 
 	// Which family the current page belongs to.
 	var ZUORDNUNG = { karte: 'welt', questfinder: 'welt', taten: 'welt', reise: 'welt', auftraggeber: 'welt',
+		kampfgruppen: 'welt',
 		instanzen: 'welt', abenteuer: 'welt',
 		landmarke: 'welt', fraktion: 'erfolge',
 		gegenstand: 'gegenstaende', vendor: 'gegenstaende', vorkommen: 'gegenstaende',

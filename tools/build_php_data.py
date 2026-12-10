@@ -665,6 +665,88 @@ def write_title_index(target: Path, lang: str, titles: dict,
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 
+
+def warband_seiten(lang: str, models: dict) -> dict | None:
+    """Kampfgruppen-Bezüge für die Aufgaben- und Tatseiten.
+
+    `namen` löst die verlinkten IDs zu den Namen auf, die die Seiten selbst
+    zeigen; `nennt` ist die Spoilerregel des Helfers. Ohne Kandidaten im
+    Katalog gibt es nichts zu zeigen.
+    """
+    import kampfgruppen as kampf
+    daten = kampf.laden(lang, KATALOG)
+    if not daten['quests'] and not daten['deeds']:
+        return None
+    marke = re.compile(r'\[[A-Za-z]{1,4}\]')
+
+    def sauber(text):
+        return ' '.join(marke.sub('', str(text or '')).split())
+
+    namen = {}
+    for art in ('q', 'd'):
+        for ident, row in (models.get(art) or {}).items():
+            namen[ident] = sauber(row.get('n'))
+    daten['namen'] = namen
+    daten['mobs'] = {key: {sprache: sauber(wert) for sprache, wert in (namen_map or {}).items()}
+                     for key, namen_map in (daten.get('mobs') or {}).items()}
+    daten['nennt'] = kampf.nennt_gegner
+    return daten
+
+
+def write_kampfgruppen_index(target: Path, lang: str, models: dict,
+                             maps: dict, catalogue: Path) -> None:
+    """The filter index for the warband list.
+
+    A warband is no object of the client data, so the list is exactly the set of
+    quests and deeds the catalogue marks as candidates — nothing is inferred
+    from a name here. Rows carry the type (quest/deed) and the map path the
+    entry's own page shows; no creature name, so the list cannot spoil a leader.
+    """
+    import kampfgruppen as kampf
+
+    labels = {'area': {}, 'region': {}, 'area_region': {}}
+    for idx, entry in maps.items():
+        name = entry.get('name')
+        if not name:
+            continue
+        if entry.get('tier') == 1:
+            labels['region'][str(idx)] = name
+        else:
+            labels['area'][str(idx)] = name
+
+    kandidaten = kampf.laden(lang, catalogue)
+    rows = []
+    for art, quelle, kind in (('q', 'quests', 'quest'), ('d', 'deeds', 'deed')):
+        for ident in sorted(kandidaten[quelle]):
+            record = models.get(art, {}).get(ident)
+            if not record:
+                continue
+            name = record.get('n') or ''
+            # Quest names keep the client's gender marks (`[fn]`); the list is
+            # read, not decoded, so they are dropped here like on the pages.
+            name = re.sub(r'\[[A-Za-z]{1,4}\]', '', name).strip()
+            if not name:
+                continue
+            fk = record.get('fk') or []
+            region = int(fk[0]) if len(fk) > 0 else None
+            gebiet = int(fk[1]) if len(fk) > 1 else region
+            regions = {region} if region is not None else set()
+            areas = {gebiet} if gebiet is not None else set()
+            if region is not None and gebiet is not None and gebiet != region:
+                labels['area_region'][str(gebiet)] = str(region)
+            teile = [name]
+            for wert in sorted(areas):
+                teile.append(labels['area'].get(str(wert))
+                             or labels['region'].get(str(wert)) or '')
+            rows.append({'id': ident, 'name': name, 'kind': kind,
+                         'regions': sorted(regions), 'areas': sorted(areas),
+                         'search': ' '.join(teil for teil in teile if teil).lower()})
+    rows.sort(key=lambda row: (schluessel(row['name']), row['id']))
+    payload = {'schema': 1, 'lang': lang, 'labels': labels, 'rows': rows}
+    (target / lang / 'kampfgruppen-index.json').write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+
 def write_instance_index(target: Path, lang: str, instanzen: dict, maps: dict,
                          instance_data: dict | None = None) -> None:
     """The compact index for the instance browser.
@@ -1828,14 +1910,15 @@ def main() -> int:
             builder.terrain_version = ''
         # Every evidenced giver per quest, so the page can name all of them.
         quest_giver_rows = giver_quest_map(GIVER_SOURCE, lang)
-        quest_pages = {ident: quest_view(builder, quest, quest_giver_rows.get(ident))
+        warband = warband_seiten(lang, data)
+        quest_pages = {ident: quest_view(builder, quest, quest_giver_rows.get(ident), warband)
                        for ident, quest in data['q'].items()}
         counts['page-q'] = len(quest_pages)
         write_pages(target, lang, 'q', quest_pages, sitemap_hashes)
 
         index = deed_index(model)
         categories = deed_categories()
-        deed_pages = {ident: deed_view(builder, deed, index, categories)
+        deed_pages = {ident: deed_view(builder, deed, index, categories, warband)
                       for ident, deed in data['d'].items()}
         counts['page-d'] = len(deed_pages)
         write_pages(target, lang, 'd', deed_pages, sitemap_hashes)
@@ -1890,6 +1973,7 @@ def main() -> int:
         write_landmark_index(target, lang, data['l'], maps)
         write_landmark_map_shards(lang, data['l'], set(builder.quests), set(builder.deeds))
         write_title_index(target, lang, data['title'], builder.quests, builder.deeds, maps)
+        write_kampfgruppen_index(target, lang, data, maps, KATALOG)
         write_faction_index(target, lang, data['f'], builder.quests, builder.deeds, maps)
         write_instance_index(target, lang, instanz_source, maps, instance_data)
         write_boss_index(target, lang, instanz_source, instance_data)

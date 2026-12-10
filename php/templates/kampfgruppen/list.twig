@@ -1,0 +1,70 @@
+{% extends 'layout.twig' %}
+{# Warband browser: same filter shell as the title, faction and quest giver
+   lists. Every row is an ordinary quest or deed page; the list filters
+   immediately through the shared component and stays usable without
+   JavaScript through the GET form. #}
+{% block inhalt %}
+<div class="sets-browser" data-filter-schema="1" data-filter-area="kampfgruppen" data-filter-total="{{ count }}" data-filter-count-label="{{ tw.count }}">
+<script type="application/json" data-filter-model>{{ filter_model_json|raw }}</script>
+<h1>{{ tw.title }}</h1><p>{{ tw.intro }}</p>
+<form method="get" action="{{ list_url }}" class="sets-form" data-filter-fallback>
+    <div class="sets-search"><label for="kampfgruppen-query">{{ tw.search }}</label><div><input type="search" id="kampfgruppen-query" name="q" value="{{ filters.q }}"><button type="submit">{{ tw.search }}</button></div></div>
+    <div class="sets-grid">
+        <details class="sets-filters" open>
+            <summary>{{ tw.filter }}</summary>
+            {% if facets.kind %}
+            <fieldset class="sets-option-group"><legend>{{ tw.kind }}</legend>
+                {% for option in facets.kind %}<label class="sets-option"><input type="checkbox" name="kind[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+            </fieldset>
+            {% endif %}
+            {% if facets.region %}
+            <fieldset class="giver-tree"><legend>{{ tw.wo }}</legend>
+                {% for region in facets.region %}
+                {% set kinder = area_by_region[region.value]|default([]) %}
+                <div class="giver-zweig" data-region="{{ region.value }}">
+                    <div class="giver-region">
+                        {% if kinder %}<button type="button" class="giver-pfeil" aria-expanded="true" aria-label="{{ region.label }}">▾</button>{% else %}<span class="giver-pfeil giver-pfeil-leer"></span>{% endif %}
+                        <label class="sets-option"><input type="checkbox" name="region[]" value="{{ region.value }}"{% if region.checked %} checked{% endif %}><span>{{ region.label }}</span><small>{{ region.count }}</small></label>
+                    </div>
+                    {% if kinder %}<div class="giver-kinder">
+                        {% for option in kinder %}<label class="sets-option giver-kind"><input type="checkbox" name="area[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+                    </div>{% endif %}
+                </div>
+                {% endfor %}
+                {% if area_rest %}<fieldset><legend>{{ tw.area }}</legend>
+                    {% for option in area_rest %}<label class="sets-option"><input type="checkbox" name="area[]" value="{{ option.value }}"{% if option.checked %} checked{% endif %}><span>{{ option.label }}</span><small>{{ option.count }}</small></label>{% endfor %}
+                </fieldset>{% endif %}
+            </fieldset>
+            {% endif %}
+            <div class="sets-filter-actions"><button type="submit">{{ tw.apply }}</button><a href="{{ list_url }}">{{ tw.reset }}</a></div>
+        </details>
+        <section class="sets-results" data-filter-results aria-label="{{ tw.title }}">
+            <p class="sets-count" role="status">{{ (count == 1 ? tw.count_one : tw.count)|replace({'%s': count}) }}</p>
+            <div class="tabellen-rahmen">
+            <table class="llb-tabelle">
+                <thead><tr>
+                    <th scope="col" role="columnheader" aria-sort="{{ sort_aria }}"><a href="{{ sort_url }}" data-sort-key="name">{{ tw.name }} <span class="llb-sort-pfeil" aria-hidden="true">{{ sort_arrow }}</span></a></th>
+                </tr></thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr role="row"><td role="cell"><a class="gs-zeile" href="{{ row.url }}">
+                        <span class="mql-row-icon mql-row-icon-entity">{{ (row.kind == 'deed' ? symbol_deed : symbol_quest)|raw }}</span>
+                        <span class="gs-name">{{ row.name }}</span>
+                        {% if row.meta %}<span class="gs-meta">{{ row.meta }}</span>{% endif %}
+                    </a></td></tr>
+                {% else %}
+                    <tr role="row"><td role="cell">{{ tw.empty }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if previous_url or next_url %}<nav class="sets-pagination" aria-label="{{ tw.title }}">
+                {% if previous_url %}<a href="{{ previous_url }}">‹ {{ tw.previous }}</a>{% endif %}
+                <span>{{ page_label }}</span>
+                {% if next_url %}<a href="{{ next_url }}">{{ tw.next }} ›</a>{% endif %}
+            </nav>{% endif %}
+        </section>
+    </div>
+</form>
+</div>
+{% endblock %}
