@@ -1,5 +1,6 @@
 {% extends 'layout.twig' %}
-{# Hobby page: the five titles, the find areas and the items per area. #}
+{# Hobby page: the five titles, then the items. The find areas are a facet of
+   the item filter from six items on; below that a plain list stands in. #}
 {% block inhalt %}
 <article class="hobby-detail entity-detail-layout">
 <header class="katalog-kopf katalog-detailkopf">
@@ -12,13 +13,14 @@
 <ul class="katalog-liste">{% for titel in page.titles %}<li>{{ titel.name }}{% if titel.proficiency %} · {{ t('word.proficiency') }} {{ titel.proficiency }}{% endif %}</li>{% endfor %}</ul>
 </section>
 {% endif %}
-{% if page.regions %}
+{% set gefiltert = page.items|length > related_direct_list_max %}
+{% if page.regions and not gefiltert %}
 <section class="katalog-abschnitt llb-flaeche"><h2>{{ t('hobbys.regions') }}</h2>
 <ul class="katalog-liste">{% for region in page.regions %}<li>{% if region.url %}<a href="{{ region.url }}">{{ region.text }}</a>{% else %}{{ region.text }}{% endif %} · {{ region.items }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% if page.items %}
-{% if page.items|length > related_direct_list_max %}
+{% if gefiltert %}
 <section class="katalog-abschnitt llb-flaeche" data-hobby-filter>
 <h2>{{ t('hobbys.items') }}</h2>
 <p class="sets-count" role="status">{{ t('hobbys.count')|replace({'%s': page.items|length}) }}</p>

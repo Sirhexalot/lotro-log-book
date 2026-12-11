@@ -29,6 +29,12 @@ const SPRACHEN = [['de', 'hobby', 'gegenstand'], ['en', 'hobby', 'item'], ['fr',
 				await page.waitForSelector('.filter-ui', { timeout: 10000 });
 				assert.ok(await page.locator('.filter-group[data-key="region"]').count() > 0,
 					lang + ': Gebietsfacette fehlt');
+				// Die Fundgebiete stehen in der Facette, nicht mehr als eigene Liste.
+				const ueberschriften = await page.locator('article h2').allInnerTexts();
+				assert.ok(!ueberschriften.some((text) => /fundgebiet|find area|zone de trouvaille/i.test(text)),
+					lang + ': Fundgebiete stehen doppelt auf der Seite');
+				assert.ok(await page.locator('.filter-group[data-key="region"] input[type=checkbox]').count() > 10,
+					lang + ': Facette zeigt nicht alle Fundgebiete');
 				const suche = page.locator('.filter-ui input[type=search]');
 				await suche.fill('zzzz');
 				await suche.press('Enter');

@@ -51,5 +51,43 @@ class HobbyDatenTest(unittest.TestCase):
         self.assertTrue(gebiete['Ackerland']['url'])
 
 
+class HobbyFacetteTest(unittest.TestCase):
+    """The find area facet and the item rows speak the same keys.
+
+    Older builds keyed the facet by the area name while the rows carried the
+    map id, so most options stayed empty and the areas the items name had no
+    option at all. The view model now takes both from the rows.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        if not DATEN.is_file():
+            raise unittest.SkipTest('daten/hobbys.json fehlt (tools/build_hobbys.py)')
+        import sys
+        sys.path.insert(0, str(HIER / 'tools'))
+        import hobby_viewmodel
+        cls.daten = json.loads(DATEN.read_text(encoding='utf-8'))
+        cls.seiten = {(lang, ident): hobby_viewmodel.hobby_view(lang, ident, entry,
+                                                                cls.daten['item_sources'])
+                      for ident, entry in cls.daten['hobbys'].items()
+                      for lang in ('de', 'en', 'fr')}
+
+    def test_every_option_has_a_count_and_a_name(self):
+        for (lang, ident), seite in self.seiten.items():
+            labels = seite['filter']['labels']['region']
+            gezaehlt = set()
+            for row in seite['filter']['rows']:
+                gezaehlt.update(row['r'])
+            self.assertEqual(set(labels), gezaehlt, '%s/%s: Facette und Zeilen passen nicht' % (lang, ident))
+            self.assertTrue(all(labels.values()), '%s/%s: Option ohne Namen' % (lang, ident))
+
+    def test_the_rows_and_the_facet_use_the_map_key(self):
+        seite = self.seiten[('de', '7000EE1E')]
+        labels = seite['filter']['labels']['region']
+        self.assertTrue(any(key.isdigit() for key in labels),
+                        'kein Gebiet über die Kartenkennung verknüpft')
+        self.assertIn('Angmar', labels.values())
+
+
 if __name__ == '__main__':
     unittest.main()

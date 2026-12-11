@@ -50,11 +50,19 @@ def hobby_view(lang: str, ident: str, entry: dict, quellen: dict) -> dict:
                for region in entry.get('regions') or []]
     # One pass builds the server list and the browser filter rows from the same
     # data, so a filtered list says exactly what the page says without JS.
+    # The facet reads the same keys the rows carry: the map id where the area
+    # resolved to one, its English name otherwise. Taken from the rows, not
+    # from the area list, so no option starts without a count.
     labels_region = {}
-    for region in entry.get('regions') or []:
-        namen = region.get('names') or {}
-        schluessel = region.get('karte') or ('text:' + (namen.get('en') or ''))
-        labels_region[schluessel] = namen.get(lang) or namen.get('en') or namen.get('de') or ''
+    for item_id in entry.get('items') or []:
+        for zeile in (quellen.get(item_id) or {}).get('regions') or []:
+            if zeile.get('hobby') != entry.get('key'):
+                continue
+            namen = zeile.get('gebiet') or {}
+            schluessel = zeile.get('karte') or ('text:' + (namen.get('en') or ''))
+            if schluessel not in labels_region:
+                labels_region[schluessel] = (namen.get(lang) or namen.get('en')
+                                             or namen.get('de') or '')
 
     gegenstaende, filter_zeilen = [], []
     for item_id in entry.get('items') or []:
