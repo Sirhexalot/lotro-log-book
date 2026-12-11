@@ -700,6 +700,9 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
                      [str(x) for x in step_list(field(record, key))] if key == 'pq' else
                      int(field(record, key)))
                for key in ('nq', 'pq', 'rp', 'dy', 'tl', 'gr', 'ix', 'lp') if field(record, key)},
+            # technical: a list-only entry, no playable task. Boolean on purpose:
+            # one_time() checks `is True`, relevant() checks `=== true`.
+            **({'technical': True} if field(record, 'technical') is True else {}),
             **({'a': abschnitt, 'ak': abschnitt_art} if abschnitt else {}),
             # g: quest giver (first bestowing NPC), where the game names one.
             **({'g': str(field(record, 'g'))} if field(record, 'g') else {}),

@@ -95,6 +95,10 @@ def record(entry):
             out[short] = 1
         else:
             out[short] = value
+    # A list-only technical entry (no playable task) stays a real boolean:
+    # `one_time()` checks `is True`, `relevant()` checks `=== true`.
+    if entry.get('technical'):
+        out['technical'] = True
     if entry.get('shareable'):
         out['shareable'] = True
     if entry.get('raid'):

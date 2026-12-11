@@ -91,7 +91,8 @@ class AssignmentTests(unittest.TestCase):
 
 class QuestRuleTests(unittest.TestCase):
     def test_only_one_time_quests_count(self):
-        for flags in ({'rp': -1}, {'rp': 5}, {'dy': 1}, {'x': 1}, {'ix': 1}):
+        for flags in ({'rp': -1}, {'rp': 5}, {'dy': 1}, {'x': 1}, {'ix': 1},
+                      {'technical': True}):
             self.assertFalse(one_time(flags), flags)
         self.assertTrue(one_time({'rp': 1}))
         self.assertTrue(one_time({}))
