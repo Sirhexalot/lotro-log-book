@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build_katalogseiten import WORDS, route, escape  # noqa: E402
 from giver_viewmodel import giver_url  # noqa: E402
 from vendor_viewmodel import vendor_url  # noqa: E402
+from platzhalter import ist_platzhalter  # noqa: E402
 import seo  # noqa: E402
 from tools.sortierung import schluessel  # noqa: E402
 try:
@@ -920,6 +921,9 @@ def recipe_view(builder: ViewBuilder, row: list, ohne_herkunft=None,
         vendor = names.get(ident) or {}
         source_name = (vendor.get(lang) or vendor.get('en') or vendor.get('de')
                        or source.get('name') or ident)
+        # Placeholder counter or placeholder barter list: no source row.
+        if ist_platzhalter(source_name) or ist_platzhalter(source.get('gebiet')):
+            continue
         url = vendor_url(lang, ident) if ident in known else ''
         places = (vendor_places or {}).get(ident, [])
         provenance.append({
@@ -1667,6 +1671,9 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     vendor_entries = []
     for vendor in item.get('haendler') or []:
         names = vendor.get('name') or {}
+        # A trader whose name is a developer marker has no page and no row.
+        if ist_platzhalter(names):
+            continue
         vendor_id = vendor.get('id')
         # The item export writes vendor keys in their eight-digit hex spelling
         # already (barter rows below write decimal ids). Reading a hex key as a
@@ -1690,6 +1697,8 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         if vendor_id in known_vendor_sources:
             continue
         names = ctx.vendor_names.get(vendor_id) or {}
+        if ist_platzhalter(names):
+            continue
         vendor_name = (names.get(lang) or names.get('en') or names.get('de')
                        or vendor_id)
         vendor_entries.append({
@@ -1708,6 +1717,11 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         # A barter counter without a catalogue page is no source we show: the
         # beta test hub has none (see `nur_spielwelt` in build_haendler.py).
         if ctx.vendor_ids and haendler not in ctx.vendor_ids:
+            continue
+        # "TBD" as the counter or "DNT - Ikorban …" as the list name is a
+        # developer marker, not an offer a player can find.
+        if ist_platzhalter(source.get('area')) or ist_platzhalter(
+                ctx.vendor_names.get(haendler)):
             continue
         # Der Preis steht in daten/tauschwaren.json; die Zeile in items.json
         # kennt nur den Händler. Ohne Preisdaten bleibt der englische Listenname.

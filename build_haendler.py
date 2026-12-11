@@ -17,9 +17,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from platzhalter import ist_platzhalter  # noqa: E402
+
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VENDORS = KATALOG / 'vendors.json'
 # The site's item namespace: which item has a page, a search row and an icon.
@@ -114,10 +118,15 @@ def main() -> int:
     profiles = barter.get('profiles') or {}
 
     def profile_offers(profile_id):
+        profile = profiles.get(profile_id) or {}
+        # A list named "DNT - Ikorban Heavy Armour" is a developer marker; its
+        # offers are not shown under a placeholder heading.
+        if ist_platzhalter(profile.get('name')):
+            return []
         return [{'profile': profile_id,
                  'give': offer.get('give') or [],
                  'receive': offer.get('receive') or []}
-                for offer in (profiles.get(profile_id) or {}).get('offers') or []]
+                for offer in profile.get('offers') or []]
 
     # The offers belong to the barter source, not to a vendor page: a barterer
     # without a page still names the profile its goods are shown under.
@@ -129,6 +138,9 @@ def main() -> int:
     output = {}
     without_place = 0
     for ident, vendor in neutral['vendors'].items():
+        # "TBD" is a developer marker, not a trader a player can look up.
+        if ist_platzhalter(vendor.get('name')):
+            continue
         kennung = identity.get(ident)
         spots = regular_places(places(vendor['places']), kennung)
         if not spots and vendor['places']:
@@ -175,8 +187,10 @@ def main() -> int:
 
     payload = {'schema': 1, 'vendors': output}
     if profiles or barter.get('names'):
-        payload['barterProfiles'] = {ident: (profiles.get(ident) or {}).get('name') or {}
-                                     for ident in used_profiles}
+        payload['barterProfiles'] = {
+            ident: (profiles.get(ident) or {}).get('name') or {}
+            for ident in used_profiles
+            if not ist_platzhalter((profiles.get(ident) or {}).get('name'))}
         payload['barterNames'] = barter.get('names') or {}
     ziel = getattr(args, 'ziel', None) or (ROOT / 'daten/haendler.json')
     ziel.parent.mkdir(parents=True, exist_ok=True)

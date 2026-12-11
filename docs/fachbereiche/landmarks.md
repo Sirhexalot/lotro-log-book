@@ -9,6 +9,11 @@ coordinates from `daten/landmarken.json`; mapless rooms and landmarks without
 an evidenced map remain outside the overlay. The list below the map links each
 point to its own landmark page.
 
+Names the client keeps as developer markers (`TBD`, `DNT`, `HIDING CONTENT`)
+are no landmarks. `tools/build_landmarken.py` drops them through
+`tools/platzhalter.py` before page models, lists and map shards are built, so
+such an entry has no page and no pin (`AGENTS.md`, 11.12.2026).
+
 The view uses the same game-map / terrain choice as the resource detail pages,
 stored in `mql.vorkommenansicht`. If the terrain preview is unavailable, that
 choice is disabled. Map shards are generated per map and language under

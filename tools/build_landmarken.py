@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -29,6 +30,9 @@ HIER = Path(__file__).resolve().parents[1]
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
+
+sys.path.insert(0, str(HIER / 'tools'))
+from platzhalter import ist_platzhalter  # noqa: E402
 
 
 def texte(wert) -> dict:
@@ -156,6 +160,9 @@ def baue(export: Path) -> dict:
         ident = eintrag['id']
         name = texte(eintrag.get('title'))
         if not name['de'] and not name['en']:
+            continue
+        # "TBD - Switchstate Evil A" is the developers' marker, not a place.
+        if ist_platzhalter(name):
             continue
         seite = {'name': name, 'targets': sorted(set(ziele.get(ident, [])))}
         ort = orte.get(ident)

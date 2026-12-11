@@ -27,7 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'tools'))
 from itemnamen import sauberer_name  # noqa: E402
+from platzhalter import ist_platzhalter  # noqa: E402
 
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VENDORS = KATALOG / 'vendors.json'
@@ -48,7 +50,11 @@ def baue() -> dict:
     neutral = lade(VENDORS, {}) or {}
     haendler = neutral.get('vendors') or {}
     barter = neutral.get('barter') or {}
-    profile_daten = barter.get('profiles') or {}
+    # "DNT - Ikorban Heavy Armour" is a developer placeholder, not a list a
+    # player can read. Dropped before the offers and costs are built, so no
+    # cost item keeps an offer into a list that no longer has a page.
+    profile_daten = {pid: profile for pid, profile in (barter.get('profiles') or {}).items()
+                     if not ist_platzhalter(profile.get('name'))}
     barter_haendler = barter.get('vendors') or {}
     items = (lade(ITEMS, {}) or {}).get('items') or {}
     voll = lade(VOLL, {}) or {}

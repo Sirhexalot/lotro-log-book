@@ -32,9 +32,11 @@ SPRACHEN = ('de', 'en', 'fr')
 FRAKTION = 1889
 
 sys.path.insert(0, str(HIER))
+sys.path.insert(0, str(HIER / 'tools'))
 # One implementation for the game's gender choice: "${PLAYERNAME:Feind[m]|Feindin[f]}"
 # becomes "Feind / Feindin". The same function builds the factions of referenz.js.
 from build_referenz import aufloesen  # noqa: E402
+from platzhalter import ist_platzhalter  # noqa: E402
 
 
 def js_datei(pfad: Path, name: str) -> dict:
@@ -80,6 +82,9 @@ def baue(export: Path) -> dict:
             name = texte(properties.get('Reputation_Faction_Name'), aufloesen)
             if not name['de'] and not name['en']:
                 continue
+            # "TBD High Elves" is a developer placeholder, not a faction.
+            if ist_platzhalter(name):
+                continue
             fraktionen[eintrag['id']] = {
                 'name': name,
                 'desc': texte(properties.get('Reputation_Faction_Description')),
@@ -95,7 +100,11 @@ def baue(export: Path) -> dict:
     for ident, eintrag in fraktionen.items():
         ref = referenz.get(ident) or {}
         if ref.get('s'):
-            eintrag['tiers'] = ref['s']
+            # The export names some reputation tiers "TBD"/"DNT" (tier 11 of
+            # nearly every faction). The ladder keeps the step, the label
+            # stays empty instead of showing the marker.
+            eintrag['tiers'] = {stufe: name for stufe, name in ref['s'].items()
+                                if not ist_platzhalter(name)}
         for feld in ('min', 'max', 'start'):
             if ref.get(feld) is not None:
                 eintrag[feld] = ref[feld]
@@ -117,7 +126,7 @@ def baue(export: Path) -> dict:
                  'level': z[2] if len(z) > 2 else None,
                  'strength': z[4] if len(z) > 4 else None,
                  'place': sauber_ort(z[5]) if len(z) > 5 else ''}
-                for z in zeilen]
+                for z in zeilen if not ist_platzhalter(z[1])]
 
     return {'schema': 1, 'fraktionen': fraktionen}
 

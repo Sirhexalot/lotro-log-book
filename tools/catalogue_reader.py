@@ -9,7 +9,9 @@ already uses, so the output of the web build does not change.
 
 Hidden test and developer entries (`"hidden": true`) are dropped here, exactly
 like the Lua writer drops them: the decision is stored in the data, the
-consumers apply it.
+consumers apply it. Names that are developer placeholders ("TBD - …", "DNT - …")
+are dropped as well; the catalogue has no flag for every one of them, so the
+shared rule in `platzhalter.py` applies here too.
 """
 from __future__ import annotations
 
@@ -112,13 +114,31 @@ def record(entry):
     return out
 
 
+def placeholder_ids(catalogue, kind) -> set:
+    """Ids whose name is a developer marker in any language.
+
+    The catalogue hides its own `hidden_reason: placeholder` entries (DNT,
+    HIDING CONTENT) but carries names such as "TBD - Switchstate Evil A" as
+    ordinary records. One page serves DE/EN/FR, so one marker hides the entry
+    in all of them.
+    """
+    from platzhalter import ist_platzhalter
+    ids = set()
+    for entries in (catalogue.get(kind) or {}).values():
+        for entry in entries:
+            if ist_platzhalter(entry.get('name')):
+                ids.add(entry['id'])
+    return ids
+
+
 def records(catalogue, details, locale, art):
     """Visible records plus the already merged details (quests and deeds)."""
     kind = 'deeds' if art == 'taten' else 'quests'
     detail_entries = details.get(locale, {})
+    markers = placeholder_ids(catalogue, kind)
     out = []
     for entry in catalogue[kind][locale]:
-        if entry.get('hidden'):
+        if entry.get('hidden') or entry['id'] in markers:
             continue
         item = record(entry)
         item.update(detail(detail_entries.get(entry['id'], {})))
