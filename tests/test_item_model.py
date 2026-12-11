@@ -292,9 +292,16 @@ class ItemModelTests(unittest.TestCase):
             self.assertEqual(page['name'], name)
             self.assertTrue(any(place['map_url'] or place['image']
                                 for place in page['places']))
-            self.assertTrue(page['items'][0]['url'].startswith('/%s/gegenstand/' % lang)
-             if lang == 'de' else page['items'][0]['url'].startswith(
-                                 '/%s/%s/' % (lang, 'item' if lang == 'en' else 'objet')))
+            # Every sold good is a row since d6d9123; a good without an item
+            # page stands as text with its client name and level, and only a
+            # row that links carries the language's item address.
+            prefix = {'de': 'gegenstand', 'en': 'item', 'fr': 'objet'}[lang]
+            self.assertEqual(page['total'], len(page['items']))
+            self.assertTrue(any(row['url'] for row in page['items']))
+            for row in page['items']:
+                self.assertTrue(row['name'])
+                if row['url']:
+                    self.assertTrue(row['url'].startswith('/%s/%s/' % (lang, prefix)))
 
     def test_single_place_moves_to_the_page_overview(self):
         """Exactly one place stands beside the values, not under the source row.
