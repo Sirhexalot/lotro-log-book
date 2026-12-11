@@ -950,12 +950,13 @@
           },
           {
             "id": "lage",
-            "titel": "Bei einem Ort: Händlerangaben links, Standort rechts; sonst Händlerart und Titel",
+            "titel": "Bei einem Ort: Händlerangaben links, Standort rechts; sonst Händlerart und Titel; belegter Ankauf als Hinweiszeile",
             "komponente": "vendors/detail.twig + components/fakten.twig",
             "quelle": [
               "type_label",
               "title",
-              "items"
+              "items",
+              "buys"
             ],
             "status": "umgesetzt",
             "bedingung": "immer"

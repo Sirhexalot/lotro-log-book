@@ -83,6 +83,47 @@ before it links a barter row to a vendor page.
   The offers arrive as compact rows (goods id, list, price, amount); name,
   level, quality and icon come from the item index the page already loads, so
   1,188 offers stay around 40 KB.
+
+### Every sold good stands on the page (11.12.2026)
+
+`build_haendler.py` used to keep only those sold goods that have an item page
+(`daten/items.json`); a vendor's page therefore counted 2 goods where the client
+names 6 (Adela Topper `7001F05B` and Aessoneth `70016BEB` sell the same six
+rations, of which only two have a page). A vendor reference alone does not
+create an item page in `build_items.py` — a good only a vendor sells stays
+outside the finder — so the page has to carry the rest by name.
+
+- The stock now keeps **every** good the client names. A good without a page
+  gets its client name, item level and wear requirement in `soldGoods` in
+  `daten/haendler.json`, cleaned with `itemnamen.sauberer_name` from the neutral
+  `items.json` (7.067 goods at 1.393 vendors). `tools/vendor_viewmodel.py`
+  writes the row with `url: null`, and `php/templates/vendors/detail.twig`
+  renders it as a plain row: same `gs-zeile` grid, name and level, no link. The
+  heading counts every row, so the page names 6 goods for those two vendors.
+- The shared item filter reads the item index, which knows only goods with a
+  page. It therefore mounts **only when every sold good has a page**; otherwise
+  the page keeps the complete plain list instead of silently dropping rows.
+- `ml_min`/`ml_levels` of the list index take the wear requirement from
+  `soldGoods` where the item page is missing, so "Ware ab Stufe" also covers
+  those goods.
+
+### Buys items (11.12.2026)
+
+The client marks a vendor that buys goods from the player with
+`Vendor_BuysItems == 1` (1.337 of 17.560 NPC records). The neutral vendor
+catalogue carries no such field, and the value is not derivable from a stock or
+a barter offer.
+
+- `tools/build_npc_identitaeten.py` reads the flag from the newest full
+  `npcs-<date>/raw.jsonl` (the same property set that supplies the inanimate
+  flag) and stores `buys: true` in `daten/npc-identitaeten.json` (1.295 NPCs;
+  `--kaufquelle` overrides the file, `LLB_NPCS_RAW` the environment).
+- `build_haendler.py` copies it to the vendor entry, `vendor_viewmodel.py`
+  exposes `buys`, and the page prints the note row „Kauft Gegenstände an.“ /
+  „Buys items.“ / „Achète des objets.“ (`vendors.buys` in `i18n/`).
+- An absent property says nothing: the line is left out rather than shown as
+  „no“. The flag is never derived from the stock or the barter offers.
+
 - Without JavaScript the first 50 offers remain readable, with a note that the
   filter needs JavaScript.
 - **The list filters goods by level range** (`from`/`to`): a vendor stays when at

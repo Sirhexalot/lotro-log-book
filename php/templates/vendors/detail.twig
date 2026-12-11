@@ -9,6 +9,10 @@
 {{ heading.detail(kind, lang, w, vendor.name, icon, '', '', entity_filter_url|default(''), entity_filter_label|default('')) }}
 {# The same NPC on its quest-giver page. The join is the game ID. #}
 {% if vendor.partner is defined and vendor.partner %}<p class="giver-partner"><a href="{{ vendor.partner.url }}">{{ gw.partner_giver }}</a></p>{% endif %}
+{# An evidenced service flag of the client (`Vendor_BuysItems`): shown only
+   where the record sets it, never derived from the stock. A page model from an
+   older data run carries no key, so the note stays out there. #}
+{% if vendor.buys|default(false) %}<p class="llb-hinweis">{{ gw.buys }}</p>{% endif %}
 {% set hat_wo = vendor.places|length > 0 %}
 {% set hat_was = vendor.item_total > 0 or vendor.offer_total > 0 %}
 {# One place, one shape: the vendor's details stand left, its place right, the
@@ -43,10 +47,14 @@
 
 {% if hat_was %}<section id="haendler-tab-was" class="katalog-abschnitt vendor-goods{% if not beide %} llb-flaeche{% endif %}"{% if beide %} role="tabpanel" aria-labelledby="haendler-was" tabindex="0"{% endif %}>
 {% if vendor.item_total %}<h2>{{ vendor.items_label }}</h2>
-{% if vendor.item_total > 5 %}<div class="vendor-items" data-item-filter-root data-item-ids="{{ vendor.item_ids }}" data-filter-area="haendler">
+{# Every sold good stands here. A good with a page is a link; a good without one
+   keeps its client name as a row without a link. From six entries the shared
+   item filter takes over - but only when every good has a page, because its
+   index knows no other: otherwise the plain list stays complete. #}
+{% if vendor.item_filter %}<div class="vendor-items" data-item-filter-root data-item-ids="{{ vendor.item_ids }}" data-filter-area="haendler">
 <div class="gs-ergebnis" data-filter-results><ul class="gs-ergebnis">{% for item in vendor.items %}<li><a class="gs-zeile" href="{{ item.url }}"><span class="gs-name">{{ item.name }}</span>{% if item.level %}<span class="gs-meta">{{ gw.level }} {{ item.level }}</span>{% endif %}</a></li>{% endfor %}</ul></div>
 </div>
-{% else %}<ul class="gs-ergebnis">{% for item in vendor.items %}<li><a class="gs-zeile" href="{{ item.url }}"><span class="gs-name">{{ item.name }}</span>{% if item.level %}<span class="gs-meta">{{ gw.level }} {{ item.level }}</span>{% endif %}</a></li>{% endfor %}</ul>
+{% else %}<ul class="gs-ergebnis">{% for item in vendor.items %}<li>{% if item.url %}<a class="gs-zeile" href="{{ item.url }}">{% else %}<span class="gs-zeile">{% endif %}<span class="gs-name">{{ item.name }}</span>{% if item.level %}<span class="gs-meta">{{ gw.level }} {{ item.level }}</span>{% endif %}{% if item.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}</ul>
 {% endif %}{% endif %}
 {% if vendor.offer_total %}<h2>{{ gw.barter_offers }}</h2>
 <div class="vendor-barter" data-tausch-root data-filter-area="haendler-tausch">

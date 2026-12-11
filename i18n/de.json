@@ -1500,6 +1500,7 @@
   "vendors.barter_items": "Tauschgegenstände",
   "vendors.barter_noscript": "Die vollständige Liste mit Filter braucht JavaScript; hier stehen die ersten 50 Einträge.",
   "vendors.barter_offers": "Tausch: Preis und Ware",
+  "vendors.buys": "Kauft Gegenstände an.",
   "vendors.count": "%s Händler",
   "vendors.count_one": "1 Händler",
   "vendors.empty": "Keinen passenden Händler gefunden.",

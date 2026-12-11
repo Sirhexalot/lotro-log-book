@@ -158,6 +158,10 @@ def vendor_pages(source: dict, lang: str, items: dict, maps: dict,
     """
     pages = {}
     by_name = defaultdict(list)
+    # Goods without a page: name, item level and wear requirement from the
+    # neutral item export (`build_haendler.py` → `soldGoods`). They stand in the
+    # list by name, without a link; only a good nobody can name drops out.
+    ohne_seite = source.get('soldGoods') or {}
     for ident, vendor in source['vendors'].items():
         by_name[(vendor.get('name') or {}).get(lang, '')].append(ident)
     for ident, vendor in source['vendors'].items():
@@ -173,14 +177,22 @@ def vendor_pages(source: dict, lang: str, items: dict, maps: dict,
             verkauft = vendor.get('items') or []
         for item_id in verkauft:
             item = items.get(item_id)
-            if not item:
+            if item:
+                rows.append({
+                    'id': item_id,
+                    'name': item.get('name') or item_id,
+                    'url': route(lang, 'i', item_id),
+                    'level': item.get('l') or '',
+                })
                 continue
-            rows.append({
-                'id': item_id,
-                'name': item.get('name') or item_id,
-                'url': route(lang, 'i', item_id),
-                'level': item.get('l') or '',
-            })
+            gut = ohne_seite.get(item_id) or {}
+            name = ((gut.get('n') or {}).get(lang)
+                    or (gut.get('n') or {}).get('en')
+                    or (gut.get('n') or {}).get('de'))
+            if not name:
+                continue
+            rows.append({'id': item_id, 'name': name, 'url': None,
+                         'level': gut.get('l') or ''})
         rows.sort(key=lambda row: (schluessel(str(row['name'])), row['id']))
         offers = angebote(vendor, lang, items, source)
         tausch = tauschdaten(offers)
@@ -288,6 +300,9 @@ def vendor_pages(source: dict, lang: str, items: dict, maps: dict,
             'id': ident, 'name': name,
             'type': vendor.get('type', 'vendor'),
             'title': (vendor.get('title') or {}).get(lang) or None,
+            # Evidenced service flag from the client (`Vendor_BuysItems`); the
+            # page shows it only when it stands here.
+            'buys': bool(vendor.get('buys')),
             'places': places, 'items': rows, 'total': len(rows),
             'offers': offers,
             'offer_total': sum(len(gruppe['rows']) for gruppe in offers),
@@ -311,6 +326,7 @@ def vendor_pages(source: dict, lang: str, items: dict, maps: dict,
 def vendor_index(source: dict, lang: str, maps: dict) -> dict:
     rows = []
     regions, areas, area_region = {}, {}, {}
+    ohne_seite = source.get('soldGoods') or {}
     for ident, vendor in source['vendors'].items():
         places = []
         for spot in vendor.get('places') or []:
@@ -332,8 +348,11 @@ def vendor_index(source: dict, lang: str, maps: dict) -> dict:
         # beiden Gruppen und wird in beiden gezählt.
         typen = (['vendor', 'barter'] if vendor.get('type') == 'both'
                  else [vendor.get('type', 'vendor')])
+        # „Ware ab Stufe“: die Tragevoraussetzung aus dem Gegenstandsbestand;
+        # für Ware ohne Seite nennt sie der Verkaufseintrag.
         stufen = [stufe for stufe in
                   (item_min_levels().get(str(iid).upper())
+                   or ((ohne_seite.get(iid) or {}).get('m') or 0)
                    for iid in vendor.get('items') or []) if stufe]
         rows.append({'id': ident, 'name': name, 'title': title,
                      'search': (name + ' ' + title).casefold(),

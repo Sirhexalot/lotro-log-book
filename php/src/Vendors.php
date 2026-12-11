@@ -192,9 +192,22 @@ final class Vendors
         $words = self::words($this->lang);
         $vendor['type_label'] = $words['type_' . ($vendor['type'] ?? 'vendor')];
         $vendor['items_label'] = $vendor['type'] === 'barter' ? $words['barter_items'] : $words['items'];
-        $vendor['item_ids'] = implode(',', array_column($vendor['items'], 'id'));
+        // The count names every good the vendor sells, whether it has a page
+        // or stands by name only.
         $vendor['item_total'] = count($vendor['items']);
         $vendor['total'] = $vendor['item_total'];
+        // The shared item filter reads the item index, which carries only goods
+        // with a page. A stock with goods without one keeps the plain list, in
+        // which every good stands: linked when it has a page, by name otherwise.
+        $page_ids = [];
+        foreach ($vendor['items'] as $row) {
+            if (!empty($row['url'])) {
+                $page_ids[] = $row['id'];
+            }
+        }
+        $vendor['item_ids'] = implode(',', $page_ids);
+        $vendor['item_filter'] = $vendor['item_total'] > 5
+            && count($page_ids) === $vendor['item_total'];
         $context['crumbs'] = $this->shell->crumbHtml($this->shell->appCrumbs('vendors'));
         $context['icon'] = $this->shell->icon('auftraggeber');
         return $this->view->render('vendors/detail.twig', $context + ['vendor' => $vendor]);

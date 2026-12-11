@@ -1500,6 +1500,7 @@
   "vendors.barter_items": "Objets de troc",
   "vendors.barter_noscript": "La liste complète avec filtres nécessite JavaScript ; les 50 premières entrées sont affichées ici.",
   "vendors.barter_offers": "Troc : prix et marchandise",
+  "vendors.buys": "Achète des objets.",
   "vendors.count": "%s marchands",
   "vendors.count_one": "1 marchand",
   "vendors.empty": "Aucun marchand correspondant.",

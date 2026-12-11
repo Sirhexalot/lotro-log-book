@@ -6,9 +6,13 @@ The derivation lives in the exporter:
 `python3 -m llb.catalogue.vendors --output ~/.cache/llb-catalogue`
 resolves names, stock, places (landblock room or area, chain, room picture) and
 the barter offers into `vendors.json`. This script only formats them for the
-site: it filters the stock and the bartered goods to the items that have a page
-(`daten/items.json`), sets the vendor type and writes `daten/haendler.json`
-unchanged in shape.
+site: it sets the vendor type, drops developer markers and keeps every good a
+vendor sells. A good the site has a page for (`daten/items.json`) is linked
+later; a good without one carries its client name and level in `soldGoods`, so
+the page can still name it. The evidenced service flag "buys items"
+(`Vendor_BuysItems`) comes from the NPC identity
+(`tools/build_npc_identitaeten.py`) and is written as `buys` where the client
+sets it. It writes `daten/haendler.json` unchanged in shape for old readers.
 
     python3 build_haendler.py [--ziel daten/haendler.json]
 """
@@ -23,23 +27,53 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from platzhalter import ist_platzhalter  # noqa: E402
+from itemnamen import sauberer_name  # noqa: E402
 
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VENDORS = KATALOG / 'vendors.json'
 # The site's item namespace: which item has a page, a search row and an icon.
 ITEMS = ROOT / 'daten/items.json'
+# Every named client item. A vendor sells goods the site has no page for
+# (rations, simple trade goods); the page names them from here.
+ALLE_ITEMS = KATALOG / 'items.json'
 # One identity per NPC, written by `tools/build_npc_identitaeten.py`. It
 # decides which recorded place is a regular one: a content-layer variant or an
-# instance copy is no regular pin.
+# instance copy is no regular pin. It also carries the evidenced service flags.
 IDENTITAETEN = ROOT / 'daten/npc-identitaeten.json'
 LANGS = ('de', 'en', 'fr')
 
 
-def identitaeten() -> dict:
-    if not IDENTITAETEN.is_file():
+def identitaeten(pfad: Path | None = None) -> dict:
+    pfad = pfad or IDENTITAETEN
+    if not pfad.is_file():
         raise SystemExit('MISSING %s (run python3 tools/build_npc_identitaeten.py first)'
-                         % IDENTITAETEN)
-    return json.loads(IDENTITAETEN.read_text(encoding='utf-8')).get('npcs') or {}
+                         % pfad)
+    return json.loads(pfad.read_text(encoding='utf-8')).get('npcs') or {}
+
+
+def warenkunde(ids) -> dict:
+    """Sold goods without a page: name and levels from the neutral export.
+
+    The page shows every good a vendor sells. A good without an item page keeps
+    its client name and level here, so the page can name it without a link.
+    """
+    if not ids or not ALLE_ITEMS.is_file():
+        return {}
+    voll = json.loads(ALLE_ITEMS.read_text(encoding='utf-8')).get('items') or {}
+    rows = {}
+    for item in ids:
+        eintrag = voll.get(item) or {}
+        namen = {}
+        for lang in LANGS:
+            name = sauberer_name(((eintrag.get('name') or {}).get(lang) or ''), lang)
+            if name:
+                namen[lang] = name
+        if not namen:
+            continue
+        rows[item] = {'n': namen,
+                      'l': int(eintrag.get('item_level') or 0) or None,
+                      'm': int(eintrag.get('min_level') or 0) or None}
+    return rows
 
 
 def regular_places(spots: list[dict], identity: dict | None) -> list[dict]:
@@ -107,12 +141,20 @@ def main() -> int:
     parser.add_argument('--still', action='store_true')
     parser.add_argument('--ziel', type=Path, default=None,
                         help='Zieldatei (Vorgabe: daten/haendler.json)')
+    parser.add_argument('--identitaeten', type=Path, default=None,
+                        help='NPC-Identitäten (Vorgabe: daten/npc-identitaeten.json)')
     args = parser.parse_args()
     if not VENDORS.is_file():
         raise SystemExit('MISSING %s (python3 -m llb.catalogue.vendors)' % VENDORS)
     neutral = json.loads(VENDORS.read_text(encoding='utf-8'))
-    identity = identitaeten()
+    identity = identitaeten(args.identitaeten)
     public_items = set(json.loads(ITEMS.read_text(encoding='utf-8'))['items'])
+    # Every good that has no page needs its name from the full item export;
+    # read those once, not per vendor.
+    ohne_seite = sorted({item for vendor in neutral['vendors'].values()
+                         for item in vendor.get('stock') or []
+                         if item not in public_items})
+    warenkunde_rows = warenkunde(ohne_seite)
     barter = neutral.get('barter') or {}
     barter_vendors = barter.get('vendors') or {}
     profiles = barter.get('profiles') or {}
@@ -151,7 +193,11 @@ def main() -> int:
         if kennung and (kennung.get('title') or {}):
             title = {lang: (kennung['title'].get(lang) or title.get(lang) or '')
                      for lang in LANGS}
-        stock = sorted({item for item in vendor.get('stock') or [] if item in public_items})
+        # Every good the client lists for this vendor. A good the site has no
+        # page for stays in the stock and gets its name from the full item
+        # export; only a good nobody can name drops out.
+        stock = sorted(item for item in set(vendor.get('stock') or [])
+                       if item in public_items or item in warenkunde_rows)
         rows = all_offers.get(ident) or []
         goods = sorted({item for offer in rows for item, _ in offer['receive']})
         if vendor['type'] == 'barter':
@@ -169,6 +215,8 @@ def main() -> int:
                 'items': goods,
                 'offers': rows,
             }
+            if (kennung or {}).get('buys'):
+                output[ident]['buys'] = True
             continue
         output[ident] = {
             'id': ident,
@@ -177,15 +225,26 @@ def main() -> int:
             'title': title,
             'places': spots,
             # `items` stays the sum of sale and barter, so counters and filters
-            # do not change.
+            # keep one number per vendor.
             'items': sorted(set(stock) | set(goods)),
             'sold': stock,
         }
         if rows:
             output[ident]['offers'] = rows
             output[ident]['type'] = 'both'
+        # The client's `Vendor_BuysItems == 1` through the NPC identity. Only an
+        # evidenced flag is stored; an absent property says nothing.
+        if (kennung or {}).get('buys'):
+            output[ident]['buys'] = True
 
     payload = {'schema': 1, 'vendors': output}
+    # Name and levels of the sold goods without a page, in one place: the pages
+    # of every language read them from here.
+    used_ohne_seite = sorted({item for row in output.values()
+                              for item in row.get('sold') or []
+                              if item in warenkunde_rows})
+    if used_ohne_seite:
+        payload['soldGoods'] = {item: warenkunde_rows[item] for item in used_ohne_seite}
     if profiles or barter.get('names'):
         payload['barterProfiles'] = {
             ident: (profiles.get(ident) or {}).get('name') or {}
@@ -209,6 +268,8 @@ def main() -> int:
               'mit Web-Items:', sum(bool(row['items']) for row in output.values()),
               'davon Tauschhändler:', sum(row['type'] == 'barter' for row in output.values()),
               'mit Angeboten:', sum(bool(row.get('offers')) for row in output.values()),
+              'mit Ankauf:', sum(bool(row.get('buys')) for row in output.values()),
+              'Waren ohne Seite:', len(payload.get('soldGoods') or {}),
               'ohne regulären Standort:', without_place)
     return 0
 

@@ -6,6 +6,8 @@ every NPC the client knows, the services its record carries, the quests it
 hands out or takes part in, and every placement with its content layer. The
 website so far read the older raw export twice, once per page type; this
 generator turns the export into the single source both page builders join on.
+Two service flags the catalogue drops (*inanimate*, *buys items*) come from the
+full record of the raw export and are stored here.
 
 Two rules decide what a placement is, and both come from fields of the export,
 never from a name or a coordinate:
@@ -43,8 +45,15 @@ QUELLE = KATALOG / 'npcs.json'
 # bulletin board, a barrel or a reflecting pool is no person) stays in the
 # full record of the older raw export and is the only fact read from it; the
 # curated raw export of the current run does not carry the property set.
-MERKMALE = (Path(os.environ.get('MQL_DATA', Path.home() / 'Developer/Lotro/lotro-data'))
-            / 'npcs-2026-11-03' / 'raw.jsonl')
+DATENORDNER = Path(os.environ.get('MQL_DATA', Path.home() / 'Developer/Lotro/lotro-data'))
+MERKMALE = DATENORDNER / 'npcs-2026-11-03' / 'raw.jsonl'
+# `Vendor_BuysItems` is a service flag of the same property set: 1 where the
+# NPC buys goods from the player, absent everywhere else. The neutral vendor
+# catalogue does not carry it (it names stock and barter offers only), so the
+# newest full NPC export supplies it, the same way the older one supplies the
+# inanimate flag.
+KAUFQUELLE = (Path(os.environ.get('LLB_NPCS_RAW'))
+              if os.environ.get('LLB_NPCS_RAW') else None)
 NPC_CLASS = 1724
 SCHEMA = 1
 LANGUAGES = ('de', 'en', 'fr')
@@ -116,7 +125,7 @@ def zaehle(eintrag: dict) -> tuple[int, int]:
 
 
 def eintrag(ident_, roh: dict, inanimiert: set[str],
-            beschreibung: dict[str, dict]) -> dict:
+            beschreibung: dict[str, dict], kaeufer: set[str] | None = None) -> dict:
     """The identity: what the export proves, in the site's spelling."""
     row = {}
     for feld in ('name', 'title', 'greeting'):
@@ -133,6 +142,9 @@ def eintrag(ident_, roh: dict, inanimiert: set[str],
     row['class'] = klasse
     if ident_ in inanimiert:
         row['inanimate'] = True
+    # An evidenced service flag: the client says this NPC buys goods.
+    if ident_ in (kaeufer or ()):
+        row['buys'] = True
     if beschreibung.get(ident_):
         row['description'] = beschreibung[ident_]
     rollen = [rolle for rolle in ROLES if rolle in (roh.get('roles') or [])]
@@ -178,8 +190,42 @@ def merkmale(path: Path) -> tuple[set[str], dict[str, dict]]:
     return inanimiert, beschreibung
 
 
+def neueste_npcs(ordner: Path | None = None) -> Path | None:
+    """The newest `npcs-<datum>/raw.jsonl` of the local client exports."""
+    if KAUFQUELLE is not None:
+        return Path(KAUFQUELLE)
+    ordner = Path(ordner or DATENORDNER)
+    kandidaten = sorted(
+        (pfad / 'raw.jsonl' for pfad in ordner.glob('npcs-*')
+         if pfad.is_dir() and (pfad / 'raw.jsonl').is_file()),
+        key=lambda pfad: pfad.parent.name)
+    return kandidaten[-1] if kandidaten else None
+
+
+def kauft_an(path: Path | None) -> set[str]:
+    """NPCs whose record carries `Vendor_BuysItems == 1`.
+
+    A missing property is no statement about the vendor: the flag is only
+    shown where the client sets it, never derived from stock or barter offers.
+    Most lines of the 320 MB export do not carry the property, so the cheap
+    substring test runs first and the JSON parser sees the hits only.
+    """
+    if not path or not Path(path).is_file():
+        return set()
+    kaeufer = set()
+    with Path(path).open(encoding='utf-8') as handle:
+        for line in handle:
+            if '"Vendor_BuysItems"' not in line:
+                continue
+            row = json.loads(line)
+            if (row.get('properties') or {}).get('Vendor_BuysItems') == 1:
+                kaeufer.add(row.get('id'))
+    return kaeufer
+
+
 def build(payload: dict, inanimiert: set[str] | None = None,
-          beschreibung: dict[str, dict] | None = None) -> dict:
+          beschreibung: dict[str, dict] | None = None,
+          kaeufer: set[str] | None = None) -> dict:
     """Identity payload from the NPC export.
 
     An entry needs a role or a quest relation. A placed NPC without any of the
@@ -188,12 +234,13 @@ def build(payload: dict, inanimiert: set[str] | None = None,
     """
     inanimiert = inanimiert or set()
     beschreibung = beschreibung or {}
+    kaeufer = kaeufer or set()
     npcs = payload.get('npcs') or {}
     rows = {}
     for ident_, roh in sorted(npcs.items()):
         if not (roh.get('roles') or roh.get('gives') or roh.get('part_of')):
             continue
-        row = eintrag(ident_, roh, inanimiert, beschreibung)
+        row = eintrag(ident_, roh, inanimiert, beschreibung, kaeufer)
         if row:
             rows[ident_] = row
     return {
@@ -220,6 +267,7 @@ def build(payload: dict, inanimiert: set[str] | None = None,
                            if 'vendor' in (row.get('roles') or [])),
             'barterers': sum(1 for row in rows.values()
                              if 'barterer' in (row.get('roles') or [])),
+            'buyers': sum(1 for row in rows.values() if row.get('buys')),
         },
         'npcs': rows,
     }
@@ -231,6 +279,9 @@ def main() -> int:
                         help='neutraler NPC-Export (npcs.json)')
     parser.add_argument('--merkmale', type=Path, default=MERKMALE,
                         help='voller NPC-Roh-Export (nur NPC_IsInanimate)')
+    parser.add_argument('--kaufquelle', type=Path, default=None,
+                        help='voller NPC-Roh-Export für Vendor_BuysItems '
+                             '(Vorgabe: neuester npcs-*/raw.jsonl)')
     parser.add_argument('--ziel', type=Path, default=DATEN / 'npc-identitaeten.json')
     parser.add_argument('--still', action='store_true')
     args = parser.parse_args()
@@ -241,12 +292,16 @@ def main() -> int:
     if roh.get('kind') != 'npcs':
         raise SystemExit('%s is no NPC export (kind %r)' % (args.quelle, roh.get('kind')))
     inanimiert, beschreibung = merkmale(args.merkmale)
-    ergebnis = build(roh, inanimiert, beschreibung)
+    kaufquelle = args.kaufquelle or neueste_npcs()
+    kaeufer = kauft_an(kaufquelle)
+    ergebnis = build(roh, inanimiert, beschreibung, kaeufer)
     ergebnis['source'].update({
         'sha256': hashlib.sha256(args.quelle.read_bytes()).hexdigest(),
         'merkmale': args.merkmale.name if Path(args.merkmale).is_file() else None,
         'inanimate': len(inanimiert) if inanimiert else 0,
         'descriptions': len(beschreibung) if beschreibung else 0,
+        'kaufquelle': Path(kaufquelle).parent.name if kaufquelle else None,
+        'buyers': len(kaeufer),
     })
     args.ziel.parent.mkdir(parents=True, exist_ok=True)
     temp = args.ziel.with_name(args.ziel.name + '.new')
@@ -257,9 +312,9 @@ def main() -> int:
     if not args.still:
         zahlen = ergebnis['counts']
         print('NPC-Identitäten: %d (%d mit Rollen, %d mit Standort, %d Standorte; '
-              '%d nur in einer Spielphase) -> %s'
+              '%d nur in einer Spielphase, %d mit Ankauf) -> %s'
               % (zahlen['entries'], zahlen['with_roles'], zahlen['with_places'],
-                 zahlen['places'], zahlen['phase_only'], args.ziel))
+                 zahlen['places'], zahlen['phase_only'], zahlen['buyers'], args.ziel))
     return 0
 
 

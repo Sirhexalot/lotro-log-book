@@ -1500,6 +1500,7 @@
   "vendors.barter_items": "Barter goods",
   "vendors.barter_noscript": "The full list with filters needs JavaScript; the first 50 entries are shown here.",
   "vendors.barter_offers": "Barter: price and goods",
+  "vendors.buys": "Buys items.",
   "vendors.count": "%s vendors",
   "vendors.count_one": "1 vendor",
   "vendors.empty": "No matching vendor found.",
