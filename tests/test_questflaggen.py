@@ -4,8 +4,8 @@
 whether the adventure overview may count an entry. A data run that loses one
 shifts the one-time basis without a new quest, so this test compares the
 catalogue with ``daten/quests-<lang>.json`` entry by entry, keeps hidden
-entries out, and checks that every row of the built adventure catalogue is
-one-time.
+entries and developer placeholders out, and checks that every row of the built
+adventure catalogue is one-time.
 
 It reads the locally built catalogue and web data and skips without them.
 """
@@ -50,11 +50,18 @@ def assignment(path):
 
 class FlagHandoverTest(unittest.TestCase):
     def test_every_language_carries_the_flags_unchanged(self):
+        # The reader drops two kinds of entry before the flags travel: the
+        # catalogue's own hidden records and names that are developer markers
+        # (tools/platzhalter.py). Both belong to the expected set, otherwise
+        # this test would demand placeholder quests back in the web data.
+        from tools.catalogue_reader import placeholder_ids
         catalogue = load(KATALOG / 'catalogue.json')
+        markers = {str(ident).upper() for ident in placeholder_ids(catalogue, 'quests')}
         for lang in SPRACHEN:
             entries = catalogue['quests'][lang]
             visible = {row['id'].upper(): row
-                       for row in entries if not row.get('hidden')}
+                       for row in entries
+                       if not row.get('hidden') and row['id'].upper() not in markers}
             hidden = {row['id'].upper() for row in entries if row.get('hidden')}
             built = {row['i'].upper(): row for row in
                      load(DATEN / ('quests-%s.json' % lang))['quests']}
@@ -62,6 +69,8 @@ class FlagHandoverTest(unittest.TestCase):
                              '%s: the visible quest set differs' % lang)
             self.assertFalse(set(built) & hidden,
                              '%s: a hidden entry reached the web data' % lang)
+            self.assertFalse(set(built) & markers,
+                             '%s: a placeholder reached the web data' % lang)
             for ident, source in visible.items():
                 row = built[ident]
                 self.assertEqual(row.get('rp'), source.get('repeatable'),

@@ -76,6 +76,10 @@ body.katalog-seite .instanz-listenflaeche > h2 {
 
 /* Entity page: a short chip row under the title, then the sections. */
 .katalog-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; padding: 0; list-style: none; }
+/* A faction's ladder names its own step number in the row. An <ol> marker
+   would count a second time, and a placeholder step leaves a gap that the
+   marker cannot follow. */
+.katalog-stufen { margin: 0; padding: 0; list-style: none; }
 .entity-filter-link { margin: 4px 0 10px; font-size: var(--text-bedienung); }
 .katalog-inhalt .katalog-varianten { padding: 0; list-style: none; }
 

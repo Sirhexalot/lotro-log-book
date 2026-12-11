@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATEN = ROOT / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 sys.path.insert(0, str(ROOT / 'tools'))
-from php_viewmodel import ViewBuilder, landmark_view
+from php_viewmodel import ViewBuilder, faction_view, landmark_view
+from platzhalter import ist_platzhalter
 
 
 def lade(name: str) -> dict:
@@ -41,8 +42,52 @@ class FraktionenTest(unittest.TestCase):
         self.assertEqual(ohne_text, [])
         for ident, eintrag in self.fraktionen.items():
             self.assertLessEqual(eintrag['min'], eintrag['max'], ident)
-            for stufe in range(eintrag['min'], eintrag['max'] + 1):
-                self.assertIn(str(stufe), eintrag['tiers'], '%s Stufe %d' % (ident, stufe))
+            # A step named TBD/DNT in the export is a developer placeholder and
+            # falls away; the other steps keep the export's own number, so a
+            # gap in the ladder is intended and no step is renumbered. The
+            # export also names steps above `max` (96 factions), which the page
+            # ladder clips.
+            for stufe, name in eintrag['tiers'].items():
+                self.assertTrue(str(stufe).isdigit(), '%s %r' % (ident, stufe))
+                self.assertFalse(ist_platzhalter(name), '%s Stufe %s' % (ident, stufe))
+                self.assertTrue(all(name.get(sprache) for sprache in SPRACHEN),
+                                '%s Stufe %s' % (ident, stufe))
+
+    def referenz(self):
+        """The resolved reputation ladder (web/referenz.js), or None."""
+        pfad = ROOT / 'web' / 'referenz.js'
+        if not pfad.is_file():
+            return None
+        text = pfad.read_text(encoding='utf-8')
+        return json.loads(text[text.index('=') + 1:].strip().rstrip(';')
+                          ).get('fraktionen') or {}
+
+    def test_a_missing_tier_is_a_placeholder_step(self):
+        referenz = self.referenz()
+        if referenz is None:
+            self.skipTest('web/referenz.js fehlt')
+        for ident, eintrag in self.fraktionen.items():
+            stufen = (referenz.get(ident) or {}).get('s') or {}
+            erwartet = {str(stufe) for stufe, name in stufen.items()
+                        if not ist_platzhalter(name)}
+            self.assertEqual(set(eintrag['tiers']), erwartet, ident)
+
+    def test_the_ladder_keeps_a_gap_instead_of_renumbering(self):
+        from build_php_data import load_language
+        if not (ROOT / 'web' / 'daten-de.js').is_file():
+            self.skipTest('web/daten-de.js fehlt')
+        model = load_language('de')
+        builder = ViewBuilder('de', model,
+                              {str(eintrag['idx']): eintrag for eintrag in model['maps']})
+        page = faction_view(builder, {
+            'id': '70057EAC', 'name': 'Probe', 'desc': 'Text',
+            'min': 1, 'max': 8, 'start': 3,
+            # Tiers 1 and 2 are placeholders and are not recorded at all.
+            'tiers': {'3': {'de': 'Idmul'}, '4': {'de': 'Dumul'}},
+            'sources': [],
+        })
+        self.assertEqual([tier['nr'] for tier in page['tiers']], [3, 4])
+        self.assertEqual([tier['name'] for tier in page['tiers']], ['Idmul', 'Dumul'])
 
     def test_sources_are_only_ids_from_our_catalogue(self):
         # A source without a name would render as an empty list item.

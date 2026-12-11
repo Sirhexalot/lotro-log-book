@@ -101,8 +101,10 @@ def baue(export: Path) -> dict:
         ref = referenz.get(ident) or {}
         if ref.get('s'):
             # The export names some reputation tiers "TBD"/"DNT" (tier 11 of
-            # nearly every faction). The ladder keeps the step, the label
-            # stays empty instead of showing the marker.
+            # nearly every faction, tiers 1-2 of the two mission factions).
+            # Such a step is a placeholder and falls away like every other
+            # placeholder: no row, no empty label. The other steps keep their
+            # own number, so the ladder may show a gap.
             eintrag['tiers'] = {stufe: name for stufe, name in ref['s'].items()
                                 if not ist_platzhalter(name)}
         for feld in ('min', 'max', 'start'):

@@ -672,9 +672,15 @@ def faction_view(builder: ViewBuilder, entry: dict) -> dict:
     name = entry.get('name') or ''
     unten = int(entry.get('min') or 1)
     oben = int(entry.get('max') or unten)
+    tiers = entry.get('tiers') or {}
     stufen = []
     for nummer in range(unten, oben + 1):
-        label = ((entry.get('tiers') or {}).get(str(nummer)) or {}).get(lang) or ''
+        # A step whose export name is a developer marker is not in `tiers` at
+        # all, so it leaves no row here. The remaining steps keep their own
+        # number: a gap in the ladder is intended, never a renumbering.
+        if tiers and str(nummer) not in tiers:
+            continue
+        label = (tiers.get(str(nummer)) or {}).get(lang) or ''
         stufen.append({'nr': nummer, 'name': label})
 
     gruppen: dict[str, dict] = {}
@@ -1533,6 +1539,11 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     sources = []
     for row in item.get('quellen') or []:
         kind, qid, qname = row[0], row[1], row[2]
+        # A quest or deed whose name is a developer marker has no page, so it
+        # is no source row either. Its id stays in items.json, which is built
+        # from the client export and does not know the rule.
+        if ist_platzhalter(qname):
+            continue
         zone = row[3] if len(row) > 3 else ''
         region = row[4] if len(row) > 4 else ''
         if (kind == 'q' and qid in builder.quests) or (kind == 'd' and qid in builder.deeds) \
