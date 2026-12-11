@@ -1,8 +1,8 @@
 # Hobby find areas and the hobby pages
 
 Status 11.12.2026. Data basis: client patch of 09.12.2026 (catalogue build
-2026-12-09). The item side is built and released with the next website release;
-the two hobby pages are planned, not built yet.
+2026-12-09). Item sources and both hobby pages are built and tested; the release
+follows with the next upload.
 
 ## Data
 
@@ -35,9 +35,21 @@ area name (linked where resolved), hobby name and `Fertigkeit min–max`. The
 counter and the tabs are unchanged. Source: `ItemContext.hobbys` from
 `daten/hobbys.json`, group in `tools/php_viewmodel.item_view`.
 
+## Pages
+
+- List `/de/hobby/` · EN `/en/hobby/` · FR `/fr/passe-temps/` (no filters: two
+  entries), menu under *Erfolge*. Template `hobbys/list.twig`, class
+  `php/src/Hobbys.php`, index `hobby-index.json`.
+- Detail `/de/hobby/<ID>/`: name, description, minimum level, the five titles
+  with the proficiency each needs, the find areas with item counts and the item
+  list with area and proficiency window. Template `entity/hobby.twig`, page
+  models `page-hobby/` plus the entity shards the router checks.
+- Sitemaps: three addresses per language (list + two hobbies).
+- The list and detail pages carry the same shell, breadcrumb and language
+  switch as every other page; the detail page is a catalogue page, so it keeps
+  its stable client id.
+
 ## Open
 
-- Hobby list `/de/hobbys/` and detail pages `/de/hobby/<ID>/` (DE/EN/FR), menu
-  under *Erfolge*, sitemaps and the six new addresses.
 - Tasks hand-in as a second item source group (551 tasks, 549 items) — the rows
   have no page and stay text.

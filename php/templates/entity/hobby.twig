@@ -1,0 +1,26 @@
+{% extends 'layout.twig' %}
+{# Hobby page: the five titles, the find areas and the items per area. #}
+{% block inhalt %}
+<article class="hobby-detail entity-detail-layout">
+<header class="katalog-kopf katalog-detailkopf">
+    <h1>{{ page.name }}</h1>
+    {% if page.min_level %}<ul class="katalog-metazeile katalog-chips"><li class="katalog-chip">{{ w.min_level }} {{ page.min_level }}</li></ul>{% endif %}
+</header>
+{% if page.description %}<section class="katalog-abschnitt llb-flaeche"><p>{{ page.description }}</p></section>{% endif %}
+{% if page.titles %}
+<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('hobbys.titles') }}</h2>
+<ul class="katalog-liste">{% for titel in page.titles %}<li>{{ titel.name }}{% if titel.proficiency %} · {{ t('word.proficiency') }} {{ titel.proficiency }}{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if page.regions %}
+<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('hobbys.regions') }}</h2>
+<ul class="katalog-liste">{% for region in page.regions %}<li>{% if region.url %}<a href="{{ region.url }}">{{ region.text }}</a>{% else %}{{ region.text }}{% endif %} · {{ region.items }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if page.items %}
+<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('hobbys.items') }}</h2>
+<ul class="mql-row-list">{% for item in page.items %}<li class="mql-row"><a class="mql-row-hit" href="{{ item.url }}"><span class="mql-row-name">{{ item.name }}</span>{% if item.meta %}<span class="mql-row-meta">{{ item.meta }}</span>{% endif %}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+</article>
+{% endblock %}

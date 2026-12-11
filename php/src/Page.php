@@ -93,7 +93,7 @@ final class Page
                 'q' => 'aufgabe', 'd' => 'tat', 'i' => 'gegenstand', 'recipe' => 'rezept',
                 'title' => 'titel', 'virtue' => 'tugend', 'area' => 'gebiet', 'region' => 'region',
                 'p' => 'beruf', 'f' => 'fraktion', 'l' => 'landmarke',
-                'mount' => 'reittier', default => '',
+                'mount' => 'reittier', 'hobby' => 'hobby', default => '',
             }),
             'entity_id' => $identifier,
             'entity_filter_url' => $this->entityFilterUrl($kind),
@@ -226,6 +226,9 @@ final class Page
         }
         if ($page === 'instances') {
             return (new Instances($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
+        }
+        if ($page === 'hobbys') {
+            return (new Hobbys($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
         if ($page === 'bosses') {
             return (new Bosses($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
@@ -618,6 +621,7 @@ final class Page
             'f' => 'fraktion',
             'l' => 'landmarke',
             'mount' => 'mount',
+            'hobby' => 'hobby',
             default => 'catalog',
         };
     }

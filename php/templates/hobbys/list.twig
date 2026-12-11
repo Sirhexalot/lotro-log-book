@@ -1,0 +1,29 @@
+{% extends 'layout.twig' %}
+{# Hobby overview: two entries, so no filters and no paging. #}
+{% block inhalt %}
+<div class="hobbys-browser">
+<h1>{{ t('hobbys.title') }}</h1>
+<p>{{ t('hobbys.intro') }}</p>
+<div class="tabellen-rahmen">
+<table class="llb-tabelle bl-tabelle">
+    <thead><tr>
+        <th scope="col">{{ t('hobbys.col_name') }}</th>
+        <th scope="col">{{ t('hobbys.col_regions') }}</th>
+        <th scope="col">{{ t('hobbys.col_items') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for row in rows %}
+        <tr><td><a class="gs-zeile" href="{{ row.url }}">
+            <span class="mql-row-icon mql-row-icon-entity">{{ entity_symbol|raw }}</span>
+            <span class="gs-name">{{ row.name }}</span>
+            {% if row.description %}<span class="gs-meta">{{ row.description }}</span>{% endif %}
+        </a></td>
+        <td>{{ row.regions }}</td><td>{{ row.items }}</td></tr>
+    {% else %}
+        <tr><td colspan="3">{{ t('hobbys.empty') }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

@@ -1655,7 +1655,10 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
             if row.get('min') is not None and row.get('max') is not None:
                 window = '%s %s–%s' % (w['proficiency'], row['min'], row['max'])
             teile = [hobby_name, window]
-            hobby_entries.append({'text': row.get('gebiet') or '',
+            gebiet = row.get('gebiet')
+            if isinstance(gebiet, dict):
+                gebiet = gebiet.get(lang) or gebiet.get('en') or gebiet.get('de')
+            hobby_entries.append({'text': gebiet or '',
                                   'extra': ' · '.join(teil for teil in teile if teil),
                                   'url': row.get('url') or ''})
         if hobby_entries:

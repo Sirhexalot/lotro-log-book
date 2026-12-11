@@ -41,12 +41,12 @@ class HobbyDatenTest(unittest.TestCase):
                 url = row.get('url')
                 if url:
                     self.assertRegex(url, r'^/de/gebiet/\d+/$')
-                self.assertTrue(row.get('gebiet'), row)
+                self.assertTrue((row.get('gebiet') or {}).get('de'), row)
 
     def test_a_known_bird_area_is_linked(self):
         entry = self.daten['item_sources']['7006E351']
         self.assertEqual(entry['name']['en'], 'Acre-gander')
-        gebiete = {row['gebiet']: row for row in entry['regions']}
+        gebiete = {(row.get('gebiet') or {}).get('de'): row for row in entry['regions']}
         self.assertIn('Ackerland', gebiete)
         self.assertTrue(gebiete['Ackerland']['url'])
 

@@ -30,7 +30,7 @@ ARTEN = {'ARMOUR': {'de': 'ruestung', 'en': 'armour', 'fr': 'armure'},
 FAMILIE = {'q': 'welt', 'd': 'welt', 'area': 'welt', 'region': 'welt', 'catalog': 'welt',
            'l': 'welt',
            'i': 'gegenstaende', 'recipe': 'gegenstaende', 'p': 'gegenstaende',
-           'title': 'erfolge', 'virtue': 'erfolge', 'f': 'erfolge', 'mount': 'erfolge'}
+           'title': 'erfolge', 'virtue': 'erfolge', 'f': 'erfolge', 'mount': 'erfolge', 'hobby': 'erfolge'}
 try:  # als Modul des Repos oder aus tools/
     import texte_i18n
 except ModuleNotFoundError:  # pragma: no cover

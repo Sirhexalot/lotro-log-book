@@ -189,6 +189,7 @@ final class Shell
                 ['title', $this->catalogue->route($lang, 'title'), Texte::get($lang, 'app.menue_titel'), Texte::get($lang, 'app.d_titel')],
                 ['virtue', $this->catalogue->route($lang, 'virtue'), Texte::get($lang, 'app.menue_tugenden'), Texte::get($lang, 'app.d_tugend')],
                 ['mount', $this->catalogue->route($lang, 'mount'), Texte::get($lang, 'app.menue_reittiere'), Texte::get($lang, 'app.d_reittiere')],
+                ['hobby', $this->catalogue->route($lang, 'hobby'), Texte::get($lang, 'app.menue_hobbys'), Texte::get($lang, 'app.d_hobbys')],
                 ['ruf', $app('ruf'), Texte::get($lang, 'app.menue_ruf'), Texte::get($lang, 'app.d_ruf')],
             ]],
             ['key' => 'charakter', 'text' => $w['familie_charakter'], 'tabs' => [
@@ -347,6 +348,7 @@ final class Shell
             'belohnungen' => ['belohnungen', Texte::get($lang, 'app.menue_alle_belohnungen')],
             'titles' => ['belohnungen', Titles::words($lang)['title']],
             'mounts' => ['belohnungen', Mounts::words($lang)['title']],
+            'hobbys' => ['belohnungen', Texte::get($lang, 'hobbys.title')],
             'ruf' => ['belohnungen', Texte::get($lang, 'app.menue_ruf')],
             'adventures' => ['charakter', Texte::get($lang, 'app.menue_abenteuer')],
             'ratgeber' => ['charakter', Texte::get($lang, 'app.menue_ratgeber')],

@@ -102,13 +102,11 @@ def gebietslink(gebiet: dict, eintraege, index, karte) -> dict:
             treffer = kandidaten[0]
             break
         if len(kandidaten) > 1:
-            return {'text': labels.get('de') or name, 'url': None, 'map': None}
+            return {'names': dict(labels), 'url': None, 'map': None}
     if treffer is None:
-        return {'text': labels.get('de') or labels.get('en') or '',
-                'url': None, 'map': None}
+        return {'names': dict(labels), 'url': None, 'map': None}
     karte_id, tiefe = ziel(treffer, eintraege, karte)
-    text = labels.get('de') or labels.get('en') or ''
-    return {'text': text,
+    return {'names': dict(labels),
             'url': '/de/gebiet/%s/' % karte_id if karte_id else None,
             'map': karte_id,
             'parent': tiefe or 0}
@@ -142,7 +140,8 @@ def baue(katalog: Path) -> dict:
             'description': namen(eintrag.get('description')),
             'min_level': eintrag.get('min_level'),
             'icon': eintrag.get('icon'),
-            'titles': [{'name': namen(titel.get('name')),
+            'titles': [{'name': {sprache: (wert or '').lstrip(',-– ').strip()
+                                 for sprache, wert in namen(titel.get('name')).items()},
                         'proficiency': titel.get('proficiency')}
                        for titel in eintrag.get('titles') or []],
         }
@@ -151,13 +150,14 @@ def baue(katalog: Path) -> dict:
         gesehen = set()
         for zeile in eintrag.get('regions') or []:
             link = gebietslink(zeile.get('names'), eintraege, index, karte)
-            schluessel = (zeile.get('hobby'), link.get('url'), zeile.get('min'),
+            schluessel = (zeile.get('hobby'),
+                          (link.get('names') or {}).get('de'), zeile.get('min'),
                           zeile.get('max'))
             if schluessel in gesehen:
                 continue
             gesehen.add(schluessel)
             zeilen.append({'hobby': zeile.get('hobby'),
-                           'gebiet': link.get('text'),
+                           'gebiet': link.get('names'),
                            'url': link.get('url'),
                            'karte': link.get('map'),
                            'min': zeile.get('min'),
@@ -179,19 +179,21 @@ def baue(katalog: Path) -> dict:
             for zeile in (item_quellen.get(ident) or {}).get('regions') or []:
                 if zeile.get('hobby') != hobby_eintrag.get('key'):
                     continue
-                marke = zeile.get('url') or ('text:' + (zeile.get('gebiet') or ''))
-                arten.setdefault(marke, {'text': zeile.get('gebiet'),
+                gebiet = zeile.get('gebiet')
+                marke = str((gebiet or {}).get('de')) if isinstance(gebiet, dict) else str(gebiet)
+                arten.setdefault(marke, {'names': zeile.get('gebiet'),
                                          'url': zeile.get('url'), 'items': 0})
                 arten[marke]['items'] += 1
-        hobby_eintrag['regions'] = sorted(arten.values(),
-                                          key=lambda row: row['text'] or '')
+        hobby_eintrag['regions'] = sorted(
+            arten.values(), key=lambda row: (row.get('names') or {}).get('en') or '')
 
     return {
         'hobbys': hobbys,
         'item_sources': item_quellen,
         'counts': {'hobbys': len(hobbys),
                    'items': len(item_quellen),
-                   'regions': len({zeile['gebiet'] for eintrag in item_quellen.values()
+                   'regions': len({(zeile['gebiet'] or {}).get('en')
+                                   for eintrag in item_quellen.values()
                                    for zeile in eintrag['regions']}),
                    'linked': len({zeile['url'] for eintrag in item_quellen.values()
                                   for zeile in eintrag['regions'] if zeile.get('url')})},

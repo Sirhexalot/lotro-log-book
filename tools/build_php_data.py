@@ -57,7 +57,7 @@ ARTEN = ('q', 'd', 'i', 'recipe', 'title', 'virtue', 'area', 'region', 'p', 'f',
 # every profession address answers 301 to the crafting page, and a sitemap must
 # only list pages that answer 200. The router keeps the redirects for old links.
 SITEMAP_KINDS = ('q', 'd', 'i', 'area', 'region', 'recipe', 'title', 'virtue', 'set', 'giver',
-                   'vendor', 'barter', 'barterware', 'vorkommen', 'f', 'l', 'mount')
+                   'vendor', 'barter', 'barterware', 'vorkommen', 'f', 'l', 'mount', 'hobby')
 
 # Quest-giver source, read once in main() and used by every language.
 GIVER_SOURCE: dict | None = None
@@ -1965,6 +1965,23 @@ def main() -> int:
             json.dumps(mount_index(lang, reittier_source), ensure_ascii=False,
                        separators=(',', ':')), encoding='utf-8')
 
+        hobby_datei = DATEN / 'hobbys.json'
+        if hobby_datei.is_file():
+            from hobby_viewmodel import hobby_index, hobby_view
+            hobby_roh = json.loads(hobby_datei.read_text(encoding='utf-8'))
+            hobby_pages = {ident: hobby_view(lang, ident, entry,
+                                             hobby_roh.get('item_sources') or {})
+                           for ident, entry in (hobby_roh.get('hobbys') or {}).items()}
+            counts['page-hobby'] = len(hobby_pages)
+            write_pages(target, lang, 'hobby', hobby_pages, sitemap_hashes)
+            # The router checks existence through `Data::entity`, which reads
+            # the kind's own shard directory.
+            write_shards(target, lang, 'hobby', hobby_pages)
+            (folder / 'hobby-index.json').write_text(
+                json.dumps(hobby_index(lang, hobby_roh.get('hobbys') or {},
+                                       hobby_roh.get('item_sources') or {}),
+                           ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
         faction_pages = {ident: faction_view(builder, entry)
                          for ident, entry in data['f'].items()}
         counts['page-f'] = len(faction_pages)
@@ -2230,12 +2247,20 @@ def main() -> int:
             for ident, entry in instanz_source.items()
             if (entry.get('name') or {}).get(lang)]
         for kind in SITEMAP_KINDS:
-            ids = data[kind].keys()
+            ids = (data.get(kind) or {}).keys()
             if kind == 'set':
                 from set_viewmodel import SEGMENT
                 segment = SEGMENT[lang]
                 detail_routes[lang][segment] = ['/%s/%s/' % (lang, segment)] + [
                     '/%s/%s/%s/' % (lang, segment, ident) for ident in sorted(ids)]
+            elif kind == 'hobby':
+                from hobby_viewmodel import SEGMENT
+                segment = SEGMENT[lang]
+                quelle = DATEN / 'hobbys.json'
+                hobby_ids = sorted((json.loads(quelle.read_text(encoding='utf-8'))
+                                    .get('hobbys') or {})) if quelle.is_file() else []
+                detail_routes[lang][segment] = ['/%s/%s/' % (lang, segment)] + [
+                    '/%s/%s/%s/' % (lang, segment, ident) for ident in hobby_ids]
             elif kind == 'vendor':
                 # Its segment lives in the vendor view model; the catalogue
                 # words hold the display label ("Bei Händlern erhältlich").
