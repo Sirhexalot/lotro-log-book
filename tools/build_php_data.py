@@ -1352,6 +1352,10 @@ def load_item_context(builder, model, lang):
             '%s fehlt; Katalog mit python3 -m llb.catalogue.items neu bauen'
             % variant_path)
     variant_groups = json.loads(variant_path.read_text(encoding='utf-8')).get('groups') or {}
+    hobbys = {}
+    hobbys_datei = DATEN / 'hobbys.json'
+    if hobbys_datei.is_file():
+        hobbys = json.loads(hobbys_datei.read_text(encoding='utf-8'))
     return ItemContext(builder, ITEM_DETAILS, ITEM_SETS, ITEM_LABELS, ITEM_TYPEN,
                        vorkommen, boni, boni_labels, referenz, ITEM_FULL, DAMAGE_TYPES.get(lang, {}),
                        vendor_ids=set((VENDOR_SOURCE or {}).get('vendors') or {}),
@@ -1361,7 +1365,7 @@ def load_item_context(builder, model, lang):
                                       for vid, v in ((VENDOR_SOURCE or {}).get('vendors') or {}).items()},
                          skalierung=ITEM_SKALIERUNG, werte_tabelle=ITEM_WERTE,
                          catalog_sources=catalog_sources,
-                         variant_groups=variant_groups)
+                         variant_groups=variant_groups, hobbys=hobbys)
 
 
 DEED_CATEGORIES: dict | None = None

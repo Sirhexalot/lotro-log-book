@@ -1158,7 +1158,8 @@ class ItemContext:
                  vendor_names: dict | None = None, barter: dict | None = None,
                  skalierung: dict | None = None, werte_tabelle: dict | None = None,
                  catalog_sources: dict | None = None,
-                 variant_groups: dict | None = None):
+                 variant_groups: dict | None = None,
+                 hobbys: dict | None = None):
         self.builder = builder
         self.details = details
         self.sets = sets
@@ -1174,6 +1175,10 @@ class ItemContext:
         self.vendor_ids = {str(v).upper() for v in (vendor_ids or ())}
         self.vendor_names = {str(k).upper(): v for k, v in (vendor_names or {}).items()}
         self.catalog_sources = catalog_sources or {}
+        # Hobby find areas: item id -> rows from tools/build_hobbys.py.
+        self.hobbys = (hobbys or {}).get('item_sources') or {}
+        self.hobby_names = {entry.get('key'): entry.get('name')
+                            for entry in ((hobbys or {}).get('hobbys') or {}).values()}
         self.variant_members = {}
         for representative, members in (variant_groups or {}).items():
             available = sorted({str(member).upper() for member in members
@@ -1641,6 +1646,21 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
     if crafted_by:
         where_groups.append({'label': w['source_crafting'], 'entries': crafted_by,
                              'filter': 'recipes'})
+    hobby_source = (getattr(ctx, 'hobbys', {}) or {}).get(ident)
+    if hobby_source:
+        hobby_entries = []
+        for row in hobby_source.get('regions') or []:
+            hobby_name = ((ctx.hobby_names or {}).get(row.get('hobby')) or {}).get(lang) or ''
+            window = ''
+            if row.get('min') is not None and row.get('max') is not None:
+                window = '%s %s–%s' % (w['proficiency'], row['min'], row['max'])
+            teile = [hobby_name, window]
+            hobby_entries.append({'text': row.get('gebiet') or '',
+                                  'extra': ' · '.join(teil for teil in teile if teil),
+                                  'url': row.get('url') or ''})
+        if hobby_entries:
+            where_groups.append({'label': w['source_hobby'], 'filter': None,
+                                 'entries': hobby_entries})
     vendor_entries = []
     for vendor in item.get('haendler') or []:
         names = vendor.get('name') or {}

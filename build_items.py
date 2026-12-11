@@ -461,6 +461,29 @@ def baue():
             if text:
                 e['n'][sprache] = text
 
+    # 7. Hobby-Gegenstände: Der Client belegt eine Quelle (Fundprofil), aber
+    # keine Belohnung, kein Händler und kein Rezept. Name und Grunddaten kommen
+    # aus dem neutralen Item-Katalog, damit die Seite stehen kann.
+    hobby_datei = DATEN / 'hobbys.json'
+    if hobby_datei.is_file():
+        funde = (json.loads(hobby_datei.read_text(encoding='utf-8'))
+                 .get('item_sources') or {})
+        for iid in funde:
+            # `eintrag` is shadowed by a later loop variable here; use the map.
+            e = items.setdefault(str(iid).upper(), leeres_item())
+            meta = item_meta().get(iid) or {}
+            namen = meta.get('name') or {}
+            for sprache in SPRACHEN:
+                if not e['n'].get(sprache):
+                    sauber = sauberer_name(namen.get(sprache), sprache)
+                    if sauber:
+                        e['n'][sprache] = sauber
+            if not e['q']:
+                e['q'] = seltenheit(meta.get('quality'))
+            if not e['l'] and meta.get('item_level'):
+                e['l'] = meta.get('item_level')
+        print('  Hobby-Gegenstände ergänzt: %d' % len(funde))
+
     for e in items.values():
         # Eine einzige Schreibweise für die Seltenheit, egal aus welcher Quelle.
         e['q'] = seltenheit(e.get('q'))
