@@ -18,9 +18,21 @@
 </section>
 {% endif %}
 {% if page.items %}
+{% if page.items|length > related_direct_list_max %}
+<section class="katalog-abschnitt llb-flaeche" data-hobby-filter>
+<h2>{{ t('hobbys.items') }}</h2>
+<p class="sets-count" role="status">{{ t('hobbys.count')|replace({'%s': page.items|length}) }}</p>
+<div data-filter-results>
+<ul class="mql-row-list">{% for item in page.items %}<li class="mql-row"><a class="mql-row-hit" href="{{ item.url }}"><span class="mql-row-name">{{ item.name }}</span>{% if item.meta %}<span class="mql-row-meta">{{ item.meta }}</span>{% endif %}</a></li>{% endfor %}</ul>
+</div>
+</section>
+<script type="application/json" id="hobby-filter-data">{{ page.filter|json_encode|raw }}</script>
+<script src="/hobbys-filter.js?v={{ asset_stand }}" defer></script>
+{% else %}
 <section class="katalog-abschnitt llb-flaeche"><h2>{{ t('hobbys.items') }}</h2>
 <ul class="mql-row-list">{% for item in page.items %}<li class="mql-row"><a class="mql-row-hit" href="{{ item.url }}"><span class="mql-row-name">{{ item.name }}</span>{% if item.meta %}<span class="mql-row-meta">{{ item.meta }}</span>{% endif %}</a></li>{% endfor %}</ul>
 </section>
+{% endif %}
 {% endif %}
 </article>
 {% endblock %}

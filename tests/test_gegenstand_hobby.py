@@ -23,10 +23,10 @@ class ItemHobbyGroupTest(unittest.TestCase):
         if not pfad.is_file():
             raise unittest.SkipTest('Gegenstands-Seitenmodell fehlt (build_php_data.py)')
         cls.seite = (json.loads(pfad.read_text(encoding='utf-8')).get('entities') or {}).get(ident)
+        if not cls.seite:
+            raise unittest.SkipTest('Ackergans hat kein Seitenmodell in diesem Datenstand')
 
     def test_the_bird_page_exists_with_a_hobby_group(self):
-        if not self.seite:
-            raise unittest.SkipTest('Ackergans hat kein Seitenmodell in diesem Datenstand')
         gruppen = [group for group in self.seite.get('where_groups') or []
                    if group.get('label') == 'Hobby']
         self.assertEqual(len(gruppen), 1)

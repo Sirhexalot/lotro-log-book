@@ -48,7 +48,15 @@ def hobby_view(lang: str, ident: str, entry: dict, quellen: dict) -> dict:
     gebiete = [{'text': _wert(region, 'names', lang), 'url': region.get('url') or '',
                 'items': region.get('items') or 0}
                for region in entry.get('regions') or []]
-    gegenstaende = []
+    # One pass builds the server list and the browser filter rows from the same
+    # data, so a filtered list says exactly what the page says without JS.
+    labels_region = {}
+    for region in entry.get('regions') or []:
+        namen = region.get('names') or {}
+        schluessel = region.get('karte') or ('text:' + (namen.get('en') or ''))
+        labels_region[schluessel] = namen.get(lang) or namen.get('en') or namen.get('de') or ''
+
+    gegenstaende, filter_zeilen = [], []
     for item_id in entry.get('items') or []:
         quelle = quellen.get(item_id) or {}
         item_name = _wert(quelle, 'name', lang)
@@ -56,20 +64,35 @@ def hobby_view(lang: str, ident: str, entry: dict, quellen: dict) -> dict:
             continue
         zeilen = [zeile for zeile in quelle.get('regions') or []
                   if zeile.get('hobby') == entry.get('key')]
-        teile = []
+        teile, schluessel, gebietsnamen = [], [], []
+        for zeile in zeilen:
+            namen = zeile.get('gebiet') or {}
+            key = zeile.get('karte') or ('text:' + (namen.get('en') or ''))
+            if key not in schluessel:
+                schluessel.append(key)
+            if namen.get(lang) and namen.get(lang) not in gebietsnamen:
+                gebietsnamen.append(namen.get(lang))
         for zeile in zeilen[:3]:
             stueck = _wert(zeile, 'gebiet', lang) or ''
             fenster = _fenster(zeile, lang)
             if stueck and fenster:
                 stueck = '%s (%s)' % (stueck, fenster)
             teile.append(stueck)
-        gegenstaende.append({'name': item_name,
-                             'url': '/%s/%s/%s/' % (lang, 'gegenstand' if lang == 'de'
-                                                    else 'item' if lang == 'en' else 'objet',
-                                                    item_id),
-                             'meta': ' · '.join(teil for teil in teile if teil)})
+        meta = ' · '.join(teil for teil in teile if teil)
+        url = '/%s/%s/%s/' % (lang, 'gegenstand' if lang == 'de'
+                              else 'item' if lang == 'en' else 'objet', item_id)
+        gegenstaende.append({'name': item_name, 'url': url, 'meta': meta})
+        filter_zeilen.append({'n': item_name, 'u': url, 'm': meta,
+                              'r': schluessel, 'g': gebietsnamen})
     gegenstaende.sort(key=lambda row: row['name'].lower())
+    t = texte_i18n.texte(lang, 'hobbys')
+    filter_daten = {'id': ident, 'total': len(filter_zeilen), 'rows': filter_zeilen,
+                    'labels': {'region': labels_region, 'search': t.get('search', ''),
+                               'count': t.get('count', '%s'), 'empty': t.get('empty', ''),
+                               'invalidRange': t.get('invalidRange', ''),
+                               'group': t.get('region', '')}}
     return {
+        'filter': filter_daten,
         'kind': 'hobby',
         'id': entry['id'],
         'name': name,

@@ -44,6 +44,13 @@ counter and the tabs are unchanged. Source: `ItemContext.hobbys` from
   with the proficiency each needs, the find areas with item counts and the item
   list with area and proficiency window. Template `entity/hobby.twig`, page
   models `page-hobby/` plus the entity shards the router checks.
+- From six items the list carries the shared filter (`FilterRegeln`,
+  `related_direct_list_max`): search, the **Fundgebiet** facet with counts and
+  block loading of 30. The rows ship with the page (`#hobby-filter-data`), so
+  no request is made; `web/hobbys-filter.js` mounts the component and the
+  server-rendered list stays the no-JavaScript answer. The component loads at
+  the end of the body, so the script waits for `MQL_FILTER_UI` instead of
+  relying on the defer order.
 - Sitemaps: three addresses per language (list + two hobbies).
 - The list and detail pages carry the same shell, breadcrumb and language
   switch as every other page; the detail page is a catalogue page, so it keeps

@@ -24,6 +24,21 @@ const SPRACHEN = [['de', 'hobby', 'gegenstand'], ['en', 'hobby', 'item'], ['fr',
 			assert.ok((await page.locator('h1').innerText()).trim().length > 0, lang + ': Detail ohne Titel');
 			assert.ok(await page.locator('h2').count() >= 2, lang + ': Detail ohne Abschnitte');
 			assert.ok(await page.locator('.katalog-liste li, .mql-row').count() > 0, lang + ': Detail ohne Einträge');
+			// Ab sechs Einträgen trägt die Liste den gemeinsamen Filter.
+			if (await page.locator('[data-hobby-filter]').count()) {
+				await page.waitForSelector('.filter-ui', { timeout: 10000 });
+				assert.ok(await page.locator('.filter-group[data-key="region"]').count() > 0,
+					lang + ': Gebietsfacette fehlt');
+				const suche = page.locator('.filter-ui input[type=search]');
+				await suche.fill('zzzz');
+				await suche.press('Enter');
+				await page.waitForTimeout(600);
+				assert.equal(await page.locator('[data-filter-results] .mql-row').count(), 0,
+					lang + ': Suche filtert nicht');
+				await suche.fill('');
+				await suche.press('Enter');
+				await page.waitForTimeout(400);
+			}
 			await page.goto(`${basis}/${lang}/${itemSegment}/7006E351/`, { waitUntil: 'networkidle' });
 			const text = await page.locator('body').innerText();
 			assert.match(text, lang === 'fr' ? /Passe-temps/ : /Hobby/, lang + ': Gegenstand ohne Hobby-Gruppe');

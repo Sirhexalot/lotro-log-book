@@ -56,6 +56,7 @@ wording.
 | Vendor detail (stock/barter) | minimum level → rarity → stock group | sound (22.11.2026) |
 | Instance detail, loot | level → difficulty → players | ok; no suitability |
 | Item detail "where from" | quest list as above; chests search only | ok |
+| Hobby detail (`/de/hobby/<ID>/`) | search → find area | sound: only what the export proves — one place facet with counts, rows travel with the page (11.12.2026) |
 | Search | no filters, grouped by type | type chips missing |
 | Reputation (`/de/ruf/`) | search → only started | thin |
 
