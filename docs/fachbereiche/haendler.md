@@ -239,6 +239,11 @@ a barter offer.
 
 ## Checks
 
+`tests/test_haendler_waren.py` holds the two fixes above: the six goods of
+Adela Topper and Aessoneth in DE/EN/FR (two linked, four as text, count 6), the
+client property reader, the flag on a record with it and its absence on one
+without, and the template guards for the note and the plain list. It reads the
+built data and the neutral export where they exist and skips otherwise.
 `tests/test_item_model.py` records: a barter vendor page exists in all
 three languages, its identifier is eight characters, the item page links every
 barter row, and the row does not repeat the English profession label.
