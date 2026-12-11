@@ -6,7 +6,7 @@ the [LOTRO Log Book](https://llb.sirhexalot.de) and the Magic Quest Log plugin.
 It runs only when the client actually carries new content, and it reports what
 changed before anything is published.
 
-Status as of 08.12.2026. The gate, the catalogue build and the comparison are
+Status as of 11.12.2026. The gate, the catalogue build and the comparison are
 built and tested; the export phase below is a reviewed command sheet and has not
 yet been run end to end from it. Treat the first run as a supervised run.
 
@@ -217,6 +217,9 @@ code needs editing. `--zeigen` prints what would be read. A full run takes about
 1.5 minutes and writes 38 files (~670 MB). `--check` verifies sizes and hashes
 against the manifest.
 
+This directory is the one and only catalogue of the run. Every later step reads
+it; no generator in step 5 builds it again.
+
 ## Step 2b – site assets that sit beside the catalogue
 
 Three inputs are not part of the neutral catalogue but the website reads them,
@@ -266,8 +269,17 @@ The plugin reads this repository, so it must be pushed before step 6.
 
 ## Step 5 – the website
 
-The generator chain follows `AGENTS.md` under *Build, preview and tests*. The
-patched inputs are passed explicitly where a generator still pins a date:
+The generator chain follows `AGENTS.md` under *Build, preview and tests*; the
+patched inputs are passed explicitly where a generator still pins a date (the
+export for the recipe and reward builders, the reward export itself).
+
+The neutral catalogue of step 2 is the only deed source. The language loop below
+builds the deed data with `--art taten`; `tools/build_taten_daten.py` is not part
+of the run. It used to rebuild the shared catalogue from inputs pinned to
+03.11./07.12., and on 11.12.2026 it replaced the 09.12. build: 9.051 instead of
+9.056 unique landscape quests, moved quest paths, a wrong epic assignment. The
+script now writes no catalogue unless `--neu-bauen` is given, and then refuses
+when the catalogue on disk is newer than the inputs it resolved.
 
 For an isolated release, point `LLB_CATALOGUE` to the frozen neutral catalogue
 for every stage, including the title and PHP builds. Generate the matching Lua
@@ -282,7 +294,6 @@ previous sitemap state, and point `LLB_DATA` at it for the tests.
 
 ```sh
 cd ~/Developer/Lotro/lotro-log-book
-python3 tools/build_taten_daten.py --export "$D/full-dat-en-de-fr-$RUN"
 for s in de en fr; do
   python3 build_daten.py --sprache $s
   python3 build_daten.py --sprache $s --art taten
@@ -349,6 +360,9 @@ client state.
   mix states).
 - A stage fails. Nothing is published; the published data stays as it is.
 - The working tree carries unfinished work from another session.
+- A generator refuses to write because a newer state is already on disk
+  (`tools/build_taten_daten.py` with a catalogue newer than its inputs): keep the
+  newer state and find out where it came from instead of forcing a rebuild.
 - The diff is names only and the author says no.
 - The release check refuses a missing file (`build_release.py::pruefen`).
 - Any upload step fails: stop, report, do not retry blindly — the upload
