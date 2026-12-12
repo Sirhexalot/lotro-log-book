@@ -670,12 +670,16 @@ def warband_seiten(lang: str, models: dict) -> dict | None:
     """Kampfgruppen-Bezüge für die Aufgaben- und Tatseiten.
 
     `namen` löst die verlinkten IDs zu den Namen auf, die die Seiten selbst
-    zeigen; `nennt` ist die Spoilerregel des Helfers. Ohne Kandidaten im
-    Katalog gibt es nichts zu zeigen.
+    zeigen; `nennt` ist die Spoilerregel des Helfers. `kuratiert` ist die
+    aufgelöste Familie aus `warbands.json` (Anführer, Landschaft, Tagesreset,
+    Ruf) — ohne die Datei leer, ohne Ausnahme. Ohne Kandidaten im Katalog und
+    ohne Familie gibt es nichts zu zeigen.
     """
     import kampfgruppen as kampf
     daten = kampf.laden(lang, KATALOG)
-    if not daten['quests'] and not daten['deeds']:
+    daten['kuratiert'] = kampf.kuratiert(lang, KATALOG)
+    if not daten['quests'] and not daten['deeds'] \
+            and not daten['kuratiert']['quests'] and not daten['kuratiert']['deeds']:
         return None
     marke = re.compile(r'\[[A-Za-z]{1,4}\]')
 
@@ -697,10 +701,12 @@ def write_kampfgruppen_index(target: Path, lang: str, models: dict,
                              maps: dict, catalogue: Path) -> None:
     """The filter index for the warband list.
 
-    A warband is no object of the client data, so the list is exactly the set of
-    quests and deeds the catalogue marks as candidates — nothing is inferred
-    from a name here. Rows carry the type (quest/deed) and the map path the
-    entry's own page shows; no creature name, so the list cannot spoil a leader.
+    A warband is no object of the client data. The rows are the curated family
+    from `warbands.json` (each leader's quests and deeds); a catalogue without
+    that file falls back to the candidate hint, so an older state keeps its
+    rows. Nothing is inferred from a name here. Rows carry the type
+    (quest/deed) and the map path the entry's own page shows; no creature name,
+    so the list cannot spoil a leader.
     """
     import kampfgruppen as kampf
 
@@ -714,10 +720,16 @@ def write_kampfgruppen_index(target: Path, lang: str, models: dict,
         else:
             labels['area'][str(idx)] = name
 
-    kandidaten = kampf.laden(lang, catalogue)
+    familie = kampf.kuratiert(lang, catalogue)
+    if familie['quests'] or familie['deeds']:
+        quelle = {'q': familie['quests'], 'd': familie['deeds']}
+    else:
+        # Older catalogue without the curated family: the candidate hint stays.
+        kandidaten = kampf.laden(lang, catalogue)
+        quelle = {'q': kandidaten['quests'], 'd': kandidaten['deeds']}
     rows = []
-    for art, quelle, kind in (('q', 'quests', 'quest'), ('d', 'deeds', 'deed')):
-        for ident in sorted(kandidaten[quelle]):
+    for art, kind in (('q', 'quest'), ('d', 'deed')):
+        for ident in sorted(quelle[art]):
             record = models.get(art, {}).get(ident)
             if not record:
                 continue

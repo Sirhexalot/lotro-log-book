@@ -198,22 +198,41 @@ class ViewBuilder:
 def warband_context(w, lang, quest, warband):
     """Zeile "Kampfgruppe" für den Zusammenhang einer Aufgabe.
 
+    Der Anführer steht bevorzugt als Name der kuratierten Familie (der
+    Anführer der Gruppe, nicht der Gegnertitel der Kante); nennt der sichtbare
+    Titel ihn nicht oder fehlt die Familie, bleibt die Kante die Rückfallebene.
+    Tagesreset und Ruf der Familie sind weitere Einträge derselben Zeile.
     Der Anführer steht nur offen, wenn der sichtbare Titel ihn schon nennt —
     sonst bliebe er eine neue Spoiler-Aussage vor den aufgeklappten Zielen.
     """
     if not warband:
         return []
-    eintrag = (warband.get('quests') or {}).get(quest['i'])
-    if not eintrag:
+    eintrag = (warband.get('quests') or {}).get(quest['i']) or {}
+    familie = (((warband.get('kuratiert') or {}).get('quests') or {})
+               .get(quest['i']) or {})
+    if not eintrag and not familie:
         return []
+    titel = quest.get('n') or ''
     teile = []
-    for gegner in eintrag.get('ziele') or []:
-        titel = (warband.get('mobs') or {}).get(gegner) or {}
-        name = titel.get(lang) or titel.get('en') or ''
-        if name and warband['nennt'](quest.get('n') or '', name):
-            teile.append({'url': None,
-                          'text': '%s %s' % (w['warband_leader'], name)})
-            break
+    leiter = familie.get('leiter') or ''
+    if leiter and warband['nennt'](titel, leiter):
+        teile.append({'url': None,
+                      'text': '%s %s' % (w['warband_leader'], leiter)})
+    else:
+        for gegner in eintrag.get('ziele') or []:
+            titel_mob = (warband.get('mobs') or {}).get(gegner) or {}
+            name = titel_mob.get(lang) or titel_mob.get('en') or ''
+            if name and warband['nennt'](titel, name):
+                teile.append({'url': None,
+                              'text': '%s %s' % (w['warband_leader'], name)})
+                break
+    if familie.get('taeglich'):
+        teile.append({'url': None, 'text': w['daily']})
+    ruf = familie.get('ruf') or {}
+    if ruf.get('name'):
+        teile.append({'url': None,
+                      'text': '%s: %s (%s %s)' % (w['reputation'], ruf['name'],
+                                                  w['level'], ruf['stufe'])})
     for tat in eintrag.get('taten') or []:
         name = (warband.get('namen') or {}).get(tat)
         if name:

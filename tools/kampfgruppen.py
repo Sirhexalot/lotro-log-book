@@ -12,6 +12,11 @@ Gelesen wird der neutrale Katalog (`LLB_CATALOGUE`, sonst
 `~/.cache/llb-catalogue`): `catalogue.json` für das Merkmal,
 `edges-<sprache>.json` für die Kanten, `mobs.json` für den Gegnernamen. Nichts
 wird aus einem Namen geschlossen; fehlt eine Kante, fehlt der Bezug.
+
+Seit dem Katalogschritt `warbands` trägt derselbe Ordner eine kuratierte
+Familie (`warbands.json`, Objekt nach Anführer-ID). Sie nennt je Aufgabe und
+Tat den Anführer, die Landschaft, den Tagesreset und den Ruf; die Kanten
+bleiben als Rückfallebene. Fehlt die Datei, baut alles wie zuvor.
 """
 from __future__ import annotations
 
@@ -109,6 +114,65 @@ def laden(sprache: str, katalog: Path | str | None = None) -> dict:
             mob = (mobs.get('mobs') or {}).get(gegner)
             if mob:
                 ergebnis['mobs'][gegner] = _namen(mob)
+    _caches[schluessel] = ergebnis
+    return ergebnis
+
+
+def kuratiert(sprache: str, katalog: Path | str | None = None) -> dict:
+    """Die kuratierte Kampfgruppen-Familie, nach Aufgabe und Tat aufgelöst.
+
+    Rückgabe::
+
+        {'quests': {id: {'leiter': str, 'landschaft': str, 'taeglich': bool,
+                         'ruf': {'name': str, 'stufe': int} | None}},
+         'deeds':  {…}}
+
+    `warbands.json` ist optional, wie die Kanten: ein Katalog ohne die Datei
+    liefert leere Dicts, damit Seiten und Liste ohne die Felder bauen. Ein
+    fehlendes `daily_reset` heißt „nicht täglich“, ein fehlender `deeds`-
+    Schlüssel „keine belegte Tat“, ein fehlendes `reputation` „kein belegter
+    Ruf“ — nichts davon wird als 0 oder „unbekannt“ erfunden. Nennt eine Tat
+    mehrere Anführer, gilt der erste in ID-Reihenfolge; die Namen sind
+    ohnehin dieselben.
+    """
+    pfad = Path(katalog) if katalog is not None else KATALOG
+    schluessel = ('kuratiert', str(pfad), sprache)
+    if schluessel in _caches:
+        return _caches[schluessel]
+    ergebnis = {'quests': {}, 'deeds': {}}
+    daten = _lies(pfad / 'warbands.json') or {}
+    anfuehrer = daten.get('warbands') if isinstance(daten, dict) else None
+    if not isinstance(anfuehrer, dict):
+        _caches[schluessel] = ergebnis
+        return ergebnis
+
+    def namensfeld(ort):
+        namen = (ort or {}).get('name')
+        if not isinstance(namen, dict):
+            return ''
+        return _klartext(namen.get(sprache) or namen.get('en'))
+
+    for ident in sorted(anfuehrer):
+        eintrag = anfuehrer[ident]
+        if not isinstance(eintrag, dict):
+            continue
+        ruf = eintrag.get('reputation') or {}
+        ruf_name = namensfeld(ruf)
+        stufe = ruf.get('tier')
+        wert = {
+            'leiter': namensfeld(eintrag),
+            'landschaft': _klartext(((eintrag.get('area') or {}).get('labels') or {})
+                                    .get(sprache)
+                                    or ((eintrag.get('area') or {}).get('labels') or {})
+                                    .get('en')),
+            'taeglich': bool(eintrag.get('daily_reset')),
+            'ruf': ({'name': ruf_name, 'stufe': stufe}
+                    if ruf_name and stufe else None),
+        }
+        for quest in eintrag.get('quests') or []:
+            ergebnis['quests'].setdefault(str(quest), wert)
+        for deed in eintrag.get('deeds') or []:
+            ergebnis['deeds'].setdefault(str(deed), wert)
     _caches[schluessel] = ergebnis
     return ergebnis
 
