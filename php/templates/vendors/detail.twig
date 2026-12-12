@@ -57,6 +57,18 @@
 {% else %}<ul class="gs-ergebnis">{% for item in vendor.items %}<li>{% if item.url %}<a class="gs-zeile" href="{{ item.url }}">{% else %}<span class="gs-zeile">{% endif %}<span class="gs-name">{{ item.name }}</span>{% if item.level %}<span class="gs-meta">{{ gw.level }} {{ item.level }}</span>{% endif %}{% if item.url %}</a>{% else %}</span>{% endif %}</li>{% endfor %}</ul>
 {% endif %}{% endif %}
 {% if vendor.offer_total %}<h2>{{ gw.barter_offers }}</h2>
+{# The client gates a whole barter list (faction and standing, level, event),
+   not a single offer. Only lists that state a requirement appear here. #}
+{% set bedarf_gruppen = vendor.offers|filter(gruppe => gruppe.requires is not empty) %}
+{% if bedarf_gruppen %}<div class="vendor-barter-requires"><h3>{{ gw.requires }}</h3>
+{% for group in bedarf_gruppen %}{% for bedarf in group.requires %}{% set zeilen = [] %}
+{% if group.profile %}<p class="vendor-barter-list">{{ group.profile }}</p>{% endif %}
+{% if bedarf.faction is defined %}{% set zeilen = zeilen|merge([{'label': gw.faction, 'text': bedarf.faction.name, 'url': bedarf.faction.url}]) %}{% endif %}
+{% if bedarf.faction is defined and bedarf.faction.tier is not null %}{% set zeilen = zeilen|merge([{'label': gw.tier_label, 'text': (bedarf.faction.tier_label ? bedarf.faction.tier_label : gw.tier|replace({'%s': bedarf.faction.tier}))}]) %}{% endif %}
+{% if bedarf.min_level is defined %}{% set zeilen = zeilen|merge([{'label': gw.min_level, 'text': bedarf.min_level}]) %}{% endif %}
+{% for event in bedarf.events|default([]) %}{% set zeilen = zeilen|merge([{'label': gw.event_label, 'text': event}]) %}{% endfor %}
+{{ fakten.liste(zeilen) }}{% endfor %}{% endfor %}
+</div>{% endif %}
 <div class="vendor-barter" data-tausch-root data-filter-area="haendler-tausch">
 <div class="gs-ergebnis" data-filter-results><ul class="gs-ergebnis">
 {# Without JavaScript the note below promises the first 50 entries: the list

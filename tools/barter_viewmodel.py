@@ -4,6 +4,7 @@ from __future__ import annotations
 from build_katalogseiten import route
 from giver_viewmodel import area_of, region_of
 from itemnamen import sauberer_name
+from barter_bedingungen import fuer_seite
 
 try:
     import texte_i18n
@@ -155,6 +156,10 @@ def barter_pages(daten: dict, lang: str, haendler: dict, maps: dict,
             'name': name,
             'vendors': vendors,
             'offers': offers,
+            # The list's own access requirements (faction and tier, minimum
+            # level, event). The client states them on the profile, not on a
+            # single offer; empty for a list that states none.
+            'requires': fuer_seite(profile.get('requires'), lang),
             'total': len(offers),
             'costs': sorted(costs.values(), key=lambda row: row['text'].casefold()),
             'goods': sorted(goods.values(), key=lambda row: row['text'].casefold()),

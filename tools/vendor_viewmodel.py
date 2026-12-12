@@ -16,6 +16,7 @@ except ImportError:
     from . import texte_i18n
 from build_katalogseiten import route
 from giver_viewmodel import _place_view, area_of, chain_of, place_label, region_of
+from barter_bedingungen import fuer_seite
 
 
 def preiswort(lang: str) -> str:
@@ -88,6 +89,7 @@ def angebote(vendor: dict, lang: str, items: dict, source: dict) -> list:
         return []
     namen = source.get('barterNames') or {}
     profile = source.get('barterProfiles') or {}
+    requires = source.get('barterRequires') or {}
     gruppen = {}
     for eintrag in roh:
         ware = []
@@ -113,9 +115,20 @@ def angebote(vendor: dict, lang: str, items: dict, source: dict) -> list:
                           'scales': wort,
                           'url': route(lang, 'i', item_id) if item_id in items else None})
         name = (profile.get(eintrag.get('profile')) or {}).get(lang) or ''
-        gruppe = gruppen.setdefault(name, {'profile': name, 'rows': []})
+        gruppe = gruppen.setdefault(name, {'profile': name, 'rows': [],
+                                           'requires': [], '_seen': set()})
         gruppe['rows'].append({'give': preis, 'receive': ware})
+        # The list's requirements belong to the counter, not to the offer.
+        # Two profiles of the same name share a group; the same requirement
+        # stands once.
+        bedarf = fuer_seite(requires.get(eintrag.get('profile')), lang)
+        if bedarf:
+            kennung = json.dumps(bedarf, sort_keys=True, ensure_ascii=False)
+            if kennung not in gruppe['_seen']:
+                gruppe['_seen'].add(kennung)
+                gruppe['requires'].append(bedarf)
     for gruppe in gruppen.values():
+        gruppe.pop('_seen', None)
         gruppe['rows'].sort(key=lambda row: (schluessel(str(row['receive'][0]['name'])),
                                              row['receive'][0]['id']))
     return sorted(gruppen.values(),

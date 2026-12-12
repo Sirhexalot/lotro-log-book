@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
+from barter_bedingungen import bedingungen, fraktionen  # noqa: E402
 from itemnamen import sauberer_name  # noqa: E402
 from platzhalter import ist_platzhalter  # noqa: E402
 
@@ -62,6 +63,7 @@ def baue() -> dict:
     zerlegung = (lade(ZERLEGUNG, {}) or {}).get('results') or {}
     behaelter = (lade(BEHAELTER, {}) or {}).get('behaelter') or {}
 
+    fraktion_rows = fraktionen()
     namen = dict(barter.get('names') or {})
     for vid, eintrag in items.items():
         namen.setdefault(vid, eintrag.get('n') or {})
@@ -163,6 +165,10 @@ def baue() -> dict:
             'goods': sorted(set(goods)),
             'min_level': min(levels) if levels else None,
             'max_level': max(levels) if levels else None,
+            # What the list itself requires (faction and tier, minimum level,
+            # world-event condition) - an empty object for a list that states
+            # nothing, so no page shows an invented requirement.
+            'requires': bedingungen(profile.get('requires'), fraktion_rows),
         }
 
     costs = {}

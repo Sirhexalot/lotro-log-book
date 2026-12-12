@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from platzhalter import ist_platzhalter  # noqa: E402
 from itemnamen import sauberer_name  # noqa: E402
+from barter_bedingungen import bedingungen, fraktionen  # noqa: E402
 
 KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache/llb-catalogue'))
 VENDORS = KATALOG / 'vendors.json'
@@ -251,6 +252,14 @@ def main() -> int:
             for ident in used_profiles
             if not ist_platzhalter((profiles.get(ident) or {}).get('name'))}
         payload['barterNames'] = barter.get('names') or {}
+        # The requirements of a barter list sit on the profile: the client
+        # gates the whole counter, not a single offer. Only what resolves is
+        # stored, so a page shows nothing rather than a guess.
+        fraktion_rows = fraktionen()
+        payload['barterRequires'] = {
+            ident: rows for ident in used_profiles
+            if (rows := bedingungen((profiles.get(ident) or {}).get('requires'),
+                                    fraktion_rows))}
     ziel = getattr(args, 'ziel', None) or (ROOT / 'daten/haendler.json')
     ziel.parent.mkdir(parents=True, exist_ok=True)
     ziel.write_text(

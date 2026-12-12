@@ -1,5 +1,6 @@
 {% extends 'layout.twig' %}
 {% import 'entity/_header.twig' as heading %}
+{% import 'components/fakten.twig' as fakten %}
 {% block inhalt %}
 <article class="giver-detail entity-detail-layout">
 {{ heading.detail('barter', lang, w, page.name, entity_symbol, '', '', entity_filter_url, entity_filter_label) }}
@@ -11,6 +12,20 @@
 <li><a class="gs-zeile" href="{{ vendor.url }}"><span class="gs-name">{{ vendor.name }}</span>{% if vendor.area %}<span class="gs-meta">{{ vendor.area }}</span>{% endif %}</a></li>
 {% endfor %}
 </ul>
+</section>
+{% endif %}
+{# What the client requires for the whole list - faction and tier, minimum
+   level, event condition. It sits on the profile, not on one offer. A list
+   without an evidenced requirement has no key, so no block is drawn. #}
+{% if page.requires %}
+<section class="katalog-abschnitt llb-flaeche">
+<h2>{{ gw.requires }}</h2>
+{% set bedarf = [] %}
+{% if page.requires.faction is defined %}{% set bedarf = bedarf|merge([{'label': gw.faction, 'text': page.requires.faction.name, 'url': page.requires.faction.url}]) %}{% endif %}
+{% if page.requires.faction is defined and page.requires.faction.tier is not null %}{% set bedarf = bedarf|merge([{'label': gw.tier_label, 'text': (page.requires.faction.tier_label ? page.requires.faction.tier_label : gw.tier|replace({'%s': page.requires.faction.tier}))}]) %}{% endif %}
+{% if page.requires.min_level is defined %}{% set bedarf = bedarf|merge([{'label': gw.min_level, 'text': page.requires.min_level}]) %}{% endif %}
+{% for event in page.requires.events|default([]) %}{% set bedarf = bedarf|merge([{'label': gw.event_label, 'text': event}]) %}{% endfor %}
+{{ fakten.liste(bedarf) }}
 </section>
 {% endif %}
 <section class="katalog-abschnitt llb-flaeche">
