@@ -8,9 +8,9 @@ build did not: warband (`warbands.json`, 84 leaders), mission
 (`missions.json`, 415), relic (`relics.json`, 706) and the barter requirement
 rows in `vendors.json` (`barter.profiles.*.requires`).
 
-Everything below lives outside the repository in `~/.cache`. A folder here is
-either a **recipe** (regenerate it with the command in the table) or an **open
-question** — never a source of truth on its own.
+Everything below lives outside the repository in `~/.cache`. Every folder under
+*Kept* is a recipe — regenerate it with the command in the table — and a folder
+under *Deleted* can go without loss.
 
 ## Kept
 
@@ -54,21 +54,35 @@ versions of the same family. The list of removed paths with sizes is
 | `llb-catalogue-familie`, `llb-catalogue-ohne-familie` | 0 B | symlink farms onto `llb-catalogue` used as `--data` views |
 | `llb-wt-stand`, `llb-wt-suite` | 3,2 MB, 2,1 MB | exporter worktrees on `fix/stand-kanten-und-barter` and `fix/rote-tests-enums-items-loot`, both clean; the branches stay on `origin` |
 
-## Open — not deleted
+### Second pass, after the reproducibility check
 
-| Path | Size | Question |
+These were held back as open questions until a clean build proved the published
+stand is reproducible; then they went as well (15,3 GB). Their removal is in
+the same TSV.
+
+| Path | Size | Why it could go |
 |---|---|---|
-| `llb-catalogue-2026-12-12b` | 740 MB | the before-state of the barter change (differs from the published stand in `vendors.json` only). Comparison base for one review; the diff report of that run lives in `llb-datenlauf` |
-| `llb-catalogue-2026-12-12` | 740 MB | the same build before `relics.json` and the last `vendors.json` |
 | `llb-stand` | 7,1 GB | website-wide backup archive of 11.12 (`weltkarte-stand-20261211-1916.tar.zst`) |
-| `llb-php/datenlauf-2026-12-11`, `llb-php/phpdata-20261209`, `llb-php/npc-phpdata` | 2,3 GB each | older preview data folders; superseded by `phpdata` and `release-data` |
+| `llb-php/datenlauf-2026-12-11`, `llb-php/phpdata-20261209`, `llb-php/npc-phpdata` | 2,3 GB each | older preview data folders, superseded by `phpdata` and `release-data` |
+| `llb-catalogue-2026-12-12b` | 740 MB | the before-state of the barter change, differing from the published stand in `vendors.json` only; the diff report of that run stays in `llb-datenlauf` |
+| `llb-catalogue-2026-12-12` | 740 MB | the same build before `relics.json` and the last `vendors.json` |
 | `llb-barter-work`, `llb-relikte-work` | 8,1 MB, 1,0 MB | single exported records (`profiles-client.json`, `class2219.json`) that a probe read |
 
-The cache held 24 GB in `llb-php` before this cleanup and 14 GB after, and
-`llb-wt-*` no longer exists; the published catalogue is untouched and
-reproducible from `llb-catalogue-2026-12-13` plus `llb-sha-2026-12-13.txt`.
-A rebuild today does **not** return the published bytes for `edges-*`,
-`hobbies.json` and `vendors.json`: the exporter working tree and two inputs
-moved on after the build (17 fewer edges, 11 more unresolved, the
-`Title_String` fix in `hobbies.py`), so the folder, not a fresh run, is the
-record of what was published.
+## Is the published stand reproducible?
+
+Yes, and only from unmodified code. A clean detached worktree on
+`origin/main` (`d0a7ae8`) built with the input snapshot
+`~/.cache/llb-eingaben-2026-12-12` returns all 54 families plus
+`manifest.json` byte for byte identical to `llb-catalogue-2026-12-13`; the
+receipt with the hashes is `~/.cache/llb-backup/repro-pruefung-2026-12-12.txt`.
+
+The shared checkout does **not**, and the reason is its own state, not the
+generator: it stands on `4b05df1`, eleven commits behind `origin/main`, and
+carries one uncommitted edit in `llb/catalogue/hobbies.py`
+(`Title_Name` → `Title_String`). Both are visible in the output — edges from
+`5d3ffdc` (edges only after the mob table), vendors from `7731d16` and
+`3175254`, `item-stats.json` from `e77eb70`, the two hobby titles from the
+edit. So `llb-catalogue-2026-12-13` stays the record, and a rebuild belongs in
+a worktree of `origin/main`, never in the shared checkout.
+
+The cache went from about 72 GB to 46 GB in total; `llb-php` from 24 GB to 7 GB.
