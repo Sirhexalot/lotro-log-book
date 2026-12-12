@@ -296,33 +296,71 @@ source in `build_items.py` and adds items without a documented way to obtain the
 Build PHP data and labels into the same isolated directory, using a copy of the
 previous sitemap state, and point `LLB_DATA` at it for the tests.
 
+**The Lua catalogues stand beside the neutral one, not inside it.** `build_referenz.py`,
+`build_belohnungen.py` and `build_suche.py` read `Quests_<sprache>.lua`,
+`Deeds_<sprache>.lua` and `QuestDetails_<sprache>_<n>.lua` from the directory
+`LLB_CATALOGUE` names, but the published catalogue repository ships no Lua. Write
+them from the same frozen catalogue into a directory of their own and have the
+run point at an assembly that links both, so the frozen catalogue stays untouched:
+
+```sh
+X="$HOME/Developer/Lotro/lotro-dat-exporter"
+LUA="$HOME/.cache/llb-php/lua-$RUN"
+FARM="$HOME/.cache/llb-php/datenlauf-lua-$RUN"
+(cd "$X" && python3 -m llb.writers.lua_writer --catalogue "$KAT" --output "$LUA")
+mkdir -p "$FARM"
+ln -sf "$KAT"/*.json "$FARM"/
+ln -sf "$LUA"/*.lua "$FARM"/
+export LLB_CATALOGUE="$FARM"
+```
+
+The chain below builds the whole site data from that catalogue. `tools/build_texte.py`
+keeps the wording catalogue `i18n/<sprache>.json` current (`--js` regenerates the
+two browser assets when words changed); `tools/build_gegenstand_erkennung.py`
+rebuilds the recognition base `daten/gegenstand-erkennung.json` and its shards
+after `build_gegenstandssuche.py`, because the finder payload is one of its inputs;
+`tools/build_php_labels.py` copies `labels.json` **and** `i18n/<sprache>.json`
+into the PHP data directory, which `tests/test_texte_i18n.py` compares against
+the repository.
+
 ```sh
 cd ~/Developer/Lotro/lotro-log-book
+python3 tools/build_texte.py --js
 for s in de en fr; do
-  python3 build_daten.py --sprache $s
-  python3 build_daten.py --sprache $s --art taten
+  python3 build_daten.py --sprache $s --katalog "$KAT" --fortschritt /nonexistent
+  python3 build_daten.py --sprache $s --art taten --katalog "$KAT" --fortschritt /nonexistent
   python3 build_rezepte.py --sprache $s
-  python3 build_belohnungen.py --sprache $s --export "$D/full-dat-en-de-fr-$RUN" \
-      --rewards "$D/rewards-$RUN"
+  ../MagicQuestLog/.venv/bin/python build_belohnungen.py --sprache $s --katalog "$KAT" \
+      --export "$D/full-dat-en-de-fr-$RUN" --rewards "$D/rewards-$RUN"
 done
-LLB_CATALOGUE="$HOME/.cache/llb-catalogue" python3 build_titel.py
+python3 build_titel.py
 python3 build_items.py
 python3 build_gegenstandssuche.py
-python3 build_referenz.py
-python3 build_notizen.py && python3 build_vorkommen.py && python3 build_suche.py
+python3 tools/build_gegenstand_erkennung.py
+../MagicQuestLog/.venv/bin/python build_referenz.py
+python3 build_notizen.py && python3 build_vorkommen.py
+../MagicQuestLog/.venv/bin/python build_suche.py --katalog "$KAT"
 python3 tools/build_gebiete.py && python3 tools/build_epik.py
 python3 tools/build_truhen.py && python3 tools/build_tauschwaren.py
 python3 tools/build_npc_identitaeten.py && python3 build_auftraggeber.py
-python3 tools/build_haendler.py && python3 tools/build_landmarken.py
-python3 tools/build_fraktionen.py && python3 tools/build_instanzen.py
+python3 tools/build_haendler.py && python3 tools/build_haendler_karte.py
+python3 tools/build_landmarken.py
+python3 tools/build_fraktionen.py && python3 tools/build_instanzen.py --katalog "$KAT/instances.json"
 python3 tools/build_klassen_guides.py && python3 tools/build_class_data.py
 python3 tools/build_ratwerte.py && python3 tools/build_rat_sets.py
 python3 tools/build_reise_orte.py && python3 build_reise.py
-python3 tools/build_reittiere.py && python3 build_icons.py
-python3 tools/build_php_data.py --ziel "$HOME/.cache/llb-php/phpdata" --sprache alle
+python3 tools/build_reittiere.py --katalog "$KAT" && python3 build_icons.py
+python3 tools/build_php_data.py --ziel "$HOME/.cache/llb-php/phpdata" --sprache alle \
+    --sitemap-state "$HOME/.cache/llb-php/sitemap-state.json.gz"
+python3 tools/build_php_labels.py --ziel "$HOME/.cache/llb-php/phpdata/labels.json"
 python3 tools/veroeffentlichen.py --ziel "$HOME/.cache/llb-release/current" \
     --daten "$HOME/.cache/llb-php/phpdata" --upload
 ```
+
+The two checks that pin these steps: `python3 -m unittest tests.test_gegenstand_erkennung`
+(finder payload ⊆ recognition base) and `LLB_PHP_DATA=… python3 -m unittest
+tests.test_texte_i18n` (the PHP copy equals `i18n/`). Run them against the data
+directory the run wrote, not against a stale `phpdata/`.
 
 `veroeffentlichen.py` builds the release, uploads it, clears the Twig cache and
 runs the live gate. It refuses to start without `--upload`. The full address run
