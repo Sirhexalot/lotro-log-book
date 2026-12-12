@@ -123,8 +123,11 @@ class LandmarkFilterTest(unittest.TestCase):
         self.assertEqual(treffer, 1)          # „Alter Süßgrashof“ in Breeland
         # Numbers of the built data. Since 23.11.2026 the landblock resolver
         # names the landscape of a landmark, so an interior no longer borrows a
-        # landscape map: Eriador 863 → 829, West Rohan 58 → 56.
-        self.assertEqual(region, 829)         # Eriador
+        # landscape map: Eriador 863 → 829, West Rohan 58 → 56. Since 11.12.2026
+        # the builder hides the developers' placeholders (tools/platzhalter.py):
+        # the catalogue of 09.12.2026 holds 36 "TBD - …" landmarks, 33 of them
+        # in Eriador, so Eriador 829 → 796 and the index 2.809 → 2.773 rows.
+        self.assertEqual(region, 796)         # Eriador
         self.assertEqual(gebiet, 51)          # Breeland
         self.assertEqual(mit, 1874)
         self.assertEqual(nichts, 0)
