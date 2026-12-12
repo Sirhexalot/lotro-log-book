@@ -6,6 +6,10 @@ the [LOTRO Log Book](https://llb.sirhexalot.de) and the Magic Quest Log plugin.
 It runs only when the client actually carries new content, and it reports what
 changed before anything is published.
 
+Published stand: **2026-12-13**, data catalogue commit `2497a31` (55 files,
+50,8 MB packed), with the four new families warband, mission, relic and barter
+requirement. What stays in `~/.cache` after that run: [cache state](cache-stand.md).
+
 Status as of 11.12.2026. The gate, the catalogue build and the comparison are
 built and tested; the export phase below is a reviewed command sheet and has not
 yet been run end to end from it. Treat the first run as a supervised run.
