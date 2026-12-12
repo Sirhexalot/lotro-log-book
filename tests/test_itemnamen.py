@@ -2,8 +2,10 @@
 
 The DAT renderer leaves `${PLAYERNAME:…|…}` choices, `\\q` quote markers and
 `[n]` tags in the strings. These checks pin the cases that were visible on the
-site – a search list showing "\Essenz des lebhaften Erkunders"-Kiste and
+site – a search list showing "\\Essenz des lebhaften Erkunders"-Kiste and
 "${PLAYERNAME:Erkunder|Erkunderin} von Ghân-gharâf".
+The client also spells the marker with a slash or in the other order; those
+cases are pinned below with the item they come from.
 """
 import sys
 import unittest
@@ -23,6 +25,48 @@ class ItemNamenTests(unittest.TestCase):
         self.assertEqual(
             sauberer_name('Schaden bei \\Stechen\\q', 'de'),
             'Schaden bei \u201eStechen\u201c')
+
+    def test_a_slash_is_the_same_marker_as_a_backslash(self):
+        # Client texts: `Titre : /qBienveillance incarnée/q` (700708F3, fr) and
+        # `Meloden /qJulfeierq` (7007811B, de) – the second lost the slash of
+        # its closing marker, and "Julfeier" + q is no word.
+        self.assertEqual(
+            sauberer_name('Titre : /qBienveillance incarnée/q[m]', 'fr'),
+            'Titre : \u00ab\u00a0Bienveillance incarnée\u00a0\u00bb')
+        self.assertEqual(sauberer_name('Meloden /qJulfeierq', 'de'),
+                         'Meloden \u201eJulfeier\u201c')
+        # One string may mix both spellings: the client's own objective text
+        # of 700661F5 opens with `\q` and closes with `/q`.
+        self.assertEqual(
+            sauberer_name('Schließe \\qSpinnen-Bezwinger des Westens/q ab', 'de'),
+            'Schließe \u201eSpinnen-Bezwinger des Westens\u201c ab')
+
+    def test_the_markers_two_characters_may_stand_in_the_other_order(self):
+        # `Melodie q\Düsterwald\q` and `Melodie q\Thal\q` (7004DCEE,
+        # 7004DCF8) used to become "Melodie q„Düsterwald“".
+        self.assertEqual(sauberer_name('Melodie q\\Düsterwald\\q', 'de'),
+                         'Melodie \u201eDüsterwald\u201c')
+        self.assertEqual(sauberer_name('Melodie q\\Thal\\q', 'de'),
+                         'Melodie \u201eThal\u201c')
+
+    def test_real_slashes_and_real_q_survive(self):
+        """Only the marker is markup; a slash and a q of a word are text."""
+        # A slash is the client's path separator, also in front of a q.
+        for text in ['Use entity/item/quest/test/itq_generic_quest_item.wc',
+                     'The people of Iraq/Iran',
+                     'Shatarkha\u2019s Chest - Solo/Duo',
+                     'Titel: Leidbringer/in']:
+            self.assertEqual(sauberer_name(text, 'en'), text)
+        # A name that ends in a q of its own keeps it – the closing-marker rule
+        # needs an open marker and never fires on plain text.
+        self.assertEqual(sauberer_name('Melodien aus Iraq', 'de'),
+                         'Melodien aus Iraq')
+        self.assertEqual(sauberer_name('\\qLied\\q aus Iraq', 'de'),
+                         '\u201eLied\u201c aus Iraq', 'geschlossene Marke bleibt')
+        # An unmatched backslash stays the marker with its q lost (documented
+        # export damage), it is not a path.
+        self.assertEqual(sauberer_name('\\Essenz des Erkunders\\q-Kiste', 'de'),
+                         '\u201eEssenz des Erkunders\u201c-Kiste')
 
     def test_player_name_choice_takes_one_variant(self):
         self.assertEqual(
