@@ -10,6 +10,15 @@ Published stand: **2026-12-13**, data catalogue commit `2497a31` (55 files,
 50,8 MB packed), with the four new families warband, mission, relic and barter
 requirement. What stays in `~/.cache` after that run: [cache state](cache-stand.md).
 
+The website went live from the same run on 13.12.2026: build of 133.132 files
+and 3.580,9 MB under `~/.cache/llb-release/current`, live version `3e6eb817ec`,
+Twig cache replaced. The upload broke twice on passive FTPS data connections
+(broken pipe after 2.443 of 3.078 files, then a socket timeout during the
+journal's remote re-check); the rest went up over the parallel path of
+[upload.md](upload.md) and the component state was written once with the same
+merge. All 133.132 manifest files were then verified by size on the server and
+the uploader reported no open file; nothing was rolled back.
+
 Status as of 11.12.2026. The gate, the catalogue build and the comparison are
 built and tested; the export phase below is a reviewed command sheet and has not
 yet been run end to end from it. Treat the first run as a supervised run.

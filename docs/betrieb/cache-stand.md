@@ -21,7 +21,7 @@ under *Deleted* can go without loss.
 | `llb-sha-2026-12-13.txt` | 8 KB | sha256 and byte size of every family of the published build | `cd ~/.cache/llb-catalogue-2026-12-13 && shasum -a 256 *.json` |
 | `llb-eingaben-2026-12-12` | 3,5 MB | symlink snapshot of the input folders the build resolved | `cd lotro-dat-exporter && python3 -m llb.catalogue.all --data ~/Developer/Lotro/lotro-data --zeigen` |
 | `llb-datenlauf` | 91 MB | gate state (`stand.json`), per-run diffs and baselines | `python3 tools/datenlauf.py stand --setzen --notiz "Katalog <date>"` |
-| `llb-release` | 3,8 GB | the last website release build (upload source) | `python3 tools/build_release.py` |
+| `llb-release` | 7,6 GB | `current/` is the published website build of 13.12.2026 (133.132 files / 3.580,9 MB, upload source); beside it the build of 12.12.2026 stays as the previous published state | `python3 tools/build_release.py --ziel ~/.cache/llb-release/current --daten ~/.cache/llb-php/datenlauf5-2026-12-12` |
 | `llb-php/phpdata`, `llb-php/release-data` | 2,3 GB each | preview data and the frozen release data | `python3 tools/build_php_data.py --ziel ~/.cache/llb-php/phpdata --sprache alle` |
 | `llb-dist` | 17 MB | plugin archive `MagicQuestLog-0.7.0.zip` | `MagicQuestLog/tools/make_release.py` |
 | `llb-backup` | 61 MB | saved patches and copies of states that had to go | — |
