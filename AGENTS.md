@@ -1,6 +1,8 @@
 # LOTRO Log Book – web project
 
-Status as of 08.11.2026. These instructions apply to the `lotro-log-book` repository, **not to the game plugin**. Older website notes in `../AGENTS.md` are history; work on the website follows this project-level status.
+## Model choice
+
+Model choice is settled globally (`~/.config/opencode/AGENTS.md`): the lead runs on `openai/gpt-6-luna` or OpenRouter DeepSeek, child sessions prefer OpenAI from the subscription (`gpt-6.2-sol` for thinking, `gpt-6.3-astra` as an exception), otherwise OpenRouter DeepSeek. **Never an OpenAI model through OpenRouter.** This project sets no model of its own; a justified exception belongs here explicitly.
 
 ## Working location (since 09.11.2026)
 
