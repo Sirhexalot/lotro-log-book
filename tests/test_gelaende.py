@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,6 +55,26 @@ class TerrainBuildTests(unittest.TestCase):
             self.assertGreater(image.getpixel((25,25))[0],200)
             self.assertGreater(image.getpixel((25,175))[2],200)
             self.assertEqual(image.getpixel((175,100))[3],0)
+
+    def test_stand_name_is_the_tile_content(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);stand=root/'bau'
+            (stand/'r1/0').mkdir(parents=True)
+            Image.new('RGB',(4,4),'red').save(stand/'r1/0/1_1.webp','WEBP')
+            Image.new('RGB',(4,4),'blue').save(stand/'r1/0/1_2.webp','WEBP')
+            first=builder.stand_hash(stand)
+            self.assertRegex(first,r'^[a-f0-9]{12}$')
+            self.assertEqual(builder.stand_hash(stand),first)
+            # Same tiles, other folder and other write order: same name.
+            other=root/'anders';(other/'r1/0').mkdir(parents=True)
+            shutil.copy2(stand/'r1/0/1_2.webp',other/'r1/0/1_2.webp')
+            shutil.copy2(stand/'r1/0/1_1.webp',other/'r1/0/1_1.webp')
+            self.assertTrue((other/'r1/0/1_1.webp').is_file())
+            self.assertTrue((other/'r1/0/1_2.webp').is_file())
+            self.assertEqual(builder.stand_hash(other),first)
+            # One changed tile changes the name.
+            Image.new('RGB',(4,4),'green').save(stand/'r1/0/1_2.webp','WEBP')
+            self.assertNotEqual(builder.stand_hash(stand),first)
 
     def test_detached_and_deep_maps_do_not_expand_regional_overview(self):
         overview=self.area(idx=10,rahmen='unklar')

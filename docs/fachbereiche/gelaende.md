@@ -52,7 +52,8 @@ whole grid. Content groups, filters and navigation are not changed.
 python3 tools/build_gelaende.py
 ```
 
-Options: `--client`, `--lib`, `--cache`, `--prepare-only`, `--skip-export`.
+Options: `--client`, `--lib`, `--cache`, `--prepare-only`, `--skip-export`,
+`--nur-region`.
 The default paths point to the locally installed game and Companion
 files. The client is opened exclusively via read-only Companion APIs.
 `tools/ExportTerrain.java` uses `DatRadarImageProvider`. No
@@ -60,25 +61,42 @@ TerrainMap web images, PSB excerpts, foreign pins or height maps are needed.
 
 All outputs lie under `~/.cache/llb-terrain/`:
 
-- `<Quellstand>/source.json`: local source paths and size/timestamps.
-- `<Quellstand>/requests.tsv`: unique requests from all map frames.
-- `<Quellstand>/raw/`: PNG exports and resumable `tiles.jsonl`.
+- `<Rohstand>/source.json`: local source paths, the DAT statistics and the raw export key.
+- `<Rohstand>/requests.tsv`: unique requests from all map frames.
+- `<Rohstand>/raw/`: PNG exports and resumable `tiles.jsonl`.
+- `tiles/<Rohstand>/`: built pyramid and previews (build cache, resumable).
 - `public/manifest.json`: public frames (schema 2: per map
   `[Region, West, Nord, Ost, Süd, Übersicht, Vorschau]`) and tile indices.
   The tiles stand as row runs `[y, x0, x1]` instead of individual names:
   46.850 bytes instead of 678.535, gzip 13,7 instead of 177 KB per map call. Schema 1
   is still read by the browser so that a cached state
   does not break.
-- `public/<Quellstand>/r<Region>/<LOD>/<Y>_<X>.webp`: shared tile pyramids.
-- `public/<Quellstand>/thumb/<Karte>.webp`: preview images.
+- `public/<Stand>/r<Region>/<LOD>/<Y>_<X>.webp`: shared tile pyramids.
+- `public/<Stand>/thumb/<Karte>.webp`: preview images.
 - `coverage.json`: detailed local coverage report.
 
-The source state is formed from format version and file statistics of the client DATs.
+`<Rohstand>` is a key over format version and file statistics of the client
+DATs. It only names the raw export, so unchanged client files reuse their PNGs;
+it never becomes a published folder name. The published `<Stand>` is the
+content of the built tiles: SHA-256 over path (relative to the stand) and bytes
+of every generated tile and preview, sorted, cut to the previous twelve hex
+digits. A re-export of unchanged client data therefore keeps its folder name
+even when the DAT files were rewritten, and one changed tile changes it. The
+stand is hard-linked from `tiles/<Rohstand>/`, so the build cache costs no
+extra disk space and stays resumable; changed files are swapped in atomically
+(`.part`), never truncated in place. `--nur-region 1` builds a single region,
+which is how a throwaway cache is checked against the full stand.
 Missing tiles are logged as missing, not invented.
 An aborted complete manifest row is resumable; a damaged
 JSONL manifest is not silently ignored. Changes to the tile format or the
-encoding need a new format version. The client data state is no
-complete content checksum test.
+encoding change the tile bytes and therefore the stand name.
+
+The experiment scripts under `experimente/weltkarte/` take the cache root
+(`~/.cache/llb-terrain/public`) and resolve the current stand through
+`manifest.json`; `--gelaende` also accepts a concrete stand directory.
+`3d/build_boden.py` and `3d/build_boden_v2.py` use the same resolution. The
+twelve-digit names in that folder's README and in `platzierung.json` are dated
+records of past runs, not paths to use.
 
 ## Coordinates and special maps
 
