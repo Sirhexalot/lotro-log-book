@@ -26,6 +26,7 @@ from build_mosaik import (  # noqa: E402
     TILE,
     UNIT_PER_TILE,
     load_tiles,
+    stand_dir,
     unit_cells,
 )
 
@@ -153,14 +154,14 @@ def main() -> None:
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--karten", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/karten.json")
-    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
+    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public")
     parser.add_argument("--bilder", default="/Users/adrian/Developer/Lotro/lotro-log-book")
     parser.add_argument("--ziel", default="~/.cache/llb-weltkarte")
     parser.add_argument("--lod", type=int, default=2)
     args = parser.parse_args()
 
     maps = {int(entry["id"]): entry for entry in json.loads(expand(args.karten).read_text(encoding="utf-8"))}
-    cache = expand(args.gelaende)
+    cache = stand_dir(expand(args.gelaende))
     image_root = expand(args.bilder)
     target_dir = expand(args.ziel)
     target_dir.mkdir(parents=True, exist_ok=True)

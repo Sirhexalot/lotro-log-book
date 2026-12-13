@@ -17,7 +17,7 @@ from PIL import Image
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_ausschnitt import terrain_canvas  # noqa: E402
+from build_ausschnitt import stand_dir, terrain_canvas  # noqa: E402
 
 AREA_ID = 268448419  # East Rohan: Norcrofts
 LANDMARKS = [
@@ -203,7 +203,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--karten", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/karten.json")
     parser.add_argument("--landmarken", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/landmarken.json")
-    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
+    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public")
     parser.add_argument("--ziel", default="~/.cache/llb-weltkarte")
     args = parser.parse_args()
 
@@ -212,7 +212,7 @@ def main() -> None:
     target_dir = expand(args.ziel)
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    terrain, used, cells = terrain_canvas(expand(args.gelaende), source["region"], source, 0)
+    terrain, used, cells = terrain_canvas(stand_dir(expand(args.gelaende)), source["region"], source, 0)
     terrain_path = target_dir / "norcrofts_gelaende_lod0.webp"
     terrain.save(terrain_path, "WEBP", quality=85, method=4)
     print(f"terrain: {terrain_path} ({terrain.size[0]}x{terrain.size[1]}, {terrain_path.stat().st_size / 1e6:.1f} MB, {used}/{cells} tiles)")

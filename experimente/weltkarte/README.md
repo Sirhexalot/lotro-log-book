@@ -349,6 +349,136 @@ Stage C is still open: progress from the import, the detail column, and layers
 for resources, vendors and interiors. The popup already links into the existing
 map, so those views remain in place.
 
+## Relief and 3D prototype (`3d/`)
+
+A second step after the mosaic: one small Bree excerpt with height maps and a
+WebGL heightfield. It reads 130 blocks (region 1, x 114–123, y 114–126) and
+writes only to `~/.cache/llb-weltkarte-3d`.
+
+```bash
+python3 experimente/weltkarte/3d/build_bree.py --ziel "$HOME/.cache/llb-weltkarte-3d/bree"
+python3 experimente/weltkarte/3d/build_object.py --ziel "$HOME/.cache/llb-weltkarte-3d/bree"
+python3 experimente/weltkarte/3d/serve.py --ziel "$HOME/.cache/llb-weltkarte-3d/bree"
+open http://127.0.0.1:8821/
+```
+
+The page has **Relief 2D** (radar mosaic × client height hillshade) and **3D**
+(the same height grid, orbit/pan/zoom, vertical exaggeration, orthographic
+“Draufsicht”). Markers come from `daten/landmarken.json` and
+`daten/auftraggeber.json`; the Bree marker check reports 0.00 px deviation from
+the affine `lon`/`lat` projection. In 3D, markers behind terrain are hidden so
+nothing shines through a hill; **W A S D** moves over the landscape and the
+wheel zooms down to 0.6 units. A click on a marker opens a small card with kind,
+name and place and links to the entry on llb.sirhexalot.de in a new tab. One
+sample object mesh from `client_mesh.dat` is available as an untextured proof
+of the mesh pipeline (`build_object.py`, off by default); its colour table and
+scene placement are still open. Details and limits: `3d/README.md`.
+
+**Moria and Mordor.** `--karte <map id> --region <n>` builds any client map
+frame:
+
+```bash
+# Moria · Übersicht, relief + 3D
+python3 experimente/weltkarte/3d/build_bree.py --karte 268442355 --region 2 \
+  --lod 2 --name 'Moria · Übersicht' \
+  --ziel "$HOME/.cache/llb-weltkarte-3d/moria-gesamt"
+
+# Moria · Zelem-melek, relief + 3D
+python3 experimente/weltkarte/3d/build_bree.py --karte 268442347 --region 2 \
+  --lod 1 --name 'Moria · Zelem-melek' \
+  --ziel "$HOME/.cache/llb-weltkarte-3d/moria-zelem"
+
+# Mordor · Gorgoroth, relief + 3D
+python3 experimente/weltkarte/3d/build_bree.py --karte 268452166 --region 4 \
+  --lod 2 --name 'Mordor · Gorgoroth' \
+  --ziel "$HOME/.cache/llb-weltkarte-3d/mordor-gorgoroth"
+
+# Mordor · Udûn, relief + 3D
+python3 experimente/weltkarte/3d/build_bree.py --karte 268452254 --region 4 \
+  --lod 1 --name 'Mordor · Udûn' \
+  --ziel "$HOME/.cache/llb-weltkarte-3d/mordor-udun"
+```
+
+Moria in 3D is an approximation: the interior's shafts and ceilings become a
+relief of canyons; the 2D relief stays the exact picture. The Mordor frames
+include real neighbouring terrain at the edges (the green lowland south of
+Gorgoroth is Nurn). The vertical scale is normalised per area (full height range
+≈ 14 % of the frame at 2×).
+
+**Atlas with three drop-downs.** The area folders live under
+`~/.cache/llb-weltkarte-3d`; serving that root gives Region → Gebiet →
+Untergebiet on top, like the live map:
+
+```bash
+python3 experimente/weltkarte/3d/build_atlas.py
+python3 experimente/weltkarte/3d/serve.py --ziel "$HOME/.cache/llb-weltkarte-3d" --port 8830
+open http://127.0.0.1:8830/
+```
+
+`build_atlas.py` holds the table folder → region → area → sub-area and writes
+`gebiete.json` plus a root `index.html`. The per-area servers (8821 Bree now
+serving `bree/`, 8826 Moria, 8827 Gorgoroth, 8828 Udûn, 8829 Moria Übersicht)
+keep working; there the bar stays hidden because `../gebiete.json` is missing.
+
+**Seamless 3D world (all maps).** The world prototype streams terrain blocks
+around the camera and puts every map into three drop-downs, without a 2D view:
+
+```bash
+NODE_PATH=/opt/homebrew/lib/node_modules node experimente/weltkarte/3d/export_welt_navigation.js
+python3 experimente/weltkarte/3d/build_welt.py
+python3 experimente/weltkarte/3d/serve_welt.py
+open http://127.0.0.1:8840/
+```
+
+The drop-downs use the German map overview and its sub-area catalogue.
+The minimap shows the camera position and direction; click or drag to move
+the camera. Dragging in the main view pins the grabbed ground point under the
+cursor, Shift+drag or the right button turns and tilts, the wheel and a double
+click zoom toward the pointer, +/− step the zoom, Einpassen returns to the area,
+W A S D fly and Q/E lower and lift. The next blocks are preloaded in the view
+direction and textures load nearest-first. Markers open a card with the Log Book
+link (`target="_blank"`).
+
+Heights and tiles load block by block from the client cells and the local
+terrain cache. The client stores its 33×33 heights column-major; reading them in
+storage order transposed the relief and caused the cracks and stretched slopes,
+so `loadHeight()` transposes. The border samples of neighbouring blocks then
+match exactly. Blocks without a tile show the flat ground colour, failed requests
+are retried, and the close zoom stops at about fourfold magnification of the
+250 px-per-unit radar image. The height factor is fixed per game region and half
+of the first draft (region 1 `0.0025`, region 4 `0.001`). Details and limits:
+`3d/README.md`.
+
+Check:
+
+```bash
+NODE_PATH=/opt/homebrew/lib/node_modules node experimente/weltkarte/3d/check_welt.js
+```
+
+Check:
+
+```bash
+NODE_PATH=/opt/homebrew/lib/node_modules node experimente/weltkarte/3d/check.js
+NODE_PATH=/opt/homebrew/lib/node_modules node experimente/weltkarte/3d/check_atlas.js
+```
+
+**Cardolan top-down.** The builder also takes a client map frame:
+
+```bash
+python3 experimente/weltkarte/3d/build_bree.py --karte 268454004 --lod 2 \
+  --modi relief --marker-default off --ziel "$HOME/.cache/llb-weltkarte-3d/cardolan"
+python3 experimente/weltkarte/3d/serve.py --ziel "$HOME/.cache/llb-weltkarte-3d/cardolan" --port 8822
+open http://127.0.0.1:8822/
+```
+
+2250×1700 relief, 104/108 LOD-2 tiles, 1530/1530 height maps; no 3D tab. The
+four missing tiles at the southern edge are a real gap in the local terrain
+stand. Check with `check_cardolan.js`.
+
+**Baked light masks.** `--licht` reads the per-block 128×128 masks from the
+heightmap records and blends them into the relief. Bree light:
+`bree-light`, port 8825. Cardolan light: `--lod 1 --licht`, port 8824.
+
 ## Limits
 
 - Holes are real missing client terrain, not export errors.

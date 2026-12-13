@@ -59,6 +59,19 @@ def expand(path: str) -> Path:
     return Path(path).expanduser()
 
 
+def stand_dir(path: Path) -> Path:
+    """Accept the terrain cache root or a concrete stand directory."""
+    if (path / "r1").is_dir():
+        return path
+    manifest = path / "manifest.json"
+    if manifest.is_file():
+        version = json.loads(manifest.read_text(encoding="utf-8"))["version"]
+        candidate = path / version
+        if candidate.is_dir():
+            return candidate
+    raise SystemExit(f"Terrain stand not found: {path}")
+
+
 def read_labels(path: Path) -> dict[int, str]:
     if not path.is_file():
         return {}
@@ -457,7 +470,7 @@ def main() -> None:
     parser.add_argument("--labels", default="/Users/adrian/Developer/Lotro/companion/lotro-data/lore/labels/de/parchmentMaps.xml")
     parser.add_argument("--links", default="/Users/adrian/Developer/Lotro/companion/lotro-maps-db/links.xml")
     parser.add_argument("--bilder", default="/Users/adrian/Developer/Lotro/lotro-log-book")
-    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
+    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public")
     parser.add_argument("--shards", default="/Users/adrian/Developer/Lotro/lotro-log-book/web/karten-daten")
     parser.add_argument("--quests", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/quests-de.json")
     parser.add_argument("--taten", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/taten-de.json")
@@ -499,7 +512,7 @@ def main() -> None:
     handler = lambda *handler_args, **handler_kwargs: Handler(  # noqa: E731
         *handler_args,
         prototyp=expand(args.prototyp),
-        terrain=expand(args.gelaende),
+        terrain=stand_dir(expand(args.gelaende)),
         images=expand(args.bilder),
         areas=areas,
         markers=markers,

@@ -19,7 +19,8 @@ from PIL import Image, ImageFilter
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_mosaik import ORIGIN_NORTH, ORIGIN_WEST, TILE, UNIT_PER_TILE, load_tiles  # noqa: E402
+from build_mosaik import (ORIGIN_NORTH, ORIGIN_WEST, TILE, UNIT_PER_TILE,  # noqa: E402
+                          load_tiles, stand_dir)
 
 
 def expand(path: str) -> Path:
@@ -74,7 +75,7 @@ def main() -> None:
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", default="~/.cache/llb-weltkarte/report.json")
-    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
+    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public")
     parser.add_argument("--bild", default="/Users/adrian/Developer/Lotro/lotro-log-book/Karten/268453619.png")
     parser.add_argument("--kontrollpunkte", default=str(here / "kontrollpunkte.json"))
     parser.add_argument("--ziel", default="~/.cache/llb-weltkarte")
@@ -125,7 +126,7 @@ def main() -> None:
 
     # Terrain coverage mask: white where a tile exists, black in the holes.
     mask = Image.new("L", (width, height), 0)
-    for (y, x) in load_tiles(expand(args.gelaende), 2, lod):
+    for (y, x) in load_tiles(stand_dir(expand(args.gelaende)), 2, lod):
         mask.paste(255, ((x - x0) * TILE, (y - y0) * TILE, (x - x0 + 1) * TILE, (y - y0 + 1) * TILE))
     mask = mask.filter(ImageFilter.GaussianBlur(args.blur))
 

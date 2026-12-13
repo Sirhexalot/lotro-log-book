@@ -29,6 +29,19 @@ def expand(path: str) -> Path:
     return Path(path).expanduser()
 
 
+def stand_dir(path: Path) -> Path:
+    """Accept the terrain cache root or a concrete stand directory."""
+    if (path / "r1").is_dir():
+        return path
+    manifest = path / "manifest.json"
+    if manifest.is_file():
+        version = json.loads(manifest.read_text(encoding="utf-8"))["version"]
+        candidate = path / version
+        if candidate.is_dir():
+            return candidate
+    raise SystemExit(f"Terrain stand not found: {path}")
+
+
 def load_tiles(root: Path, region: int, lod: int) -> dict[tuple[int, int], Path]:
     folder = root / f"r{region}" / str(lod)
     tiles: dict[tuple[int, int], Path] = {}
@@ -218,7 +231,7 @@ def main() -> None:
     here = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--karten", default="/Users/adrian/Developer/Lotro/lotro-log-book/daten/karten.json")
-    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public/413a712f64bb")
+    parser.add_argument("--gelaende", default="~/.cache/llb-terrain/public")
     parser.add_argument("--ziel", default="~/.cache/llb-weltkarte")
     parser.add_argument("--platzierung", default=str(here / "platzierung.json"))
     parser.add_argument("--lod", type=int, default=None)
@@ -226,7 +239,7 @@ def main() -> None:
 
     placement = json.loads(expand(args.platzierung).read_text(encoding="utf-8"))
     lod = args.lod if args.lod is not None else int(placement.get("lod", 4))
-    source = expand(args.gelaende)
+    source = stand_dir(expand(args.gelaende))
     target_dir = expand(args.ziel)
     maps = json.loads(expand(args.karten).read_text(encoding="utf-8"))
 
