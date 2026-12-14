@@ -126,9 +126,13 @@
 			return path.region + (path.area ? ' › ' + path.area : '') + (path.teil ? ' › ' + path.teil : '');
 		}
 		var topicOptions = Object.keys(topics).filter(function (key) {
-			return key === 'board'
-				? quests.some(function (q) { return q.a === boardValue; })
-				: quests.some(function (q) { return q.th === key; });
+			if (key === 'board') { return quests.some(function (q) { return q.a === boardValue; }); }
+			if (key === 'festivals') {
+				return quests.some(function (q) {
+					return q.th === key || q.topic === 'event' || !!q.event;
+				});
+			}
+			return quests.some(function (q) { return q.th === key || q.topic === key; });
 		}).map(function (key) { return {value:key,label:topics[key]}; });
 		var groups = [
 			{id:'topic',kind:'multi',label:w.topic,initialOpen:true,options:topicOptions},
@@ -249,7 +253,11 @@
 		function matchesGroup(row,group,value) {
 				if (group.id === 'topic') {
 					return !value.length || value.some(function (topic) {
-						return topic === 'board' ? row.a === boardValue : topic === (row.th || '');
+						if (topic === 'board') { return row.a === boardValue; }
+						if (topic === 'festivals' || topic === 'event') {
+							return row.th === 'festivals' || row.topic === 'event' || !!row.event;
+						}
+						return row.th === topic || row.topic === topic;
 					});
 				}
 				if (group.id === 'class' || group.id === 'origin') {

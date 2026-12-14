@@ -29,9 +29,44 @@
 		var progress = window.MQL_STATUS_UI ? window.MQL_STATUS_UI.words(lang) : {progress:'',all:'',open:'',running:'',done:''};
 		var replaced = window.MQL_REPLACED || {}, store = window.MQL_SPEICHER;
 		var known, manual, laufend, hasProgress, progressCache;
+		function explicitPlace(d) {
+			return ('gpl' in d || 'reg' in d || 'zon' in d);
+		}
+		function placesOf(d) {
+			if (explicitPlace(d)) {
+				return (d.gpl || []).filter(function (pair) { return pair && (pair[0] || pair[1]); });
+			}
+			var path = d.f && d.f.length && d.f[0] === d.r ? d.f : [d.r, d.z || d.u];
+			var namen = (path || []).filter(function (name) { return name && !/^karte\s+\d+/i.test(name); });
+			if (!namen.length || !namen[0]) { return []; }
+			return [namen];
+		}
+		function placeMeta(d) {
+			if (explicitPlace(d)) {
+				var groups = [], seen = {};
+				placesOf(d).forEach(function (pair) {
+					var region = pair[0] || '', zone = pair[1] || '';
+					if (!groups.length || groups[groups.length - 1].region !== region) {
+						if (seen[region + '|' + zone]) { return; }
+						seen[region + '|' + zone] = true;
+						groups.push({ region: region, zones: zone ? [zone] : [] });
+					} else if (zone && groups[groups.length - 1].zones.indexOf(zone) < 0) {
+						groups[groups.length - 1].zones.push(zone);
+					}
+				});
+				return groups.map(function (group) {
+					return [group.region, group.zones.length ? group.zones.join(', ') : ''].filter(Boolean).join(' · ');
+				}).join(' · ');
+			}
+			return d.z || d.r || '';
+		}
+		function deedType(d) { return d.type || d.a || null; }
 		var searchIndex = new Map();
 		deeds.forEach(function (d) {
-			searchIndex.set(d, fold([d.n, d.i, d.r, d.z, d.u, d.a].join(' ')));
+			searchIndex.set(d, fold([
+				d.n, d.i, d.r, d.z, d.u, d.a, d.type, d.dtype,
+				(d.reg || []).join(' '), (d.zon || []).join(' '), (d.are || []).join(' ')
+			].join(' ')));
 		});
 		function currentId(id) { id = String(id || '').toUpperCase(); return replaced[id] || id; }
 		function manualStatus(id) {
@@ -63,17 +98,19 @@
 			return stand;
 		}
 
-		// Place tree from the deed's own catalogue path; labels repeat their
-		// group and are shortened the same way the quest finder does it.
+		// Place tree from the deed's explicit regions/zones; legacy records
+		// without the explicit fields fall back to their map path.
 		var geoTree = {};
 		deeds.forEach(function (d) {
-			var path = d.f && d.f.length && d.f[0] === d.r ? d.f : [d.r, d.z || d.u];
-			var namen = path.filter(function (name) { return name && !/^karte\s+\d+/i.test(name); });
-			if (!namen.length || !namen[0]) { return; }
-			var node = geoTree[namen[0]] || (geoTree[namen[0]] = { label: namen[0], children: {} });
-			namen.slice(1).forEach(function (name) {
-				node.children[name] = node.children[name] || { label: name, children: {} };
-				node = node.children[name];
+			placesOf(d).forEach(function (namen) {
+				namen = namen.filter(function (name) { return name && !/^karte\s+\d+/i.test(name); });
+				if (!namen.length || !namen[0]) { return; }
+				var node = geoTree[namen[0]] || (geoTree[namen[0]] = { label: namen[0], children: {} });
+				namen.slice(1).forEach(function (name) {
+					if (!name) { return; }
+					node.children[name] = node.children[name] || { label: name, children: {} };
+					node = node.children[name];
+				});
 			});
 		});
 		function geoLabel(name) { return name.replace(/^[^:]{2,32}:\s+/, ''); }
@@ -106,7 +143,10 @@
 			return path.region + (path.area ? ' › ' + path.area : '') + (path.teil ? ' › ' + path.teil : '');
 		}
 
-		function kinds(d) { return d.a && String(d.a).trim() ? String(d.a).trim() : null; }
+		function kinds(d) {
+			var type = deedType(d);
+			return type && String(type).trim() ? String(type).trim() : null;
+		}
 		var kindValues = [];
 		var kindSeen = {};
 		deeds.forEach(function (d) {
@@ -148,6 +188,13 @@
 			if (except !== 'geography' && state.filters.geography && state.filters.geography.length) {
 				var treffer = state.filters.geography.some(function (path) {
 					if (!validPath(path)) { return false; }
+					if (explicitPlace(row)) {
+						return placesOf(row).some(function (pair) {
+							return pair[0] === path.region
+								&& (!path.area || pair[1] === path.area)
+								&& !path.teil;
+						});
+					}
 					var namen = [row.r, row.z, row.u].filter(Boolean);
 					if (namen[0] !== path.region) { return false; }
 					if (path.area && namen[1] !== path.area) { return false; }
@@ -201,7 +248,7 @@
 			result.payload.forEach(function (d) {
 				var li = document.createElement('li'), button = document.createElement('button'), name = document.createElement('strong'), meta = document.createElement('small');
 				button.type = 'button'; button.className = 'finder-treffer'; name.textContent = d.n;
-				var details = [d.a, d.z || d.r].filter(Boolean);
+				var details = [kinds(d), placeMeta(d)].filter(Boolean);
 				meta.textContent = details.join(' · ');
 				button.append(name, meta);
 				button.addEventListener('click', function () { selectDeed(d); });
@@ -253,7 +300,7 @@
 					zeile.type = 'button'; zeile.className = 'gs-zeile'; zeile.addEventListener('click', function () { selectDeed(d); });
 					zeile.appendChild(rowUI.entityIcon('tat'));
 					var titel = document.createElement('span'); titel.className = 'gs-name'; titel.textContent = String(d.n || '').replace(/^\.\s+/, ''); zeile.appendChild(titel);
-					var meta = [d.z || d.r].filter(Boolean).join(' · ');
+					var meta = placeMeta(d);
 					if (meta) { var m = document.createElement('span'); m.className = 'gs-meta'; m.textContent = meta; zeile.appendChild(m); }
 					var belohnung = rewardValues.filter(function (k) { return rewardKinds(d)[k.value]; }).map(function (k) { return k.label; }).join(', ');
 					var zellen = [zeile, kinds(d) || '', belohnung];

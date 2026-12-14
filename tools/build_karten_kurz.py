@@ -14,12 +14,16 @@ KEEP = {
     'i', 'n', 'gt', 'a', 'ak', 'g', 'l', 'r', 'z', 'v', 'vo', 'vl', 'vb',
     'fk', 'e', 'x', 'mp', 'ie', 'f', 'th', 't', 'd', 'rw',
     'dy', 'rp', 'gr', 'ix', 'ls',
+    # Explicit catalogue placement and type fields (deeds/quests).
+    'pl', 'pk', 'reg', 'zon', 'are', 'gpl', 'type', 'dtype', 'cls',
+    'dfilter', 'dtab', 'dgroup', 'topic', 'event', 'origin', 'cid', 'wev',
 }
 # Descriptions are only needed after selecting an entry. Leaving them out of
 # the first-paint payload saves a substantial amount on both map modes; the
 # full catalogue is merged by app.js when the detail is opened.
 INITIAL_KEEP = KEEP - {'d'}
-SUMMARY_KEEP = {'i', 'z', 'ie', 'x', 'mp', 'e', 'l', 'ls', 'vl', 'vb', 'v', 'vo', 'f', 'fk', 'th', 'a'}
+SUMMARY_KEEP = {'i', 'z', 'ie', 'x', 'mp', 'e', 'l', 'ls', 'vl', 'vb', 'v', 'vo',
+                'f', 'fk', 'th', 'a', 'pl', 'pk', 'type', 'dtype', 'gpl', 'reg', 'zon', 'are'}
 # Everything the detail pane needs beyond the compact map entry. The full
 # catalogue is never fetched for the map any more: one small file per map (or
 # per region for entries without a map) carries exactly these fields.
@@ -88,21 +92,40 @@ def build(lang: str, deeds: bool = False) -> None:
         if quest.get('th') in ('class', 'origin') and quest.get('tp'):
             eintrag['tp'] = quest['tp']
         compact.append(eintrag)
+        # Detail shards keep their old map/region key so a selected entry
+        # always finds its description, steps and targets.
+        detail = {key: quest[key] for key in DETAIL_KEEP if key in quest}
         karten = quest.get('fk') or []
         if karten:
+            detail_map.setdefault(str(karten[-1]), {})[quest['i']] = detail
+        else:
+            labels = quest.get('f') or []
+            detail_region.setdefault(
+                labels[0] if labels else quest.get('r') or 'ohne-zuordnung',
+                {})[quest['i']] = detail
+        # Map data shards follow the explicit place paths when present: a
+        # multi-zone deed appears in each affected map/region shard and a
+        # zone without its own map lives in the region shard.
+        pl = quest.get('pl') if deeds and isinstance(quest.get('pl'), list) else None
+        if pl:
+            pk = quest.get('pk') or []
+            gruppen = []
+            for index, labels in enumerate(pl):
+                labels = labels or []
+                ids = list(pk[index]) if index < len(pk) else []
+                if ids and ids[-1] is not None:
+                    gruppen.append(('map', str(ids[-1])))
+                else:
+                    gruppen.append(('region', labels[0] if labels else (quest.get('r') or 'ohne-zuordnung')))
+            for art, key in dict.fromkeys(gruppen):
+                (map_shards if art == 'map' else region_shards).setdefault(key, []).append(eintrag)
+        elif karten:
             gruppe_map = str(karten[-1])
-            gruppe_region = None
             map_shards.setdefault(gruppe_map, []).append(eintrag)
         else:
             labels = quest.get('f') or []
             gruppe_region = labels[0] if labels else quest.get('r') or 'ohne-zuordnung'
-            gruppe_map = None
             region_shards.setdefault(gruppe_region, []).append(eintrag)
-        detail = {key: quest[key] for key in DETAIL_KEEP if key in quest}
-        if gruppe_map is not None:
-            detail_map.setdefault(gruppe_map, {})[quest['i']] = detail
-        else:
-            detail_region.setdefault(gruppe_region, {})[quest['i']] = detail
     target = WEB / (ziel % lang)
     prefix = 'deed ' if deeds else ''
     replacement = ('window.MQL_REPLACED = %s;\n' %
@@ -120,20 +143,26 @@ def build(lang: str, deeds: bool = False) -> None:
     shard_dir.mkdir(parents=True, exist_ok=True)
     detail_dir = shard_dir
     detail_bytes = 0
-    for map_id, rows in map_shards.items():
-        (shard_dir / ('map-' + map_id + '.js')).write_text(
-            'window.MQL_GEBIETS_DATEN = %s;\n' %
-            json.dumps(rows, ensure_ascii=False, separators=(',', ':')),
-            encoding='utf-8')
+    map_ids = sorted(set(map_shards) | set(detail_map),
+                     key=lambda wert: int(wert) if str(wert).isdigit() else str(wert))
+    for map_id in map_ids:
+        if map_id in map_shards:
+            rows = map_shards[map_id]
+            (shard_dir / ('map-' + map_id + '.js')).write_text(
+                'window.MQL_GEBIETS_DATEN = %s;\n' %
+                json.dumps(rows, ensure_ascii=False, separators=(',', ':')),
+                encoding='utf-8')
         inhalt = json.dumps(detail_map.get(map_id, {}), ensure_ascii=False,
                             separators=(',', ':'))
         (detail_dir / ('detail-map-' + map_id + '.js')).write_text(
             'window.MQL_GEBIETS_DETAILS = %s;\n' % inhalt, encoding='utf-8')
         detail_bytes += len(inhalt.encode('utf-8'))
     region_index = {}
-    for number, (region, rows) in enumerate(sorted(region_shards.items())):
+    region_names = sorted(set(region_shards) | set(detail_region))
+    for number, region in enumerate(region_names):
         filename = 'region-%d.js' % number
         region_index[region] = filename
+        rows = region_shards.get(region, [])
         (shard_dir / filename).write_text(
             'window.MQL_GEBIETS_DATEN = %s;\n' %
             json.dumps(rows, ensure_ascii=False, separators=(',', ':')),

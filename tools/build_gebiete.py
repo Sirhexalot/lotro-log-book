@@ -35,36 +35,70 @@ def kataloge(sprache):
         yield art, json.loads(pfad.read_text())
 
 
+def pfade_des_eintrags(eintrag):
+    """Place paths of an entry: explicit catalogue fields plus old map tabs.
+
+    Deeds carry `pl`/`pk` derived from regions/zones/areas; each path is one
+    affected landscape/area tile (multi-zone deeds appear in every one). The
+    old `f`/`fk` map path is still added when it carries map ids, because its
+    sub-area map tabs belong to the shared navigation too; pseudo sections
+    without a map id are skipped by the existing `karten[1]` rule.
+    """
+    gesehen = set()
+    explizit = eintrag.get('pl')
+    if isinstance(explizit, list) and explizit:
+        karten_liste = eintrag.get('pk') or []
+        for nummer, labels in enumerate(explizit):
+            labels = labels or []
+            karten = list(karten_liste[nummer]) if nummer < len(karten_liste) else []
+            if len(karten) < len(labels):
+                karten += [None] * (len(labels) - len(karten))
+            schluessel = (tuple(labels), tuple(karten))
+            if schluessel in gesehen:
+                continue
+            gesehen.add(schluessel)
+            yield labels, karten, True
+    labels = eintrag.get('f') or []
+    karten = eintrag.get('fk') or []
+    schluessel = (tuple(labels), tuple(karten))
+    if schluessel not in gesehen:
+        yield labels, list(karten), False
+
+
 def sammle(sprache):
     regionen = {}
     for art, daten in kataloge(sprache):
         for eintrag in daten.get('quests', []):
-            labels = eintrag.get('f') or []
-            karten = eintrag.get('fk') or []
-            # Both lists describe the same levels; without them there is no
-            # landscape to file this entry under.
-            if len(labels) < 2 or len(karten) < 2:
-                continue
-            region = regionen.setdefault(labels[0], {})
-            gebiet = region.setdefault(labels[1], {'karte': None, 'unter': {}})
-            if karten[1] and not gebiet['karte']:
-                gebiet['karte'] = karten[1]
-            for nummer in range(2, min(len(labels), len(karten))):
-                if karten[nummer]:
-                    gebiet['unter'].setdefault(karten[nummer], labels[nummer])
+            for labels, karten, explizit in pfade_des_eintrags(eintrag):
+                # Both lists describe the same levels; without them there is no
+                # landscape to file this entry under.
+                if len(labels) < 2 or len(karten) < 2:
+                    continue
+                region = regionen.setdefault(labels[0], {})
+                gebiet = region.setdefault(labels[1], {'karte': None, 'unter': {}, 'zone': False})
+                if karten[1] and not gebiet['karte']:
+                    gebiet['karte'] = karten[1]
+                if explizit and not karten[1]:
+                    gebiet['zone'] = True
+                for nummer in range(2, min(len(labels), len(karten))):
+                    if karten[nummer]:
+                        gebiet['unter'].setdefault(karten[nummer], labels[nummer])
     liste = []
     for name in sorted(regionen, key=schluessel):
         gebiete = []
         for gebiet_name in sorted(regionen[name], key=schluessel):
             gebiet = regionen[name][gebiet_name]
-            if not gebiet['karte'] and not gebiet['unter']:
+            if not gebiet['karte'] and not gebiet['unter'] and not gebiet.get('zone'):
                 continue
-            gebiete.append({
+            eintrag = {
                 'name': gebiet_name,
                 'karte': gebiet['karte'],
                 'unter': [[nummer, regionen[name][gebiet_name]['unter'][nummer]]
                           for nummer in sorted(regionen[name][gebiet_name]['unter'])],
-            })
+            }
+            if gebiet.get('zone'):
+                eintrag['zone'] = True
+            gebiete.append(eintrag)
         if gebiete:
             liste.append({'name': name, 'gebiete': gebiete})
     return liste

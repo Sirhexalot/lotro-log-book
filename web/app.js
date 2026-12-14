@@ -132,20 +132,37 @@
 	fortschritt.ids = fortschritt.ids.map(function (id) { return ersetzt[id] || id; });
 	var zusammenfassungNachPfad = {};
 	var zusammenfassungNachKarte = {};
+	function merkeEindeutig(liste, quest) {
+		if (liste.indexOf(quest) < 0) { liste.push(quest); }
+	}
+	function questPfade(quest) {
+		// Explicit place paths from the neutral catalogue (deeds): every
+		// affected landscape/area receives the entry once.
+		if (Array.isArray(quest.pl) && quest.pl.length) {
+			return quest.pl.map(function (labels, index) {
+				return { labels: labels || [], ids: (quest.pk && quest.pk[index]) || [] };
+			});
+		}
+		if (!quest.f || !quest.f.length) { return []; }
+		return [{ labels: quest.f, ids: quest.fk || [] }];
+	}
 	(window.MQL_KARTEN_SUMMARY || []).forEach(function (quest) {
-		if (ersetzt[quest.i] || !quest.f || !quest.f.length) { return; }
-		var schluessel = '';
-		quest.f.forEach(function (label) {
-			schluessel += '|' + label;
-			(zusammenfassungNachPfad[schluessel] ||
-				(zusammenfassungNachPfad[schluessel] = [])).push(quest);
-		});
-		// A flat tab (the shared landscape list puts every sub-area one level
-		// below the landscape) has no catalogue path, but it always has its map.
-		(quest.fk || []).forEach(function (kennung) {
-			if (kennung == null) { return; }
-			(zusammenfassungNachKarte[String(kennung)] ||
-				(zusammenfassungNachKarte[String(kennung)] = [])).push(quest);
+		if (ersetzt[quest.i]) { return; }
+		questPfade(quest).forEach(function (pfad) {
+			if (!pfad.labels.length) { return; }
+			var schluessel = '';
+			pfad.labels.forEach(function (label) {
+				schluessel += '|' + label;
+				merkeEindeutig(zusammenfassungNachPfad[schluessel] ||
+					(zusammenfassungNachPfad[schluessel] = []), quest);
+			});
+			// A flat tab (the shared landscape list puts every sub-area one level
+			// below the landscape) has no catalogue path, but it always has its map.
+			(pfad.ids || []).forEach(function (kennung) {
+				if (kennung == null) { return; }
+				merkeEindeutig(zusammenfassungNachKarte[String(kennung)] ||
+					(zusammenfassungNachKarte[String(kennung)] = []), quest);
+			});
 		});
 	});
 
@@ -479,12 +496,18 @@
 	// --- Tree from the catalogue path ----------------------------------
 	var WURZEL = { schluessel: '', name: '', tiefe: 0, quests: [], kinder: {}, reihenfolge: [] };
 
-	function eintragen(labels, quest) {
-		if (questNachId[quest.i]) { return; }
-		quests.push(quest);
-		questNachId[quest.i] = quest;
+	function eintragenPfad(labels, ids, quest, ersterPfad) {
+		var eigen = questNachId[quest.i];
+		if (!eigen) {
+			quests.push(quest);
+			questNachId[quest.i] = quest;
+			eigen = quest;
+		} else if (eigen !== quest) {
+			mergeDetails(eigen, quest);
+		}
 		var knoten = WURZEL;
-		knoten.quests.push(quest);
+		merkeEindeutig(knoten.quests, eigen);
+		var letzter = null;
 		labels.forEach(function (label, index) {
 			var schluessel = knoten.schluessel + '|' + label;
 			var kind = knoten.kinder[schluessel];
@@ -494,13 +517,39 @@
 				knoten.kinder[schluessel] = kind;
 				knoten.reihenfolge.push(kind);
 			}
-			kind.quests.push(quest);
+			merkeEindeutig(kind.quests, eigen);
 			// The map of this level (the tree follows the game's maps), if it has one.
-			if (quest.fk && quest.fk[index] != null && karteNachIndex[quest.fk[index]]) { kind.karte = quest.fk[index]; }
+			if (ids && ids[index] != null && karteNachIndex[ids[index]]) {
+				kind.karte = ids[index];
+			} else if (Array.isArray(quest.pl) && quest.pl.length && ids && ids[index] == null && index === labels.length - 1) {
+				kind.zonePlatzhalter = true;
+			}
 			knoten = kind;
+			letzter = kind;
 		});
-		(knoten.eigene || (knoten.eigene = [])).push(quest);
-		quest.knoten = knoten;
+		if (letzter) {
+			(letzter.eigene || (letzter.eigene = [])).length || (letzter.eigene = []);
+			merkeEindeutig(letzter.eigene, eigen);
+			if (ersterPfad) { eigen.knoten = letzter; }
+		}
+	}
+
+	function eintragen(quest) {
+		var pfade = questPfade(quest);
+		if (!pfade.length) {
+			// Entries without any place path keep the old fallback labels so
+			// the list remains reachable instead of disappearing.
+			var zone = quest.z || t('ohne_zuordnung');
+			var gebiet = ABSCHNITTE[zone] || zone;
+			var regionName = quest.r || ABSCHNITTE[zone] || t('ohne_obergebiet');
+			var gebaut = [regionName];
+			if (gebiet !== regionName) { gebaut.push(gebiet); }
+			if (quest.u) { gebaut.push(quest.u); }
+			pfade = [{ labels: gebaut, ids: quest.fk || [] }];
+		}
+		pfade.forEach(function (pfad, index) {
+			eintragenPfad(pfad.labels, pfad.ids, quest, index === 0);
+		});
 	}
 
 	function sortiere(knoten) {
@@ -514,19 +563,8 @@
 	quests.forEach(function (quest) {
 		// All quests go into the tree, even without a target. They count as in
 		// the plugin and appear in the list; they just get no dot.
-		// The catalogue supplies the whole path as names (section, book,
-		// book group or parent region, region, sub-region). If it is missing,
-		// the path is built from the individual fields.
-		var labels = quest.f && quest.f.length ? quest.f : (function () {
-			var zone = quest.z || t('ohne_zuordnung');
-			var gebiet = ABSCHNITTE[zone] || zone;
-			var region = quest.r || ABSCHNITTE[zone] || t('ohne_obergebiet');
-			var gebaut = [region];
-			if (gebiet !== region) { gebaut.push(gebiet); }
-			if (quest.u) { gebaut.push(quest.u); }
-			return gebaut;
-		})();
-		eintragen(labels, quest);
+		// Explicit place paths are used first; otherwise the map path applies.
+		eintragen(quest);
 	});
 	sortiere(WURZEL);
 
@@ -582,6 +620,7 @@
 				var knoten = (gebiet.karte != null ? mitKarte(regionKnoten, gebiet.karte, true) : null) ||
 					mitName(regionKnoten, gebiet.name) || neu(regionKnoten, gebiet.name, gebiet.karte);
 				if (knoten.karte == null && gebiet.karte != null) { knoten.karte = gebiet.karte; }
+				if (gebiet.karte == null && gebiet.zone && knoten.karte == null) { knoten.zonePlatzhalter = true; }
 				(gebiet.unter || []).forEach(function (unter) {
 					// Some sub-areas sit one level deeper in the game (Isengart under
 					// Nan Curunír, Das Eisenloch under Pforte von Rohan). Their node
@@ -1057,16 +1096,7 @@
 				geladeneGebietsShards[datei] = true;
 				var wartende = gebietsLader[datei]; delete gebietsLader[datei];
 				rows.forEach(function (quest) {
-					var labels = quest.f && quest.f.length ? quest.f : (function () {
-						var zone = quest.z || t('ohne_zuordnung');
-						var gebiet = ABSCHNITTE[zone] || zone;
-						var regionName = quest.r || ABSCHNITTE[zone] || t('ohne_obergebiet');
-						var gebaut = [regionName];
-						if (gebiet !== regionName) { gebaut.push(gebiet); }
-						if (quest.u) { gebaut.push(quest.u); }
-						return gebaut;
-					})();
-					eintragen(labels, quest);
+					eintragen(quest);
 				});
 				wartende.forEach(function (callback) { callback(); });
 			};
@@ -3940,14 +3970,24 @@
 				faktum(t('detail_auftraggeber'), quest.g);
 			}
 		}
-		var gebiet = quest.z ? (ABSCHNITTE[quest.z] || quest.z) : (quest.f && quest.f.length ? quest.f[quest.f.length - 1] : '');
-		if (gebiet) {
-			faktum(t('detail_gebiet'), gebietssprung(gebiet, quest.fk ? quest.fk[quest.fk.length - 1] : null));
+		if (loesung && ('gpl' in quest || 'reg' in quest || 'zon' in quest)) {
+			var explizit = (quest.gpl || []).map(function (pair) {
+				var region = pair[0] || '', zone = pair[1] || '';
+				return [region, zone].filter(Boolean).join(' › ');
+			}).filter(Boolean);
+			if (explizit.length) { faktum(t('detail_gebiet'), explizit.join(' · ')); }
+			if (quest.type) { faktum(t('bl_tatart'), quest.type); }
+			if (quest.a) { faktum(t('bl_art'), quest.a); }
+		} else {
+			var gebiet = quest.z ? (ABSCHNITTE[quest.z] || quest.z) : (quest.f && quest.f.length ? quest.f[quest.f.length - 1] : '');
+			if (gebiet) {
+				faktum(t('detail_gebiet'), gebietssprung(gebiet, quest.fk ? quest.fk[quest.fk.length - 1] : null));
+			}
+			if (quest.r && quest.r !== quest.z) {
+				faktum(t('detail_region'), gebietssprung(quest.r, quest.fk ? quest.fk[0] : null));
+			}
+			if (quest.a) { faktum(t('bl_art'), quest.a); }
 		}
-		if (quest.r && quest.r !== quest.z) {
-			faktum(t('detail_region'), gebietssprung(quest.r, quest.fk ? quest.fk[0] : null));
-		}
-		if (quest.a) { faktum(t('bl_art'), quest.a); }
 		if (quest.lp) { faktum(t('belohnung_punkte'), String(quest.lp)); }
 		var zielAnzahl = 0;
 		(quest.s || []).forEach(function (schritt) { zielAnzahl += (schritt[2] || []).length; });
@@ -5030,8 +5070,9 @@
 			// its ordinary geographic region.
 			if (alteGeschichtenKarten[Number(gebiet.karte)] &&
 				region.name !== alteGeschichtenKarten[Number(gebiet.karte)]) { return; }
-			landschaften.push({ knoten: gebiet, region: region.name,
-				karte: gebiet.karte != null ? gebiet.karte : besteKarte(gebiet.quests, gebiet.name) });
+			var kartenId = gebiet.karte != null ? gebiet.karte
+				: (gebiet.zonePlatzhalter ? null : besteKarte(gebiet.quests, gebiet.name));
+			landschaften.push({ knoten: gebiet, region: region.name, karte: kartenId });
 		});
 		if (!region.reihenfolge.length) { landschaften.push({ knoten: region, region: ltexte[7], karte: region.karte }); }
 	});
@@ -5098,8 +5139,11 @@
 		ziel.knoten.reihenfolge.push(e.knoten); gebuendelt.push(e);
 	});
 	landschaften = landschaften.filter(function (e) { return gebuendelt.indexOf(e) < 0; });
-	// Every card in the map overview must open an actual map.
-	landschaften = landschaften.filter(function (e) { return e.karte != null; });
+	// Every map card opens an actual map. Explicit catalogue zones without a
+	// map of their own remain as labelled tiles with their entries.
+	landschaften = landschaften.filter(function (e) {
+		return e.karte != null || (e.knoten && e.knoten.zonePlatzhalter);
+	});
 	var restName = sprache === 'de' ? 'Weitere Aufgaben' : sprache === 'fr' ? 'Autres quêtes' : 'Other quests';
 	function istThemenWurzel(knoten) {
 		if (!knoten.quests.length) { return false; }
@@ -5277,9 +5321,9 @@
 			de:'Im Aufgaben- und Tatenfinder suchen',en:'Search quests and deeds',fr:'Chercher quêtes et prouesses'
 		}[sprache] || ''));
 		finder.appendChild(eltern('span', (tatenFinder ? {
-			de:'Durchsuche alle Taten nach Landschaft, Fortschritt, Art und Belohnung.',
-			en:'Browse all deeds by landscape, progress, kind and reward.',
-			fr:'Parcourez toutes les prouesses par zone, progression, type et récompense.'
+			de:'Durchsuche alle Taten nach Gebiet, Fortschritt, Taten-Typ und Belohnung.',
+			en:'Browse all deeds by area, progress, deed type and reward.',
+			fr:'Parcourez toutes les prouesses par zone, progression, type de prouesse et récompense.'
 		} : {
 			de:'Suche nach Namen oder filtere nach Stufe, Gebiet und Thema.',
 			en:'Search by name or filter by level, area or topic.',

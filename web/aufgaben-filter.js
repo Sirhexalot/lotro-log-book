@@ -11,7 +11,7 @@
 	var WORDS = {
 		de: {
 			placeholder: 'Aufgabe oder Tat suchen', placeholder_q: 'Aufgabe suchen', placeholder_d: 'Tat suchen', count: '%s Einträge',
-			flag: 'Merkmale', geography: 'Region und Landschaft', region: 'Region', area: 'Gebiet', level: 'Stufe', levelDesc: 'Stufe absteigend', status: 'Abschluss',
+			flag: 'Merkmale', geography: 'Region und Landschaft', deedArea: 'Gebiet', deedType: 'Taten-Typ', region: 'Region', area: 'Gebiet', level: 'Stufe', levelDesc: 'Stufe absteigend', status: 'Abschluss',
 			all: 'Alle', done: 'Erledigt', rest: 'Nicht als erledigt importiert',
 			name: 'Name', kind: 'Art', reward: 'Belohnung', points: 'LOTRO-Punkte', virtue: 'Tugend', title: 'Titel',
 			item: 'Gegenstand', doneMark: 'Erledigt',
@@ -19,7 +19,7 @@
 		},
 		en: {
 			placeholder: 'Search quest or deed', placeholder_q: 'Search quests', placeholder_d: 'Search deeds', count: '%s entries',
-			flag: 'Properties', geography: 'Region and landscape', region: 'Region', area: 'Area', level: 'Level', levelDesc: 'Level descending', status: 'Completion',
+			flag: 'Properties', geography: 'Region and landscape', deedArea: 'Area', deedType: 'Deed type', region: 'Region', area: 'Area', level: 'Level', levelDesc: 'Level descending', status: 'Completion',
 			all: 'All', done: 'Completed', rest: 'Not imported as completed',
 			name: 'Name', kind: 'Type', reward: 'Reward', points: 'LOTRO Points', virtue: 'Virtue', title: 'Title',
 			item: 'Item', doneMark: 'Completed',
@@ -27,7 +27,7 @@
 		},
 		fr: {
 			placeholder: 'Chercher une quête ou une prouesse', placeholder_q: 'Chercher des quêtes', placeholder_d: 'Chercher une prouesse', count: '%s entrées',
-			flag: 'Caractéristiques', geography: 'Région et zone', region: 'Région', area: 'Zone', level: 'Niveau', levelDesc: 'Niveau décroissant', status: 'Achèvement',
+			flag: 'Caractéristiques', geography: 'Région et zone', deedArea: 'Zone', deedType: 'Type de prouesse', region: 'Région', area: 'Zone', level: 'Niveau', levelDesc: 'Niveau décroissant', status: 'Achèvement',
 			all: 'Tous', done: 'Terminé', rest: 'Non importé comme terminé',
 			name: 'Nom', kind: 'Type', reward: 'Récompense', points: 'Points LOTRO', virtue: 'Vertu', title: 'Titre',
 			item: 'Objet', doneMark: 'Terminé',
@@ -86,7 +86,7 @@
 		   The groups are built first and appended last for that order. */
 		var groups = [], kindGroups = [];
 		if (kind === 'd') {
-			var types = multi('type', w.kind, rows.map(function (r) { return r.type; }));
+			var types = multi('type', w.deedType || w.kind, rows.map(function (r) { return r.type; }));
 			if (types) { kindGroups.push(types); }
 			var rewards = new Set();
 			rows.forEach(function (r) { r.rewards.forEach(function (key) { rewards.add(key); }); });
@@ -107,18 +107,27 @@
 				kindGroups.push({ id: 'flag', kind: 'multi', label: w.flag, options: flags });
 			}
 		}
-		var regions = Array.from(new Set(rows.map(function (r) { return r.region; }).filter(Boolean)))
-			.sort(MQL_SORT.compare);
+		function placesOf(row) {
+			if (Array.isArray(row.places)) { return row.places; }
+			return row.region ? [{ region: row.region, area: row.area || '' }] : [];
+		}
+		var regions = Array.from(new Set(rows.reduce(function (out, r) {
+			placesOf(r).forEach(function (place) { if (place.region) { out.push(place.region); } });
+			return out;
+		}, []))).sort(MQL_SORT.compare);
 		var geographyMap = {};
 		regions.forEach(function (regionName) {
-			geographyMap[regionName] = Array.from(new Set(rows.filter(function (r) {
-				return r.region === regionName;
-			}).map(function (r) { return r.area; }).filter(function (areaName) {
-				return areaName && !/^karte\s+\d+/i.test(areaName);
-			}))).sort(MQL_SORT.compare);
+			geographyMap[regionName] = Array.from(new Set(rows.reduce(function (out, r) {
+				placesOf(r).forEach(function (place) {
+					if (place.region === regionName && place.area && !/^karte\s+\d+/i.test(place.area)) {
+						out.push(place.area);
+					}
+				});
+				return out;
+			}, []))).sort(MQL_SORT.compare);
 		});
 		var geography = regions.length ? {
-			id: 'geography', kind: 'tree', label: w.geography,
+			id: 'geography', kind: 'tree', label: kind === 'd' ? (w.deedArea || w.geography) : w.geography,
 			options: regions.map(function (regionName) {
 				return {
 					path: { region: regionName }, label: regionName,
@@ -232,7 +241,10 @@
 
 		var searchIndex = new Map(), searchQuery = null, searchNeedle = '';
 		rows.forEach(function (row) {
-			searchIndex.set(row, [row.name, row.id, row.type].concat(row.flags.map(function (key) { return w[key]; }))
+			var placeWords = placesOf(row).map(function (place) {
+				return [place.region, place.area].filter(Boolean).join(' ');
+			}).join(' ');
+			searchIndex.set(row, [row.name, row.id, row.type, placeWords].concat(row.flags.map(function (key) { return w[key]; }))
 				.join(' ').toLocaleLowerCase(lang));
 		});
 		function matchesGroup(row, g, value) {
@@ -242,9 +254,12 @@
 							&& (value.max === null || row.level <= value.max));
 				}
 				if (g.id === 'geography') {
-					return !value.length || value.some(function (path) {
-						return path.region === row.region
-							&& (!path.area || path.area === row.area);
+					if (!value.length) { return true; }
+					var rowPlaces = placesOf(row);
+					return value.some(function (path) {
+						return rowPlaces.some(function (place) {
+							return path.region === place.region && (!path.area || path.area === place.area);
+						});
 					});
 				}
 				if (g.id === 'status') {
