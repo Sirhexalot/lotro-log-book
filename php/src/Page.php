@@ -301,9 +301,9 @@ final class Page
                     'fr' => 'Trouver quêtes et prouesses'][$lang],
                 'description' => $page === 'finden-taten'
                     ? [
-                        'de' => 'Durchsuche alle Taten nach Landschaft, Fortschritt, Tatenart und Belohnung.',
-                        'en' => 'Browse all deeds by landscape, progress, kind and reward.',
-                        'fr' => 'Parcourez toutes les prouesses par zone, progression, type et récompense.',
+                        'de' => 'Durchsuche alle Taten nach Gebiet, Fortschritt, Taten-Typ und Belohnung.',
+                        'en' => 'Browse all deeds by area, progress, deed type and reward.',
+                        'fr' => 'Parcourez toutes les prouesses par zone, progression, type de prouesse et récompense.',
                     ][$lang]
                     : [
                         'de' => 'Durchsuche alle Aufgaben nach Thema, Klasse, Herkunft, Landschaft, Stufe und Fortschritt.',
@@ -538,7 +538,7 @@ final class Page
         $copy = [
             'de' => $finder
                 ? ($deeds
-                    ? ['Suche nach dem Namen einer Tat oder ihres Gebiets. Wähle eine Landschaft, eine Tatenart oder eine Belohnung, um %s Taten einzugrenzen.',
+                    ? ['Suche nach dem Namen einer Tat oder ihres Gebiets. Wähle ein Gebiet, einen Taten-Typ oder eine Belohnung, um %s Taten einzugrenzen.',
                        'Nach Taten stöbern', 'Weitere Wege zu Taten', 'Tatenliste']
                     : ['Suche nach dem Namen einer Aufgabe oder ihres Auftraggebers. Wähle eine Landschaft, ein Thema oder einen Stufenbereich, um %s Aufgaben einzugrenzen.',
                        'Nach Aufgaben stöbern', 'Weitere Wege zu Aufgaben', 'Aufgabenliste'])

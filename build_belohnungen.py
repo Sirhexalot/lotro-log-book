@@ -25,19 +25,32 @@ STANDARD_REWARDS = Path.home() / 'Developer/Lotro/lotro-data/rewards-stats-2026-
 # Trage-Voraussetzungen (Mindeststufe, Klasse, Rüstungsart …) für die Eignungsfarbe.
 ITEM_META = Path('/Users/adrian/Developer/Lotro/lotro-data/items-meta.json')
 
-# The deed's own category, from the export. Codes checked against their names:
-# 20 slayer, 1 explorer, 11 quest deeds, 33/34 lore. Everything else (class,
-# race, epic, reputation, festivals, instances) stays under "other".
-CATEGORY_TYPE = {20: 'slayer', 1: 'explorer', 11: 'questdeed', 33: 'lore', 34: 'lore'}
-TYPE_ORDER = ('slayer', 'explorer', 'lore', 'questdeed', 'quest', 'other')
-TYPE_LABELS = {
-    'de': {'slayer': 'Bezwinger', 'explorer': 'Entdecker', 'lore': 'Kunde',
-           'questdeed': 'Aufgaben', 'quest': 'Aufgaben', 'other': 'Weitere Taten'},
-    'en': {'slayer': 'Slayer', 'explorer': 'Explorer', 'lore': 'Lore',
-           'questdeed': 'Quests', 'quest': 'Quests', 'other': 'Other deeds'},
-    'fr': {'slayer': 'Vainqueur', 'explorer': 'Explorateur', 'lore': 'Savoir',
-           'questdeed': 'Quêtes', 'quest': 'Quêtes', 'other': 'Autres prouesses'},
-}
+# The deed type comes from the neutral catalogue's explicit `type` field,
+# localized through the shared text catalogue. No old export read.
+TYPE_ORDER = ('slayer', 'reputation', 'class', 'explorer', 'lore', 'event', 'race',
+              'quest', 'other')
+
+
+def type_labels(sprache):
+    from tools import texte_i18n
+    labels = {}
+    for key in TYPE_ORDER:
+        if key == 'quest':
+            labels[key] = {'de': 'Aufgaben', 'en': 'Quests', 'fr': 'Quêtes'}[sprache]
+        else:
+            labels[key] = texte_i18n.text(sprache, 'word.deed_type_' + key)
+    return labels
+
+
+def katalog_deed_types(katalog_dir, sprache):
+    """Deed id -> catalogue `type` key from the neutral catalogue."""
+    path = katalog_dir / 'catalogue.json'
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding='utf-8'))
+    return {str(entry['id']).upper(): entry.get('type')
+            for entry in (data.get('deeds') or {}).get(sprache, [])
+            if entry.get('type')}
 
 
 def liste(wert):
@@ -107,7 +120,7 @@ def reward_ids(sprache, dateiname):
     return ids
 
 
-def eintrag(kind, record, kategorien, labels, geografien):
+def eintrag(kind, record, deed_types, labels, geografien):
     zone, region = '', ''
     for part in liste(record['p'] if 'p' in record else None):
         if str(part['k']).startswith('zone:'):
@@ -115,7 +128,7 @@ def eintrag(kind, record, kategorien, labels, geografien):
         elif str(part['k']).startswith('region:'):
             region = part['n']
     if kind == 'd':
-        art = CATEGORY_TYPE.get(kategorien.get(record['id']), 'other')
+        art = deed_types.get(str(record['id']).upper()) or 'other'
     else:
         art = 'quest'
     level = record['l'] if 'l' in record and record['l'] else ''
@@ -153,13 +166,8 @@ def item_stats(rewards_dir, sprache):
 
 
 def baue(katalog_dir, sprache, ziel, export_dir, rewards_dir):
-    # The deed category lives in the export, not in the catalogue.
-    kategorien = {}
-    deeds = export_dir / 'deeds.json'
-    if deeds.is_file():
-        for row in json.loads(deeds.read_text(encoding='utf-8')):
-            kategorien[row['id']] = (row.get('properties') or {}).get('Accomplishment_Category')
-    labels = TYPE_LABELS[sprache]
+    deed_types = katalog_deed_types(katalog_dir, sprache)
+    labels = type_labels(sprache)
     geografien = katalog_geografie(sprache)
     tugend_ids = reward_ids(sprache, 'tugenden.json')
     titel_ids = reward_ids(sprache, 'titel.json')
@@ -168,7 +176,7 @@ def baue(katalog_dir, sprache, ziel, export_dir, rewards_dir):
     tugenden, titel, gegenstaende = {}, {}, {}
     for art, kind in (('taten', 'd'), ('aufgaben', 'q')):
         for record in sammle(katalog_dir, sprache, art):
-            quelle = eintrag(kind, record, kategorien, labels, geografien)
+            quelle = eintrag(kind, record, deed_types, labels, geografien)
             for reward in liste(record['rw'] if 'rw' in record else None):
                 art_reward = reward[1]
                 name = sauberer_name(reward[2], sprache)

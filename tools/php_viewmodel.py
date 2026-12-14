@@ -453,47 +453,101 @@ def quote_plus(text: str) -> str:
 
 # --- deeds -------------------------------------------------------------
 
-# Accomplishment_Category from the client export; anything unknown is an
-# honest "other deed" instead of a guessed label.
-DEED_TYPES = {
-    1: {'de': 'Entdecker', 'en': 'Explorer', 'fr': 'Explorateur'},
-    11: {'de': 'Aufgabentat', 'en': 'Quest deed', 'fr': 'Prouesse de quête'},
-    20: {'de': 'Bezwinger', 'en': 'Slayer', 'fr': 'Vainqueur'},
-    33: {'de': 'Kunde', 'en': 'Lore', 'fr': 'Savoir'},
-    34: {'de': 'Kunde', 'en': 'Lore', 'fr': 'Savoir'},
-}
+# A deed without a type keeps an honest "other deed" instead of a guessed label.
 OTHER_DEED = {'de': 'Weitere Tat', 'en': 'Other deed', 'fr': 'Autre prouesse'}
+_PSEUDO_DEED = {'Weitere Inhalte', 'Ohne Gebiet', 'More content', 'No region',
+                'Autres contenus', 'Sans région'}
 
 
 def clean_area(deed) -> list:
     return [part for part in deed.get('f') or []
-            if part and not re.fullmatch(r'Karte \d+', str(part))]
+            if part and part not in _PSEUDO_DEED
+            and not re.fullmatch(r'(?:Karte|Map|Carte) [0-9]+', str(part))]
+
+
+def deed_gruppen(deed) -> list:
+    """Explicit place groups as [(region, [zones...]), ...]."""
+    if 'gpl' in deed or 'reg' in deed or 'zon' in deed:
+        groups, order = {}, []
+        for pair in deed.get('gpl') or []:
+            if not pair:
+                continue
+            region = pair[0] if len(pair) > 0 else ''
+            zone = pair[1] if len(pair) > 1 else ''
+            if not region and not zone:
+                continue
+            if region not in groups:
+                groups[region] = []
+                order.append(region)
+            if zone and zone not in groups[region]:
+                groups[region].append(zone)
+        if not order:
+            for region in deed.get('reg') or []:
+                if region:
+                    groups[region] = []
+                    order.append(region)
+        if not order:
+            zones = [zone for zone in (deed.get('zon') or []) if zone]
+            if zones:
+                groups[''] = zones
+                order = ['']
+        return [(region, groups[region]) for region in order]
+    area = clean_area(deed)
+    if not area:
+        return []
+    if len(area) == 1:
+        return [(area[0], [])]
+    return [(area[0], [area[1]])]
+
+
+def deed_gebiet_teile(deed, trenner=' · ') -> list:
+    parts = []
+    for region, zones in deed_gruppen(deed):
+        if region and zones:
+            parts.append('%s%s%s' % (region, trenner, ', '.join(zones)))
+        elif region:
+            parts.append(region)
+        elif zones:
+            parts.append(', '.join(zones))
+    return parts
+
+
+def deed_gebiet_text(deed, verbinder=' · ') -> str:
+    return verbinder.join(deed_gebiet_teile(deed, verbinder))
+
+
+def deed_zonen(deed) -> list:
+    """Zone names of a deed; legacy records fall back to their cleaned map path."""
+    if 'gpl' in deed or 'reg' in deed or 'zon' in deed:
+        return [zone for zone in (deed.get('zon') or []) if zone]
+    schwerpunkt = clean_area(deed)
+    return [schwerpunkt[-1]] if schwerpunkt else []
 
 
 def deed_index(model) -> dict:
-    """Area and kind neighbours, resolved once for the whole language."""
+    """Area and category neighbours, resolved once for the whole language."""
     by_area, by_art = {}, {}
     for deed in model['deeds']:
-        area = clean_area(deed)
-        if area:
-            by_area.setdefault(area[-1], []).append(deed)
+        for zone in deed_zonen(deed):
+            by_area.setdefault(zone, []).append(deed)
         if deed.get('a'):
             by_art.setdefault(deed['a'], []).append(deed)
     return {'by_area': by_area, 'by_art': by_art}
 
 
-def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict,
+def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict | None = None,
               warband: dict | None = None) -> dict:
     w, lang = builder.w, builder.lang
     area = clean_area(deed)
-    category = categories.get(str(deed.get('i')).upper())
-    kind = DEED_TYPES.get(category, OTHER_DEED)[lang]
+    kind = deed.get('type') or OTHER_DEED[lang]
+    gebiet_teile = deed_gebiet_teile(deed, ' · ')
+    gebiet_text = ' · '.join(gebiet_teile)
 
     chips = []
     if deed.get('l'):
         chips.append('%s %s' % (w['level'], deed['l']))
-    if area:
-        chips.append(' · '.join(area[-2:]))
+    for teil in gebiet_teile:
+        chips.append(teil)
     chips.append(kind)
     if deed.get('s'):
         chips.append(w['steps_one'] if len(deed['s']) == 1 else w['steps_count'] % len(deed['s']))
@@ -558,12 +612,16 @@ def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict,
     facts = [{'label': w['deed_type'], 'text': kind}]
     if deed.get('a'):
         facts.append({'label': w['category'], 'text': deed['a']})
-    if area:
-        facts.append({'label': w['area_label'], 'text': ' › '.join(area)})
+    if gebiet_teile:
+        facts.append({'label': w['area_label'], 'text': gebiet_text})
 
+    gesehen_area = set()
     more_area = []
-    if area and area[-1] not in ('Ohne Gebiet', 'Weitere Inhalte'):
-        more_area = [d for d in index['by_area'].get(area[-1], []) if d['i'] != deed['i']]
+    for zone in deed_zonen(deed):
+        for d in index['by_area'].get(zone, []):
+            if d['i'] != deed['i'] and d['i'] not in gesehen_area:
+                gesehen_area.add(d['i'])
+                more_area.append(d)
     more_kind = []
     if deed.get('a') and deed['a'] != 'Allgemein':
         more_kind = [d for d in index['by_art'].get(deed['a'], []) if d['i'] != deed['i']]
@@ -574,7 +632,7 @@ def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict,
 
     # Dieselbe Regel wie bei den Aufgaben: Name, Fakten, Nutzen.
     seo_block = seo.deed(
-        lang, name=deed['n'], area=' › '.join(area), kind=kind,
+        lang, name=deed['n'], area=deed_gebiet_text(deed, ' › '), kind=kind,
         level=deed.get('l') or '', steps=len(deed.get('s') or []))
 
     crumb_maps = []

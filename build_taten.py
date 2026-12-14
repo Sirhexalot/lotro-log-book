@@ -27,32 +27,51 @@ except ModuleNotFoundError:  # pragma: no cover
     from tools import kampfgruppen
 
 HIER = Path(__file__).resolve().parent
-EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data'
-              '/full-dat-en-de-fr-2026-11-03/deeds.json')
-
-# Accomplishment_Category from the client export. Everything else is an
-# honest "other deed" instead of a guessed label.
-TYPEN = {
-    1: {'de': 'Entdecker', 'en': 'Explorer', 'fr': 'Explorateur'},
-    11: {'de': 'Aufgabentat', 'en': 'Quest deed', 'fr': 'Prouesse de quête'},
-    20: {'de': 'Bezwinger', 'en': 'Slayer', 'fr': 'Vainqueur'},
-    33: {'de': 'Kunde', 'en': 'Lore', 'fr': 'Savoir'},
-    34: {'de': 'Kunde', 'en': 'Lore', 'fr': 'Savoir'},
-}
 ANDERE = {'de': 'Weitere Tat', 'en': 'Other deed', 'fr': 'Autre prouesse'}
-_KATEGORIEN = None
+_PSEUDO = {'Weitere Inhalte', 'Ohne Gebiet', 'More content', 'No region',
+           'Autres contenus', 'Sans région'}
 
 
-def kategorien():
-    """Deed ID -> Accomplishment_Category, read once for all languages."""
-    global _KATEGORIEN
-    if _KATEGORIEN is None:
-        _KATEGORIEN = {}
-        if EXPORT.is_file():
-            for row in json.loads(EXPORT.read_text(encoding='utf-8')):
-                _KATEGORIEN[str(row.get('id')).upper()] = (row.get('properties') or {}).get(
-                    'Accomplishment_Category')
-    return _KATEGORIEN
+def gebiet_gruppen(deed):
+    """Explicit place groups as [(region, [zones...]), ...].
+
+    Real catalogue builds always carry `gpl`/`reg`/`zon` (possibly empty).
+    Legacy records without those keys fall back to the map path, with the
+    pseudo sections removed. A deed without an evidenced place has no group.
+    """
+    if 'gpl' in deed or 'reg' in deed or 'zon' in deed:
+        pair_list = deed.get('gpl') or []
+        groups, order = {}, []
+        for pair in pair_list:
+            if not pair:
+                continue
+            region = pair[0] if len(pair) > 0 else ''
+            zone = pair[1] if len(pair) > 1 else ''
+            if not region and not zone:
+                continue
+            if region not in groups:
+                groups[region] = []
+                order.append(region)
+            if zone and zone not in groups[region]:
+                groups[region].append(zone)
+        if not order:
+            for region in deed.get('reg') or []:
+                if region:
+                    groups[region] = []
+                    order.append(region)
+        if not order:
+            zones = [zone for zone in (deed.get('zon') or []) if zone]
+            if zones:
+                groups[''] = zones
+                order = ['']
+        return [(region, groups[region]) for region in order]
+    namen = [part for part in deed.get('f') or []
+             if part and part not in _PSEUDO and not re.fullmatch(r'(?:Karte|Map|Carte) [0-9]+', str(part))]
+    if not namen:
+        return []
+    if len(namen) == 1:
+        return [(namen[0], [])]
+    return [(namen[0], [namen[1]])]
 
 
 class Renderer(katalog.Renderer):
@@ -71,25 +90,35 @@ class Renderer(katalog.Renderer):
 
     # --- helpers --------------------------------------------------------
     def gebiet(self, deed):
-        """Named path only; "Karte 268…" is a technical map name, not a place."""
-        return [part for part in deed.get('f') or []
-                if part and not re.fullmatch(r'Karte \d+', str(part))]
+        """Named place groups from the explicit catalogue fields."""
+        return gebiet_gruppen(deed)
+
+    def gebiet_teile(self, deed, trenner=' › '):
+        parts = []
+        for region, zonen in self.gebiet(deed):
+            if region and zonen:
+                parts.append('%s%s%s' % (region, trenner, ', '.join(zonen)))
+            elif region:
+                parts.append(region)
+            elif zonen:
+                parts.append(', '.join(zonen))
+        return parts
+
+    def gebiet_text(self, deed):
+        return ' · '.join(self.gebiet_teile(deed))
 
     def typ(self, deed):
-        category = kategorien().get(str(deed.get('i')).upper())
-        return TYPEN.get(category, ANDERE)[self.lang]
+        return deed.get('type') or ANDERE[self.lang]
 
     def karten(self, deed):
         return sorted({point[0] for point in deed.get('t') or []})
 
     def chips(self, deed):
         w = self.w
-        gebiet = self.gebiet(deed)
         chips = []
         if deed.get('l'):
             chips.append('%s %s' % (w['level'], deed['l']))
-        if gebiet:
-            chips.append(' · '.join(gebiet[-2:]))
+        chips.extend(self.gebiet_teile(deed, ' · '))
         chips.append(self.typ(deed))
         if deed.get('s'):
             chips.append(w['steps_one'] if len(deed['s']) == 1 else w['steps_count'] % len(deed['s']))
@@ -167,9 +196,9 @@ class Renderer(katalog.Renderer):
         fakten = [(w['deed_type'], self.typ(deed))]
         if deed.get('a'):
             fakten.append((w['category'], deed['a']))
-        gebiet = self.gebiet(deed)
-        if gebiet:
-            fakten.append((w['area_label'], ' › '.join(gebiet)))
+        teile = self.gebiet_teile(deed)
+        if teile:
+            fakten.append((w['area_label'], ' · '.join(teile)))
         inhalt = '<dl class="katalog-fakten">%s</dl>' % ''.join(
             '<dt>%s</dt><dd>%s</dd>' % (katalog.escape(str(k)), katalog.escape(str(v)))
             for k, v in fakten if v)
@@ -220,19 +249,17 @@ class Renderer(katalog.Renderer):
         if self._gebiet_index is None:
             self._gebiet_index, self._art_index = {}, {}
             for other in self.model['all'].get('d', {}).values():
-                gebiet = self.gebiet(other)
-                if gebiet:
-                    self._gebiet_index.setdefault(gebiet[-1], []).append(other)
+                for zone in other.get('zon') or []:
+                    self._gebiet_index.setdefault(zone, []).append(other)
                 if other.get('a'):
                     self._art_index.setdefault(other['a'], []).append(other)
         w = self.w
-        gebiet = self.gebiet(deed)
         inhalt = self.kampfgruppen(deed)
-        if gebiet and gebiet[-1] not in ('Ohne Gebiet', 'Weitere Inhalte'):
-            andere = [q for q in self._gebiet_index.get(gebiet[-1], []) if q['i'] != deed['i']]
+        for zone in deed.get('zon') or []:
+            andere = [q for q in self._gebiet_index.get(zone, []) if q['i'] != deed['i']]
             if andere:
                 inhalt += '<h3>%s · %s</h3><ul>%s</ul>' % (
-                    katalog.escape(w['more_deeds'] % gebiet[-1]), len(andere),
+                    katalog.escape(w['more_deeds'] % zone), len(andere),
                     ''.join('<li>%s</li>' % self.link('d', q['i'], q['n']) for q in andere[:8]))
                 if len(andere) > 8:
                     inhalt += katalog.paragraph(w['more_in_list'].replace('%s', str(len(andere) - 8)),
@@ -271,7 +298,7 @@ class Renderer(katalog.Renderer):
             body += ('<details class="katalog-ziele" data-nosnippet><summary>%s</summary>'
                      '<ol>%s</ol></details>' % (w['objectives'], ''.join(schritte)))
         beschreibung = '%s: %s. %s. %s.' % (w['dlabel'], deed['n'],
-                                            ' › '.join(self.gebiet(deed)), w['map'])
+                                            self.gebiet_text(deed), w['map'])
         self.write('d', deed['i'], deed['n'], beschreibung, body, icon='tat')
 
 

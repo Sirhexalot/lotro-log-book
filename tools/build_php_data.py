@@ -598,15 +598,14 @@ def write_title_index(target: Path, lang: str, titles: dict,
         else:
             labels['area'][str(idx)] = name
 
-    # The deed kind in the title export is not always localised; the deed
-    # categories from the page models are, and they match the deed pages.
-    from php_viewmodel import DEED_TYPES, OTHER_DEED
+    # Deed types arrive already localized from the explicit catalogue field
+    # in the web model (`build_daten.py`).
+    from php_viewmodel import OTHER_DEED
     from titelarten import label as titelart
-    kategorien = deed_categories()
     fremd = set(OTHER_DEED.values())
 
     def tat_art(ident: str) -> str:
-        name = DEED_TYPES.get(kategorien.get(str(ident).upper()), OTHER_DEED)[lang]
+        name = str((deeds.get(str(ident).upper()) or {}).get('type') or '')
         return '' if name in fremd else name
 
     rows = []
@@ -1380,7 +1379,6 @@ def load_item_context(builder, model, lang):
                          variant_groups=variant_groups, hobbys=hobbys)
 
 
-DEED_CATEGORIES: dict | None = None
 
 
 def item_index(ctx, items: dict, pages: dict, filters: dict) -> dict:
@@ -1762,20 +1760,6 @@ def zutaten_ohne_herkunft(recipes: dict, item_pages: dict) -> list:
         leer.append(ident)
     return sorted(leer)
 
-def deed_categories() -> dict:
-    """Deed id -> Accomplishment_Category, read once for all languages."""
-    global DEED_CATEGORIES
-    if DEED_CATEGORIES is None:
-        DEED_CATEGORIES = {}
-        export = Path('/Users/adrian/Developer/Lotro/lotro-data'
-                      '/full-dat-en-de-fr-2026-11-03/deeds.json')
-        if export.is_file():
-            for row in json.loads(export.read_text(encoding='utf-8')):
-                DEED_CATEGORIES[str(row.get('id')).upper()] = (
-                    row.get('properties') or {}).get('Accomplishment_Category')
-    return DEED_CATEGORIES
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1933,8 +1917,7 @@ def main() -> int:
         write_pages(target, lang, 'q', quest_pages, sitemap_hashes)
 
         index = deed_index(model)
-        categories = deed_categories()
-        deed_pages = {ident: deed_view(builder, deed, index, categories, warband)
+        deed_pages = {ident: deed_view(builder, deed, index, None, warband)
                       for ident, deed in data['d'].items()}
         counts['page-d'] = len(deed_pages)
         write_pages(target, lang, 'd', deed_pages, sitemap_hashes)

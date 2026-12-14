@@ -111,6 +111,14 @@ def record(entry):
         out['rf'] = [entry['reputation']['faction_id'], entry['reputation']['tier']]
     if 'previous_quests' in entry:
         out['pq'] = list(entry['previous_quests'])
+    # Explicit structure fields from the neutral catalogue (language-neutral).
+    # `build_daten.py` resolves the place keys through `area_tree` and maps the
+    # deed type to the localized label; the raw fields stay available here.
+    for key in ('regions', 'zones', 'areas', 'place_sources',
+                'type', 'class', 'deed_filter', 'deed_tab', 'deed_group',
+                'category_id', 'topic', 'origin', 'event', 'world_event_ids'):
+        if key in entry and entry[key] is not None:
+            out[key] = entry[key]
     return out
 
 

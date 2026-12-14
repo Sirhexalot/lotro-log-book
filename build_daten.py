@@ -35,6 +35,7 @@ STANDARD_KARTEN = HIER / 'daten/karten.json'
 KARTENDATEN = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'map-definitions.json'
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
 from game_maps import GameMaps  # noqa: E402
+import texte_i18n  # noqa: E402
 
 # Maps, bounds and hierarchy come from the game (game_maps.py); MoorMap is not read.
 # Maps whose bounds do not hold for the places below them show only their own dots
@@ -560,6 +561,199 @@ def questmerkmale():
     return MERKMALE
 
 
+
+AREA_LABELS = None
+
+
+def arealabel(key, sprache):
+    """Display name of a region/zone/area key from the catalogue area tree."""
+    global AREA_LABELS
+    if AREA_LABELS is None:
+        AREA_LABELS = {entry['key']: entry for entry in (CURRENT_CATALOGUE.get('area_tree') or [])}
+    labels = (AREA_LABELS.get(key) or {}).get('labels') or {}
+    return str(labels.get(sprache) or labels.get('en') or key).replace('\xa0', ' ')
+
+
+def deed_type_label(key, sprache):
+    """Localized deed type from the catalogue's language-neutral type key."""
+    if not key:
+        key = 'other'
+    try:
+        return texte_i18n.text(sprache, 'word.deed_type_' + str(key))
+    except KeyError:
+        return texte_i18n.text(sprache, 'word.deed_type_other')
+
+
+def normalisiere_ort(name):
+    name = re.sub(r'^.*?:\s*', '', (name or '').replace('\xa0', ' ').lower())
+    name = name.split(',')[0]
+    name = re.sub(r"^(der|die|das|the|le|la|les|l')\s*", '', name)
+    return re.sub(r'[^0-9a-zà-ÿ]', '', name)
+
+
+CURRENT_CATALOGUE = {}
+CURRENT_AREATREE = {}
+
+
+def ortskette_aufloeser(sprache, karten):
+    """Label -> (display path, map id path) in the game map tree."""
+    spiel = spielkarten()
+    mit_bild = {karte['idx'] for karte in karten}
+    baum = {ident: {'name': kartenname(ident, sprache)} for ident in spiel.maps}
+    je_name = {}
+    def kette(index):
+        return spiel.chain(index)
+    for index in sorted(baum, key=lambda i: -spiel.depth(i)):
+        glieder = kette(index)
+        if glieder:
+            je_name.setdefault(normalisiere_ort(baum[index]['name']),
+                               (glieder,))
+    def finde(name):
+        schluessel = normalisiere_ort(name)
+        if len(schluessel) < 4:
+            return je_name.get(schluessel)
+        if schluessel in je_name:
+            return je_name[schluessel]
+        if schluessel in NAMENSBEZUG:
+            index = next(i for i, e in spiel.maps.items() if e['name'] == NAMENSBEZUG[schluessel])
+            return (kette(index),)
+        for anderer, wert in je_name.items():
+            if len(anderer) >= 6 and anderer[:4] == schluessel[:4] and abstand(anderer, schluessel) <= 2:
+                return wert
+        return None
+    def aufloesen(name):
+        treffer = finde(name)
+        if not treffer:
+            return None
+        glieder = treffer[0]
+        return kartenpfad(glieder[-1], glieder, baum, mit_bild, sprache)
+    return aufloesen
+
+
+def platzierung(key, sprache, aufloesen, arealabel_fn, region_label):
+    """Map placement path for one explicit zone/region key."""
+    zone_label = arealabel_fn(key, sprache) if key.startswith(('zone:', 'region:', 'area:')) else key
+    treffer = aufloesen(zone_label)
+    if treffer:
+        return list(treffer[0]), list(treffer[1])
+    if key.startswith('region:'):
+        label = zone_label
+        reg = aufloesen(label)
+        if reg:
+            return list(reg[0]), list(reg[1])
+        return [label], [None]
+    labels = [region_label] if region_label and region_label != zone_label else []
+    if zone_label:
+        labels.append(zone_label)
+    reg_treffer = aufloesen(region_label) if region_label else None
+    ids = list(reg_treffer[1]) if reg_treffer else [None]
+    while len(ids) < len(labels):
+        ids.append(None)
+    return labels, ids[:len(labels)]
+
+
+def strukturfelder(record, sprache, art, aufloesen):
+    """Explicit place, type and topic fields from the catalogue in web form.
+
+    Place keys resolve through `area_tree` to localized names. `gpl` pairs
+    region and zone for display/filter trees; `pl`/`pk` are the map-tree
+    placement paths for deeds (multiple paths: a deed with several zones is
+    placed in every affected landscape and area tile). `f`/`fk` stay the
+    original map/dot path.
+    """
+    reg_keys = list(record.get('regions') or [])
+    zon_keys = list(record.get('zones') or [])
+    are_keys = list(record.get('areas') or [])
+    reg = []
+    for key in reg_keys:
+        name = arealabel(key, sprache)
+        if name and name not in reg:
+            reg.append(name)
+    zon = []
+    for key in zon_keys:
+        name = arealabel(key, sprache)
+        if name and name not in zon:
+            zon.append(name)
+    are = []
+    for key in are_keys:
+        name = arealabel(key, sprache)
+        if name and name not in are:
+            are.append(name)
+    gpl = []
+    for key in zon_keys:
+        parent = (CURRENT_AREATREE.get(key) or {}).get('parent')
+        region_label = arealabel(parent, sprache) if parent else (reg[0] if reg else '')
+        zone_label = arealabel(key, sprache)
+        if not region_label and not zone_label:
+            continue
+        pair = [region_label, zone_label]
+        if pair not in gpl:
+            gpl.append(pair)
+    if not gpl and reg:
+        for region_label in reg:
+            gpl.append([region_label, ''])
+    out = {}
+    if art == 'taten':
+        out['reg'] = reg
+        out['zon'] = zon
+        out['are'] = are
+        out['gpl'] = gpl
+        dtype = record.get('type')
+        if dtype:
+            out['type'] = deed_type_label(dtype, sprache)
+            out['dtype'] = str(dtype)
+        if record.get('class'):
+            out['cls'] = str(record['class'])
+        if record.get('deed_filter'):
+            out['dfilter'] = str(record['deed_filter'])
+        if record.get('deed_tab') is not None:
+            out['dtab'] = int(record['deed_tab'])
+        if record.get('deed_group') is not None:
+            out['dgroup'] = int(record['deed_group'])
+        # Placement paths from explicit regions/zones. A deed with several
+        # zones is placed in every affected landscape/area tile.
+        pl, pk = [], []
+        if zon_keys:
+            for key in zon_keys:
+                parent = (CURRENT_AREATREE.get(key) or {}).get('parent')
+                region_label = arealabel(parent, sprache) if parent else (reg[0] if reg else '')
+                labels, ids = platzierung(key, sprache, aufloesen, arealabel, region_label)
+                if labels and [labels, ids] not in list(zip(pl, pk)):
+                    pl.append(labels)
+                    pk.append(ids)
+        elif reg_keys:
+            for key in reg_keys:
+                labels, ids = platzierung(key, sprache, aufloesen, arealabel, '')
+                if labels and [labels, ids] not in list(zip(pl, pk)):
+                    pl.append(labels)
+                    pk.append(ids)
+        if pl:
+            out['pl'] = pl
+            out['pk'] = pk
+    else:
+        if reg_keys:
+            out['reg'] = reg
+        if zon_keys:
+            out['zon'] = zon
+        if are_keys:
+            out['are'] = are
+        if gpl:
+            out['gpl'] = gpl
+        if record.get('category_id') is not None:
+            out['cid'] = int(record['category_id'])
+        if record.get('topic'):
+            out['topic'] = str(record['topic'])
+        if record.get('class'):
+            out['cls'] = list(record['class'])
+        if record.get('origin'):
+            out['origin'] = str(record['origin'])
+        if record.get('event'):
+            out['event'] = str(record['event'])
+        if record.get('world_event_ids'):
+            out['wev'] = [int(x) for x in record['world_event_ids']]
+    return out
+
+
 def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
     orte = orte or set()
     instanz_kapitel, ausgeschlossen = questmerkmale()
@@ -568,7 +762,13 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
     umgelegt = verloren = 0
     from catalogue_reader import load as katalog_laden, records as katalog_eintraege
     catalogue, detail_dateien = katalog_laden(katalog)
-    global GEBIETSNAMEN
+    global GEBIETSNAMEN, AREA_LABELS, CURRENT_CATALOGUE, CURRENT_AREATREE
+    CURRENT_CATALOGUE = catalogue
+    AREA_LABELS = None
+    CURRENT_AREATREE = {entry['key']: entry for entry in (catalogue.get('area_tree') or [])}
+    karten = json.loads(Path(karten_datei).read_text(encoding='utf-8'))
+    innenkarten_anmelden(karten)
+    aufloesen = ortskette_aufloeser(sprache, karten)
     GEBIETSNAMEN = catalogue.get('area_names') or {}
     gebietsnamen.cache_clear()
     # Description, steps, targets and rewards live in the catalogue's detail
@@ -763,12 +963,8 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
                if str(record['id']).upper() in instanz_kapitel else {}),
             **({'replaced_by': str(record['replaced_by'])}
                if art == 'taten' and 'replaced_by' in record else {}),
+            **strukturfelder(record, sprache, art, aufloesen),
         })
-
-    karten = json.loads(Path(karten_datei).read_text(encoding='utf-8'))
-    # Every map of karten.json stays: those holding objectives or quest givers and
-    # the maps above them, which the tree shows as its levels.
-    innenkarten_anmelden(karten)
 
     print('%d quests, %d of them without a recorded target (no dot)' %
           (len(quests), ohne_ziel))
