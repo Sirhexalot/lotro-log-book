@@ -25,10 +25,12 @@ Currently open are:
 
 Decision papers that are not website work orders in themselves:
 
-- [`atlas-neu-2026-12-14.md`](atlas-neu-2026-12-14.md) – static client evidence
-  for the 3D atlas ground: raster and layer rows, A8 masks, overlay blend and
-  lighting, the frame post-process, and landscape streaming/LOD thresholds,
-  with unverified points separated.
+- [`atlas-neu-2026-12-14.md`](atlas-neu-2026-12-14.md) – active summary of
+  verified LOTRO client rules for the 3D atlas: terrain records, material table
+  and template selection, A8 masks and overlay blending/lighting, light profile,
+  frame post-process, streaming/LOD, objects, buildings, water, vegetation,
+  decals, sky, FX and shadows, with an explicit open-points and superseded-claims
+  section; the recovered reports in `docs/archiv/` are historical only.
 
 A plan under `~/.opencode/plan/` is only a working draft. As soon as a
 work order counts as a project TODO, the authoritative version lies here. Completed
