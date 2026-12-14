@@ -1,0 +1,64 @@
+#version 110
+uniform vec4 vs_uniforms_vec4[15];
+const vec4 vs_c15 = vec4(0.0, 1.0, 0.0, 0.0);
+vec4 vs_r0;
+vec4 vs_r1;
+#define vs_c0 vs_uniforms_vec4[0]
+#define vs_c1 vs_uniforms_vec4[1]
+#define vs_c2 vs_uniforms_vec4[2]
+#define vs_c3 vs_uniforms_vec4[3]
+#define vs_c4 vs_uniforms_vec4[4]
+#define vs_c5 vs_uniforms_vec4[5]
+#define vs_c6 vs_uniforms_vec4[6]
+#define vs_c7 vs_uniforms_vec4[7]
+#define vs_c8 vs_uniforms_vec4[8]
+#define vs_c9 vs_uniforms_vec4[9]
+#define vs_c10 vs_uniforms_vec4[10]
+#define vs_c11 vs_uniforms_vec4[11]
+#define vs_c12 vs_uniforms_vec4[12]
+#define vs_c13 vs_uniforms_vec4[13]
+#define vs_c14 vs_uniforms_vec4[14]
+attribute vec4 vs_v0;
+#define vs_oPos gl_Position
+#define vs_oT0 gl_TexCoord[0]
+attribute vec4 vs_v1;
+#define vs_oT1 gl_TexCoord[1]
+#define vs_oT2 gl_TexCoord[2]
+#define vs_oT3 gl_TexCoord[3]
+
+void main()
+{
+	vs_r0.x = dot(vs_v1.xyz, vs_c7.xyz);
+	vs_r0.y = dot(vs_v1.xyz, vs_c8.xyz);
+	vs_r0.z = dot(vs_v1.xyz, vs_c9.xyz);
+	vs_r0.w = dot(vs_r0.xyz, vs_r0.xyz);
+	vs_r0.w = inversesqrt(vs_r0.w);
+	vs_oT3.xyz = vs_r0.www * vs_r0.xyz;
+	vs_oPos.x = dot(vs_v0, vs_c0);
+	vs_oPos.y = dot(vs_v0, vs_c1);
+	vs_oPos.z = dot(vs_v0, vs_c2);
+	vs_oPos.w = dot(vs_v0, vs_c3);
+	vs_r0.xyz = vs_c14.xyz;
+	vs_r1.y = dot(vs_r0.xyz, vs_c7.xyz);
+	vs_r1.z = dot(vs_r0.xyz, vs_c8.xyz);
+	vs_r1.w = dot(vs_r0.xyz, vs_c9.xyz);
+	vs_r0.x = dot(vs_r1.yzw, vs_r1.yzw);
+	vs_r0.x = inversesqrt(vs_r0.x);
+	vs_oT1.xyz = vs_r0.xxx * vs_r1.yzw;
+	vs_oT0.yzw = vs_r1.yzw;
+	vs_r0.x = 1.0 / vs_c12.x;
+	vs_r1.x = dot(vs_v0, vs_c4);
+	vs_r1.y = dot(vs_v0, vs_c5);
+	vs_r1.z = dot(vs_v0, vs_c6);
+	vs_r0.yzw = -vs_r1.xyz + vs_c10.xyz;
+	vs_r0.y = dot(vs_r0.yzw, vs_r0.yzw);
+	vs_r0.y = inversesqrt(vs_r0.y);
+	vs_r0.y = 1.0 / vs_r0.y;
+	vs_r0.y = vs_r0.y + -vs_c11.x;
+	vs_r0.x = vs_r0.x * vs_r0.y;
+	vs_r0.x = max(vs_r0.x, vs_c15.x);
+	vs_oT1.w = min(vs_r0.x, vs_c15.y);
+	vs_r1.w = vs_c15.y;
+	vs_oT0.x = dot(vs_r1, vs_c13);
+	vs_oT2.xyz = vs_r1.xyz;
+}

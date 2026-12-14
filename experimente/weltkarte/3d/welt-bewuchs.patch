@@ -1,0 +1,575 @@
+--- experimente/weltkarte/3d/welt/welt.js	2026-12-14 00:46:07
++++ /Users/adrian/.cache/llb-bewuchs/welt/welt.js	2026-12-14 02:20:24
+@@ -15,6 +15,19 @@
+ 	];
+ 	const OBJ_LAYER_BITS = OBJ_LAYERS.reduce((mask, layer) => mask | layer.mask, 0);
+ 
++	// Ground frills: the client's distance ladder (Render.FrillDistance) is
++	// 0/8/10/12/14/16 sectors at 10 client units each. The measured budget
++	// (Bewuchs-Bericht) put 16 sectors at 380.660 triangles in the Bree meadow
++	// and 14/12/10 (0,7/0,6/0,5) at 319.240, above the 300.000 ceiling; the
++	// next rung, 8 sectors = 80 client units = 0,4 atlas units, keeps the
++	// meadow at 267.168 triangles. The density stays at the client's 0.75.
++	const FRILL_SECTORS = 8;
++	const FRILL_CLIENT_PER_SECTOR = 10;
++	const FRILL_RADIUS = FRILL_SECTORS * FRILL_CLIENT_PER_SECTOR / 200;
++	const FRILL_FADE_START = FRILL_RADIUS * 0.72;
++	const FRILL_ATLAS_COUNT = 5;
++	const FRILL_BUDGET = 250000;
++
+ 	// Second colour of the house materials (client property 0x0BB9). The
+ 	// export carries the client's UV parameter of the second colour (0.5 on the
+ 	// Tudor house), but whether it is the multiplier the shader applies is open
+@@ -31,6 +44,33 @@
+ 	}
+ 
+ 	const state = {
++		bewuchs: {
++			on: true,
++			started: false,
++			ready: false,
++			// 2B000003: alpha test against the atlas alpha (threshold 0.60).
++			// The alternative 2B000007 tests vertex alpha; the switch is
++			// ?alpha=vertex and only exists to document the image evidence.
++			vertexAlpha: false,
++			threshold: 0.6,
++			sparse: true,
++			atlanten: [],
++			texture: null,
++			layers: 0,
++			bytes: 0,
++			program: null,
++			loc: null,
++			vertexBuffer: null,
++			indexBuffer: null,
++			vaos: new Map(),
++			draws: 0,
++			triangles: 0,
++			instances: 0,
++			blocks: 0,
++			radius: FRILL_RADIUS,
++			lastFrame: 0,
++			error: null,
++		},
+ 		meta: null,
+ 		regionen: [],
+ 		entry: null,
+@@ -494,6 +534,95 @@
+ 			setTierDebug: (on) => { state.tierDebug = Boolean(on); },
+ 			setLiveLayers: (on) => { state.liveNoLayers = !on; },
+ 			// Second colour of the house materials: the multiplier the open UV
++			bewuchs: state.bewuchs,
++			setBewuchs: (on) => { state.bewuchs.on = Boolean(on); },
++			setBewuchsSparse: (on) => { state.bewuchs.sparse = Boolean(on); },
++			// Kept bushes (distance ladder applied) within a client-unit box
++			// ahead of the camera: the metric for "sparse".
++			bewuchsZaehlung: (halfWidth = 10, ahead = 20, all = false) => {
++				// halfWidth/ahead are client units (1 atlas unit = 200 client).
++				const half = halfWidth * 0.005;
++				const front = ahead * 0.005;
++				const eyePoint = eye();
++				let kept = 0;
++				let total = 0;
++				const dir = [-Math.sin(flug.an ? flug.yaw : cam.yaw),
++					Math.cos(flug.an ? flug.yaw : cam.yaw)];
++				for (const entry of state.live.blocks.values()) {
++					if (!entry.frills) continue;
++					const view = new DataView(entry.frills.data);
++					for (let index = 0; index < entry.frills.count; index += 1) {
++						const off = index * 20;
++						const x = view.getUint16(off, true) / 10;
++						const y = view.getUint16(off + 2, true) / 10;
++						const fx = ORIGIN[0] + (entry.block.x + x / 160) * BLOCK;
++						const fz = ORIGIN[1] + (entry.block.y + y / 160) * BLOCK;
++						const dx = fx - eyePoint[0];
++						const dz = fz - eyePoint[2];
++						const along = dx * dir[0] + dz * dir[1];
++						const side = Math.abs(dx * dir[1] - dz * dir[0]);
++						if (!all && (along < 0 || along > front || side > half)) continue;
++						total += 1;
++						const range = Math.hypot(dx, dz) * 200; // client units
++						const ring = Math.floor(range / 10);
++						let seed = (Math.imul(entry.block.x + 1, 73856093)
++							^ Math.imul(entry.block.y + 1, 19349663)
++							^ Math.imul(index + 1, 83492791)) >>> 0;
++						seed ^= seed >>> 13;
++						seed = Math.imul(seed, 1274126177) >>> 0;
++						const value = (seed >>> 8) / 16777216;
++						if (!state.bewuchs.sparse || value < Math.pow(2, -ring)) kept += 1;
++					}
++				}
++				return { kept, total };
++			},
++			setBewuchsRadius: (value) => {
++				state.bewuchs.radius = Math.max(0.05, Number(value) || FRILL_RADIUS);
++			},
++			setBewuchsSchwelle: (value) => {
++				state.bewuchs.threshold = Number(value);
++			},
++			// Foot-on-ground check: distance between every drawn instance and the
++			// height the terrain mesh draws at the same x/z.
++			bewuchsCheck: () => {
++				// Buckets by horizontal distance from the camera anchor, so the
++				// core inside the fade start can be judged on its own.
++				const buckets = [[0, 0.2], [0.2, 0.3], [0.3, 0.4], [0.4, 99]];
++				const out = buckets.map(([from, to]) => ({ from, to, count: 0, worst: 0 }));
++				for (const entry of state.live.blocks.values()) {
++					if (!entry.frillData) continue;
++					for (let i = 0; i < entry.frillData.length; i += 12) {
++						const x = entry.frillData[i];
++						const y = entry.frillData[i + 1];
++						const z = entry.frillData[i + 2];
++						const ground = drawnHeight(x, z);
++						if (!Number.isFinite(ground)) continue;
++						const d = Math.hypot(x - cam.x, z - cam.z);
++						for (const bucket of out) {
++							if (d >= bucket.from && d < bucket.to) {
++								bucket.worst = Math.max(bucket.worst, Math.abs(y - ground));
++								bucket.count += 1;
++								break;
++							}
++						}
++					}
++				}
++				return out;
++			},
++			bewuchsStats: () => ({
++				on: state.bewuchs.on,
++				ready: state.bewuchs.ready,
++				draws: state.bewuchs.draws,
++				triangles: state.bewuchs.triangles,
++				instances: state.bewuchs.instances,
++				blocks: state.bewuchs.blocks,
++				radius: state.bewuchs.radius,
++				layers: state.bewuchs.layers,
++				threshold: state.bewuchs.threshold,
++				vertexAlpha: state.bewuchs.vertexAlpha,
++				error: state.bewuchs.error,
++			}),
++			// Second colour of the house materials: the multiplier the open UV
+ 			// parameter may be (see zweitefarbeWahl above), switchable without a
+ 			// reload so the acceptance images differ in nothing else.
+ 			setZweiteFarbe: (scale, on = true) => {
+@@ -2664,7 +2793,21 @@
+ 			chunk.at = at;
+ 			at += chunk.w * chunk.h * 4;
+ 		}
+-		return { heights, indices, basisData, masks, chunks, raw };
++		// Version 13 appends the frill candidates: u32 count, then 20-byte
++		// records (x, y in 0.1 client units; yaw; width, height in 0.01 client
++		// units; the atlas UV rectangle in 1/65535; atlas layer; pad).
++		let frills = null;
++		const version = dv.getUint32(4, true);
++		if (version >= 13 && at + 4 <= raw.byteLength) {
++			const count = dv.getUint32(at, true);
++			if (count && at + 4 + count * 20 <= raw.byteLength) {
++				// Copy the records: the decompressed bundle is released after
++				// parsing, the block keeps only its own 20-byte rows.
++				frills = { count, data: raw.slice(at + 4, at + 4 + count * 20) };
++			}
++			at += 4 + count * 20;
++		}
++		return { heights, indices, basisData, masks, chunks, raw, frills };
+ 	}
+ 
+ 	async function decodeLiveBasis(buffer) {
+@@ -2793,6 +2936,7 @@
+ 		let heights;
+ 		let indices = null;
+ 		let basisData = null;
++		let frills = null;
+ 		let pak = null;
+ 		if (block.u) {
+ 			// Version 12: one compressed file per block.
+@@ -2804,6 +2948,7 @@
+ 			const bundle = parseLivePak(await inflateLive(pak));
+ 			heights = bundle.heights;
+ 			basisData = bundle.basisData;
++			frills = bundle.frills;
+ 			// A block whose ground is the base grid keeps the fine lattice even at
+ 			// far distance: its underlay indices address the 33x33 vertices, and
+ 			// without a layer row the block never grows into that lattice later.
+@@ -2831,7 +2976,7 @@
+ 			key: job.key, region: job.region || live.regionData?.region || 1, block,
+ 			x: ORIGIN[0] + (block.x + 0.5) * BLOCK,
+ 			z: ORIGIN[1] + (block.y + 0.5) * BLOCK,
+-			heights, pak, basisData,
++			heights, pak, basisData, frills,
+ 			// The block's own region table: regions name the same material id
+ 			// differently (1.235 of 1.422 ids), so a block of an extra region
+ 			// must not be looked up in the current region's table.
+@@ -7252,6 +7397,7 @@
+ 		gl.bindVertexArray(null);
+ 		renderLive(planes, mvp, eyePos);
+ 		renderObjekte(planes, mvp, eyePos, light);
++		renderBewuchs(planes, mvp, eyePos, light);
+ 		state.missing = missing;
+ 		state.missingNear = missingNear;
+ 		state.draws = draws;
+@@ -7263,6 +7409,366 @@
+ 		}
+ 		state.lastError = gl.getError();
+ 		return mvp;
++	}
++
++	/* ---- ground frills (bewuchs) ---------------------------------------- */
++
++	// The client's frill pass as one instanced draw over the blocks in the
++	// radius: two crossed quads per candidate, foot on the drawn ground, alpha
++	// test against the atlas alpha and the same lighting as the ground.
++	function frillWahl() {
++		const params = new URLSearchParams(location.search);
++		const out = { on: true, vertexAlpha: false, threshold: 0.6 };
++		if (params.get('bewuchs') === '0') out.on = false;
++		const alpha = params.get('alpha');
++		if (alpha === 'vertex') out.vertexAlpha = true;
++		else if (alpha && Number.isFinite(Number(alpha))) out.threshold = Number(alpha);
++		return out;
++	}
++
++	function bewouchsStart() {
++		if (state.bewuchs.started) return;
++		const wahl = frillWahl();
++		state.bewuchs.on = wahl.on;
++		state.bewuchs.vertexAlpha = wahl.vertexAlpha;
++		state.bewuchs.threshold = wahl.threshold;
++		state.bewuchs.started = true;
++		if (!setupBewuchsShader()) {
++			state.bewuchs.error = 'shader';
++			return;
++		}
++		loadBewuchsAtlanten().catch((exc) => {
++			state.bewuchs.error = String(exc && exc.message || exc);
++		});
++	}
++
++	async function loadBewuchsAtlanten() {
++		const b = state.bewuchs;
++		const meta = await fetchTimeout('bewuchs.json', 15000).then((r) => r.json());
++		b.atlanten = meta.atlanten || [];
++		const images = await Promise.all(b.atlanten.map((did) =>
++			fetchTimeout('bewuchs/' + did + '.webp', 20000)
++				.then((r) => {
++					if (!r.ok) throw new Error('Atlas ' + did + ' HTTP ' + r.status);
++					return r.blob();
++				})
++				.then((blob) => createImageBitmap(blob))));
++		const gl = state.gl;
++		const texture = gl.createTexture();
++		gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
++		// The atlas is authored in sRGB; upload it as an sRGB array so texture()
++		// returns linear albedo, exactly like the object/terrain passes. With
++		// RGBA8 the value was treated as linear and encoded twice, which made
++		// the bushes brighter and bluer than the ground.
++		gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.SRGB8_ALPHA8, 1024, 1024,
++			images.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
++		for (let layer = 0; layer < images.length; layer += 1) {
++			gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 1024, 1024, 1,
++				gl.RGBA, gl.UNSIGNED_BYTE, images[layer]);
++		}
++		// No mipmap chain: alpha-tested blades lose their alpha in the lower
++		// mips, so the 0,60 test erased distant tufts completely. LINEAR keeps
++		// the blades at the price of a slight shimmer at grazing angles.
++		gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
++		gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
++		gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
++		gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
++		gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
++		b.texture = texture;
++		b.layers = images.length;
++		b.bytes = images.length * 1024 * 1024 * 4;
++		b.ready = true;
++	}
++
++	function setupBewuchsShader() {
++		const gl = state.gl;
++		const vertex = [
++			'#version 300 es',
++			'precision highp float;',
++			'in vec3 aLocal; in vec2 aCorner;',
++			'in vec3 aOrigin; in float aYaw; in vec2 aSize; in vec4 aUV; in float aLayer;',
++			'in float aSeed;',
++			'uniform mat4 uMVP; uniform vec3 uEye;',
++			'out vec2 vUV; out vec3 vPos; out float vDist; out vec3 vNormal;',
++			'flat out float vLayer; out float vSeed;',
++			'void main() {',
++			'  float c = cos(aYaw); float s = sin(aYaw);',
++			'  vec3 p = vec3(aLocal.x * aSize.x, aLocal.y * aSize.y, aLocal.z * aSize.x);',
++			'  vec3 q = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);',
++			'  vec3 n = vec3(aLocal.z, 0.0, -aLocal.x);',
++			'  vNormal = normalize(vec3(c * n.x + s * n.z, 0.0, -s * n.x + c * n.z));',
++			'  vec3 world = aOrigin + q;',
++			'  vUV = aUV.xy + aCorner * (aUV.zw - aUV.xy);',
++			'  vLayer = aLayer; vSeed = aSeed; vPos = world; vDist = distance(world, uEye);',
++			'  gl_Position = uMVP * vec4(world, 1.0);',
++			'}',
++		].join('\n');
++		const fragment = [
++			'#version 300 es',
++			'precision highp float;',
++			'in vec2 vUV; in vec3 vPos; in float vDist; in vec3 vNormal;',
++			'flat in float vLayer; in float vSeed;',
++			'uniform highp sampler2DArray uAtlas;',
++			'uniform float uThreshold; uniform int uVertexAlpha;',
++			'uniform vec3 uLight; uniform vec3 uAmbient; uniform vec3 uSun; uniform vec3 uHemi;',
++			'uniform float uFogNear; uniform float uFogFar;',
++			'uniform float uFadeStart; uniform float uFadeEnd; uniform vec3 uEye;',
++			'uniform float uRingWidth; uniform float uSparse;',
++			'out vec4 outColor;',
++			'void main() {',
++			'  float range = distance(vPos.xz, uEye.xz);',
++			'  if (range > uFadeEnd) discard;',
++			// Distance ladder: each 10-client-unit sector keeps half of the
++			// previous one (1, 1/2, 1/4, …). The per-instance seed makes the
++			// choice stable while the camera moves; the alpha fade hides the
++			// outer edge. ?sparse=0 switches it off for the before image.
++			'  float ring = floor(range / uRingWidth);',
++			'  if (uSparse > 0.5 && vSeed >= exp2(-ring)) discard;',
++			'  vec4 texel = texture(uAtlas, vec3(vUV, vLayer));',
++			// 2B000003: discard when textureAlpha - threshold - 0.001 < 0.
++			// 2B000003 tests the atlas alpha; 2B000007 discards only when the
++			// vertex alpha is below 0.001. Our vertex alpha is 1, so that variant
++			// draws the whole two-quad rectangle — the image evidence for the
++			// switch (no texture cutout).
++			'  if (uVertexAlpha == 0 && texel.a - uThreshold - 0.001 < 0.0) discard;',
++			'  float alphaOut = uVertexAlpha == 0 ? texel.a : 1.0;',
++			'  float d = abs(dot(normalize(vNormal), normalize(uLight)));',
++			'  vec3 beleuchtung = clamp(uAmbient + uHemi * normalize(vNormal).y + d * uSun,',
++			'    vec3(0.0), vec3(1.0));',
++			'  vec3 lit = texel.rgb * beleuchtung * 2.0;',
++			'  vec3 srgb = mix(12.92 * lit, 1.055 * pow(lit, vec3(1.0 / 2.4)) - 0.055,',
++			'                step(vec3(0.0031308), lit));',
++			'  float fog = smoothstep(uFogNear, uFogFar, vDist);',
++			'  float fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, range);',
++			'  outColor = vec4(mix(srgb, vec3(0.09, 0.078, 0.059), fog), alphaOut * fade);',
++			'}',
++		].join('\n');
++		const program = sceneProgram(vertex, fragment);
++		if (!program) return false;
++		state.bewuchs.program = program;
++		state.bewuchs.loc = {
++			mvp: gl.getUniformLocation(program, 'uMVP'),
++			eye: gl.getUniformLocation(program, 'uEye'),
++			atlas: gl.getUniformLocation(program, 'uAtlas'),
++			threshold: gl.getUniformLocation(program, 'uThreshold'),
++			vertexAlpha: gl.getUniformLocation(program, 'uVertexAlpha'),
++			light: gl.getUniformLocation(program, 'uLight'),
++			ambient: gl.getUniformLocation(program, 'uAmbient'),
++			sun: gl.getUniformLocation(program, 'uSun'),
++			hemi: gl.getUniformLocation(program, 'uHemi'),
++			fogNear: gl.getUniformLocation(program, 'uFogNear'),
++			fogFar: gl.getUniformLocation(program, 'uFogFar'),
++			fadeStart: gl.getUniformLocation(program, 'uFadeStart'),
++			fadeEnd: gl.getUniformLocation(program, 'uFadeEnd'),
++			ringWidth: gl.getUniformLocation(program, 'uRingWidth'),
++			sparse: gl.getUniformLocation(program, 'uSparse'),
++			seed: gl.getAttribLocation(program, 'aSeed'),
++			local: gl.getAttribLocation(program, 'aLocal'),
++			corner: gl.getAttribLocation(program, 'aCorner'),
++			origin: gl.getAttribLocation(program, 'aOrigin'),
++			yaw: gl.getAttribLocation(program, 'aYaw'),
++			size: gl.getAttribLocation(program, 'aSize'),
++			uv: gl.getAttribLocation(program, 'aUV'),
++			layer: gl.getAttribLocation(program, 'aLayer'),
++		};
++		return true;
++	}
++
++	// The static geometry: two crossed quads, foot at y = 0, unit height and
++	// width, so the instance only carries origin, yaw and size.
++	function bewouchsGeometry() {
++		const b = state.bewuchs;
++		const gl = state.gl;
++		const corners = [
++			// quad A in the local x/y plane (normal +z)
++			[-0.5, 0, 0, 0, 1], [0.5, 0, 0, 1, 1],
++			[0.5, 1, 0, 1, 0], [-0.5, 1, 0, 0, 0],
++			// quad B in the local z/y plane (normal +x)
++			[0, 0, -0.5, 0, 1], [0, 0, 0.5, 1, 1],
++			[0, 1, 0.5, 1, 0], [0, 1, -0.5, 0, 0],
++		];
++		const vertices = new Float32Array(corners.length * 5);
++		corners.forEach((row, index) => vertices.set(row, index * 5));
++		const indices = new Uint16Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
++		b.vertexBuffer = gl.createBuffer();
++		gl.bindBuffer(gl.ARRAY_BUFFER, b.vertexBuffer);
++		gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
++		b.indexBuffer = gl.createBuffer();
++		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.indexBuffer);
++		gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
++	}
++
++	// Height of the block's own 33x33 grid with the terrain mesh's a-d diagonal,
++	// mapped exactly as fillLiveGeometry maps it.
++	function frillHeight(entry, x, y) {
++		const h = entry.heights;
++		if (!h) return NaN;
++		const gx = Math.min(Math.max(x / 5, 0), 32);
++		const gy = Math.min(Math.max(y / 5, 0), 32);
++		const i = Math.min(Math.floor(gx), 31);
++		const j = Math.min(Math.floor(gy), 31);
++		const dx = gx - i;
++		const dy = gy - j;
++		const a = h[i * 33 + j];
++		const bb = h[(i + 1) * 33 + j];
++		const c = h[i * 33 + j + 1];
++		const d = h[(i + 1) * 33 + j + 1];
++		const raw = (dx + dy) <= 1
++			? a + (bb - a) * dx + (c - a) * dy
++			: d + (c - d) * (1 - dx) + (bb - d) * (1 - dy);
++		return (raw / state.meta.height.divisor + state.meta.height.offset) * vertical();
++	}
++
++	// One instance buffer per block, built once: origin, yaw, size, uv, layer.
++	// The foot height is static because it comes from the block's own heights.
++	function ensureBewuchsBlock(entry) {
++		const b = state.bewuchs;
++		if (!entry.frills || entry.frillVao) return Boolean(entry.frillVao);
++		const gl = state.gl;
++		const count = entry.frills.count;
++		if (!entry.frills.data) return false;
++		const data = new Float32Array(count * 13);
++		const view = new DataView(entry.frills.data);
++		let used = 0;
++		for (let index = 0; index < count; index += 1) {
++			const off = index * 20;
++			const x = view.getUint16(off, true) / 10;
++			const y = view.getUint16(off + 2, true) / 10;
++			const yaw = view.getUint16(off + 4, true) / 65536 * Math.PI * 2;
++			// Width/height are stored in 0.01 client units; one client unit is
++			// 1/200 atlas unit (BLOCK 0.8 = 160 client units).
++			const w = view.getUint16(off + 6, true) / 100 / 200;
++			const h = view.getUint16(off + 8, true) / 100 / 200;
++			const u0 = view.getUint16(off + 10, true) / 65535;
++			const v0 = view.getUint16(off + 12, true) / 65535;
++			const u1 = view.getUint16(off + 14, true) / 65535;
++			const v1 = view.getUint16(off + 16, true) / 65535;
++			const layer = view.getUint8(off + 18);
++			const fx = ORIGIN[0] + (entry.block.x + x / 160) * BLOCK;
++			const fz = ORIGIN[1] + (entry.block.y + y / 160) * BLOCK;
++			// The foot sits on the height the terrain mesh draws (same node, same
++			// diagonal). Only when that node is not built yet fall back to the
++			// block's own 33x33 grid.
++			let fy = drawnHeight(fx, fz);
++			if (!Number.isFinite(fy)) fy = frillHeight(entry, x, y);
++			if (!Number.isFinite(fy)) continue;
++			// Stable per-instance draw for the distance ladder: a hash of the
++			// block and the record index, independent of frame and camera.
++			let seed = (Math.imul(entry.block.x + 1, 73856093)
++				^ Math.imul(entry.block.y + 1, 19349663)
++				^ Math.imul(index + 1, 83492791)) >>> 0;
++			seed ^= seed >>> 13;
++			seed = Math.imul(seed, 1274126177) >>> 0;
++			data.set([fx, fy, fz, yaw, w, h, u0, v0, u1, v1, layer, 0,
++				(seed >>> 8) / 16777216], used * 13);
++			used += 1;
++		}
++		entry.frillVao = gl.createVertexArray();
++		entry.frillBuffer = gl.createBuffer();
++		gl.bindVertexArray(entry.frillVao);
++		gl.bindBuffer(gl.ARRAY_BUFFER, b.vertexBuffer);
++		gl.enableVertexAttribArray(b.loc.local);
++		gl.vertexAttribPointer(b.loc.local, 3, gl.FLOAT, false, 20, 0);
++		gl.enableVertexAttribArray(b.loc.corner);
++		gl.vertexAttribPointer(b.loc.corner, 2, gl.FLOAT, false, 20, 12);
++		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.indexBuffer);
++		gl.bindBuffer(gl.ARRAY_BUFFER, entry.frillBuffer);
++		gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, used * 13), gl.STATIC_DRAW);
++		const stride = 52;
++		gl.enableVertexAttribArray(b.loc.origin);
++		gl.vertexAttribPointer(b.loc.origin, 3, gl.FLOAT, false, stride, 0);
++		gl.vertexAttribDivisor(b.loc.origin, 1);
++		gl.enableVertexAttribArray(b.loc.yaw);
++		gl.vertexAttribPointer(b.loc.yaw, 1, gl.FLOAT, false, stride, 12);
++		gl.vertexAttribDivisor(b.loc.yaw, 1);
++		gl.enableVertexAttribArray(b.loc.size);
++		gl.vertexAttribPointer(b.loc.size, 2, gl.FLOAT, false, stride, 16);
++		gl.vertexAttribDivisor(b.loc.size, 1);
++		gl.enableVertexAttribArray(b.loc.uv);
++		gl.vertexAttribPointer(b.loc.uv, 4, gl.FLOAT, false, stride, 24);
++		gl.vertexAttribDivisor(b.loc.uv, 1);
++		gl.enableVertexAttribArray(b.loc.layer);
++		gl.vertexAttribPointer(b.loc.layer, 1, gl.FLOAT, false, stride, 40);
++		gl.vertexAttribDivisor(b.loc.layer, 1);
++		gl.enableVertexAttribArray(b.loc.seed);
++		gl.vertexAttribPointer(b.loc.seed, 1, gl.FLOAT, false, stride, 48);
++		gl.vertexAttribDivisor(b.loc.seed, 1);
++		gl.bindVertexArray(null);
++		entry.frillCount = used;
++		const frillNode = nodeAtBlock(entry.block.x, entry.block.y);
++		entry.frillLevel = frillNode ? frillNode.level : null;
++		// Kept for the acceptance check: the same floats that are on the GPU.
++		entry.frillData = data.subarray(0, used * 12);
++		return true;
++	}
++
++	function renderBewuchs(planes, mvp, eyePos, light) {
++		const b = state.bewuchs;
++		b.draws = 0;
++		b.triangles = 0;
++		b.instances = 0;
++		b.blocks = 0;
++		b.lastFrame = performance.now();
++		if (!b.on) return;
++		if (!b.started) bewouchsStart();
++		if (!b.ready || !b.program || !state.live || !state.live.blocks) return;
++		if (!b.vertexBuffer) bewouchsGeometry();
++		const gl = state.gl;
++		const loc = b.loc;
++		const reach = b.radius + BLOCK;
++		gl.useProgram(b.program);
++		gl.uniformMatrix4fv(loc.mvp, false, mvp);
++		gl.uniform3fv(loc.eye, eyePos);
++		gl.uniform1i(loc.atlas, 0);
++		gl.uniform1f(loc.threshold, b.threshold);
++		gl.uniform1i(loc.vertexAlpha, b.vertexAlpha ? 1 : 0);
++		gl.uniform3fv(loc.light, light);
++		gl.uniform3fv(loc.ambient, AMBIENT);
++		gl.uniform3fv(loc.sun, SUN);
++		gl.uniform3fv(loc.hemi, SKY.hemisphaereDifferenz);
++		gl.uniform1f(loc.fogNear, FOG_NEAR);
++		gl.uniform1f(loc.fogFar, FOG_FAR);
++		gl.uniform1f(loc.fadeStart, b.radius * 0.72);
++		gl.uniform1f(loc.fadeEnd, b.radius);
++		gl.uniform1f(loc.ringWidth, 0.05);      // 10 client units = 1/200 atlas
++		gl.uniform1f(loc.sparse, b.sparse ? 1 : 0);
++		gl.activeTexture(gl.TEXTURE0);
++		gl.bindTexture(gl.TEXTURE_2D_ARRAY, b.texture);
++		gl.enable(gl.DEPTH_TEST);
++		gl.enable(gl.BLEND);
++		gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
++		gl.disable(gl.CULL_FACE);
++		for (const entry of state.live.blocks.values()) {
++			if (!entry.frills) continue;
++			const cx = entry.x;
++			const cz = entry.z;
++			const distance = Math.hypot(cx - eyePos[0], cz - eyePos[2]);
++			if (distance > reach) continue;
++			if (!inFrustum(planes, entry.minX, -1000, entry.minZ,
++				entry.maxX, 1000, entry.maxZ)) continue;
++			// A terrain LOD switch changes the drawn height; rebuild the block's
++			// cards so their feet follow it instead of hanging in the air.
++			const frillNode = nodeAtBlock(entry.block.x, entry.block.y);
++			if (entry.frillVao && entry.frillLevel !== null && frillNode
++				&& frillNode.level !== entry.frillLevel) {
++				gl.deleteVertexArray(entry.frillVao);
++				gl.deleteBuffer(entry.frillBuffer);
++				entry.frillVao = null;
++				entry.frillBuffer = null;
++			}
++			if (!ensureBewuchsBlock(entry)) continue;
++			if (!entry.frillCount) continue;
++			gl.bindVertexArray(entry.frillVao);
++			gl.drawElementsInstanced(gl.TRIANGLES, 12, gl.UNSIGNED_SHORT, 0,
++				entry.frillCount);
++			b.draws += 1;
++			b.blocks += 1;
++			b.instances += entry.frillCount;
++			b.triangles += entry.frillCount * 4;
++		}
++		gl.bindVertexArray(null);
++		gl.disable(gl.BLEND);
++		gl.enable(gl.CULL_FACE);
+ 	}
+ 
+ 	/* ---- markers -------------------------------------------------------- */

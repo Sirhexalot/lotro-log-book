@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relief-Prototyp</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="brand">
+    <strong id="titel">Relief-Prototyp</strong>
+    <span id="untertitel">Prototyp · 130 Blöcke</span>
+  </div>
+  <div class="ansichten" role="tablist" aria-label="Ansicht">
+    <button data-modus="relief" role="tab" aria-selected="true">Relief 2D</button>
+    <button data-modus="3d" role="tab" aria-selected="false">3D</button>
+  </div>
+</header>
+
+<div class="gebiete" id="gebiete" hidden>
+  <label class="feld">Region
+    <select id="sel-region"></select>
+  </label>
+  <label class="feld">Gebiet
+    <select id="sel-gebiet"></select>
+  </label>
+  <label class="feld">Untergebiet
+    <select id="sel-untergebiet"></select>
+  </label>
+</div>
+
+<div class="werkzeuge">
+  <div class="gruppe" data-fuer="relief">
+    <label class="feld">Bild
+      <select id="bildwahl">
+        <option value="relief">Relief</option>
+        <option value="terrain">Gelände (roh)</option>
+      </select>
+    </label>
+    <label class="schalter"><input type="checkbox" id="namen"> Namen</label>
+    <label class="schalter"><input type="checkbox" id="landmarken" checked> <span id="label-a">Landmarken</span></label>
+    <label class="schalter"><input type="checkbox" id="geber" checked> <span id="label-b">Questgeber</span></label>
+    <button id="einpassen2d" class="knopf">Einpassen</button>
+  </div>
+  <div class="gruppe" data-fuer="3d" hidden>
+    <label class="feld">Überhöhung
+      <input type="range" id="ueberhoehung" min="1" max="4" step="0.1" value="2">
+      <output id="ueberhoehung-wert">2,0×</output>
+    </label>
+    <label class="schalter"><input type="checkbox" id="landmarken3d" checked> <span id="label-a3d">Landmarken</span></label>
+    <label class="schalter"><input type="checkbox" id="geber3d" checked> <span id="label-b3d">Questgeber</span></label>
+    <label class="schalter"><input type="checkbox" id="namen3d"> Namen</label>
+    <label class="schalter" title="Ein Beispielobjekt aus client_mesh.dat, ohne Materialfarben"><input type="checkbox" id="objekt"> Objekt</label>
+    <label class="schalter" title="Punkte, die hinter einem Berg liegen, ausblenden"><input type="checkbox" id="verdeckung" checked> Marker hinter Gelände</label>
+    <button id="einpassen3d" class="knopf">Einpassen</button>
+    <button id="draufsicht" class="knopf">Draufsicht</button>
+    <button id="norden" class="knopf">Norden</button>
+    <span class="hinweis3d">W A S D bewegen · Mausrad zoomt · Ziehen dreht</span>
+  </div>
+</div>
+
+<main id="buehne">
+  <div id="buehne2d" class="buehne">
+    <div id="welt2d"><img id="bild2d" alt="Reliefkarte von Bree" draggable="false"></div>
+    <div id="marker2d" class="marker-ebene" aria-hidden="true"></div>
+    <div id="leer2d" class="leer" hidden>Keine Bilder geladen.</div>
+  </div>
+  <div id="buehne3d" class="buehne" hidden>
+    <canvas id="szene"></canvas>
+    <div id="marker3d" class="marker-ebene" aria-hidden="true"></div>
+    <div id="leer3d" class="leer" hidden>WebGL2 ist in diesem Browser nicht verfügbar.</div>
+  </div>
+  <div id="lade" class="lade">Daten werden geladen …</div>
+</main>
+
+<footer class="fuss">
+  <span id="status">—</span>
+  <span class="hinweis">Nur lokal · Client-Heightmaps + Gelände-Cache · keine Live-Karte</span>
+</footer>
+
+<div id="marker-karte" class="marker-karte" role="dialog" aria-labelledby="mk-name" hidden>
+  <button id="mk-zu" class="mk-zu" type="button" aria-label="Schließen">×</button>
+  <div id="mk-typ" class="mk-typ"></div>
+  <div id="mk-name" class="mk-name"></div>
+  <div id="mk-ort" class="mk-ort" hidden></div>
+  <a id="mk-link" class="mk-link" href="https://llb.sirhexalot.de/" target="_blank" rel="noopener noreferrer">Im LOTRO Log Book ansehen ↗</a>
+</div>
+
+<script src="viewer.js"></script>
+</body>
+</html>

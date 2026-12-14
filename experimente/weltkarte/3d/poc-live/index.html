@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weltkarte · Live-Boden PoC</title>
+<link rel="stylesheet" href="poc.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="marke"><span class="punkt"></span> Live-Renderer · Bree-Boden</div>
+  <nav class="steuerung">
+    <div class="gruppe" id="bloecke">
+      <button data-block="alle" class="an">Alle drei</button>
+      <button data-block="117_119">Bree-Stadt</button>
+      <button data-block="119_117">Acker</button>
+      <button data-block="119_120">Wald</button>
+    </div>
+    <div class="gruppe" id="abstaende">
+      <button data-dist="1.5" class="an">1,5</button>
+      <button data-dist="3">3</button>
+      <button data-dist="8">8</button>
+      <button data-dist="pflaster">Pflaster</button>
+    </div>
+    <div class="gruppe" id="ansichten">
+      <button data-mode="live" class="an">Live · Bree-Szene</button>
+      <button data-mode="alt">Alt</button>
+      <button data-mode="bake">Bake</button>
+      <button data-mode="radar">Radar</button>
+      <button data-mode="vergleich">Vergleich</button>
+    </div>
+    <label class="schalter"><input type="checkbox" id="licht" checked> Sonne</label>
+    <label class="schalter"><input type="checkbox" id="wasser" checked> Wasser</label>
+    <label class="schalter"><input type="checkbox" id="glanz"> Glanz</label>
+    <label class="schalter"><input type="checkbox" id="schatten" checked> Schatten</label>
+    <button id="werte-knopf" class="klapp-knopf">Shader-Werte</button>
+    <a class="klapp-knopf" href="?objekte=vergleich">Bree-Objekte</a>
+    <label class="schalter"><input type="checkbox" id="hilfe" checked> Bedienung</label>
+  </nav>
+</header>
+
+<main>
+  <div id="buehne">
+    <canvas id="gl"></canvas>
+    <div id="marken"></div>
+    <div id="hinweis" class="hinweis">
+      <strong>Ziehen</strong> dreht, <strong>Rad</strong> zoomt, <strong>Pfeiltasten</strong> schwenken.
+      Der Boden nutzt den Terrain-Shader des Clients (Record <b>2B0009C7</b>);
+      <b>Alt</b> zeigt die bisherige einfache Mischung.
+    </div>
+    <div id="werte" class="werte aus">
+      <div class="werte-kopf">Bree-Szenenwerte <span>Client-Daten, Uniform-Zuordnung teils offen</span></div>
+      <label>Sonne <input type="range" id="w-sonne" min="0" max="1.6" step="0.01" value="0.55"><i>0,55</i></label>
+      <label>Ambient <input type="range" id="w-ambient" min="0" max="0.6" step="0.01" value="0.20"><i>0,20</i></label>
+      <label>Hemisphäre <input type="range" id="w-hemi" min="0" max="0.8" step="0.01" value="0.12"><i>0,12</i></label>
+      <label>Nebelstart <input type="range" id="w-nah" min="0" max="12000" step="10" value="300"><i>300</i></label>
+      <label>Nebelstrecke <input type="range" id="w-range" min="50" max="12000" step="50" value="2500"><i>2500</i></label>
+      <label>Schwellwert <input type="range" id="w-kante" min="0.2" max="1" step="0.01" value="0.80"><i>0,80</i></label>
+      <label class="schalter"><input type="checkbox" id="w-overall"> zweites Material überall (Diagnose)</label>
+      <label class="schalter"><input type="checkbox" id="w-nebelaus"> Nebel aus (Diagnose)</label>
+      <label class="schalter"><input type="checkbox" id="w-post"> Gamma, Helligkeit, Kontrast (Testwerte)</label>
+      <label class="schalter" title="Der Bloom-Shader braucht eine separate Eingangstextur."><input type="checkbox" disabled> Bloom (Eingangstextur fehlt)</label>
+    </div>
+    <div id="lade" class="lade">Paket wird geladen …<span id="ladefortschritt"></span></div>
+    <div id="bilanz" class="bilanz"></div>
+  </div>
+</main>
+
+<footer class="fuss">
+  <span>Quelle: eigener Client (0x8001-Höhen, Schichttabelle, A8-Masken, DXT3-Albedo, GLSL aus 2B0009C7).</span>
+  <span>Vergleich: Live mit Bree-Szene · Alt · Bake 1024 px, gleiche Kamera.</span>
+</footer>
+
+<script src="shader/terrain-client-2B0009C7.js"></script>
+<script src="wasserszene.js"></script>
+<script src="glanzpass.js"></script>
+<script src="shader/bree-scene.js"></script>
+<script src="shader/nacht-scene.js"></script>
+<script src="objektszene.js"></script>
+<script src="poc.js"></script>
+</body>
+</html>

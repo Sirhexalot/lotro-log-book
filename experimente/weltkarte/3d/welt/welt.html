@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weltkarte 3D (Prototyp)</title>
+<link rel="stylesheet" href="welt.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="brand">
+    <strong id="titel">Weltkarte 3D</strong>
+    <span id="untertitel">Prototyp · Client-Heightmaps + Gelände-Cache</span>
+  </div>
+  <div class="wahl">
+    <label class="feld">Region <select id="sel-region"></select></label>
+    <label class="feld">Gebiet <select id="sel-gebiet"></select></label>
+    <label class="feld">Untergebiet <select id="sel-untergebiet"></select></label>
+  </div>
+</header>
+
+<div class="werkzeuge">
+  <button id="norden" class="knopf">Norden</button>
+  <button id="draufsicht" class="knopf">Draufsicht</button>
+  <button id="weiter" class="knopf" title="Herauszoomen">−</button>
+  <button id="naeher" class="knopf" title="Hineinzoomen">+</button>
+  <button id="zurueck" class="knopf">Einpassen</button>
+  <button id="fliegen" class="knopf" type="button" aria-pressed="false"
+          title="Flugmodus wie im Google-Earth-Flugsimulator (F)">Fliegen</button>
+  <button id="gebaeude" class="knopf" type="button" aria-pressed="true">Gebäude</button>
+  <button id="baeume" class="knopf" type="button" aria-pressed="true">Bäume</button>
+  <button id="requisiten" class="knopf" type="button" aria-pressed="true">Requisiten</button>
+  <button id="tueren" class="knopf" type="button" aria-pressed="false">Türen</button>
+  <button id="mauerwerk" class="knopf" type="button" aria-pressed="true">Mauerwerk</button>
+  <button id="wasser" class="knopf" type="button" aria-pressed="true">Wasser</button>
+  <button id="schatten" class="knopf" type="button" aria-pressed="true">Schatten</button>
+  <button id="liveboden" class="knopf" type="button" aria-pressed="true"
+          title="Live-Boden: die einzige Bodenansicht">Live-Boden</button>
+  <span class="hinweis">Ziehen greift den Boden · Rechts- oder Shift-Ziehen dreht · Mausrad und Doppelklick zoomen zum Zeiger · W A S D fliegt · Q/E sinkt und steigt · Fliegen (F): Maus steuert, W/S Tempo, A/D seitwärts, Q/E Höhe, Leertaste schwebt, ESC beendet</span>
+  <span id="stand" class="stand"></span>
+</div>
+
+<main id="buehne">
+  <canvas id="szene" tabindex="-1"></canvas>
+  <div id="marker" class="marker-ebene"></div>
+  <aside id="minimap" aria-label="Minikarte" hidden>
+    <div id="minimap-feld" class="minimap-bild" tabindex="0"
+         aria-label="Kamera auf der Minikarte bewegen"
+         aria-describedby="minimap-hilfe">
+      <img id="minimap-bild" alt="">
+      <svg id="minimap-pfeil" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M10 2 L17 17 L10 13 L3 17 Z"/>
+      </svg>
+    </div>
+    <div id="minimap-name"></div>
+    <div id="minimap-hilfe">Klicken, ziehen oder Pfeiltasten nutzen</div>
+  </aside>
+  <div id="leer" class="leer" hidden>Keine Daten geladen.</div>
+</main>
+
+<div id="marker-karte" class="marker-karte" role="dialog" aria-labelledby="mk-name" hidden>
+  <button id="mk-zu" class="mk-zu" type="button" aria-label="Schließen">×</button>
+  <div id="mk-typ" class="mk-typ"></div>
+  <div id="mk-name" class="mk-name"></div>
+  <div id="mk-ort" class="mk-ort" hidden></div>
+  <a id="mk-link" class="mk-link" href="https://llb.sirhexalot.de/" target="_blank" rel="noopener noreferrer">Im LOTRO Log Book ansehen ↗</a>
+</div>
+
+<footer class="fuss">
+  <span id="status">Daten werden geladen …</span>
+</footer>
+
+<script src="welt.js?v=7"></script>
+</body>
+</html>
