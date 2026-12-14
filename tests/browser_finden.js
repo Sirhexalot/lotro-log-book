@@ -21,17 +21,17 @@ const SPRACHEN = [
 	  // Ohne Spielstand verbirgt die Filterleiste „Fortschritt“; mit Spielstand
 	  // deckt browser_filter_alle.js die Gruppe zusätzlich ab.
 	  gruppen: ['Region und Landschaft', 'Thema', 'Klasse', 'Herkunft', 'Merkmale', 'Stufe'],
-	  tatgruppen: ['Region und Landschaft', 'Tatenart', 'Belohnung'] },
+	  tatgruppen: ['Gebiet', 'Taten-Typ', 'Belohnung'] },
 	{ lang: 'en', q: '/en/find/', d: '/en/find/deeds/', h1: 'Find quests & deeds',
 	  start: 'Home', tat: 'Deeds', leer: /No matching/, erledigt: 'Completed',
 	  zurueck: 'Reset', troll: 'Trollshaws', taten: 75,
 	  gruppen: ['Region and landscape', 'Topic', 'Class', 'Origin', 'Properties', 'Level'],
-	  tatgruppen: ['Region and landscape', 'Deed kind', 'Reward'] },
+	  tatgruppen: ['Area', 'Deed type', 'Reward'] },
 	{ lang: 'fr', q: '/fr/trouver/', d: '/fr/trouver/prouesses/', h1: 'Trouver quêtes et prouesses',
 	  start: 'Accueil', tat: 'Prouesses', leer: /Aucune/, erledigt: 'Terminée',
 	  zurueck: 'Réinitialiser', troll: 'Hauts des Trolls', taten: 75,
 	  gruppen: ['Région et zone', 'Thème', 'Classe', 'Origine', 'Caractéristiques', 'Niveau'],
-	  tatgruppen: ['Région et zone', 'Type de prouesse', 'Récompense'] },
+	  tatgruppen: ['Zone', 'Type de prouesse', 'Récompense'] },
 ];
 
 async function zeilen(page) {

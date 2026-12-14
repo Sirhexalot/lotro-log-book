@@ -29,9 +29,9 @@ wording.
 | Item search (`/de/gegenstandssuche/`) | category (tree) → suitability → item level → minimum level → source → damage type → values (common, then “more stats”) → rarity | sound; "source" is a single checkbox |
 | Class profile, items tab | category → suitability → damage type → rarity | sound (level sits above the list on purpose) |
 | Quest finder (`/de/finden/`) | progress → level → region and area → theme → class → origin → properties | reference order, keep; class and origin values come from the theme path `tp` (client key in the address, label shown) |
-| Deed finder (`/de/finden/taten/`) | progress → region and area → deed kind → reward | only evidenced facets; a deed without a kind keeps no kind option |
+| Deed finder (`/de/finden/taten/`) | progress → area → deed type → reward | separate facets from explicit catalogue fields; all evidenced zones count, a deed without a type keeps no type option |
 | Quest/deed lists on detail pages | completion → (deed: type, reward - quest: properties) → region and area → level | differs from the finder |
-| Deed index (`/de/tat/`) | completion → type → reward → region and area → level | same component as the quest lists; adopts their order in step 1 |
+| Deed index (`/de/tat/`) | completion → deed type → reward → area → level | same component as the quest lists; area and deed type come from explicit catalogue fields; existing URLs stay |
 | Map list (left column) | progress → reward (deeds only) + search | deliberately narrow, correct |
 | Epic story | progress (narrows the tree) | correct |
 | Crafting, recipes | profession → own professions → crafting tier → category → learning state | sound |

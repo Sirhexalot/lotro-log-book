@@ -65,6 +65,28 @@ class TaskRowsTest(unittest.TestCase):
         self.assertEqual(rows['D']['flags'], [])
         self.assertNotIn('gr', rows['A']['flags'])
 
+    def test_explicit_places_and_type_reach_the_filter_rows(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'tools'))
+        from related_filter_data import task_rows
+
+        records = {
+            'D1': {'n': 'Multi', 'l': '10', 'type': 'Bezwinger', 'dtype': 'slayer',
+                   'reg': ['Rohan', 'Eriador'], 'zon': ['Ackerland', 'Das Auenland'],
+                   'gpl': [['Rohan', 'Ackerland'], ['Eriador', 'Das Auenland']]},
+            'D2': {'n': 'Klasse', 'l': '20', 'type': 'Klasse', 'dtype': 'class',
+                   'reg': [], 'zon': [], 'gpl': []},
+        }
+        rows = task_rows(records, {key: {'facts': []} for key in records})
+        self.assertEqual(rows['D1']['type'], 'Bezwinger')
+        self.assertEqual(rows['D1']['type_key'], 'slayer')
+        self.assertEqual(rows['D1']['places'], [
+            {'region': 'Rohan', 'area': 'Ackerland'},
+            {'region': 'Eriador', 'area': 'Das Auenland'},
+        ])
+        self.assertEqual(rows['D2']['places'], [])
+        self.assertEqual(rows['D2']['region'], '')
+
 
 if __name__ == '__main__':
     unittest.main()

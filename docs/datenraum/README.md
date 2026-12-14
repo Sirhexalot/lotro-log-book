@@ -5,6 +5,7 @@ Companion data as well as the quality priorities derived from it.
 
 - [Entity and relation model: what exists, how it connects, how much](entity-model.md)
 - [The catalogue for developers: formats, access paths, file sizes, limits](data-for-developers.md)
+- [Explicit structure fields in the website: places, types and filters](strukturfelder.md)
 - [Audit overview: entities, properties and relations](lotro-datenraum.md)
 - [Map-source data contracts and audit extract](map-source-contracts.md)
 - [Semantic evaluation and known information losses](lotro-datenraum-semantik.md)

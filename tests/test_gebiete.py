@@ -42,6 +42,23 @@ class SharedLandscapeTests(unittest.TestCase):
         namen = {name for _, name in mithrin['unter']}
         self.assertEqual(namen, {'Der Amboss der Winterschmiede', 'Funkenfeste', 'Stahlfestung'})
 
+    def test_explicit_zone_tiles_reach_the_shared_navigation(self):
+        for sprache, zone_names in (
+                ('de', ('Moria', 'Düsterwald', 'Ackerland', 'Rohan - Ost-Emnet')),
+                ('en', ('Moria', 'Mirkwood', 'Croftlands', 'Rohan - Eastemnet')),
+                ('fr', ('Moria', 'Forêt Noire', 'Les Crofts', 'Rohan – Estemnet'))):
+            liste = gebiete.sammle(sprache)
+            gebiete_namen = {gebiet['name']: (region['name'], gebiet)
+                             for region in liste for gebiet in region['gebiete']}
+            for name in zone_names:
+                self.assertIn(name, gebiete_namen, '%s: %s fehlt' % (sprache, name))
+            self.assertEqual(gebiete_namen['Moria'][1]['karte'], 268442355)
+            self.assertEqual(gebiete_namen[zone_names[2]][0], 'Rohan')
+            self.assertTrue(gebiete_namen[zone_names[2]][1].get('zone'),
+                            '%s fehlende Zonenkachel' % sprache)
+            self.assertTrue(gebiete_namen[zone_names[3]][1].get('zone'),
+                            '%s fehlende Zonenkachel' % sprache)
+
     def test_generated_files_are_current(self):
         for sprache in gebiete.SPRACHEN:
             ziel = ROOT / 'web' / ('gebiete-%s.js' % sprache)
