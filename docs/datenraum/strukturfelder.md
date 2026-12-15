@@ -123,7 +123,9 @@ each multi-zone deed is reachable from each of its zones.
   (client keys in the URL, localized labels) and stay fully functional; the
   explicit `cls`/`origin` fields are available in the model for consumers.
   The map application's own filter reads the explicit `topic` field directly
-  (see [`kartenfilter.md`](../fachbereiche/kartenfilter.md)).
+  (see [`kartenfilter.md`](../fachbereiche/kartenfilter.md)); in the deeds view
+  its type filter reads the explicit `dtype` key and `type` label, never the
+  old `a`/category value.
 
 ## Tests
 

@@ -46,6 +46,30 @@ on the current geographic node, plus already selected topics. Labels come from
 - Deeds keep their reward filter and have no topic group. The epic special
   view (`?gebiet=Epische Geschichte`) renders its own tree and ignores the map
   topic filter, so a previously selected map topic never empties the epic view.
+
+## Deed type filter
+
+The deeds view (`/de/karte/taten/`, EN `/en/map/deeds/`, FR
+`/fr/carte/prouesses/`) offers **Taten-Typ** / **Deed type** / **Type de
+prouesse** in the same filter dialog. It reads the neutral catalogue's
+`dtype` key (the localized `type` label is the fallback text in data, never the
+old `a`/`category` field, so “Monsterplay” stays only a journal note and never
+becomes a type). The seven keys are `slayer`, `explorer`, `lore`, `class`,
+`reputation`, `event` and `race`, in that order; only types occurring on the
+current geographic node are shown (Angmar shows the five present there, a map
+with all kinds shows all seven; an already selected type remains visible with
+zero so it can be removed). Labels come from `i18n/<lang>.json`
+(`app.kartenfilter_tatentyp`, `app.kartentyp_<key>`) via `web/texte-i18n.js`.
+
+The selection is an OR list stored as `typ` in
+`mql.kartenfilter.<lang>`; an empty list means all types and Default is all
+types. Counts are facets like the topic numbers: they respect search, progress
+and the reward filter but not the type selection itself; the progress numbers,
+list and map markers follow the selected types. The active group counts as one
+filter in the `Filter · n` badge, reset clears types together with progress,
+search and reward, and the reward select stays visible below the type rows
+without overlap. The topic and type fieldsets share the `.kartenfilter-optionen`
+CSS layout.
 - Layout (15.12.2026, follow-up): the topic fieldset is a single column for
   every viewport (`#kartenfilter-themen`), with checkbox, label and a
   right-aligned tabular count badge on each row. Labels wrap only at spaces
@@ -67,9 +91,10 @@ read it for grouping or labels.
 
 ## Tests and checks
 
-- `tests/test_karte_thema.py`: templates, CSS, all 15 topic labels in DE/EN/FR,
-  catalogue topic set, flat list and detail source checks, start summary and
-  web data.
+- `tests/test_karte_thema.py`: templates, shared option CSS, all 15 topic
+  labels and all seven deed-type labels in DE/EN/FR, catalogue topic set,
+  `dtype` source (without old `a`/`category`), flat list and detail source
+  checks, start summary and web data.
 - `tests/browser_karte_thema.js` (against the local preview): flat list,
   topic numbers, OR selection, persistence, detail topic, reset, deeds without
   topic group, phone width and the epic special view with a stored map topic;
@@ -77,6 +102,10 @@ read it for grouping or labels.
   a 1024×700 viewport and 390×844 with progress/scroll: one column, no broken
   words, right-aligned badges, visible header/footer and a popup inside the
   viewport.
+- `tests/browser_karte_tatentyp.js`: deed type filter on Angmar — visible
+  options and counts, OR selection, progress and reward interplay, list and
+  markers, reset, `localStorage`, layout in DE/EN/FR light/dark, 1024×700 and
+  390 px with progress/scroll, plus no overlap with the reward select.
 - Existing checks `tests/test_kartenstart.py` and
   `tests/browser_karte_filter.js` cover the start files, progress facets and
   map-ID entry.

@@ -252,6 +252,19 @@
 		var text = t(schluessel);
 		return text && text !== schluessel ? text : '';
 	}
+	// Deed types from the neutral catalogue `dtype`; the old section label `a`
+	// stays a layout remnant and is never a type source.
+	var TATENTYPEN = ['slayer', 'explorer', 'lore', 'class', 'reputation', 'event', 'race'];
+	function typVon(eintrag) {
+		if (!eintrag) { return ''; }
+		return eintrag.dtype ? String(eintrag.dtype) : '';
+	}
+	function typName(key) {
+		if (!key) { return ''; }
+		var schluessel = 'kartentyp_' + key;
+		var text = t(schluessel);
+		return text && text !== schluessel ? text : '';
+	}
 
 	// --- Progress ------------------------------------------------------
 	var fertig = {};
@@ -374,7 +387,7 @@
 		try {
 			window.localStorage.setItem('mql.kartenfilter.' + sprache, JSON.stringify({
 				v: 1, filter: zustand.filter, belohnung: zustand.belohnung,
-				thema: zustand.thema, q: zustand.q
+				thema: zustand.thema, typ: zustand.typ, q: zustand.q
 			}));
 		} catch (fehler) { /* private mode or quota: the list still works */ }
 	}
@@ -385,11 +398,18 @@
 			return typeof key === 'string' && THEMEN.indexOf(key) >= 0;
 		});
 	}
+	function gespeicherteTypen() {
+		if (!Array.isArray(gespeicherterFilter.typ)) { return []; }
+		return gespeicherterFilter.typ.filter(function (key) {
+			return typeof key === 'string' && TATENTYPEN.indexOf(key) >= 0;
+		});
+	}
 	var zustand = {
 		knoten: null,
 		filter: ['alle', 'offen', 'laufend', 'erledigt', 'machbar'].indexOf(gespeicherterFilter.filter) >= 0 ? gespeicherterFilter.filter : 'alle',
 		belohnung: window.MQL_ART === 'taten' && ['alle', 'tugend', 'titel', 'punkte'].indexOf(gespeicherterFilter.belohnung) >= 0 ? gespeicherterFilter.belohnung : 'alle',
 		thema: Array.from(new Set(gespeicherteThemen())),
+		typ: Array.from(new Set(gespeicherteTypen())),
 		q: typeof gespeicherterFilter.q === 'string' ? gespeicherterFilter.q : '',
 		karte: null,
 		auswahl: null,
@@ -3546,12 +3566,16 @@
 	var machbarFeld = document.getElementById('filter-machbar');
 	var fortschrittFeld = document.getElementById('kartenfilter-status');
 	var themenFeld = document.getElementById('kartenfilter-themen');
-	var themenOptionenSchluessel = null;
+	var typenFeld = document.getElementById('kartenfilter-typen');
 	function aufgabenstandImportiert() {
 		return !loesung && standImportiert('quests');
 	}
 	function themaFilterAktiv() {
 		return !loesung && zustand.thema.length > 0 &&
+			!(zustand.knoten && sonderFuer(zustand.knoten));
+	}
+	function typFilterAktiv() {
+		return loesung && zustand.typ.length > 0 &&
 			!(zustand.knoten && sonderFuer(zustand.knoten));
 	}
 	function themaOptionenFuerNode() {
@@ -3568,37 +3592,57 @@
 			return { key: key, label: themaName(key) || key };
 		});
 	}
-	function zeichneThemenOptionen(optionen) {
-		if (!themenFeld) { return; }
+	function typOptionenFuerNode() {
+		if (!loesung || !zustand.knoten || sonderFuer(zustand.knoten)) { return []; }
+		var vorhanden = {};
+		(listeVon(zustand.knoten) || []).forEach(function (eintrag) {
+			var key = typVon(eintrag);
+			if (key && TATENTYPEN.indexOf(key) >= 0) { vorhanden[key] = true; }
+		});
+		zustand.typ.forEach(function (key) {
+			if (TATENTYPEN.indexOf(key) >= 0) { vorhanden[key] = true; }
+		});
+		return TATENTYPEN.filter(function (key) { return vorhanden[key]; }).map(function (key) {
+			return { key: key, label: typName(key) || key };
+		});
+	}
+	function zeichneCheckboxOptionen(feld, optionen, gewaehlt, name, datenName) {
+		if (!feld) { return; }
 		if (!optionen.length) {
-			themenFeld.hidden = true;
-			if (themenOptionenSchluessel !== '') {
-				themenFeld.querySelectorAll('label').forEach(function (label) { label.remove(); });
-				themenOptionenSchluessel = '';
+			feld.hidden = true;
+			if (feld._optionenSchluessel) {
+				feld.querySelectorAll('label').forEach(function (label) { label.remove(); });
+				feld._optionenSchluessel = '';
 			}
 			return;
 		}
 		var schluessel = optionen.map(function (option) { return option.key; }).join(',');
-		if (schluessel !== themenOptionenSchluessel) {
-			themenFeld.querySelectorAll('label').forEach(function (label) { label.remove(); });
+		if (schluessel !== feld._optionenSchluessel) {
+			feld.querySelectorAll('label').forEach(function (label) { label.remove(); });
 			optionen.forEach(function (option) {
 				var label = eltern('label');
 				var box = eltern('input');
 				box.type = 'checkbox';
-				box.name = 'kartenthema';
+				box.name = name;
 				box.value = option.key;
-				box.checked = zustand.thema.indexOf(option.key) >= 0;
+				box.checked = gewaehlt.indexOf(option.key) >= 0;
 				label.appendChild(box);
 				label.appendChild(eltern('span', option.label));
 				var zahlFeld = eltern('small', '');
 				zahlFeld.className = 'kartenfilter-zahl';
-				zahlFeld.dataset.themazahl = option.key;
+				zahlFeld.dataset[datenName] = option.key;
 				label.appendChild(zahlFeld);
-				themenFeld.appendChild(label);
+				feld.appendChild(label);
 			});
-			themenOptionenSchluessel = schluessel;
+			feld._optionenSchluessel = schluessel;
 		}
-		themenFeld.hidden = false;
+		feld.hidden = false;
+	}
+	function zeichneThemenOptionen(optionen) {
+		zeichneCheckboxOptionen(themenFeld, optionen, zustand.thema, 'kartenthema', 'themazahl');
+	}
+	function zeichneTypenOptionen(optionen) {
+		zeichneCheckboxOptionen(typenFeld, optionen, zustand.typ, 'kartentyp', 'typzahl');
 	}
 	function aktualisiereFilterOptionen() {
 		var art = loesung ? 'deeds' : 'quests';
@@ -3608,12 +3652,14 @@
 			Object.keys(profil?.manuell?.[art] || {}).length > 0;
 		var kannFiltern = aufgabenstandImportiert();
 		var themen = themaOptionenFuerNode();
+		var typen = typOptionenFuerNode();
 		machbarFeld.hidden = !kannFiltern;
 		machbarFeld.querySelector('input').disabled = !kannFiltern;
 		fortschrittFeld.hidden = !sichtbar;
 		fortschrittFeld.disabled = !sichtbar;
 		zeichneThemenOptionen(themen);
-		filterKnopf.hidden = !sichtbar && !loesung && !themen.length;
+		zeichneTypenOptionen(typen);
+		filterKnopf.hidden = !sichtbar && !loesung && !themen.length && !typen.length;
 		if (filterKnopf.hidden && filterLeiste.open) { filterLeiste.close(); }
 		if (!sichtbar || (zustand.filter === 'machbar' && !kannFiltern)) { zustand.filter = 'alle'; }
 	}
@@ -3659,6 +3705,11 @@
 				return zustand.thema.indexOf(themaVon(quest)) >= 0;
 			});
 		}
+		if (typFilterAktiv()) {
+			eintraege = eintraege.filter(function (eintrag) {
+				return zustand.typ.indexOf(typVon(eintrag)) >= 0;
+			});
+		}
 		if (zustand.filter === 'machbar') {
 			eintraege = eintraege.filter(machbar);
 		} else if (zustand.filter === 'offen') {
@@ -3681,7 +3732,7 @@
 
 	function aktualisiereFilterAnzeige() {
 		var anzahl = Number(zustand.filter !== 'alle') + Number(zustand.belohnung !== 'alle') +
-			Number(themaFilterAktiv());
+			Number(themaFilterAktiv()) + Number(typFilterAktiv());
 		filterAnzahl.textContent = anzahl ? '· ' + anzahl : '';
 		filterAnzahl.hidden = !anzahl;
 		filterKnopf.classList.toggle('aktiv', anzahl > 0);
@@ -3691,6 +3742,9 @@
 		});
 		filterLeiste.querySelectorAll('input[name="kartenthema"]').forEach(function (wahl) {
 			wahl.checked = zustand.thema.indexOf(wahl.value) >= 0;
+		});
+		filterLeiste.querySelectorAll('input[name="kartentyp"]').forEach(function (wahl) {
+			wahl.checked = zustand.typ.indexOf(wahl.value) >= 0;
 		});
 		aktualisiereFilterZahlen();
 	}
@@ -3735,15 +3789,25 @@
 				feld.hidden = false;
 			});
 		};
-		if (!zustand.knoten) { anzeigen({}); themenAnzeigen({}); return; }
+		var typenAnzeigen = function (werte) {
+			if (!typenFeld) { return; }
+			typenFeld.querySelectorAll('[data-typzahl]').forEach(function (feld) {
+				var wert = werte[feld.dataset.typzahl] || 0;
+				feld.textContent = String(wert);
+				feld.hidden = false;
+			});
+		};
+		if (!zustand.knoten) { anzeigen({}); themenAnzeigen({}); typenAnzeigen({}); return; }
 		var sonder = sonderFuer(zustand.knoten);
-		if (sonder && sonder.zahlen) { anzeigen(sonder.zahlen()); themenAnzeigen({}); return; }
+		if (sonder && sonder.zahlen) {
+			anzeigen(sonder.zahlen()); themenAnzeigen({}); typenAnzeigen({}); return;
+		}
 		var alt = zustand.filter;
 		zustand.filter = 'alle';
 		var liste = gefiltert(listeVon(zustand.knoten));
 		zustand.filter = alt;
 		anzeigen(zaehleListe(liste));
-		if (!felder.length && !themenFeld) { return; }
+		if (!felder.length && !themenFeld && !typenFeld) { return; }
 		var gemerkt = zustand.thema;
 		zustand.thema = [];
 		var themenBasis = gefiltert(listeVon(zustand.knoten));
@@ -3754,6 +3818,16 @@
 			if (key) { themenWerte[key] = (themenWerte[key] || 0) + 1; }
 		});
 		themenAnzeigen(themenWerte);
+		var gemerktTyp = zustand.typ;
+		zustand.typ = [];
+		var typenBasis = gefiltert(listeVon(zustand.knoten));
+		zustand.typ = gemerktTyp;
+		var typenWerte = {};
+		typenBasis.forEach(function (eintrag) {
+			var key = typVon(eintrag);
+			if (key) { typenWerte[key] = (typenWerte[key] || 0) + 1; }
+		});
+		typenAnzeigen(typenWerte);
 	}
 
 	/** What a special view may use from the map app. */
@@ -3795,6 +3869,7 @@
 				if ((zustand.q || '').trim()) { return true; }
 				if (zustand.filter !== 'alle') { return true; }
 				if (themaFilterAktiv()) { return true; }
+				if (typFilterAktiv()) { return true; }
 				return window.MQL_ART === 'taten' && zustand.belohnung !== 'alle';
 			}
 		};
@@ -4951,6 +5026,14 @@
 			if (ereignis.target.checked) { gewaehlt.push(key); }
 			zustand.thema = THEMEN.filter(function (teil) { return gewaehlt.indexOf(teil) >= 0; });
 			kartenfilterAnwenden();
+			return;
+		}
+		if (ereignis.target.name === 'kartentyp') {
+			var typKey = ereignis.target.value;
+			var typWahl = zustand.typ.filter(function (teil) { return teil !== typKey; });
+			if (ereignis.target.checked) { typWahl.push(typKey); }
+			zustand.typ = TATENTYPEN.filter(function (teil) { return typWahl.indexOf(teil) >= 0; });
+			kartenfilterAnwenden();
 		}
 	});
 	function filterSchliessen() {
@@ -4975,6 +5058,7 @@
 		filterKnopf.setAttribute('aria-expanded', 'true');
 		var wahl = filterLeiste.querySelector('input[name="kartenfortschritt"]:checked:not(:disabled)');
 		if (!wahl && themenFeld && !themenFeld.hidden) { wahl = themenFeld.querySelector('input[name="kartenthema"]'); }
+		if (!wahl && typenFeld && !typenFeld.hidden) { wahl = typenFeld.querySelector('input[name="kartentyp"]'); }
 		if (!wahl && belohnungsFeld && !belohnungsFeld.hidden) { wahl = belohnungsWahl; }
 		if (wahl) { wahl.focus(); }
 	});
@@ -4984,6 +5068,7 @@
 		zustand.filter = 'alle';
 		zustand.belohnung = 'alle';
 		zustand.thema = [];
+		zustand.typ = [];
 		zustand.q = '';
 		aufgabenSuche.value = '';
 		if (belohnungsWahl) { belohnungsWahl.value = 'alle'; }
