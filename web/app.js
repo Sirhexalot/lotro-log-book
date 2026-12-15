@@ -5566,6 +5566,17 @@
 		fr: ['Où veux-tu aller ?', '', 'Chercher un lieu ou une région', 'Toutes les régions', '', 'Carte de la région', '', 'Autres contenus']
 	}[sprache] || [];
 	var landschaften = [];
+	// In the deed view only maps with counted deeds are offered. The quest view
+	// and the shared area/tree navigation keep all maps, including empty ones.
+	var tatenAnsicht = window.MQL_ART === 'taten';
+	function tatenKarteLeer(knoten) {
+		if (!tatenAnsicht || !knoten) { return false; }
+		return zaehle(zaehlEintraege(knoten)).gesamt === 0;
+	}
+	function tatenKarteMitId(id) {
+		var knoten = kartenKnoten(id);
+		return knoten || { schluessel: '', karte: Number(id), quests: [], reihenfolge: [] };
+	}
 	// Unnamed game-map variants are not separate landscapes. Give them an honest
 	// UI label, retaining their IDs, projections and original catalogue keys.
 	var varianten = {};
@@ -6013,7 +6024,7 @@
 				}
 				wurzeln.forEach(function (knoten) {
 					(function sammle(k) {
-						if (k.karte != null && !gesehen[Number(k.karte)]) {
+						if (k.karte != null && !gesehen[Number(k.karte)] && !tatenKarteLeer(k)) {
 							gesehen[Number(k.karte)] = true;
 							gefunden.push({ name: k.name, karte: Number(k.karte), knoten: k });
 						}
@@ -6033,6 +6044,7 @@
 			var restBox = eltern('div'); restBox.className = 'landschaft-kacheln'; rest.appendChild(restBox);
 			/** One landscape card; groups build these for all their maps. */
 			function zeichneKachel(e, box) {
+			if (tatenKarteLeer(e.knoten)) { return; }
 			// The Dunland overview has no entries of its own. Keep its map
 			// reachable from the group heading, not as an empty landscape card.
 			var knopf = eltern('button'); knopf.className = 'landschaft-kachel'; knopf.dataset.landschaft = landschaftSlug(e);
@@ -6089,7 +6101,7 @@
 			if (!e.groupCard) {
 				function unterorte(knoten) {
 					knoten.reihenfolge.forEach(function (kind) {
-						if (kind.karte != null && kind.karte !== e.karte) {
+						if (kind.karte != null && kind.karte !== e.karte && !tatenKarteLeer(kind)) {
 							var link = eltern('a', kind.name); link.href = '#' + landschaftSlug(e) + '/' + kind.karte;
 							link.onclick = function (event) { event.preventDefault(); landschaftOeffnen(e, kind.karte); };
 							untergebiete.appendChild(link);
@@ -6110,7 +6122,9 @@
 							(kind.karten || []).forEach(function (id) { kartenListe.push(Number(id)); });
 						});
 					}
-					kartenListe = kartenListe.filter(function (id, index, liste) { return liste.indexOf(id) === index; });
+					kartenListe = kartenListe.filter(function (id, index, liste) {
+						return liste.indexOf(id) === index && !tatenKarteLeer(tatenKarteMitId(id));
+					});
 					var kindLabels = {};
 					(e.knoten.reihenfolge || []).forEach(function (kind) {
 						var ids = kind.karte != null ? [Number(kind.karte)] : (kind.karten || []).map(Number);
@@ -6138,6 +6152,7 @@
 					});
 					if (!untergebiete.childElementCount) {
 						inhaltsKinder(e.knoten).forEach(function (kind) {
+							if (tatenKarteLeer(kind)) { return; }
 							var ziel = 'group-' + encodeURIComponent(kind.schluessel);
 							var link = eltern('a', kind.name); link.href = '#' + landschaftSlug(e) + '/' + ziel;
 							link.onclick = function (event) { event.preventDefault(); landschaftOeffnen(e, ziel); };
@@ -6152,6 +6167,7 @@
 
 			var suchbegriff = falten(eingabe.value);
 			landschaften.forEach(function (e) {
+				if (tatenKarteLeer(e.knoten)) { return; }
 				var treffer = falten(e.knoten.name + ' ' + e.region).indexOf(suchbegriff) >= 0;
 				var gruppenKartenTreffer = false;
 				// Group cards have searchable child maps. Check them before
@@ -6210,12 +6226,13 @@
 									return x.showOverviewLink && Number(x.karte) === Number(quelle.sourceParent);
 								}) || null;
 							}
-							if (uebersicht && (!suchbegriff ||
+							if (uebersicht && !tatenKarteLeer(uebersicht.knoten) && (!suchbegriff ||
 								falten(uebersicht.knoten.name + ' ' + e.region).indexOf(suchbegriff) >= 0)) {
 								uebersichtGerendert[String(uebersicht.karte)] = true;
 								zeichneKachel(uebersicht, box);
 							}
 							orte.forEach(function (ort) {
+								if (tatenKarteLeer(ort.knoten)) { return; }
 								if (falten(ort.name + ' ' + e.region).indexOf(suchbegriff) < 0) { return; }
 								zeichneKachel({ knoten: ort.knoten, region: e.region, karte: ort.karte,
 									anzeigeGruppe: e.anzeigeGruppe, groupCard: true,
@@ -6278,9 +6295,12 @@
 		if (zustand.karte && !kartenSet[zustand.karte.idx]) {
 			kartenSet[zustand.karte.idx] = { name: zustand.karte.name, quests: [] };
 		}
-		var anzahlOrte = Object.keys(kartenSet).filter(function (id) { return Number(id) !== landschaftBereich.karte; }).length;
+		var anzahlOrte = Object.keys(kartenSet).filter(function (id) {
+			return Number(id) !== landschaftBereich.karte && !tatenKarteLeer(kartenSet[id]);
+		}).length;
 		erklaerung.textContent = sprache === 'de' ? 'Gebietskarte und ' + anzahlOrte + ' Untergebiete' : sprache === 'fr' ? 'Carte de la région et ' + anzahlOrte + ' sous-régions' : 'Landscape map and ' + anzahlOrte + ' sub-areas';
 		Object.keys(kartenSet).sort(function (a,b) { return (Number(a) === landschaftBereich.karte ? -1 : Number(b) === landschaftBereich.karte ? 1 : MQL_SORT.compare(kartenSet[a].name, kartenSet[b].name)); }).forEach(function (id) {
+			if (tatenKarteLeer(kartenSet[id])) { return; }
 			var istGebiet = Number(id) === landschaftBereich.karte;
 			var name = istGebiet ? (sprache === 'de' ? 'Ganz ' : sprache === 'fr' ? 'Toute la région : ' : 'All of ') + landschaftBereich.knoten.name : kartenSet[id].name;
 			var knopf = eltern('button'); knopf.appendChild(eltern('span', name));
@@ -6327,9 +6347,12 @@
 	function inhaltsReiter() {
 		var e = landschaftBereich;
 		var kopf = eltern('div'); kopf.className = 'landschaft-orte-kopf'; kopf.appendChild(eltern('strong', e.knoten.name)); landschaftOrte.appendChild(kopf);
+		function sichtbareKinder(knoten) {
+			return inhaltsKinder(knoten).filter(function (kind) { return !tatenKarteLeer(kind); });
+		}
 		function zeile(knoten, aktiv) {
 			var auswahl = eltern('div'); auswahl.className = 'landschaft-orte-auswahl inhalts-auswahl';
-			[knoten].concat(inhaltsKinder(knoten)).forEach(function (kind, index) {
+			[knoten].concat(sichtbareKinder(knoten)).forEach(function (kind, index) {
 				var name = kind.name;
 				if (knoten !== e.knoten) { name = name.replace(/^.*?,\s*((?:Buch|Book|Livre)\s+)/i, '$1').replace(/^.*?:\s*(Prolog(?:ue)?)/i, '$1'); }
 				var knopf = eltern('button'); knopf.appendChild(eltern('span', index ? name : (sprache === 'de' ? 'Alle: ' : sprache === 'fr' ? 'Tout : ' : 'All: ') + knoten.name));

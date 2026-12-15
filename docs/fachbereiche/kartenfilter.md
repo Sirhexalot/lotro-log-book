@@ -56,6 +56,15 @@ Every visible number on a geographic node uses the same counted set:
   behind its evidenced cover map; the tile count, detail total, filter count
   and list agree. The sub-map links under the card open one map's node as
   before.
+- **Deed view (15.12.2026):** in the deed view (`MQL_ART === 'taten'`,
+  `/de/karte/taten/` and the EN/FR routes) map cards, sub-map links and map
+  tabs with zero counted deeds are omitted. The rule uses the same
+  `zaehle(zaehlEintraege(knoten)).gesamt` as the counters (`tatenKarteLeer`
+  in `web/app.js`); regions and display groups without a remaining card leave
+  no empty heading or jump mark. The quest map view and the shared area/tree
+  navigation keep all maps. Dunland keeps its five evidenced cards
+  (Dunland-Überblick, Dunland, Isengart, Nan Curunír, Pforte von Rohan) and
+  the 22/88 counter; `tests/browser_karten_taten.js` checks DE/EN/FR.
 
 ## Flat geographic list
 
