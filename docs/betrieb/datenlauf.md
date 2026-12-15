@@ -6,18 +6,24 @@ the [LOTRO Log Book](https://llb.sirhexalot.de) and the Magic Quest Log plugin.
 It runs only when the client actually carries new content, and it reports what
 changed before anything is published.
 
-Published stand: **2026-12-13**, data catalogue commit `2497a31` (55 files,
-50,8 MB packed), with the four new families warband, mission, relic and barter
-requirement. What stays in `~/.cache` after that run: [cache state](cache-stand.md).
+Published stand: **2026-12-14**, data catalogue commit `4220f6e` (55 files,
+51,2 MB packed), with the explicit deed and quest structure fields and the
+curated warband family. What stays in `~/.cache` after that run:
+[cache state](cache-stand.md).
 
-The website went live from the same run on 13.12.2026: build of 133.132 files
-and 3.580,9 MB under `~/.cache/llb-release/current`, live version `3e6eb817ec`,
-Twig cache replaced. The upload broke twice on passive FTPS data connections
-(broken pipe after 2.443 of 3.078 files, then a socket timeout during the
-journal's remote re-check); the rest went up over the parallel path of
-[upload.md](upload.md) and the component state was written once with the same
-merge. All 133.132 manifest files were then verified by size on the server and
-the uploader reported no open file; nothing was rolled back.
+The website went live from the same run on 14.12.2026: build of 132.813 files
+and 3.463,3 MB under `~/.cache/llb-release/current`, live version `8716ecaeed`.
+The pre-upload address run passed all 392.611 addresses. The upload used the
+parallel path of [upload.md](upload.md) directly (6.679 changed files,
+423,6 MB, eight connections, 5,5 min, per-file size check and local progress
+file); the deployment state was then written once with the same merge and all
+132.806 manifest files were verified by size on the server (0 missing, 0
+different). The Twig cache was cleared, the complete live gate passed and
+nothing was rolled back.
+
+The previous release of 13.12.2026 (133.132 files, 3.580,9 MB, live version
+`3e6eb817ec`) had needed two FTPS resumes before the rest went over the
+parallel path; its component state was confirmed the same way.
 
 Status as of 11.12.2026. The gate, the catalogue build and the comparison are
 built and tested; the export phase below is a reviewed command sheet and has not
