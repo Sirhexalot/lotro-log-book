@@ -43,11 +43,18 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 					};
 					const epic = {
 						gruppen: [
-							{ name: 'Band I', buecher: [{ name: 'Buch 1', ids: [
-								'FAKEEPIC1', 'FAKECHAP2G', 'FAKECHAP2S', 'FAKECHAP2S2',
-								'FAKECHAP3', 'FAKECHRONIK'
-							] }] },
-							{ name: 'Vor dem Schatten', start: 1, buecher: [{ name: 'Buch 1', ids: ['FAKESTART'] }] }
+							{ name: 'Band I', buecher: [{ name: 'Buch 1', kind: 'book',
+								stationen: [0, 1, 2, 3], seiten: ['FAKECHRONIK'] }] },
+							{ name: 'Vor dem Schatten', start: 1, buecher: [{ name: 'Buch 1', kind: 'book',
+								stationen: [4], seiten: [] }] }
+						],
+						stationen: [
+							{ id: 's0', kind: 'chapter', counts_progress: true, implies: [], members: ['FAKEEPIC1'] },
+							{ id: 's1', kind: 'chapter', counts_progress: true, implies: [0],
+								members: ['FAKECHAP2G', 'FAKECHAP2S', 'FAKECHAP2S2'] },
+							{ id: 's2', kind: 'chapter', counts_progress: true, implies: [0, 1], members: ['FAKECHAP3'] },
+							{ id: 's3', kind: 'chapter', counts_progress: true, implies: [0, 1, 2], members: ['FAKECHAP4'] },
+							{ id: 's4', kind: 'chapter', counts_progress: true, implies: [], members: ['FAKESTART'] }
 						],
 						quests: {
 							FAKEEPIC1: { i: 'FAKEEPIC1', n: 'Buch 1, Kapitel 1: Epic recommendation' },
@@ -55,6 +62,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8817';
 							FAKECHAP2S: { i: 'FAKECHAP2S', n: 'Buch 1, Kapitel 2: Next chapter (Solo)' },
 							FAKECHAP2S2: { i: 'FAKECHAP2S2', n: 'Buch 1, Kapitel 2: Next chapter (Solo)' },
 							FAKECHAP3: { i: 'FAKECHAP3', n: 'Buch 1, Kapitel 3: Later chapter' },
+							FAKECHAP4: { i: 'FAKECHAP4', n: 'Buch 1, Kapitel 4: Even later' },
 							FAKECHRONIK: { i: 'FAKECHRONIK', n: 'Chronik: Not a chapter' },
 							FAKESTART: { i: 'FAKESTART', n: 'Buch 1, Kapitel 1: Start' }
 						}

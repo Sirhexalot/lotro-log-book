@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817').replace(/\/$/, '');
-/* Besieged Mordor: 71 entries after schema-2 geography, two completed. */
+/* Besieged Mordor: 81 entries after schema-3 geography, two completed. */
 const KARTE = '#map-268453374';
 const ERLEDIGT = ['700537B7', '700537B9'];
 
@@ -48,7 +48,7 @@ async function zeilen(page) {
 				null, { timeout: 30000 });
 
 			/* The bare map ID opens the map's own list, not an empty column. */
-			assert.equal(await zeilen(page), 71, design + ': Kartenadresse zeigt die Liste nicht');
+			assert.equal(await zeilen(page), 81, design + ': Kartenadresse zeigt die Liste nicht');
 			assert.equal(await page.locator('#liste-titel').innerText(), 'Belagertes Mordor');
 
 			/* Filter button and search field share one height; a 4 px step made the
@@ -61,9 +61,9 @@ async function zeilen(page) {
 
 			/* Numbers per state; "Alle" is the whole map list. */
 			let stand = await zahlen(page);
-			assert.equal(stand.alle, '71', design + ': Zahl aller Einträge');
+			assert.equal(stand.alle, '81', design + ': Zahl aller Einträge');
 			assert.equal(stand.erledigt, '2', design + ': Zahl der erledigten Einträge');
-			assert.equal(stand.offen, '69', design + ': Zahl der offenen Einträge');
+			assert.equal(stand.offen, '79', design + ': Zahl der offenen Einträge');
 			assert.equal(stand.laufend, '0', design + ': Zahl der begonnenen Einträge');
 
 			/* The search narrows the numbers, not the chosen state. */
@@ -81,7 +81,7 @@ async function zeilen(page) {
 			await page.waitForTimeout(600);
 			assert.equal(await zeilen(page), 2, design + ': Fortschrittsfilter wirkt nicht');
 			stand = await zahlen(page);
-			assert.equal(stand.alle, '71', design + ': Zahlen ändern sich beim Filtern');
+			assert.equal(stand.alle, '81', design + ': Zahlen ändern sich beim Filtern');
 			assert.equal(stand.erledigt, '2', design + ': erledigt verliert seine Zahl');
 
 			assert.deepEqual(fehler, [], 'JS-Fehler: ' + fehler.join(' | '));

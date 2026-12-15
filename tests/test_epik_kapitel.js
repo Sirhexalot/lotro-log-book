@@ -1,7 +1,6 @@
 'use strict';
-/* Chapter grouping for the epic story: one story step per chapter, not per
- * catalogue row. The test uses synthetic rows so it stays independent of the
- * generated epic data. */
+/* Station status, variants, implications and the next chapter from the
+ * catalogue model. Synthetic data keeps this independent of generated files. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -14,108 +13,93 @@ const K = context.window.MQL_EPIK_KAPITEL;
 function quest(id, name, extra) {
 	return Object.assign({ i: id, n: name }, extra || {});
 }
-const done = new Set();
 
-/* --- Side content and chapter keys ------------------------------------- */
-assert.equal(K.istNebeninhalt(quest('C1', 'Chronik: Der Gefangene')), true);
-assert.equal(K.istNebeninhalt(quest('I1', 'Instanz: Die Falle')), true);
-assert.equal(K.istNebeninhalt(quest('I2', 'Solo-Instanz "Der Rotpass"')), true);
-assert.equal(K.istNebeninhalt(quest('I3', '4. Zwischenspiel: Willensstärke')), true);
-assert.equal(K.istNebeninhalt(quest('S1', 'Arbeit für die Waldläufer')), true);
-assert.equal(K.istNebeninhalt(quest('P1', 'Prolog: Ein Krieg', { pr: 1 })), false);
-assert.equal(K.istNebeninhalt(quest('A1', 'Buch 1, Kapitel 1: Anfang')), false);
-assert.equal(K.istNebeninhalt(quest('V1', 'Buch 1, Vorwort: Einstieg')), false);
-assert.equal(K.istNebeninhalt(quest('E1', 'Band I, Epilog: Ende')), false);
-
-assert.equal(K.schluessel(quest('A1', 'Buch 1, Kapitel 1: Anfang')).k, 'K1');
-assert.equal(K.schluessel(quest('A2', 'Kapitel 4.1: Tiefe')).k, 'K4.1');
-assert.equal(K.schluessel(quest('V1', 'Buch 1, Vorwort: Einstieg')).k, 'V');
-assert.equal(K.schluessel(quest('E1', 'Band I, Epilog: Ende')).k, 'E');
-assert.equal(K.schluessel(quest('C1', 'Chronik: Der Gefangene')), null);
-
-/* --- One chapter, several variants -------------------------------------- */
-const chapterRows = [
-	quest('A1', 'Buch 1, Kapitel 1: Anfang'),
-	quest('A1S', 'Buch 1, Kapitel 1: Anfang (Solo)', { e: ['A1'] }),
-	quest('A2G', 'Buch 1, Kapitel 2: Weiter (Gruppe)'),
-	quest('A2S', 'Buch 1, Kapitel 2: Weiter (Solo)'),
-	quest('A2S2', 'Buch 1, Kapitel 2: Weiter (Solo)'),
-	quest('A3', 'Buch 1, Kapitel 3: Offen'),
-	quest('C1', 'Chronik: Der Gefangene'),
-	quest('I1', 'Instanz: Die Falle'),
-	quest('S1', 'Arbeit für die Waldläufer')
+const stationen = [
+	{ id: 's0', kind: 'chapter', counts_progress: true, members: ['A1G', 'A1S'], implies: [] },
+	{ id: 's1', kind: 'chapter', counts_progress: true, members: ['A2G', 'A2S'], implies: [0] },
+	{ id: 's2', kind: 'chapter', counts_progress: true, members: ['A3'], implies: [0, 1] },
+	{ id: 's3', kind: 'chapter', counts_progress: true, members: ['A4'], implies: [0, 1, 2] },
+	{ id: 'p1', kind: 'prologue', counts_progress: false, members: ['P1'], implies: [] },
+	{ id: 'start1', kind: 'chapter', counts_progress: true, members: ['S1'], implies: [] }
 ];
-done.add('A1');
-done.add('A2S');
-done.add('C1');
-done.add('S1');
-
-const counted = K.zaehle(chapterRows, function (q) { return done.has(q.i); });
-assert.equal(counted.erledigt, 2, 'Kapitel 1 und 2 erledigt');
-assert.equal(counted.gesamt, 3, 'Kapitel 3 offen');
-
-const groups = K.gruppiere(chapterRows);
-assert.equal(groups.length, 3, 'nur Kapitel, kein Nebeninhalt');
-assert.equal(groups[0].rows.length, 2, 'Kapitel 1 fasst die Alternative zusammen');
-assert.equal(groups[1].rows.length, 3, 'Kapitel 2 fasst Name und Nummer zusammen');
-assert.equal(groups[2].rows[0].i, 'A3');
-
-/* --- Foreword linked to chapter 1 --------------------------------------- */
-const foreword = [
-	quest('F1', 'Buch 4, Vorwort: Ärger', { e: ['K1'] }),
-	quest('K1', 'Buch 4, Kapitel 1: Aufbruch'),
-	quest('K2', 'Buch 4, Kapitel 2: Weiter')
-];
-const forewordDone = new Set(['K1']);
-const forewordCount = K.zaehle(foreword, function (q) { return forewordDone.has(q.i); });
-assert.equal(forewordCount.erledigt, 1, 'Vorwort ist kein eigenes offenes Kapitel');
-assert.equal(forewordCount.gesamt, 2);
-
-/* --- Epilogue variants -------------------------------------------------- */
-const epilogue = [
-	quest('E1', 'Band II, Epilog: Alfirimbes'),
-	quest('E2', 'Band II, Epilog: Achardors Schicksal'),
-	quest('E3', 'Band II, Epilog: Zigilburks Rückkehr')
-];
-const epilogueCount = K.zaehle(epilogue, function (q) { return q.i === 'E3'; });
-assert.equal(epilogueCount.erledigt, 1, 'eine Epilog-Variante erledigt den Epilog');
-assert.equal(epilogueCount.gesamt, 1);
-
-/* --- The next chapter --------------------------------------------------- */
+const quests = {
+	A1G: quest('A1G', 'Buch 1, Kapitel 1: Anfang (Gruppe)'),
+	A1S: quest('A1S', 'Buch 1, Kapitel 1: Anfang (Solo)'),
+	A2G: quest('A2G', 'Buch 1, Kapitel 2: Weiter (Gruppe)'),
+	A2S: quest('A2S', 'Buch 1, Kapitel 2: Weiter (Solo)'),
+	A3: quest('A3', 'Buch 1, Kapitel 3: Offen'),
+	A4: quest('A4', 'Buch 1, Kapitel 4: Später'),
+	P1: quest('P1', 'Prolog: Einstieg'),
+	I1: quest('I1', 'Instanz: Die Falle'),
+	SIDE1: quest('SIDE1', 'Chronik: Der Gefangene'),
+	S1: quest('S1', 'Buch 1, Kapitel 1: Start')
+};
 const daten = {
 	gruppen: [
-		{ name: 'Band I', buecher: [{ name: 'Buch 1', ids: ['A1', 'A2G', 'A2S', 'A2S2', 'A3', 'C1'] }] },
-		{ name: 'Vor dem Schatten', start: 1, buecher: [{ name: 'Buch 1', ids: ['S1'] }] }
+		{ name: 'Band I', buecher: [
+			{ name: 'Prolog', kind: 'prologue', stationen: [4], seiten: [] },
+			{ name: 'Buch 1', kind: 'book', stationen: [0, 1, 2, 3], seiten: ['SIDE1'] }
+		] },
+		{ name: 'Vor dem Schatten', start: 1, buecher: [
+			{ name: 'Buch 1', kind: 'book', stationen: [5], seiten: [] }
+		] }
 	],
-	quests: {
-		A1: quest('A1', 'Buch 1, Kapitel 1: Anfang'),
-		A2G: quest('A2G', 'Buch 1, Kapitel 2: Weiter (Gruppe)'),
-		A2S: quest('A2S', 'Buch 1, Kapitel 2: Weiter (Solo)'),
-		A2S2: quest('A2S2', 'Buch 1, Kapitel 2: Weiter (Solo)'),
-		A3: quest('A3', 'Buch 1, Kapitel 3: Offen'),
-		C1: quest('C1', 'Chronik: Der Gefangene'),
-		S1: quest('S1', 'Buch 1, Kapitel 1: Start')
-	}
+	stationen: stationen,
+	quests: quests
 };
-const next = K.naechste(daten, function (q) { return done.has(q.i); });
-assert.ok(next, 'es gibt ein nächstes Kapitel');
+
+/* --- Direct completion, variants and side content ---------------------- */
+const done = new Set(['A1S', 'A2S', 'SIDE1']);
+let z = K.zustand(daten, q => done.has(q.i));
+assert.equal(z[0].erledigt, true, 'a completed variant fulfils its station');
+assert.equal(z[0].impliziert, false);
+assert.equal(z[1].erledigt, true, 'the second variant fulfils station 2');
+assert.equal(z[1].impliziert, false, 'direct station is not marked implied');
+assert.equal(z[2].erledigt, false, 'later station stays open');
+assert.equal(z[3].erledigt, false, 'later station stays open');
+assert.equal(z[4].erledigt, false, 'prologue is not completed by chain implication');
+assert.equal(z[5].erledigt, false, 'start epic has no implication from the main chain');
+
+/* Side content never creates or completes a station. */
+assert.equal(z.filter(s => s.erledigt).length, 2);
+
+/* --- Progress counts only counts_progress stations --------------------- */
+const f = K.fortschritt(daten, q => done.has(q.i));
+assert.equal(f.gesamt, 5, 'prologue and side entries do not count');
+assert.equal(f.erledigt, 2, 'both directly completed stations count');
+
+/* --- Explicit completion of a later station implies its predecessors --- */
+const late = new Set(['A4']);
+z = K.zustand(daten, q => late.has(q.i));
+assert.deepEqual(z.slice(0, 4).map(s => s.erledigt), [true, true, true, true]);
+assert.deepEqual(z.slice(0, 4).map(s => s.impliziert), [true, true, true, false]);
+
+/* --- The next chapter --------------------------------------------------- */
+const next = K.naechste(daten, q => done.has(q.i));
+assert.ok(next, 'there is a next chapter');
 assert.equal(next.gruppe.name, 'Band I');
-assert.equal(next.rows[0].i, 'A3', 'Nebeninhalt und Startstrang werden übersprungen');
+assert.equal(next.buch.name, 'Buch 1');
+assert.equal(next.station.id, 's2');
+assert.equal(next.rows[0].i, 'A3');
 
 assert.equal(K.waehleZeile(next.rows).i, 'A3');
 assert.equal(K.waehleZeile([quest('G', 'Kapitel 1 (Gruppe)'), quest('S', 'Kapitel 1 (Solo)')]).i, 'S');
+assert.equal(K.waehleZeile([quest('I', 'Instanz: X'), quest('C', 'Kapitel 1: X')]).i, 'C');
 assert.equal(K.kapitelName(quest('X', 'Buch 2, Kapitel 5 (Solo): Die Wetterspitze')),
 	'Buch 2, Kapitel 5: Die Wetterspitze');
 assert.equal(K.kapitelName(quest('Y', 'Kapitel 3: Lumul-nar (Solo)')), 'Kapitel 3: Lumul-nar');
 
-/* With the main story complete, the separate start epic is still skipped. */
-const mainDone = new Set(['A1', 'A2S', 'A3']);
-assert.equal(K.naechste(daten, function (q) { return mainDone.has(q.i); }), null,
-	'Vor dem Schatten ohne Fortschritt wird nicht vorgeschlagen');
+/* With the main story complete, the separate start epic is skipped. */
+const mainDone = new Set(['A1S', 'A2S', 'A3', 'A4']);
+assert.equal(K.naechste(daten, q => mainDone.has(q.i)), null,
+	'Before the Shadow without progress is not suggested');
 
-/* Its own progress makes it eligible. */
-const startDone = new Set(['A1', 'A2S', 'A3', 'S1']);
-const startNext = K.naechste(daten, function (q) { return startDone.has(q.i); });
-assert.equal(startNext, null, 'kein offenes Kapitel mehr');
+/* Its own progress makes it eligible and it becomes the next station. */
+const startDone = new Set(['A1S', 'A2S', 'A3', 'A4', 'S1']);
+assert.equal(K.naechste(daten, q => startDone.has(q.i)), null, 'no open station remains');
 
-console.log('PASS: epik-kapitel.js unit tests (chapters, alternatives, side content, start epic)');
+/* A side row alone does not open the start epic. */
+const sideOnly = K.naechste(daten, q => q.i === 'SIDE1');
+assert.equal(sideOnly.station.id, 's0', 'main story is still suggested first');
+
+console.log('PASS: epik-kapitel.js unit tests (stations, variants, implications, counts, start epic)');

@@ -5,10 +5,12 @@ replace the old deed category export and the map-path derivation for display and
 filtering. They do not replace the game map path used for map dots, detail map
 tabs and existing links: `f`/`fk` remain the map navigation path.
 
-## Catalogue schema 2 and the area tree
+## Catalogue schema 3 and the area tree
 
-Since the 2026-12-15 catalogue the neutral build is **schema 2** (builder schema
-4). `tools/catalogue_reader.py` accepts schema 1 and 2, reads the optional
+Since the 2026-12-15 catalogue the neutral build is **schema 3** (builder schema
+4; schema 3 adds the epic chain/station model, see
+[`epische-geschichte.md`](../fachbereiche/epische-geschichte.md)).
+`tools/catalogue_reader.py` accepts schema 3 strictly, reads the optional
 `areas.json` (`schema: 1`, `kind: "areas"`, 679 client area rows) and exposes
 the visible geography:
 
@@ -110,7 +112,7 @@ path per zone in `pl`/`pk` for the shared map-tile navigation
   not get an invented area.
 
 The map application's own entry tree and list counts now come from the explicit
-schema-2 paths (`geo`/`gek`), completed by the visible `areatree-<lang>.js`
+schema-3 paths (`geo`/`gek`), completed by the visible `areatree-<lang>.js`
 frame: region → zone → area. Map ids are attached to a node only when exactly
 one game map carries that node's name; entries without an explicit place path
 keep the old map/theme fallback. Map dots, objective maps and detail shards
@@ -175,13 +177,13 @@ the tree branch.
   `places` with `region`/`zone`/`area` labels and stable keys, so relation
   lists, item-source lists and the deed index reach the area level.
 - **Reward browser** (`build_belohnungen.py`, `web/belohnungen.js`): reward
-  sources carry one or more explicit schema-2 paths with stable keys; the
+  sources carry one or more explicit schema-3 paths with stable keys; the
   geographic filter tree and its URL state show region → zone → area. Rows
   without explicit geography keep their old map path as fallback. Reward names
   and item ids come from the prepared web rows and catalogue details.
 - **Class profile** (`tools/build_class_data.py`, `web/klassen.js`): quest and
   deed rows include their rich `places` paths for the shared task filter, so
-  the profile list reaches the area level and uses schema-2 labels.
+  the profile list reaches the area level and uses schema-3 labels.
 - **Warbands, titles and factions** (`tools/build_php_data.py`): the warband
   and title/faction indexes resolve their source rows through the explicit
   `geo` paths (deepest evidenced area or zone under its region) and keep the
@@ -201,7 +203,7 @@ slayer 2,270, reputation 1,203, class 610, explorer 502, lore 501, event 375,
 race 1), explicit place placement (Moria 172, Mirkwood 53, Croftlands 55,
 Rohan-Eastemnet 23, multi-zone in every zone), quest fields, chips/facts and
 "More deeds" lists. `tests/test_strukturfilter.js` pins the deed finder, quest
-finder and shared deed list predicates and facet counts. The schema-2 checks
+finder and shared deed list predicates and facet counts. The schema-3 checks
 live in `tests/test_areamigration.py` (reader, `areas.json`, hidden nodes,
 aliases, client ids/icons, built web data, PHP models, reward paths, MCP and
 search) and `tests/test_geografie.js` (helper, all 21 aliases in every URL

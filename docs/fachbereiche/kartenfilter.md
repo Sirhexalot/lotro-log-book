@@ -1,15 +1,15 @@
 # Map list, topic filter and detail (15.12.2026)
 
 The map application (`/de/karte/`, `/de/karte/taten/`, EN and FR alike) uses the
-2026-12-15 catalogue for its left list, its map filter and its detail pane. The
-quest finder's separate topic data stays unchanged; the map now reads the
-client's journal topic directly.
+2026-12-15 catalogue (schema 3) for its left list, its map filter and its detail
+pane. The quest finder's separate topic data stays unchanged; the map now reads
+the client's journal topic directly.
 
-## Schema-2 geography and map tree
+## Schema-3 geography and map tree
 
 The map tree and the left list group entries by the explicit catalogue paths
 (`geo`/`gek`): region → zone → area. The visible `areatree-<lang>.js` file is
-generated from the schema-2 `area_tree`/`areas.json` by
+generated from the schema-3 `area_tree`/`areas.json` by
 `tools/build_gebiete.py`; hidden test and placeholder nodes are filtered, the
 21 `area_aliases` resolve persisted old keys, and self-merged zone nodes keep
 their `client_ids` and `icon`. A colon in a zone name
@@ -20,12 +20,42 @@ their parent/key path.
 `?gebiet=` paths and `MQL_GEO.normalizePathString()` accept canonical labels,
 new-shaped `{region, zone, area}` paths, stable keys and old area keys; a
 persisted old key is migrated to its canonical pipe path on load. Entry shards
-are split per region/zone (`MQL_SHARD_GEO` in the start file) so an area node
-without a map of its own still loads its zone's entries and markers; map shards
-and detail shards keep their map/region keys for map dots and detail panes.
+are split per region/zone (`MQL_SHARD_GEO` in the start file); map shards and
+detail shards keep their map/region keys for map dots and detail panes.
 Entries without an explicit place path (thematic sections such as epic story,
 festivals, crafting, missions) keep their existing tree and special views
 unchanged.
+
+## Counters and the map list (15.12.2026)
+
+Every visible number on a geographic node uses the same counted set:
+
+- Tree nodes, landscape tiles, map tabs and the detail pane use
+  `zaehle(zaehlEintraege(knoten))` with `gezaehlt()`; session play (`x`),
+  monster play (`mp`), alternatives excluded by a completed choice (`e`) and
+  story instance parts are not counted.
+- Filter facets (`data-filterzahl`, topic and deed-type counts) call
+  `zaehleListe()` and use the same `gezaehlt()` rule. `Alle`, the progress
+  states, topics and deed types therefore agree with the node totals. Without
+  imported progress the progress group stays hidden; the topic or deed-type
+  filter remains usable.
+- Non-counted rows stay visible in the list, dimmed with their note
+  (`Sitzungsspiel`, `Monsterplay`, `nicht möglich`), but are not part of any
+  number or filter facet. For lists rendered completely, the counted rows equal
+  the displayed count and the list holds the counted rows plus the marked
+  non-counted rows.
+- Every summary row in `karten-start-<lang>.js` names in `sf` the shard that
+  carries its compact entry (`tools/build_karten_kurz.py`). `ladeGebietsDaten()`
+  loads exactly those shards for the node's summary set and then synchronises
+  the node list from the summary; the old heuristic remains only as a fallback
+  for start files without `sf`. This also fills merged multi-map territories
+  (Eastemnet, Westemnet, Anórien, Croftlands, Entwash, Fangorn …) and very
+  large zones such as Rhovanion completely, so a tile count never has fewer
+  list rows than counted entries.
+- A click on a multi-map territory card opens that territory's merged list
+  behind its evidenced cover map; the tile count, detail total, filter count
+  and list agree. The sub-map links under the card open one map's node as
+  before.
 
 ## Flat geographic list
 
@@ -154,10 +184,10 @@ empty image area and never invents an image, a map or a name:
   directly under the card (`data-karte`): Croftlands → `268448416`,
   `268448419`, `268448422`, `268448941`; Entwash → `268448413`, `268449749`;
   Fangorn → `268448410`, `268450628`; Eastemnet/Westemnet → their 8/9 map
-  cards. A click on the card opens its cover map with the entries of that map;
-  a click on a sub-map link opens the linked map. A map-less territory with no
-  evidenced maps keeps its internal entry list as a fallback, while no empty
-  image box is rendered.
+  cards. A click on the card opens the territory's merged entry list with the
+  cover map shown behind it; a click on a sub-map link opens the linked map.
+  A map-less territory with no evidenced maps keeps its internal entry list as
+  a fallback, while no empty image box is rendered.
 - Multi-map territory card counts merge the entries of their maps once
   (deduplicated by catalogue ID), so the Rohan Eastemnet/Westemnet group cards
   no longer show 0 or only their direct zone entries. Single-map cards keep the
@@ -206,6 +236,12 @@ empty image area and never invents an image, a map or a name:
   options and counts, OR selection, progress and reward interplay, list and
   markers, reset, `localStorage`, layout in DE/EN/FR light/dark, 1024×700 and
   390 px with progress/scroll, plus no overlap with the reward select.
+- `tests/test_karten_sf.py`: every summary row names an existing shard that
+  contains it, in DE/EN/FR for quests and deeds.
+- `tests/browser_karten_zahlen.js`: every landscape card in DE/EN/FR agrees
+  with tree, map tabs, detail total, filter count and list rows; large and
+  multi-map territories are scrolled to the last row; sample map tabs agree
+  with their lists.
 - Existing checks `tests/test_kartenstart.py` and
   `tests/browser_karte_filter.js` cover the start files, progress facets and
   map-ID entry.

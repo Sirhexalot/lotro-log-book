@@ -75,16 +75,28 @@ const FLAECHEN = [
 				await page.waitForTimeout(1500);
 
 				if (flaeche.kind === 'map') {
-					await page.evaluate(() => document.getElementById('filter-knopf').click());
-					await page.waitForSelector('#filter[open]');
-					assert.ok(await page.locator('[data-filterzahl]').count() >= 4, 'Kartenfilter ohne Stufen');
-					await page.locator('input[name=kartenfortschritt][value=offen]').check();
-					await page.waitForTimeout(600);
-					assert.ok(await page.locator('#filter-anzahl').innerText(), 'Kartenfilter ohne Zahl');
-					await page.evaluate(() => document.getElementById('filter-knopf').click());
-					await page.waitForTimeout(200);
-					await page.evaluate(() => document.getElementById('kartenfilter-reset').click());
-					await page.waitForTimeout(300);
+					// The epic special view has neither topics nor a progress
+					// group without an imported character; the map filter button
+					// is hidden there by design.
+					if (await page.locator('#filter-knopf').isVisible()) {
+						await page.evaluate(() => document.getElementById('filter-knopf').click());
+						await page.waitForSelector('#filter[open]');
+						assert.ok(await page.locator('#filter [data-filterzahl]').count() >= 4, 'Kartenfilter ohne Stufen');
+						// Without an imported character the progress group is hidden
+						// by design; the topic (quests) or deed-type filter is the
+						// visible map filter and must work on its own.
+						assert.equal(await page.locator('input[name=kartenfortschritt][value=offen]').isVisible(), false,
+							'Fortschrittsfilter ohne Import sichtbar');
+						const auswahl = page.locator('#kartenfilter-themen input:visible, #kartenfilter-typen input:visible').first();
+						assert.ok(await auswahl.count() >= 1, 'keine sichtbare Kartenfilter-Auswahl');
+						await auswahl.check();
+						await page.waitForTimeout(600);
+						assert.ok(await page.locator('#filter-anzahl').innerText(), 'Kartenfilter ohne Zahl');
+						await page.evaluate(() => document.getElementById('filter-knopf').click());
+						await page.waitForTimeout(200);
+						await page.evaluate(() => document.getElementById('kartenfilter-reset').click());
+						await page.waitForTimeout(300);
+					}
 				} else if (flaeche.kind === 'rep') {
 					await page.waitForSelector('#filter:visible');
 					await page.locator('#filter').fill('a');

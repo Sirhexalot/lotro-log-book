@@ -62,19 +62,21 @@ its result yet. Within the highest reachable crafting tier the most advanced
 usable recipes come first. Unknown reputation points and incomplete imports do not become zeroes
 or negative claims.
 
-The epic suggestion follows the story, not the raw quest list
+The epic suggestion follows the catalogue's schema-3 station model
 (`web/epik-kapitel.js`, shared with the epic view):
 
-- Solo, group, class/race and old/new-id variants of one chapter are one step;
-  a finished variant finishes the chapter. The same holds for an `e`-linked
-  foreword and for the epilogue variants.
-- Chronicle, expedition, instance, repeatable, interlude and unnumbered side
-  quests stay visible but are no chapters and never produce a suggestion.
-- “Before the Shadow” is a separate starting epic. Its group carries
-  `start: 1` from `tools/build_epik.py`; the dashboard skips it unless the
-  character already has progress there.
-- The suggestion names the earliest open chapter and links one variant, a solo
-  variant first. It does not claim that the quest is currently acceptable.
+- Each station is one story step. Any completed member (including a solo or
+  group variant or an instance part) fulfils the station; a fulfilled station
+  also marks its catalogue `implies` stations as fulfilled. Side entries never
+  become stations and never count or fulfil a chain.
+- Stations with `counts_progress: false` (prologues) are shown in the epic view
+  but never count and never produce a suggestion.
+- “Before the Shadow” is a separate starting epic (`start: true` on the chain /
+  `start: 1` in `tools/build_epik.py`); the dashboard skips it unless the
+  character already has progress in that chain.
+- The suggestion names the earliest open counted station and links a
+  representative member (a solo variant or chapter row first). It does not
+  claim that the quest is currently acceptable.
 
 ## Landmarks
 
@@ -90,7 +92,7 @@ does not suggest that the remaining places are undiscovered.
 
 `tests/browser_fortschritt_dashboard.js` covers the page states in all three
 languages at desktop and mobile width; `tests/test_epik_kapitel.js` pins the
-chapter grouping, alternatives, side content and starting-epic rule;
+station status, variants, implications, progress count and starting-epic rule;
 `tests/test_fortschritt_dashboard.py` pins the index contents (rows, region
 positions, tier counts, all languages). The real-export check uses the local
 Companion folder and does not upload it.

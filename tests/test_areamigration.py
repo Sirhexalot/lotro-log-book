@@ -1,8 +1,9 @@
-"""Catalogue schema 2: area tree, areas.json, aliases and hidden nodes on the website.
+"""Catalogue schema 3: area tree, areas.json, aliases and hidden nodes on the website.
 
-The website reads the neutral catalogue directly. These checks pin the schema-2
-geography contract at the reader seam, the generated browser files, the web
-data, the PHP page models and the central search index.
+The website reads the neutral catalogue directly. These checks pin the geography
+contract at the reader seam, the generated browser files, the web data, the PHP
+page models and the central search index. The area tree itself is unchanged
+between schema 2 and schema 3; schema 3 adds the epic chain/station model.
 """
 from __future__ import annotations
 
@@ -20,15 +21,16 @@ sys.path.insert(0, str(ROOT / 'tools'))
 def katalog_pfad() -> Path:
     candidates = [
         os.environ.get('LLB_CATALOGUE'),
+        str(Path.home() / '.cache/llb-dist/epic-2026-12-15'),
         str(Path.home() / '.cache/llb-dist/area-2026-12-15'),
         str(Path.home() / '.cache/llb-catalogue'),
     ]
     for candidate in candidates:
         if candidate and (Path(candidate) / 'catalogue.json').is_file():
             data = json.loads((Path(candidate) / 'catalogue.json').read_text(encoding='utf-8'))
-            if data.get('schema') == 2:
+            if data.get('schema') == 3:
                 return Path(candidate)
-    raise unittest.SkipTest('schema-2 catalogue build missing')
+    raise unittest.SkipTest('schema-3 catalogue build missing')
 
 
 def js_datei(datei: Path, variable: str):
@@ -37,7 +39,7 @@ def js_datei(datei: Path, variable: str):
     return json.JSONDecoder().raw_decode(text[text.index(marker) + len(marker):])[0]
 
 
-class Schema2ReaderTest(unittest.TestCase):
+class Schema3ReaderTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from catalogue_reader import geography, load, load_areas
@@ -46,8 +48,8 @@ class Schema2ReaderTest(unittest.TestCase):
         cls.areas = load_areas(cls.katalog)
         cls.geo = geography(cls.catalogue, cls.areas)
 
-    def test_reader_accepts_schema_2_and_areas_file(self):
-        self.assertEqual(self.catalogue.get('schema'), 2)
+    def test_reader_accepts_schema_3_and_areas_file(self):
+        self.assertEqual(self.catalogue.get('schema'), 3)
         self.assertEqual(self.catalogue.get('builder_schema'), 4)
         self.assertEqual(self.areas.get('schema'), 1)
         self.assertEqual(len(self.areas.get('areas') or {}), 679)
@@ -89,7 +91,7 @@ class Schema2ReaderTest(unittest.TestCase):
         self.assertTrue(all(len(name) == 8 for name in self.geo['clients']))
 
 
-class Schema2WebDataTest(unittest.TestCase):
+class Schema3WebDataTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tree = js_datei(WEB / 'areatree-de.js', 'MQL_AREATREE')

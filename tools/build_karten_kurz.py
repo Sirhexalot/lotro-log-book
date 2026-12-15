@@ -76,6 +76,14 @@ def build(lang: str, deeds: bool = False) -> None:
     geo_shards = {}
     detail_map = {}
     detail_region = {}
+    summary_by_id = {row['i']: row for row in summary}
+    shard_ref = {}
+
+    def put_shard(art, key, eintrag):
+        ziel = map_shards if art == 'map' else (region_shards if art == 'region' else geo_shards)
+        schluessel = str(key)
+        ziel.setdefault(schluessel, []).append(eintrag)
+        shard_ref.setdefault(eintrag['i'], (art, schluessel))
     # Map names for the browser's geo-label map association (karteFuerOrtsname):
     # full localized name and the variant without a leading "Prefix: " both
     # resolve to a map when exactly one map carries that name.
@@ -143,7 +151,7 @@ def build(lang: str, deeds: bool = False) -> None:
             if key in gesehen_geo:
                 continue
             gesehen_geo.add(key)
-            geo_shards.setdefault(key, []).append(eintrag)
+            put_shard('geo', key, eintrag)
         # Detail shards keep their old map/region key so a selected entry
         # always finds its description, steps and targets.
         detail = {key: quest[key] for key in DETAIL_KEEP if key in quest}
@@ -176,14 +184,14 @@ def build(lang: str, deeds: bool = False) -> None:
             for ident in deed_map_ids(quest):
                 gruppen.append(('map', str(ident)))
             for art, key in dict.fromkeys(gruppen):
-                (map_shards if art == 'map' else region_shards).setdefault(key, []).append(eintrag)
+                put_shard(art, key, eintrag)
         elif karten:
             gruppe_map = str(karten[-1])
-            map_shards.setdefault(gruppe_map, []).append(eintrag)
+            put_shard('map', gruppe_map, eintrag)
         else:
             labels = quest.get('f') or []
             gruppe_region = labels[0] if labels else quest.get('r') or 'ohne-zuordnung'
-            region_shards.setdefault(gruppe_region, []).append(eintrag)
+            put_shard('region', gruppe_region, eintrag)
     target = WEB / (ziel % lang)
     prefix = 'deed ' if deeds else ''
     replacement = ('window.MQL_REPLACED = %s;\n' %
@@ -238,6 +246,17 @@ def build(lang: str, deeds: bool = False) -> None:
             'window.MQL_GEBIETS_DATEN = %s;\n' %
             json.dumps(geo_shards[key], ensure_ascii=False, separators=(',', ':')),
             encoding='utf-8')
+    # Every summary row names the one shard that carries its compact entry.
+    # The browser loads that shard for each node entry, so a node's list is
+    # exactly the set of entries its count was computed from.
+    for ident, (art, key) in shard_ref.items():
+        if art == 'geo':
+            datei = geo_index[key]
+        elif art == 'map':
+            datei = 'map-' + key + '.js'
+        else:
+            datei = region_index[key]
+        summary_by_id[ident]['sf'] = datei
     # The map knows from here which shards exist; a landscape overview map has
     # no shard of its own and must not cost a 404 on every visit.
     shard_maps = sorted(map_shards, key=lambda wert: int(wert))

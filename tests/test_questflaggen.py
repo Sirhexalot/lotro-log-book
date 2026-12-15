@@ -21,7 +21,9 @@ HIER = Path(__file__).resolve().parents[1]
 DATEN = HIER / 'daten'
 WEB = HIER / 'web'
 KATALOG = Path(os.environ.get('LLB_CATALOGUE')
-               or Path.home() / '.cache/llb-catalogue')
+               or (Path.home() / '.cache/llb-dist/epic-2026-12-15'
+                   if (Path.home() / '.cache/llb-dist/epic-2026-12-15' / 'catalogue.json').is_file()
+                   else Path.home() / '.cache/llb-catalogue'))
 SPRACHEN = ('de', 'en', 'fr')
 
 # readable catalogue field -> short web key; booleans arrive as 1

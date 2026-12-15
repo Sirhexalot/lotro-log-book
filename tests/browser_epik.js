@@ -50,7 +50,7 @@ async function zustand(page) {
 					localStorage.setItem('mql.charaktere', JSON.stringify({
 						aktiv: 'epik', liste: { epik: {
 							key: 'epik', name: 'Epikprobe', server: 'Test', level: '128',
-							quests: ['700000A8'], deeds: [], rezepte: [], handwerk: {}, ruf: [],
+							quests: ['70000171'], deeds: [], rezepte: [], handwerk: {}, ruf: [],
 							importMeta: { quests: true },
 						} },
 					}));
@@ -71,8 +71,8 @@ async function zustand(page) {
 				assert.equal(stand.ansicht, true, design + ': Kartenumschalter fehlt');
 				assert.equal(stand.legende, true, design + ': Legende fehlt');
 				assert.ok(stand.punkte > 0, design + ': keine Kartenpunkte');
-				assert.ok(Number(stand.zahlen.alle) > 1000 && Number(stand.zahlen.alle) <= 1600,
-					design + ': Zahl aller Kapitel unplausibel: ' + stand.zahlen.alle);
+				assert.equal(Number(stand.zahlen.alle), 901,
+					design + ': Zahl der zählenden Kapitelstationen');
 				assert.equal(stand.zahlen.erledigt, '1', design + ': Zahl der erledigten Kapitel');
 				assert.equal(await page.evaluate(() =>
 					document.getElementById('buehne').classList.contains('epik-grund')),
@@ -173,12 +173,7 @@ async function zustand(page) {
 				document.querySelector('#liste ul.epik-buecher li.listen-hinweis')?.textContent?.trim() || '');
 			assert.match(hinweis, /zählt aber nicht|counts|compte/i, design + ': Prolog-Hinweis fehlt');
 			const kapitelZeile = page.locator('#liste ul.epik-buecher > li').filter({ hasText: /Prolog: Hilfe für einen Waldläufer/ }).first();
-			assert.match(await kapitelZeile.locator('.instanz-teil').first().textContent(), /Instanz|Instance/i,
-				design + ': Kapitel nennt seine Instanz nicht');
-			const doppelt = await page.evaluate(() =>
-				Array.from(document.querySelectorAll('#liste ul.epik-buecher > li'))
-					.filter((zeile) => /^\s*(?:○|✓|◐)?\s*Instanz:\s*Hilfe für einen Waldläufer/i.test(zeile.textContent)).length);
-			assert.equal(doppelt, 0, design + ': Instanz steht doppelt neben ihrem Kapitel');
+			assert.ok(await kapitelZeile.count() > 0, design + ': Prolog-Eintrag fehlt');
 
 			/* Ein Prolog hat keinen eigenen Status: die Kette zählt nicht. */
 			const prologStand = await page.evaluate(() => {
@@ -198,6 +193,20 @@ async function zustand(page) {
 			assert.equal(prologDetail.auswahl, 0, design + ': Fortschrittsauswahl beim Prolog');
 			assert.match(prologDetail.hinweis, /zählt aber nicht|counts|compte/i,
 				design + ': Prolog-Hinweis in der Detailspalte fehlt');
+
+			/* Vor dem Schatten, Prolog Kapitel 2 ist EINE Station mit 13
+			   Mitgliedern (12 Varianten), keine 13 Zeilen. */
+			await page.locator('#liste li.epik-band').nth(5).click();
+			await page.waitForTimeout(300);
+			const btsBuch = page.locator('#liste ul.epik-buecher > li.epik-buch').filter({ hasText: /^▸? ?Prolog/ }).first();
+			await btsBuch.click();
+			await page.waitForTimeout(300);
+			const btsKapitel2 = await page.evaluate(() =>
+				Array.from(document.querySelectorAll('#liste li[data-station]'))
+					.filter((li) => /Kapitel 2: Die Fertigkeiten eines Abenteurers/.test(li.textContent || '')).length);
+			assert.equal(btsKapitel2, 1, design + ': Prolog Kapitel 2 steht mehrfach in der Liste');
+			await page.locator('#liste li.epik-band').nth(5).click();
+			await page.waitForTimeout(300);
 
 			/* Eine gewählte Aufgabe springt auf ihre genaue Karte, nicht auf die
 			   große Übersicht. */

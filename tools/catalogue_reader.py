@@ -18,8 +18,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-SCHEMA = 2
-SUPPORTED_SCHEMAS = (1, 2)
+SCHEMA = 3
+SUPPORTED_SCHEMAS = (3,)
 POINT_KEYS = {'map_id': 'gm', 'moormap': 'map', 'latitude': 'lat', 'longitude': 'lon'}
 REWARD_LETTERS = {'item': 'i', 'choice': 'c', 'title': 't', 'virtue': 'v',
                   'trait': 'tr', 'emote': 'e'}
@@ -123,6 +123,9 @@ def record(entry):
                 'category_id', 'topic', 'origin', 'event', 'world_event_ids'):
         if key in entry and entry[key] is not None:
             out[key] = entry[key]
+    # Catalogue schema 3: epic chain/station membership travels unchanged.
+    if entry.get('epic'):
+        out['epic'] = entry['epic']
     return out
 
 

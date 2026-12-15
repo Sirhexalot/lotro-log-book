@@ -23,13 +23,14 @@ from zonenkarten import (KARTEN_FILE, MAP_DEFINITIONS, GEO_AREAS,
 
 def katalog_pfad() -> Path:
     for candidate in (os.environ.get('LLB_CATALOGUE'),
+                      Path.home() / '.cache/llb-dist/epic-2026-12-15',
                       Path.home() / '.cache/llb-dist/area-2026-12-15',
                       Path.home() / '.cache/llb-catalogue'):
         if candidate and (Path(candidate) / 'catalogue.json').is_file():
             data = json.loads((Path(candidate) / 'catalogue.json').read_text(encoding='utf-8'))
-            if data.get('schema') == 2:
+            if data.get('schema') == 3:
                 return Path(candidate)
-    raise unittest.SkipTest('schema-2 catalogue build missing')
+    raise unittest.SkipTest('schema-3 catalogue build missing')
 
 
 def js_datei(path: Path, variable: str):

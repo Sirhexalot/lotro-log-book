@@ -1,9 +1,9 @@
 /* Epic story view.
  *
- * A view of its own: its data, tree, folding, counts and map choice live here.
- * The map app only lends what the view asks for through the host object passed
- * to MQL_EPIK_ANSICHT.montiere(): its list, filter, markers, map and detail
- * pane. Nothing in app.js knows about volumes, books, prologues or instances.
+ * A view of its own: the chain, book, station and implication data comes from
+ * the schema-3 catalogue through MQL_EPIK_DATEN, and MQL_EPIK_KAPITEL applies
+ * the character's imported progress. The map app only lends its map, markers
+ * and detail pane. No chapter, variant or implication is guessed here.
  */
 (function () {
 	'use strict';
@@ -12,119 +12,84 @@
 	var daten = null;
 	var host = null;
 	var offen = {};        // folded groups and books
-	var chapterIds = {};   // ids that carry their own instance parts
-	var partsByChapter = {};
+	var stationZ = [];
 
-	function istProlog(name) {
-		return /^(?:Prolog|Prologue|Vorwort)\b/i.test(name || '');
+	function modul() { return window.MQL_EPIK_KAPITEL; }
+	function istFertig(quest) {
+		return !!(host && host.status && host.status(quest).lage === 'fertig');
 	}
-	function istInstanz(quest) { return !!(quest && quest.ie); }
-	/** A part that its chapter represents is hidden; a part without a known
-	 * chapter stays a row so its volume does not lose the entry. */
-	function istTeil(quest) {
-		return istInstanz(quest) && !!chapterIds[quest.ie];
+	function istLaufend(quest) {
+		return !!(host && host.status && host.status(quest).lage === 'laufend');
 	}
-	/** What the view counts: chapters and orphan parts, no prologue chains. */
-	function zaehlbar(quests) {
-		return quests.filter(function (quest) {
-			return !istTeil(quest) && !quest.pr;
+	function aktualisiereZustand() {
+		stationZ = daten && modul() ? modul().zustand(daten, istFertig, istLaufend) : [];
+	}
+	function istPrologBuch(buch) { return buch.kind === 'prologue'; }
+	function stationRows(station) {
+		return (station.members || []).map(function (id) { return daten.quests[id]; }).filter(Boolean);
+	}
+	function trefferSet() {
+		var begriff = host && host.suche ? host.suche() : '';
+		if (!begriff || !begriff.trim()) { return null; }
+		var alle = Object.keys(daten.quests).map(function (id) { return daten.quests[id]; });
+		var satz = {};
+		host.filtere(alle, true).forEach(function (q) { satz[q.i] = true; });
+		return satz;
+	}
+	function lageFilter() {
+		return host && host.filterLage ? host.filterLage() : 'alle';
+	}
+
+	function stationFortschritt(indices) {
+		var gesamt = 0, erledigt = 0;
+		(indices || []).forEach(function (index) {
+			var s = daten.stationen[index];
+			if (!s || !s.counts_progress) { return; }
+			gesamt += 1;
+			if (stationZ[index] && stationZ[index].erledigt) { erledigt += 1; }
 		});
+		return { erledigt: erledigt, gesamt: gesamt };
 	}
-	function sichtbar(quests) {
-		return quests.filter(function (quest) { return !istTeil(quest); });
-	}
-	function zahlen(rows) {
-		return host ? host.zaehle(rows)
-			: { alle: rows.length, offen: 0, laufend: 0, erledigt: 0, machbar: 0 };
-	}
-	function suche() { return host && host.suche ? host.suche() : ''; }
-
-	function vorbereiten() {
-		chapterIds = {};
-		partsByChapter = {};
-		var quests = daten.quests;
-		Object.keys(quests).forEach(function (id) {
-			if (!istInstanz(quests[id])) { chapterIds[id] = true; }
+	function gruppenIndices(gruppe) {
+		var indices = [];
+		(gruppe.buecher || []).forEach(function (buch) {
+			(buch.stationen || []).forEach(function (index) { indices.push(index); });
 		});
-		Object.keys(quests).forEach(function (id) {
-			var quest = quests[id];
-			if (istInstanz(quest) && chapterIds[quest.ie]) {
-				(partsByChapter[quest.ie] || (partsByChapter[quest.ie] = [])).push(quest);
-			}
+		return indices;
+	}
+	function gruppeFortschritt(gruppe) {
+		var z = stationFortschritt(gruppenIndices(gruppe));
+		if (z.gesamt) { return z.erledigt + '/' + z.gesamt; }
+		var anzahl = 0;
+		(gruppe.buecher || []).forEach(function (buch) {
+			anzahl += (buch.stationen || []).length + (buch.seiten || []).length;
 		});
+		return String(anzahl);
+	}
+	function buchFortschritt(buch) {
+		var z = stationFortschritt(buch.stationen || []);
+		if (z.gesamt) { return z.erledigt + '/' + z.gesamt; }
+		return String((buch.stationen || []).length + (buch.seiten || []).length);
 	}
 
-	function ids(gruppe) {
-		if (gruppe.buecher && gruppe.buecher.length) {
-			return gruppe.buecher.reduce(function (alle, buch) { return alle.concat(buch.ids); }, []);
+	function stationPasst(station, index, suchSatz, lage) {
+		if (suchSatz && !(station.members || []).some(function (id) { return suchSatz[id]; })) {
+			return false;
 		}
-		return gruppe.ids || [];
+		if (lage !== 'alle') {
+			if (!station.counts_progress) { return false; }
+			var z = stationZ[index] || {};
+			if (lage === 'erledigt') { return !!z.erledigt; }
+			if (lage === 'laufend') { return !!(z.laufend && !z.erledigt); }
+			if (lage === 'offen') { return !z.erledigt && !z.laufend; }
+			if (lage === 'machbar') { return false; }
+		}
+		return true;
 	}
-	function rows(gruppe) {
-		return ids(gruppe).map(function (id) { return daten.quests[id]; }).filter(Boolean);
-	}
-	function alle() {
-		var alle_rows = [];
-		daten.gruppen.forEach(function (gruppe) { alle_rows = alle_rows.concat(rows(gruppe)); });
-		return alle_rows;
-	}
-
-	function leseZeile(quest, ohneStatus) {
-		var lage = host.status(quest);
-		var li = document.createElement('li');
-		li.dataset.id = quest.i;
-		// A prologue chain has no status of its own: it never counts towards the
-		// book's progress, so a mark would contradict the hint above it.
-		li.className = ohneStatus ? 'offen' : (lage.status === 'fertig' ? 'erledigt' : 'offen');
-		if (lage.nichtGezahlt) { li.className = 'nicht-gezaehlt'; }
-		// Side content stays reachable under "open", but it is no chapter and
-		// does not count towards the book. The muted row and the note say so.
-		var neben = !!(window.MQL_EPIK_KAPITEL && window.MQL_EPIK_KAPITEL.istNebeninhalt(quest));
-		if (neben) { li.classList.add('nicht-gezaehlt'); }
-		if (host.aktiv(kennung(quest))) { li.classList.add('aktiv'); }
-		var symbol = ohneStatus ? null
-			: { fertig: ['✓', 'filter_erledigt'], laufend: ['◐', 'filter_laufend'], offen: ['○', 'filter_offen'] }[lage.status];
-		if (symbol) {
-			var marke = document.createElement('span');
-			marke.className = 'listen-status status-' + lage.lage;
-			marke.textContent = symbol[0];
-			marke.setAttribute('aria-hidden', 'true');
-			marke.title = t(symbol[1]);
-			li.appendChild(marke);
-			var standText = document.createElement('span');
-			standText.className = 'visuell-versteckt';
-			standText.textContent = t(symbol[1]) + ': ';
-			li.appendChild(standText);
-		}
-		var name = document.createElement('span');
-		name.className = 'qname';
-		name.textContent = quest.n;
-		if (!istInstanz(quest) && partsByChapter[quest.i]) {
-			var teile = partsByChapter[quest.i].map(function (teil) {
-				var kurz = teil.n.replace(/^(?:Instanz|Instance)\s*:\s*/i, '');
-				return quest.n.toLowerCase().indexOf(kurz.toLowerCase()) >= 0 ? '' : kurz;
-			}).filter(Boolean);
-			var vermerk = document.createElement('span');
-			vermerk.className = 'vermerk instanz-teil';
-			vermerk.textContent = t('mit_instanz') + (teile.length ? ': ' + teile.join(' · ') : '');
-			name.appendChild(vermerk);
-		}
-		if (neben) {
-			var nebenVermerk = document.createElement('span');
-			nebenVermerk.className = 'vermerk nebeninhalt';
-			nebenVermerk.textContent = t('nebeninhalt');
-			name.appendChild(nebenVermerk);
-		}
-		li.appendChild(name);
-		if (quest.l) {
-			var stufe = document.createElement('span');
-			stufe.className = 'stufe';
-			stufe.textContent = t('stufe') + ' ' + (quest.ls ? '~' + quest.l : quest.l);
-			li.appendChild(stufe);
-		}
-		li.addEventListener('click', function () { host.waehle(quest); });
-		if (host.merkeZeile) { host.merkeZeile(quest.i, li); }
-		return li;
+	function seitePasst(quest, suchSatz, lage) {
+		if (lage !== 'alle') { return false; }
+		if (suchSatz && !suchSatz[quest.i]) { return false; }
+		return true;
 	}
 
 	function leseKopf(name, anzahl, offenJetzt, umschalten, klasse) {
@@ -141,60 +106,155 @@
 		return li;
 	}
 
-	function fortschritt(rowsListe) {
-		var z = host && host.fortschritt ? host.fortschritt(zaehlbar(rowsListe))
-			: { erledigt: 0, gesamt: zaehlbar(rowsListe).length };
-		return z.erledigt + '/' + z.gesamt;
-	}
-	/** Chapters of one book, judged by the imported state. Side content and
-	 * variants do not inflate the number; a finished variant finishes its
-	 * chapter. */
-	function kapitelZaehle(rowsListe) {
-		var modul = window.MQL_EPIK_KAPITEL;
-		if (!modul || !host) { return null; }
-		return modul.zaehle(rowsListe, function (quest) {
-			return host.status(quest).lage === 'fertig';
-		});
-	}
-	function buchFortschritt(buchRows, buchName) {
-		if (istProlog(buchName)) { return String(buchRows.length); }
-		var z = kapitelZaehle(buchRows);
-		// A book without chapters (an interlude, an afterword) keeps its own
-		// row progress instead of showing 0/0.
-		if (!z || !z.gesamt) { return fortschritt(buchRows); }
-		return z.erledigt + '/' + z.gesamt;
-	}
-	function bandFortschritt(gruppe, gruppeRows) {
-		var modul = window.MQL_EPIK_KAPITEL;
-		if (!modul || !gruppe.buecher || !gruppe.buecher.length) {
-			var z = kapitelZaehle(gruppeRows);
-			return z && z.gesamt ? z.erledigt + '/' + z.gesamt : fortschritt(gruppeRows);
-		}
-		// Sum the books: the same chapter number in two books is not the same
-		// step, and side-only books do not count towards the volume.
-		var erledigt = 0, gesamt = 0, hatKapitel = false;
-		gruppe.buecher.forEach(function (buch) {
-			if (istProlog(buch.name)) { return; }
-			var rows = buch.ids.map(function (id) { return daten.quests[id]; }).filter(Boolean);
-			var z = modul.zaehle(rows, function (quest) {
-				return host.status(quest).lage === 'fertig';
-			});
-			if (z.gesamt) { erledigt += z.erledigt; gesamt += z.gesamt; hatKapitel = true; }
-		});
-		return hatKapitel ? erledigt + '/' + gesamt : fortschritt(gruppeRows);
+	function leseStatus(li, lage, titel) {
+		var symbol = { fertig: ['✓', 'filter_erledigt'], laufend: ['◐', 'filter_laufend'], offen: ['○', 'filter_offen'] }[lage];
+		if (!symbol) { return; }
+		var marke = document.createElement('span');
+		marke.className = 'listen-status status-' + lage;
+		marke.textContent = symbol[0];
+		marke.setAttribute('aria-hidden', 'true');
+		marke.title = t(symbol[1]);
+		li.appendChild(marke);
+		var standText = document.createElement('span');
+		standText.className = 'visuell-versteckt';
+		standText.textContent = t(symbol[1]) + ': ';
+		li.appendChild(standText);
 	}
 
-	function zeichneGruppe(gruppe) {
-		var gruppeRows = rows(gruppe);
-		if (!gruppeRows.length) { return []; }
-		var gefiltert = host.filtere(gruppeRows, false);
-		var suchbegriff = suche();
-		// A progress filter narrows the tree just like a search term: groups and
-		// books without a match disappear and the way to the hits opens itself.
-		var eingegrenzt = !!suchbegriff || !!(host.filterAktiv && host.filterAktiv());
-		if (eingegrenzt && !gefiltert.length) { return []; }
+	function aktiveKlasse(li, quest, station) {
+		if (!host.gewaehlt) { return; }
+		var gewaehlt = host.gewaehlt();
+		if (!gewaehlt) { return; }
+		if (gewaehlt.i === quest.i) { li.classList.add('aktiv'); return; }
+		if (station && (station.members || []).indexOf(gewaehlt.i) >= 0) { li.classList.add('aktiv'); }
+	}
+
+	function leseStation(gruppe, buch, index) {
+		var station = daten.stationen[index];
+		if (!station) { return null; }
+		var rows = stationRows(station);
+		var rep = modul().waehleZeile(rows) || rows[0];
+		if (!rep) { return null; }
+		var z = stationZ[index] || {};
+		var prolog = !station.counts_progress || !!rep.pr;
+		var li = document.createElement('li');
+		li.dataset.id = rep.i;
+		li.dataset.station = String(index);
+		var lage = prolog ? null : (z.erledigt ? 'fertig' : (z.laufend ? 'laufend' : 'offen'));
+		li.className = prolog ? 'offen' : (z.erledigt ? 'erledigt' : 'offen');
+		if (lage && !(lage === 'offen' && !host.status(rep).status)) { leseStatus(li, lage, null); }
+		var name = document.createElement('span');
+		name.className = 'qname';
+		var titel = modul().kapitelName(rep);
+		name.textContent = titel;
+		if (!prolog) {
+			var instanz = rows.filter(function (q) { return q.ri === 1; }).map(function (q) {
+				return String(q.n || '').replace(/^(?:Instanz|Instance)\s*:\s*/i, '');
+			}).filter(function (wert) {
+				return wert && titel.toLowerCase().indexOf(wert.toLowerCase()) < 0;
+			});
+			if (instanz.length) {
+				var teil = document.createElement('span');
+				teil.className = 'vermerk instanz-teil';
+				teil.textContent = t('mit_instanz') + ': ' + instanz.join(' · ');
+				name.appendChild(teil);
+			}
+			if (z.impliziert) {
+				var kette = document.createElement('span');
+				kette.className = 'vermerk aus-kette';
+				kette.textContent = t('epik_aus_kette');
+				name.appendChild(kette);
+			}
+		}
+		li.appendChild(name);
+		if (rep.l) {
+			var stufe = document.createElement('span');
+			stufe.className = 'stufe';
+			stufe.textContent = t('stufe') + ' ' + (rep.ls ? '~' + rep.l : rep.l);
+			li.appendChild(stufe);
+		}
+		aktiveKlasse(li, rep, station);
+		li.addEventListener('click', function () { host.waehle(rep); });
+		rows.forEach(function (q) { if (host.merkeZeile) { host.merkeZeile(q.i, li); } });
+		return li;
+	}
+
+	function leseSeite(quest) {
+		var lage = host.status(quest);
+		var prolog = !!quest.pr;
+		var li = document.createElement('li');
+		li.dataset.id = quest.i;
+		li.className = prolog ? 'offen' : (lage.lage === 'fertig' ? 'erledigt' : 'offen');
+		if (!prolog) {
+			if (lage.nichtGezahlt || quest.ro === 'side') { li.classList.add('nicht-gezaehlt'); }
+			if (lage.status) { leseStatus(li, lage.status, null); }
+		}
+		var name = document.createElement('span');
+		name.className = 'qname';
+		name.textContent = quest.n;
+		if (!prolog) {
+			var neben = document.createElement('span');
+			neben.className = 'vermerk nebeninhalt';
+			neben.textContent = t('nebeninhalt');
+			name.appendChild(neben);
+		}
+		li.appendChild(name);
+		if (quest.l) {
+			var stufe = document.createElement('span');
+			stufe.className = 'stufe';
+			stufe.textContent = t('stufe') + ' ' + (quest.ls ? '~' + quest.l : quest.l);
+			li.appendChild(stufe);
+		}
+		aktiveKlasse(li, quest, null);
+		li.addEventListener('click', function () { host.waehle(quest); });
+		if (host.merkeZeile) { host.merkeZeile(quest.i, li); }
+		return li;
+	}
+
+	function zeichneBuchInhalt(ziel, buch, bb) {
+		if (istPrologBuch(buch)) {
+			var hinweis = document.createElement('li');
+			hinweis.className = 'listen-hinweis schwach';
+			hinweis.textContent = t('prolog_hinweis');
+			ziel.appendChild(hinweis);
+		}
+		bb.stationen.forEach(function (index) {
+			var li = leseStation(null, buch, index);
+			if (li) { ziel.appendChild(li); }
+		});
+		if (bb.seiten.length) {
+			if ((buch.stationen || []).length) {
+				var kopf = document.createElement('li');
+				kopf.className = 'epik-seiten-kopf';
+				kopf.textContent = t('nebeninhalt');
+				ziel.appendChild(kopf);
+			}
+			bb.seiten.forEach(function (quest) { ziel.appendChild(leseSeite(quest)); });
+		}
+	}
+
+	function sichtbaresBuch(gruppe, buch, suchSatz, lage) {
+		var stationen = [], seiten = [];
+		(buch.stationen || []).forEach(function (index) {
+			var station = daten.stationen[index];
+			if (station && stationPasst(station, index, suchSatz, lage)) { stationen.push(index); }
+		});
+		(buch.seiten || []).forEach(function (id) {
+			var quest = daten.quests[id];
+			if (quest && seitePasst(quest, suchSatz, lage)) { seiten.push(quest); }
+		});
+		return { buch: buch, stationen: stationen, seiten: seiten };
+	}
+
+	function zeichneGruppe(gruppe, suchSatz, lage, eingegrenzt) {
+		var buecher = [];
+		(gruppe.buecher || []).forEach(function (buch) {
+			var bb = sichtbaresBuch(gruppe, buch, suchSatz, lage);
+			if (bb.stationen.length || bb.seiten.length) { buecher.push(bb); }
+		});
+		if (eingegrenzt && !buecher.length) { return []; }
 		var aufgeklappt = offen[gruppe.name] === true || eingegrenzt;
-		var kopf = leseKopf(gruppe.name, bandFortschritt(gruppe, gruppeRows), aufgeklappt, function () {
+		var kopf = leseKopf(gruppe.name, gruppeFortschritt(gruppe), aufgeklappt, function () {
 			offen[gruppe.name] = !aufgeklappt;
 			zeichnen();
 		}, 'epik-band');
@@ -202,16 +262,12 @@
 		if (!aufgeklappt) { return inhalt; }
 		var kinder = document.createElement('ul');
 		kinder.className = 'epik-buecher';
-		if (gruppe.buecher && gruppe.buecher.length) {
-			gruppe.buecher.forEach(function (buch) {
-				var buchRows = buch.ids.map(function (id) { return daten.quests[id]; }).filter(Boolean);
-				if (!buchRows.length) { return; }
-				var buchGefiltert = host.filtere(buchRows, false);
-				if (eingegrenzt && !buchGefiltert.length) { return; }
+		buecher.forEach(function (bb) {
+			var buch = bb.buch;
+			if (buch.kind !== 'arc') {
 				var schluessel = gruppe.name + '|' + buch.name;
 				var buchOffen = offen[schluessel] === true || eingegrenzt;
-				var anzahl = buchFortschritt(buchRows, buch.name);
-				var buchKopf = leseKopf(buch.name, anzahl, buchOffen, (function (schluessel, buchOffen) {
+				var buchKopf = leseKopf(buch.name, buchFortschritt(buch), buchOffen, (function (schluessel, buchOffen) {
 					return function () {
 						offen[schluessel] = !buchOffen;
 						zeichnen();
@@ -219,67 +275,44 @@
 				})(schluessel, buchOffen), 'epik-buch');
 				kinder.appendChild(buchKopf);
 				if (!buchOffen) { return; }
-				if (istProlog(buch.name)) {
-					var hinweis = document.createElement('li');
-					hinweis.className = 'listen-hinweis schwach';
-					hinweis.textContent = t('prolog_hinweis');
-					kinder.appendChild(hinweis);
-				}
-				buchGefiltert.forEach(function (quest) {
-					if (!istTeil(quest)) { kinder.appendChild(leseZeile(quest, istProlog(buch.name))); }
-				});
-			});
-		} else {
-			gefiltert.forEach(function (quest) {
-				if (!istTeil(quest)) { kinder.appendChild(leseZeile(quest, false)); }
-			});
-		}
+				zeichneBuchInhalt(kinder, buch, bb);
+			} else {
+				zeichneBuchInhalt(kinder, buch, bb);
+			}
+		});
 		if (kinder.childElementCount) { inhalt.push(kinder); }
 		return inhalt;
 	}
 
-	function kennung(quest) { return quest && quest.i; }
-
-	/** Open the path to a quest and scroll to it.
-	 *
-	 * A dot on the map selects a quest that may sit in a folded volume, book or
-	 * chapter. Without this the list looks as if a click did nothing.
-	 * Returns false when the quest is not part of this view.
-	 */
-	function zeige(quest) {
-		if (!daten || !quest) { return false; }
-		var ziel = null;
-		var kennungZiel = quest.i;
-		if (istTeil(quest)) { kennungZiel = quest.ie; }
-		daten.gruppen.forEach(function (gruppe) {
-			if ((gruppe.ids || []).indexOf(kennungZiel) >= 0) {
-				ziel = { gruppe: gruppe.name };
-			}
+	function sichtbareZeilen(suchSatz, lage) {
+		var rows = [];
+		(daten.gruppen || []).forEach(function (gruppe) {
 			(gruppe.buecher || []).forEach(function (buch) {
-				if (buch.ids.indexOf(kennungZiel) >= 0) {
-					ziel = { gruppe: gruppe.name, buch: buch.name };
-				}
+				var bb = sichtbaresBuch(gruppe, buch, suchSatz, lage);
+				bb.stationen.forEach(function (index) {
+					var station = daten.stationen[index];
+					var mitglieder = stationRows(station);
+					var ohneInstanz = mitglieder.filter(function (q) { return q.ri !== 1; });
+					(ohneInstanz.length ? ohneInstanz : mitglieder.slice(0, 1)).forEach(function (q) { rows.push(q); });
+				});
+				bb.seiten.forEach(function (q) { rows.push(q); });
 			});
 		});
-		if (!ziel) { return false; }
-		offen[ziel.gruppe] = true;
-		if (ziel.buch) { offen[ziel.gruppe + '|' + ziel.buch] = true; }
-		zeichnen();
-		var zeile = host.liste.querySelector('li[data-id="' + quest.i + '"]');
-		if (!zeile) { zeile = host.liste.querySelector('li.aktiv'); }
-		if (zeile) { try { zeile.scrollIntoView({ block: 'center' }); } catch (fehler) {} }
-		return true;
+		return rows;
 	}
 
 	function zeichnen() {
 		if (!host || !daten) { return; }
+		aktualisiereZustand();
 		if (host.titel) { host.titel(daten.name); }
 		var ziel = host.liste;
 		ziel.textContent = '';
-		var sichtbare = sichtbar(alle());
-		host.setzeTreffer(host.filtere(sichtbare, false));
-		daten.gruppen.forEach(function (gruppe) {
-			zeichneGruppe(gruppe).forEach(function (node) { ziel.appendChild(node); });
+		var suchSatz = trefferSet();
+		var lage = lageFilter();
+		var eingegrenzt = !!(suchSatz || (lage && lage !== 'alle'));
+		if (host.setzeTreffer) { host.setzeTreffer(sichtbareZeilen(suchSatz, lage)); }
+		(daten.gruppen || []).forEach(function (gruppe) {
+			zeichneGruppe(gruppe, suchSatz, lage, eingegrenzt).forEach(function (node) { ziel.appendChild(node); });
 		});
 		if (!ziel.childElementCount) {
 			var leer = document.createElement('li');
@@ -289,7 +322,6 @@
 		}
 	}
 
-	/** The drawn map of Middle-earth lies behind the terrain; its gaps show it. */
 	function grundLegen() {
 		if (!host || !host.buehne) { return; }
 		var sprache = window.MQL_SPRACHE || 'de';
@@ -306,8 +338,8 @@
 	function montiere(neuerHost) {
 		host = neuerHost;
 		if (!daten) { return; }
-		vorbereiten();
 		Object.keys(daten.quests).forEach(function (id) { host.merke(daten.quests[id]); });
+		aktualisiereZustand();
 		grundLegen();
 	}
 
@@ -318,8 +350,47 @@
 			Object.keys(daten.quests).forEach(function (id) {
 				daten.quests[id].i = daten.quests[id].i || id;
 			});
-			vorbereiten();
+			aktualisiereZustand();
 		}
+	}
+
+	function kennung(quest) { return quest && quest.i; }
+
+	/** Open the path to a station (or side quest) and scroll to its row. */
+	function zeige(quest) {
+		if (!daten || !quest) { return false; }
+		var row = daten.quests[quest.i];
+		if (!row) { return false; }
+		var ziel = null;
+		if (row.si != null) {
+			(daten.gruppen || []).forEach(function (gruppe) {
+				(gruppe.buecher || []).forEach(function (buch) {
+					if ((buch.stationen || []).indexOf(row.si) >= 0) {
+						ziel = { gruppe: gruppe.name, buch: buch.kind === 'arc' ? null : buch.name,
+							station: row.si };
+					}
+				});
+			});
+		} else {
+			(daten.gruppen || []).forEach(function (gruppe) {
+				(gruppe.buecher || []).forEach(function (buch) {
+					if ((buch.seiten || []).indexOf(row.i) >= 0) {
+						ziel = { gruppe: gruppe.name, buch: buch.kind === 'arc' ? null : buch.name,
+							seite: row.i };
+					}
+				});
+			});
+		}
+		if (!ziel) { return false; }
+		offen[ziel.gruppe] = true;
+		if (ziel.buch) { offen[ziel.gruppe + '|' + ziel.buch] = true; }
+		zeichnen();
+		var zeile = ziel.station != null
+			? host.liste.querySelector('li[data-station="' + ziel.station + '"]')
+			: host.liste.querySelector('li[data-id="' + ziel.seite + '"]');
+		if (!zeile) { zeile = host.liste.querySelector('li.aktiv'); }
+		if (zeile) { try { zeile.scrollIntoView({ block: 'center' }); } catch (fehler) {} }
+		return true;
 	}
 
 	function name() {
@@ -328,6 +399,25 @@
 			|| 'Epic Story';
 	}
 	function schluessel() { return '|' + name(); }
+
+	function zahlungsWerte() {
+		if (!daten) { return { alle: 0 }; }
+		aktualisiereZustand();
+		var suchSatz = trefferSet();
+		var werte = { alle: 0, offen: 0, laufend: 0, erledigt: 0 };
+		(daten.stationen || []).forEach(function (station, index) {
+			if (!station.counts_progress) { return; }
+			if (suchSatz && !(station.members || []).some(function (id) { return suchSatz[id]; })) {
+				return;
+			}
+			werte.alle += 1;
+			var z = stationZ[index] || {};
+			if (z.erledigt) { werte.erledigt += 1; }
+			else if (z.laufend) { werte.laufend += 1; }
+			else { werte.offen += 1; }
+		});
+		return werte;
+	}
 
 	window.MQL_EPIK_ANSICHT = {
 		setzeDaten: setzeDaten,
@@ -340,9 +430,16 @@
 		},
 		knoten: function () {
 			if (!daten) { return null; }
-			var quests = zaehlbar(sichtbar(alle()));
+			aktualisiereZustand();
+			var rows = [];
+			(daten.stationen || []).forEach(function (station, index) {
+				if (!station.counts_progress) { return; }
+				var mitglieder = stationRows(station);
+				var rep = modul().waehleZeile(mitglieder) || mitglieder[0];
+				if (rep) { rows.push(rep); }
+			});
 			return { schluessel: schluessel(), name: name(), tiefe: 1,
-				quests: quests, eigene: [], kinder: {}, reihenfolge: [], karte: daten.karte,
+				quests: rows, eigene: [], kinder: {}, reihenfolge: [], karte: daten.karte,
 				eigeneZaehlung: true };
 		},
 		karte: function () { return daten ? daten.karte : null; },
@@ -372,8 +469,6 @@
 		verlasse: grundEntfernen,
 		zeichneListe: zeichnen,
 		zeige: zeige,
-		zahlen: function () {
-			return zahlen(host.filtere(sichtbar(alle()), true));
-		}
+		zahlen: zahlungsWerte
 	};
 })();

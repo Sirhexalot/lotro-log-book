@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 DATEN = ROOT / 'daten'
 KATALOG = Path(os.environ.get('LLB_CATALOGUE')
-               or Path.home() / '.cache' / 'llb-catalogue')
+               or Path.home() / '.cache/llb-dist/epic-2026-12-15'
+               if (Path.home() / '.cache/llb-dist/epic-2026-12-15' / 'catalogue.json').is_file()
+               else Path.home() / '.cache' / 'llb-catalogue')
 TOPICS = ('regional', 'epic', 'task', 'event', 'class', 'origin', 'craft',
           'mission', 'instance', 'delving', 'reputation', 'allegiance',
           'neighbour', 'special', 'housing')

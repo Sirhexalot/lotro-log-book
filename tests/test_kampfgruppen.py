@@ -6,6 +6,7 @@ den echten Build: dort muss die Gîmtog-Gruppe auseinanderfallen, die Tat
 der sichtbare Aufgabentitel ihn schon nennt.
 """
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -18,7 +19,10 @@ sys.path.insert(0, str(ROOT))
 
 import kampfgruppen                                            # noqa: E402
 
-KATALOG = Path.home() / '.cache' / 'llb-catalogue'
+KATALOG = Path(os.environ.get('LLB_CATALOGUE')
+               or (Path.home() / '.cache/llb-dist/epic-2026-12-15'
+                   if (Path.home() / '.cache/llb-dist/epic-2026-12-15' / 'catalogue.json').is_file()
+                   else Path.home() / '.cache/llb-catalogue'))
 WEB = ROOT / 'web'
 
 ASSETS = ('index.html', 'style.css', 'gemeinsam.css', 'katalog.css', 'flaeche.css',
@@ -237,6 +241,7 @@ class PageTest(unittest.TestCase):
         import build_katalogseiten as katalog
         cls.katalog = katalog
         cls.models = {lang: katalog.load_model(WEB, lang) for lang in katalog.LANGS}
+        cls._renderers = {}
 
     @classmethod
     def tearDownClass(cls):
@@ -245,8 +250,11 @@ class PageTest(unittest.TestCase):
     def renderer(self, lang, kind='q'):
         from build_aufgaben import Renderer as QuestPages
         from build_taten import Renderer as DeedPages
-        cls = QuestPages if kind == 'q' else DeedPages
-        return cls(self.ziele, lang, self.models)
+        klasse = QuestPages if kind == 'q' else DeedPages
+        schluessel = (klasse, lang)
+        if schluessel not in self._renderers:
+            self._renderers[schluessel] = klasse(self.ziele, lang, self.models)
+        return self._renderers[schluessel]
 
     def test_quest_with_deed_links_the_deed(self):
         quest = self.models['de']['all']['q']['7003F2D0']

@@ -1019,6 +1019,10 @@
 		if (!knoten) { return []; }
 		// A special view counts what it shows, not the summary of the map data.
 		if (knoten.eigeneZaehlung) { return knoten.quests || []; }
+		return knotenEintraege(knoten);
+	}
+	function knotenEintraege(knoten) {
+		if (!knoten) { return []; }
 		var nachPfad = zusammenfassungNachPfad[knoten.schluessel];
 		var kartenListe = Array.isArray(knoten.karten) && knoten.karten.length
 			? knoten.karten : (knoten.karte != null ? [knoten.karte] : []);
@@ -1402,35 +1406,62 @@
 				gesehen[datei] = true; dateien.push(datei);
 			}
 		}
-		function mapsUnterhalb(ast) {
-			// Overview maps such as the Dunland overview have no entries of their
-			// own and therefore no shard; the start file names the existing ones.
-			if (ast.karte != null && (!window.MQL_SHARD_MAPS ||
-				window.MQL_SHARD_MAPS.indexOf(String(ast.karte)) >= 0)) {
-				add('map-' + ast.karte + '.js');
+		// A node's summary rows name the shard that carries their compact entry.
+		// Loading exactly those shards makes the list equal to the set every
+		// counter on the page is computed from (no missing map-authored entries).
+		var fehlendeQuelle = false;
+		(zaehlEintraege(knoten) || []).forEach(function (quest) {
+			if (!quest) { return; }
+			if (quest.i && questNachId[quest.i]) { return; }
+			if (quest.sf) { add(quest.sf); }
+			else { fehlendeQuelle = true; }
+		});
+		// Old start files without `sf` keep the former path heuristic.
+		if (fehlendeQuelle) {
+			function mapsUnterhalb(ast) {
+				// Overview maps such as the Dunland overview have no entries of their
+				// own and therefore no shard; the start file names the existing ones.
+				if (ast.karte != null && (!window.MQL_SHARD_MAPS ||
+					window.MQL_SHARD_MAPS.indexOf(String(ast.karte)) >= 0)) {
+					add('map-' + ast.karte + '.js');
+				}
+				ast.reihenfolge.forEach(mapsUnterhalb);
 			}
-			ast.reihenfolge.forEach(mapsUnterhalb);
+			mapsUnterhalb(knoten);
+			var teile = knoten.schluessel.split('|').filter(function (teil) { return teil !== ''; });
+			var region = teile[0];
+			var regionDatei = window.MQL_SHARD_REGION && window.MQL_SHARD_REGION[region];
+			if (regionDatei) { add(regionDatei); }
+			// Legacy geography shards: one file per region/zone. A zone or area
+			// node loads its zone; a region loads every zone below it.
+			var geoIndex = window.MQL_SHARD_GEO || {};
+			if (teile[1]) {
+				if (geoIndex[region + '|' + teile[1]]) { add(geoIndex[region + '|' + teile[1]]); }
+			} else if (region) {
+				Object.keys(geoIndex).forEach(function (key) {
+					if (key.indexOf(region + '|') === 0) { add(geoIndex[key]); }
+				});
+			}
 		}
-		mapsUnterhalb(knoten);
-		var teile = knoten.schluessel.split('|').filter(function (teil) { return teil !== ''; });
-		var region = teile[0];
-		var regionDatei = window.MQL_SHARD_REGION && window.MQL_SHARD_REGION[region];
-		if (regionDatei) { add(regionDatei); }
-		// Schema-2 geography shards: one file per region/zone. A zone or area
-		// node loads its zone; a region loads every zone below it.
-		var geoIndex = window.MQL_SHARD_GEO || {};
-		if (teile[1]) {
-			if (geoIndex[region + '|' + teile[1]]) { add(geoIndex[region + '|' + teile[1]]); }
-		} else if (region) {
-			Object.keys(geoIndex).forEach(function (key) {
-				if (key.indexOf(region + '|') === 0) { add(geoIndex[key]); }
-			});
-		}
-		if (!dateien.length) { fertig(); return; }
+		if (!dateien.length) { synchronisiereKnoten(); fertig(); return; }
 		var offen = dateien.length;
 		var naechste = 0;
 		var laufen = 0;
+		function synchronisiereKnoten() {
+			if (!knoten || knoten.eigeneZaehlung) { return; }
+			var quelle = zaehlEintraege(knoten) || [];
+			var geladen = [], gesehen = {};
+			quelle.forEach(function (eintrag) {
+				var eigen = eintrag && eintrag.i ? questNachId[eintrag.i] : null;
+				if (eigen && !gesehen[eigen.i]) {
+					gesehen[eigen.i] = true;
+					geladen.push(eigen);
+				}
+			});
+			if (geladen.length) { knoten.quests = geladen; }
+		}
 		function abschluss() {
+			synchronisiereKnoten();
 			sortiere(WURZEL);
 			instanzenJeKapitel = null;
 			fertig();
@@ -4064,10 +4095,14 @@
 	/** Facet counts over a list: all entries, plus the states when progress is
 	 * imported. The chosen progress filter itself does not narrow the base. */
 	function zaehleListe(liste) {
-		var werte = { alle: liste.length };
+		// The same rule as every node, tile and tab counter: rows a character
+		// cannot take (session play, monster play, ruled-out alternative, story
+		// instance part) stay visible in the list but are not counted.
+		var zaehlbarListe = liste.filter(function (quest) { return gezaehlt(quest); });
+		var werte = { alle: zaehlbarListe.length };
 		if (hatFortschritt) {
 			werte.offen = werte.laufend = werte.erledigt = werte.machbar = 0;
-			liste.forEach(function (quest) {
+			zaehlbarListe.forEach(function (quest) {
 				var lage = zustandVon(quest);
 				if (listenStatus(lage, quest) === 'offen') { werte.offen += 1; }
 				if (lage === 'laufend') { werte.laufend += 1; }
@@ -4120,6 +4155,7 @@
 		zustand.thema = gemerkt;
 		var themenWerte = {};
 		themenBasis.forEach(function (quest) {
+			if (!gezaehlt(quest)) { return; }
 			var key = themaVon(quest);
 			if (key) { themenWerte[key] = (themenWerte[key] || 0) + 1; }
 		});
@@ -4130,6 +4166,7 @@
 		zustand.typ = gemerktTyp;
 		var typenWerte = {};
 		typenBasis.forEach(function (eintrag) {
+			if (!gezaehlt(eintrag)) { return; }
 			var key = typVon(eintrag);
 			if (key) { typenWerte[key] = (typenWerte[key] || 0) + 1; }
 		});
@@ -4169,6 +4206,7 @@
 			zeichneMarker: zeichneMarker,
 			merke: function (quest) { questNachId[quest.i] = quest; },
 			suche: function () { return zustand.q || ''; },
+			filterLage: function () { return zustand.filter; },
 			// Whether anything other than the full list is asked for. The epic view
 			// narrows its tree with it, so a progress filter works like a search.
 			filterAktiv: function () {
@@ -4338,19 +4376,30 @@
 					unter.className = 'kennung';
 					detail.appendChild(unter);
 				}
-				var z = zaehle(zaehlEintraege(k));
-				var werte = [[t('detail_gesamt'), z.gesamt]];
-				if (hatFortschritt) {
-					var nOffen = 0, nLauf = 0, nAnn = 0;
-					k.quests.forEach(function (q) {
-						if (!gezaehlt(q)) { return; }
-						var lage = zustandVon(q);
-						if (lage === 'offen') { nOffen += 1; }
-						if (lage === 'laufend') { nLauf += 1; }
-						if (window.MQL_ART !== 'taten' && machbar(q)) { nAnn += 1; }
-					});
-					werte.push([t('legende_erledigt'), z.erledigt], [t('legende_offen'), nOffen], [t('in_arbeit'), nLauf]);
-					if (window.MQL_ART !== 'taten') { werte.push([t('filter_machbar'), nAnn]); }
+				var sonderAnsicht = sonderFuer(k);
+				var werte;
+				if (sonderAnsicht && sonderAnsicht.zahlen) {
+					var sz = sonderAnsicht.zahlen();
+					werte = [[t('detail_gesamt'), sz.alle]];
+					if (hatFortschritt) {
+						werte.push([t('legende_erledigt'), sz.erledigt || 0],
+							[t('legende_offen'), sz.offen || 0], [t('in_arbeit'), sz.laufend || 0]);
+					}
+				} else {
+					var z = zaehle(zaehlEintraege(k));
+					werte = [[t('detail_gesamt'), z.gesamt]];
+					if (hatFortschritt) {
+						var nOffen = 0, nLauf = 0, nAnn = 0;
+						knotenEintraege(k).forEach(function (q) {
+							if (!gezaehlt(q)) { return; }
+							var lage = zustandVon(q);
+							if (lage === 'offen') { nOffen += 1; }
+							if (lage === 'laufend') { nLauf += 1; }
+							if (window.MQL_ART !== 'taten' && machbar(q)) { nAnn += 1; }
+						});
+						werte.push([t('legende_erledigt'), z.erledigt], [t('legende_offen'), nOffen], [t('in_arbeit'), nLauf]);
+						if (window.MQL_ART !== 'taten') { werte.push([t('filter_machbar'), nAnn]); }
+					}
 				}
 				var tabelle = eltern('dl', null);
 				tabelle.className = 'uebersicht';
@@ -6027,7 +6076,12 @@
 			inhalt.appendChild(eltern('small', zahl(z.erledigt, z.gesamt) + ' ' + t('aufgaben')));
 			if (hatFortschritt) { var p = eltern('progress'); p.max = z.gesamt || 1; p.value = z.erledigt; inhalt.appendChild(p); }
 			knopf.appendChild(inhalt); knopf.onclick = function () {
-				if (e.karte == null && bildKarte) { landschaftOeffnen(e, bildKarte.idx); return; }
+				if (e.karte == null && bildKarte) {
+					// The card counts its whole territory; clicking it opens that
+					// territory list with its evidenced cover map behind it. The
+					// sub-map links below the card open one map on its own.
+					landschaftOeffnen(e, null, false, bildKarte.idx); return;
+				}
 				landschaftOeffnen(e);
 			};
 			var kachel = eltern('div'); kachel.className = 'landschaft-mit-orten'; kachel.appendChild(knopf);
@@ -6307,7 +6361,7 @@
 	// ?id=<quest id> names an entry, not a landscape. Its area is known from the
 	// compact start metadata; select it once the shards are here.
 	var auswahlNachLaden = null;
-	function landschaftOeffnen(e, ort, ohneVerlauf) {
+	function landschaftOeffnen(e, ort, ohneVerlauf, anzeigeKarte) {
 		// A navigation the visitor started leaves the room map named by the
 		// address; only the automatic draws of the first view keep it.
 		if (!ohneVerlauf) { innenkarteDirektId = 0; }
@@ -6319,6 +6373,8 @@
 			// A later click (or a hash change) wins over a slow shard load.
 			if (auftrag !== landschaftAuftrag) { return; }
 			var teil = null;
+			var anzeige = anzeigeKarte != null ? Number(anzeigeKarte)
+				: (ort == null && e.knoten.karte == null && e.knoten.cover != null ? Number(e.knoten.cover) : null);
 			function finden(k) {
 				if (Number(k.karte) === Number(ort)) {
 					var tiefe = (k.schluessel || '').split('|').length;
@@ -6358,7 +6414,8 @@
 			waehleKnotenAlt(teil || e.knoten, true, true);
 			// Landscape lists include their child locations, not just direct entries.
 			zustand.suchliste = true; zeichneListe(); zeichneMarker(); aktualisiereStand();
-			if (ort != null && karteNachIndex[ort]) { zeigeKarte(ort); zeichneMarker(); }
+			var kartenAnzeige = ort != null ? ort : anzeige;
+			if (kartenAnzeige != null && karteNachIndex[kartenAnzeige]) { zeigeKarte(kartenAnzeige); zeichneMarker(); }
 			landschaftReiter();
 			if (!ohneVerlauf) { landschaftAdresse(e, ort); }
 			try { localStorage.setItem('llb.preview.letztesGebiet', landschaftSlug(e)); } catch (err) {}
