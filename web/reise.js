@@ -404,6 +404,9 @@
 			var angaben = eltern('span', null, 'reise-schritt-meta');
 			angaben.appendChild(eltern('span', kante.schnell ? t('reise_schnell') : t('reise_langsam'),
 				'art ' + (kante.schnell ? 'schnell' : 'langsam')));
+			if (kante.papier === false) {
+				angaben.appendChild(eltern('span', t('reise_ohne_papier'), 'art papier'));
+			}
 			if (kante.kosten != null) { angaben.appendChild(eltern('span', silber(kante.kosten))); }
 			if (kante.stufe) { angaben.appendChild(eltern('span', t('reise_stufe') + ' ' + kante.stufe)); }
 			if (kante.quest) { angaben.appendChild(eltern('span', t('reise_quest_bedingung'))); }

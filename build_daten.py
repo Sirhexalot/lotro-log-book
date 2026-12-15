@@ -949,6 +949,16 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
             **({'mp': 1} if field(record, 'mp', 0) == 1 else {}),
             **({'shareable': True} if field(record, 'shareable') else {}),
             **({'raid': True} if field(record, 'raid') else {}),
+            # Further quest flags from the client (2026-12-15 catalogue).
+            **({'contains_instance_quest': True}
+               if field(record, 'contains_instance_quest') else {}),
+            **({'can_bestow_inside_instance': True}
+               if field(record, 'can_bestow_inside_instance') else {}),
+            **({'show_raid_in_journal': True}
+               if field(record, 'show_raid_in_journal') else {}),
+            **({'auto_share': True} if field(record, 'auto_share') else {}),
+            **({'pay_to_repeat_cost': int(field(record, 'pay_to_repeat_cost'))}
+               if field(record, 'pay_to_repeat_cost') else {}),
             # e: quests that rule this one out. The catalogue already carries
             # mutually exclusive pairs; the client's own "must not be completed"
             # requirements add the one-sided cases (an alternative version of the

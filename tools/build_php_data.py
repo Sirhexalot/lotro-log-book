@@ -846,7 +846,7 @@ def write_boss_index(target: Path, lang: str, instanzen: dict,
             if key in seen:
                 continue
             seen.add(key)
-            rows.append({
+            row = {
                 'id': boss_id,
                 'name': boss['name'],
                 'genus': boss['genus'],
@@ -860,7 +860,16 @@ def write_boss_index(target: Path, lang: str, instanzen: dict,
                 'url': '/%s/%s/%s/' % (lang, instance_segment, ident),
                 'search': ' '.join(filter(None, (boss['name'], boss['genus'],
                                                  boss['species'], instance_name))).lower(),
-            })
+            }
+            for feld in ('subspecies', 'alignment', 'class', 'class_filter',
+                         'faction', 'gender', 'trophies'):
+                if feld in boss:
+                    row[feld] = boss[feld]
+            teile = [row['name'], row['genus'], row['species'],
+                     row.get('subspecies'), row.get('alignment'), row.get('class'),
+                     row.get('class_filter'), row.get('faction'), instance_name]
+            row['search'] = ' '.join(filter(None, teile)).lower()
+            rows.append(row)
     rows.sort(key=lambda row: (schluessel(row['name']), row['instance'], row['id']))
     # Filter labels: the client codes stay in the address, the names travel.
     labels = {'genus': {}}

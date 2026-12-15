@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections import defaultdict
@@ -59,11 +60,12 @@ STANDARD_MARKER = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
                    / 'map-markers.json')
 STANDARD_MAPDEF = (Path.home() / 'Developer' / 'Lotro' / 'lotro-data'
                    / 'map-definitions.json')
-# Milestones and hunter camp sites: one neutral catalogue file, written by
-# `llb.catalogue.milestones` (exporter `export_milestones.py`). The raw export
-# stays untouched; only its world placements become map points.
-STANDARD_MILESTONES = (Path.home() / '.cache' / 'llb-catalogue'
-                       / 'milestones.json')
+# Neutral catalogue files (2026-12-15): milestones/camp sites and the
+# dungeon required-trait records. LLB_CATALOGUE selects a published build.
+STANDARD_KATALOG = Path(os.environ.get('LLB_CATALOGUE',
+                                       Path.home() / '.cache' / 'llb-catalogue'))
+STANDARD_MILESTONES = STANDARD_KATALOG / 'milestones.json'
+STANDARD_DUNGEONS = STANDARD_KATALOG / 'dungeons.json'
 MARKEN = {'milestone': 'marksteine', 'camp_site': 'lagerfeuer'}
 # Marker category -> layer id. Order is the order in the filter panel.
 # Category 73 ("interactive props": supplies, memories, checkpoints, barrels)
@@ -131,6 +133,22 @@ def raumname(spiel: GameMaps, kennung: int, sprache: str) -> str:
 
 def sauber(text: str) -> str:
     return MARKE.sub('', text or '').replace('\\q', '"').strip()
+
+
+TRAIT_OPTION = re.compile(r'\$\{[A-Z_]+:([^}]*)\}')
+
+
+def trait_name(name, lang: str) -> str:
+    """A localized required-trait name without client placeholders/marks."""
+    if not isinstance(name, dict):
+        return ''
+    text = name.get(lang) or name.get('en') or name.get('de') or ''
+    def option(match):
+        return ' / '.join(re.sub(r'\[[^\]]*\]', '', part).strip()
+                          for part in match.group(1).split('|'))
+    text = TRAIT_OPTION.sub(option, text)
+    text = re.sub(r'\[[A-Za-z]{1,4}\]', '', text)
+    return ' '.join(text.split())
 
 
 def truhen_art(did: int, beschriftung: dict[str, dict[int, str]]) -> bool:
@@ -217,6 +235,7 @@ def main() -> int:
     optionen.add_argument('--marker', type=Path, default=STANDARD_MARKER)
     optionen.add_argument('--definitionen', type=Path, default=STANDARD_MAPDEF)
     optionen.add_argument('--milestones', type=Path, default=STANDARD_MILESTONES)
+    optionen.add_argument('--dungeons', type=Path, default=STANDARD_DUNGEONS)
     optionen.add_argument('--ziel', type=Path, default=REPO / 'web')
     args = optionen.parse_args()
 
@@ -228,6 +247,25 @@ def main() -> int:
     marken_daten = json.loads(args.milestones.read_text(encoding='utf-8'))
     spiel = GameMaps(map_file=args.definitionen)
     beschriftung = beschriftungen(marker_daten)
+    # Required traits of interiors, from the 2026-12-15 catalogue. Only rooms
+    # the client actually keeps as interiors are offered again in the map app.
+    dungeon_daten = (json.loads(args.dungeons.read_text(encoding='utf-8'))
+                     if args.dungeons.is_file() else {})
+    raum_bedingungen = {}
+    for eintrag in (dungeon_daten.get('dungeons') or {}).values():
+        requires = eintrag.get('requires') or {}
+        if not requires:
+            continue
+        try:
+            raum_id = int(eintrag['id'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if raum_id not in spiel.interior:
+            continue
+        namen = {sprache: trait_name(requires.get('name'), sprache)
+                 for sprache in SPRACHEN}
+        if any(namen.values()):
+            raum_bedingungen[raum_id] = namen
     bekannt = set(spiel.maps)
     vork = vorkommen_stellen(args.ziel)
     raeume = innenraeume()
@@ -392,6 +430,10 @@ def main() -> int:
                 for raum in sorted({eintrag['map'] for eintrag in raeume.values()})
                 if raum in spiel.interior and (bilder / ('%d.webp' % raum)).is_file()
             },
+            # Room id -> required trait name, where the catalogue names one.
+            'd': {str(raum): namen[sprache]
+                  for raum, namen in sorted(raum_bedingungen.items())
+                  if namen.get(sprache)},
         }
         text = json.dumps(inhalt, ensure_ascii=False, separators=(',', ':'))
         raum_namen = len(inhalt['r'])

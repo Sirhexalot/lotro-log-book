@@ -27,6 +27,10 @@ class HobbyDatenTest(unittest.TestCase):
             self.assertTrue(entry['name'].get('de'))
             self.assertEqual(len(entry.get('titles') or []), 5)
             self.assertTrue(entry.get('items'))
+            for titel in entry.get('titles') or []:
+                for sprache in ('de', 'en', 'fr'):
+                    self.assertTrue((titel.get('name') or {}).get(sprache),
+                                    '%s: Titel ohne %s-Namen' % (entry.get('key'), sprache))
 
     def test_every_item_has_a_region_row(self):
         quellen = self.daten['item_sources']

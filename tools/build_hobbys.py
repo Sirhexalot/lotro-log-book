@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -28,7 +29,7 @@ from itemnamen import sauberer_name  # noqa: E402
 
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
-KATALOG = Path.home() / '.cache/llb-catalogue'
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache' / 'llb-catalogue'))
 
 
 def kennung(ident) -> str:

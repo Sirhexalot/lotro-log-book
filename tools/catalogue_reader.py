@@ -101,10 +101,13 @@ def record(entry):
     # `one_time()` checks `is True`, `relevant()` checks `=== true`.
     if entry.get('technical'):
         out['technical'] = True
-    if entry.get('shareable'):
-        out['shareable'] = True
-    if entry.get('raid'):
-        out['raid'] = True
+    for key in ('shareable', 'raid', 'contains_instance_quest',
+                'can_bestow_inside_instance', 'show_raid_in_journal', 'auto_share'):
+        if entry.get(key):
+            out[key] = True
+    cost = entry.get('pay_to_repeat_cost')
+    if isinstance(cost, int) and not isinstance(cost, bool) and cost > 0:
+        out['pay_to_repeat_cost'] = cost
     if 'giver_position' in entry:
         out['gt'] = point(entry['giver_position'])
     if 'reputation' in entry:

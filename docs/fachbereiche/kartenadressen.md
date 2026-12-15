@@ -34,3 +34,6 @@ second `page_view`.
 Checks: `tests/test_router.py` covers valid localized routes, unknown slugs,
 duplicate names and UTF-8. Browser checks should exercise direct/legacy entry
 and history without loading or sending analytics.
+
+The map list, its topic filter and the detail pane are described in
+[`kartenfilter.md`](kartenfilter.md).

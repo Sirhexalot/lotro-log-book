@@ -23,7 +23,8 @@ KEEP = {
 # full catalogue is merged by app.js when the detail is opened.
 INITIAL_KEEP = KEEP - {'d'}
 SUMMARY_KEEP = {'i', 'z', 'ie', 'x', 'mp', 'e', 'l', 'ls', 'vl', 'vb', 'v', 'vo',
-                'f', 'fk', 'th', 'a', 'pl', 'pk', 'type', 'dtype', 'gpl', 'reg', 'zon', 'are'}
+                'f', 'fk', 'th', 'a', 'topic', 'pl', 'pk', 'type', 'dtype', 'gpl',
+                'reg', 'zon', 'are'}
 # Everything the detail pane needs beyond the compact map entry. The full
 # catalogue is never fetched for the map any more: one small file per map (or
 # per region for entries without a map) carries exactly these fields.

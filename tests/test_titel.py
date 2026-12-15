@@ -101,5 +101,27 @@ class TitelTest(unittest.TestCase):
                                     % (sprache, row['id']))
 
 
+    def test_title_placement_and_virtue_details(self):
+        if not (DATEN / 'tugenden.json').is_file():
+            self.skipTest('daten/tugenden.json fehlt')
+        from collections import Counter
+        platz = Counter(e.get('pl') for e in self.titel.values())
+        # The catalogue 2026-12-15 names before/after for almost every title;
+        # merged names whose sources disagree stay without a placement.
+        self.assertGreater(platz.get('before', 0), 10)
+        self.assertGreater(platz.get('after', 0), 3000)
+        self.assertEqual(platz.get('before', 0) + platz.get('after', 0),
+                         len(self.titel) - platz.get(None, 0))
+        tugenden = json.loads((DATEN / 'tugenden.json').read_text(encoding='utf-8'))['eintraege']
+        self.assertEqual(len(tugenden), 20)
+        for ident, eintrag in tugenden.items():
+            self.assertTrue((eintrag.get('d') or {}).get('de'), ident)
+            self.assertTrue((eintrag.get('d') or {}).get('en'), ident)
+            self.assertTrue((eintrag.get('d') or {}).get('fr'), ident)
+            self.assertIsInstance(eintrag.get('mr'), int, ident)
+            self.assertIsInstance(eintrag.get('ml'), int, ident)
+            self.assertIsInstance(eintrag.get('ic'), int, ident)
+
+
 if __name__ == '__main__':
     unittest.main()

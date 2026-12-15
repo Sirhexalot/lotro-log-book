@@ -3,6 +3,7 @@
 {% import 'components/reiter.twig' as reiter %}
 {% import 'components/eignung.twig' as eignung %}
 {% import 'components/ort.twig' as ort %}
+{% import 'components/fakten.twig' as fakten %}
 
 {# Item page: descriptive item content first, related sources/usages as tabs. #}
 {% block inhalt %}
@@ -10,6 +11,7 @@
 <article class="item-seite katalog-detailraster entity-detail-layout">
 {{ include('entity/_heading.twig') }}
 {% if page.eyebrow %}<p class="katalog-augenbraue">{{ page.eyebrow }}</p>{% endif %}
+{% if page.item_facts|default([]) %}<section class="katalog-abschnitt llb-flaeche">{{ fakten.liste(page.item_facts) }}</section>{% endif %}
 {% if page.chips and not page.has_values %}<p class="katalog-metazeile">{% for chip in page.chips %}{% if not loop.first %} · {% endif %}<span class="{{ chip.cls }}"{{ eignung.attribute(chip.eignung|default({})) }}>{{ chip.text }}</span>{% endfor %}</p>{% endif %}
 {% set single_place = page.single_place|default(null) %}
 <div class="entity-detail-grid llb-raster{% if single_place %} entity-detail-place-pair{% elseif page.description and page.has_values %} entity-detail-overview-pair{% endif %}">

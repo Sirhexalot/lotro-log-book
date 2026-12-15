@@ -229,6 +229,30 @@
 	var ABSCHNITTE = (window.MQL_TEXTE && window.MQL_TEXTE[sprache] &&
 		window.MQL_TEXTE[sprache].abschnitte) || {};
 
+	// Client journal topics (2026-12-15 catalogue). The stable codes travel in
+	// the data and the filter state; the browser dictionary names them.
+	var THEMEN = ['regional', 'epic', 'task', 'event', 'class', 'origin', 'craft',
+		'mission', 'instance', 'delving', 'reputation', 'allegiance', 'neighbour',
+		'special', 'housing'];
+	// Older map shards only carried the theme path (`th`). Map those values to
+	// the catalogue topic so an old cache still filters sensibly.
+	var ALTE_THEMEN = { epic: 'epic', class: 'class', origin: 'origin',
+		festivals: 'event', missions: 'mission', instances: 'instance', craft: 'craft' };
+	function themaVon(quest) {
+		if (!quest) { return ''; }
+		if (quest.topic) { return String(quest.topic); }
+		if (quest.th && ALTE_THEMEN[quest.th]) { return ALTE_THEMEN[quest.th]; }
+		var auftrag = { de: 'Auftrag', en: 'Task', fr: 'Tâche' }[sprache] || 'Task';
+		if (quest.a === auftrag) { return 'task'; }
+		return '';
+	}
+	function themaName(key) {
+		if (!key) { return ''; }
+		var schluessel = 'kartenthema_' + key;
+		var text = t(schluessel);
+		return text && text !== schluessel ? text : '';
+	}
+
 	// --- Progress ------------------------------------------------------
 	var fertig = {};
 	fortschritt.ids.forEach(function (id) { fertig[id] = true; });
@@ -349,15 +373,23 @@
 	function speichereKartenfilter() {
 		try {
 			window.localStorage.setItem('mql.kartenfilter.' + sprache, JSON.stringify({
-				v: 1, filter: zustand.filter, belohnung: zustand.belohnung, q: zustand.q
+				v: 1, filter: zustand.filter, belohnung: zustand.belohnung,
+				thema: zustand.thema, q: zustand.q
 			}));
 		} catch (fehler) { /* private mode or quota: the list still works */ }
 	}
 	var gespeicherterFilter = leseKartenfilter();
+	function gespeicherteThemen() {
+		if (!Array.isArray(gespeicherterFilter.thema)) { return []; }
+		return gespeicherterFilter.thema.filter(function (key) {
+			return typeof key === 'string' && THEMEN.indexOf(key) >= 0;
+		});
+	}
 	var zustand = {
 		knoten: null,
 		filter: ['alle', 'offen', 'laufend', 'erledigt', 'machbar'].indexOf(gespeicherterFilter.filter) >= 0 ? gespeicherterFilter.filter : 'alle',
 		belohnung: window.MQL_ART === 'taten' && ['alle', 'tugend', 'titel', 'punkte'].indexOf(gespeicherterFilter.belohnung) >= 0 ? gespeicherterFilter.belohnung : 'alle',
+		thema: Array.from(new Set(gespeicherteThemen())),
 		q: typeof gespeicherterFilter.q === 'string' ? gespeicherterFilter.q : '',
 		karte: null,
 		auswahl: null,
@@ -450,16 +482,22 @@
 	// A session play that only retells a story step which has its own quest row
 	// (the interludes): the step is already there, so the replay is no second row.
 	var sitzungsdubletten = null;
+	function storySchluessel(quest) {
+		if (Array.isArray(quest.tp) && quest.tp.length) {
+			return quest.tp.map(function (teil) { return teil[0]; }).join('|');
+		}
+		return quest.a || '';
+	}
 	function sitzungsdublette(quest) {
 		if (quest.x !== 1 || quest.z !== 'story') { return false; }
 		if (!sitzungsdubletten) {
 			sitzungsdubletten = {};
 			quests.forEach(function (anderer) {
 				if (anderer.x === 1 || anderer.z !== 'story') { return; }
-				sitzungsdubletten[(anderer.a || '') + '|' + storyKern(anderer.n)] = true;
+				sitzungsdubletten[storySchluessel(anderer) + '|' + storyKern(anderer.n)] = true;
 			});
 		}
-		return sitzungsdubletten[(quest.a || '') + '|' + storyKern(quest.n)] === true;
+		return sitzungsdubletten[storySchluessel(quest) + '|' + storyKern(quest.n)] === true;
 	}
 	function storyKern(name) {
 		return String(name || '')
@@ -1129,8 +1167,7 @@
 
 	function waehleKnotenSofort(knoten, alsListe, ohneVerlauf) {
 		zustand.knoten = knoten;
-		zu = {};
-		zustand.suchliste = knoten.schluessel === '';
+			zustand.suchliste = knoten.schluessel === '';
 		merkeAdresse(knoten);
 		zeigePfad(knoten);
 		if (alsListe) {
@@ -2401,6 +2438,9 @@
 		var titel = eltern('h2', eintraege.length > 1
 			? t('ebene_innenkarte_waehlen') : eintraege[0].karte[1]);
 		kopf.appendChild(titel);
+		var bedingung = eltern('p', null, 'innenkarte-bedingung');
+		bedingung.hidden = true;
+		kopf.appendChild(bedingung);
 		var schliessen = eltern('button', '\u00d7');
 		schliessen.type = 'button';
 		schliessen.className = 'innenkarte-schliessen';
@@ -2423,6 +2463,11 @@
 		ansicht.appendChild(inhalt);
 		function zeigeBild(eintrag) {
 			titel.textContent = eintrag.karte[1];
+			var traitName = ebenenNamen && ebenenNamen.d
+				? ebenenNamen.d[String(eintrag.karte[0])] || '' : '';
+			bedingung.textContent = traitName
+				? t('ebene_innenkarte_erfordert').replace('%s', traitName) : '';
+			bedingung.hidden = !traitName;
 			inhalt.textContent = '';
 			leiste.textContent = '';
 			var alterFilter = kopf.querySelector('.innenkarte-filter');
@@ -3332,8 +3377,6 @@
 	// --- List ----------------------------------------------------------
 	var zeilen = {};
 
-	var zu = {};  // folded list sections of the shown area
-
 	/** Right-hand pane for a region: its areas with level range and counts. */
 	function zeigeRegion(knoten) {
 		zustand.auswahl = null;
@@ -3358,12 +3401,30 @@
 		detail.appendChild(ul);
 	}
 
-	function zeigeListeIn(ziel, titel, eintraege, abschnittPrefix) {
-		abschnittPrefix = abschnittPrefix || '';
+	/** Geographic order of a flat list: place path first, then the name. */
+	function geografieSchluessel(quest) {
+		if (Array.isArray(quest.pl) && quest.pl.length) {
+			return (quest.pl[0] || []).filter(Boolean).join(' › ');
+		}
+		if (Array.isArray(quest.f) && quest.f.length) {
+			return quest.f.filter(Boolean).join(' › ');
+		}
+		if (Array.isArray(quest.gpl) && quest.gpl.length) {
+			return (quest.gpl[0] || []).filter(Boolean).join(' › ');
+		}
+		return [quest.r, quest.z, quest.u].filter(Boolean).join(' › ');
+	}
+
+	function zeigeListeIn(ziel, titel, eintraege) {
 		if (ziel === liste) {
 			zustand.treffer = eintraege;
 			listeTitel.textContent = titel;
 		}
+		// Flat and ordered by geography: the old category folders are gone.
+		var geordnet = eintraege.slice().sort(function (x, y) {
+			return MQL_SORT.compare(geografieSchluessel(x), geografieSchluessel(y)) ||
+				MQL_SORT.compare(x.n, y.n);
+		});
 		ziel.textContent = '';
 		zeilen = {};
 		// Names that occur more than once in this list get their quest giver
@@ -3371,45 +3432,6 @@
 		var anzahl = {}, doppelt = {};
 		eintraege.forEach(function (quest) { anzahl[quest.n] = (anzahl[quest.n] || 0) + 1; });
 		Object.keys(anzahl).forEach(function (name) { if (anzahl[name] > 1) { doppelt[name] = true; } });
-		// Sections: the area itself ("general") first, then sub-areas, then quest
-		// groups, each with a header that folds it. Entries keep their order inside.
-		var reihe = { '': 0 };
-		eintraege.forEach(function (quest) {
-			var name = quest.a || '';
-			if (!(name in reihe)) { reihe[name] = quest.ak ? 1 : 2; }
-		});
-		var nachAbschnitt = eintraege.slice().sort(function (x, y) {
-			var ax = x.a || '', ay = y.a || '';
-			if (ax === ay) {
-				if (inhaltsAuswahl && x.z === 'story' && y.z === 'story') {
-					// Numbered interludes ("4. Zwischenspiel …") follow that number.
-					var nx = /^\s*(\d+)\./.exec(x.n), ny = /^\s*(\d+)\./.exec(y.n);
-					if (nx && ny && nx[1] !== ny[1]) { return Number(nx[1]) - Number(ny[1]); }
-					var muster = /(?:Kapitel|Chapter|Chapitre)\s+(\d+(?:\.\d+)*)/i;
-					var kx = x.n.match(muster), ky = y.n.match(muster);
-					function rang(q, k) { return /prolog|vorwort|foreword|avant-propos/i.test(q.n) ? -1 : k ? 0 : /epilog|nachwort|afterword|épilogue/i.test(q.n) ? 2 : 1; }
-					var rx = rang(x, kx), ry = rang(y, ky);
-					if (rx !== ry) { return rx - ry; }
-					if (kx && ky) { return MQL_SORT.compare(kx[1], ky[1]); }
-				}
-				return 0;
-			}
-			if (reihe[ax] !== reihe[ay]) { return reihe[ax] - reihe[ay]; }
-			return MQL_SORT.compare(ax, ay);
-		});
-		// Only the main list feeds the map; a nested book list must not replace
-		// the markers of the whole topic.
-		if (ziel === liste) { zustand.treffer = nachAbschnitt; }
-		var mitAbschnitten = Object.keys(reihe).length > 1 && !zustand.suchliste;
-		var jeAbschnitt = {};
-		nachAbschnitt.forEach(function (quest) {
-			jeAbschnitt[quest.a || ''] = (jeAbschnitt[quest.a || ''] || 0) + 1;
-		});
-		// Sections start folded; one that is alone stays open.
-		var abschnittZahl = Object.keys(jeAbschnitt).length;
-		Object.keys(jeAbschnitt).forEach(function (name) {
-			if (zu[abschnittPrefix + name] === undefined) { zu[abschnittPrefix + name] = abschnittZahl > 1; }
-		});
 		// Places on this map (Bree, Archet … on Bree-land) lead to their own list.
 		var hier = zustand.knoten;
 		if (ziel === liste && hier && !zustand.suchliste && hier.reihenfolge && hier.reihenfolge.length && hier.eigene) {
@@ -3437,25 +3459,9 @@
 			hinweis.textContent = t('prolog_hinweis');
 			ziel.appendChild(hinweis);
 		}
-		var letzter = null;
-		nachAbschnitt.slice(0, ziel === liste ? zustand.sichtbar : nachAbschnitt.length).forEach(function (quest) {
-			var abschnitt = quest.a || '';
-			if (mitAbschnitten && abschnitt !== letzter) {
-				letzter = abschnitt;
-				var kopf = eltern('li', null);
-				kopf.className = 'abschnitt' + (zu[abschnittPrefix + abschnitt] ? ' zu' : '');
-				kopf.appendChild(eltern('span', (zu[abschnittPrefix + abschnitt] ? '▸ ' : '▾ ') +
-					(abschnitt === '' ? t('allgemein') : abschnitt)));
-				var zahlKopf = eltern('span', String(jeAbschnitt[abschnitt]));
-				zahlKopf.className = 'stufe';
-				kopf.appendChild(zahlKopf);
-				kopf.addEventListener('click', function () {
-					zu[abschnittPrefix + abschnitt] = !zu[abschnittPrefix + abschnitt];
-					zeigeListeIn(ziel, titel, eintraege, abschnittPrefix);
-				});
-				ziel.appendChild(kopf);
-			}
-			if (mitAbschnitten && zu[abschnittPrefix + abschnitt]) { return; }
+		// A flat list of the place's entries: category folders from the old path
+		// fields are no list level any more. The topic is chosen in the filter.
+		geordnet.slice(0, ziel === liste ? zustand.sichtbar : geordnet.length).forEach(function (quest) {
 			var zeile = eltern('li', null);
 			var lage = zustandVon(quest);
 			var erledigt = lage === 'fertig';
@@ -3524,10 +3530,9 @@
 			ziel.appendChild(zeile);
 			zeilen[quest.i] = zeile;
 		});
-
 	}
 	function zeigeListe(titel, eintraege) {
-		zeigeListeIn(liste, titel, eintraege, '');
+		zeigeListeIn(liste, titel, eintraege);
 	}
 
 
@@ -3540,8 +3545,60 @@
 	var charakterStufe = Number(aktiverCharakter && aktiverCharakter.level) || 0;
 	var machbarFeld = document.getElementById('filter-machbar');
 	var fortschrittFeld = document.getElementById('kartenfilter-status');
+	var themenFeld = document.getElementById('kartenfilter-themen');
+	var themenOptionenSchluessel = null;
 	function aufgabenstandImportiert() {
 		return !loesung && standImportiert('quests');
+	}
+	function themaFilterAktiv() {
+		return !loesung && zustand.thema.length > 0 &&
+			!(zustand.knoten && sonderFuer(zustand.knoten));
+	}
+	function themaOptionenFuerNode() {
+		if (loesung || !zustand.knoten || sonderFuer(zustand.knoten)) { return []; }
+		var vorhanden = {};
+		(listeVon(zustand.knoten) || []).forEach(function (quest) {
+			var key = themaVon(quest);
+			if (key && THEMEN.indexOf(key) >= 0) { vorhanden[key] = true; }
+		});
+		zustand.thema.forEach(function (key) {
+			if (THEMEN.indexOf(key) >= 0) { vorhanden[key] = true; }
+		});
+		return THEMEN.filter(function (key) { return vorhanden[key]; }).map(function (key) {
+			return { key: key, label: themaName(key) || key };
+		});
+	}
+	function zeichneThemenOptionen(optionen) {
+		if (!themenFeld) { return; }
+		if (!optionen.length) {
+			themenFeld.hidden = true;
+			if (themenOptionenSchluessel !== '') {
+				themenFeld.querySelectorAll('label').forEach(function (label) { label.remove(); });
+				themenOptionenSchluessel = '';
+			}
+			return;
+		}
+		var schluessel = optionen.map(function (option) { return option.key; }).join(',');
+		if (schluessel !== themenOptionenSchluessel) {
+			themenFeld.querySelectorAll('label').forEach(function (label) { label.remove(); });
+			optionen.forEach(function (option) {
+				var label = eltern('label');
+				var box = eltern('input');
+				box.type = 'checkbox';
+				box.name = 'kartenthema';
+				box.value = option.key;
+				box.checked = zustand.thema.indexOf(option.key) >= 0;
+				label.appendChild(box);
+				label.appendChild(eltern('span', option.label));
+				var zahlFeld = eltern('small', '');
+				zahlFeld.className = 'kartenfilter-zahl';
+				zahlFeld.dataset.themazahl = option.key;
+				label.appendChild(zahlFeld);
+				themenFeld.appendChild(label);
+			});
+			themenOptionenSchluessel = schluessel;
+		}
+		themenFeld.hidden = false;
 	}
 	function aktualisiereFilterOptionen() {
 		var art = loesung ? 'deeds' : 'quests';
@@ -3550,11 +3607,14 @@
 			(!loesung && Object.keys(profil?.laufend || {}).length > 0) ||
 			Object.keys(profil?.manuell?.[art] || {}).length > 0;
 		var kannFiltern = aufgabenstandImportiert();
+		var themen = themaOptionenFuerNode();
 		machbarFeld.hidden = !kannFiltern;
 		machbarFeld.querySelector('input').disabled = !kannFiltern;
 		fortschrittFeld.hidden = !sichtbar;
 		fortschrittFeld.disabled = !sichtbar;
-		filterKnopf.hidden = !sichtbar && !loesung;
+		zeichneThemenOptionen(themen);
+		filterKnopf.hidden = !sichtbar && !loesung && !themen.length;
+		if (filterKnopf.hidden && filterLeiste.open) { filterLeiste.close(); }
 		if (!sichtbar || (zustand.filter === 'machbar' && !kannFiltern)) { zustand.filter = 'alle'; }
 	}
 	// Deeds can be narrowed to their reward; quests do not offer this.
@@ -3594,6 +3654,11 @@
 		if (window.MQL_ART === 'taten' && zustand.belohnung !== 'alle') {
 			eintraege = eintraege.filter(belohnungPasst);
 		}
+		if (themaFilterAktiv()) {
+			eintraege = eintraege.filter(function (quest) {
+				return zustand.thema.indexOf(themaVon(quest)) >= 0;
+			});
+		}
 		if (zustand.filter === 'machbar') {
 			eintraege = eintraege.filter(machbar);
 		} else if (zustand.filter === 'offen') {
@@ -3615,13 +3680,17 @@
 	}
 
 	function aktualisiereFilterAnzeige() {
-		var anzahl = Number(zustand.filter !== 'alle') + Number(zustand.belohnung !== 'alle');
+		var anzahl = Number(zustand.filter !== 'alle') + Number(zustand.belohnung !== 'alle') +
+			Number(themaFilterAktiv());
 		filterAnzahl.textContent = anzahl ? '· ' + anzahl : '';
 		filterAnzahl.hidden = !anzahl;
 		filterKnopf.classList.toggle('aktiv', anzahl > 0);
 		filterZuruecksetzen.hidden = !anzahl;
 		filterLeiste.querySelectorAll('input[name="kartenfortschritt"]').forEach(function (wahl) {
 			wahl.checked = wahl.value === zustand.filter;
+		});
+		filterLeiste.querySelectorAll('input[name="kartenthema"]').forEach(function (wahl) {
+			wahl.checked = zustand.thema.indexOf(wahl.value) >= 0;
 		});
 		aktualisiereFilterZahlen();
 	}
@@ -3651,7 +3720,6 @@
 
 	function aktualisiereFilterZahlen() {
 		var felder = filterLeiste.querySelectorAll('[data-filterzahl]');
-		if (!felder.length) { return; }
 		var anzeigen = function (werte) {
 			felder.forEach(function (feld) {
 				var wert = werte[feld.dataset.filterzahl];
@@ -3659,14 +3727,33 @@
 				feld.hidden = wert == null;
 			});
 		};
-		if (!zustand.knoten) { anzeigen({}); return; }
+		var themenAnzeigen = function (werte) {
+			if (!themenFeld) { return; }
+			themenFeld.querySelectorAll('[data-themazahl]').forEach(function (feld) {
+				var wert = werte[feld.dataset.themazahl] || 0;
+				feld.textContent = String(wert);
+				feld.hidden = false;
+			});
+		};
+		if (!zustand.knoten) { anzeigen({}); themenAnzeigen({}); return; }
 		var sonder = sonderFuer(zustand.knoten);
-		if (sonder && sonder.zahlen) { anzeigen(sonder.zahlen()); return; }
+		if (sonder && sonder.zahlen) { anzeigen(sonder.zahlen()); themenAnzeigen({}); return; }
 		var alt = zustand.filter;
 		zustand.filter = 'alle';
 		var liste = gefiltert(listeVon(zustand.knoten));
 		zustand.filter = alt;
 		anzeigen(zaehleListe(liste));
+		if (!felder.length && !themenFeld) { return; }
+		var gemerkt = zustand.thema;
+		zustand.thema = [];
+		var themenBasis = gefiltert(listeVon(zustand.knoten));
+		zustand.thema = gemerkt;
+		var themenWerte = {};
+		themenBasis.forEach(function (quest) {
+			var key = themaVon(quest);
+			if (key) { themenWerte[key] = (themenWerte[key] || 0) + 1; }
+		});
+		themenAnzeigen(themenWerte);
 	}
 
 	/** What a special view may use from the map app. */
@@ -3707,6 +3794,7 @@
 			filterAktiv: function () {
 				if ((zustand.q || '').trim()) { return true; }
 				if (zustand.filter !== 'alle') { return true; }
+				if (themaFilterAktiv()) { return true; }
 				return window.MQL_ART === 'taten' && zustand.belohnung !== 'alle';
 			}
 		};
@@ -3728,6 +3816,7 @@
 	}
 
 	function zeichneListe() {
+		aktualisiereFilterOptionen();
 		if (haendlerAnsicht()) {
 			zeigeHaendlerListe();
 			zeichneKartenBreadcrumb();
@@ -3977,7 +4066,6 @@
 			}).filter(Boolean);
 			if (explizit.length) { faktum(t('detail_gebiet'), explizit.join(' · ')); }
 			if (quest.type) { faktum(t('bl_tatart'), quest.type); }
-			if (quest.a) { faktum(t('bl_art'), quest.a); }
 		} else {
 			var gebiet = quest.z ? (ABSCHNITTE[quest.z] || quest.z) : (quest.f && quest.f.length ? quest.f[quest.f.length - 1] : '');
 			if (gebiet) {
@@ -3986,7 +4074,8 @@
 			if (quest.r && quest.r !== quest.z) {
 				faktum(t('detail_region'), gebietssprung(quest.r, quest.fk ? quest.fk[0] : null));
 			}
-			if (quest.a) { faktum(t('bl_art'), quest.a); }
+			var thema = themaName(themaVon(quest));
+			if (thema) { faktum(t('kartenfilter_thema'), thema); }
 		}
 		if (quest.lp) { faktum(t('belohnung_punkte'), String(quest.lp)); }
 		var zielAnzahl = 0;
@@ -4467,7 +4556,6 @@
 	function waehle(quest) {
 		zustand.auswahl = quest;
 		zieleOffen = false;
-		if (quest.a !== undefined || zu[quest.a || ''] !== undefined) { zu[quest.a || ''] = false; }
 		folgeKarte(quest);
 		zeichneListe();
 		// A view with a folded tree opens the path to the chosen quest, so a
@@ -4852,9 +4940,18 @@
 	});
 
 	filterLeiste.addEventListener('change', function (ereignis) {
-		if (ereignis.target.name !== 'kartenfortschritt') { return; }
-		zustand.filter = ereignis.target.value;
-		kartenfilterAnwenden();
+		if (ereignis.target.name === 'kartenfortschritt') {
+			zustand.filter = ereignis.target.value;
+			kartenfilterAnwenden();
+			return;
+		}
+		if (ereignis.target.name === 'kartenthema') {
+			var key = ereignis.target.value;
+			var gewaehlt = zustand.thema.filter(function (teil) { return teil !== key; });
+			if (ereignis.target.checked) { gewaehlt.push(key); }
+			zustand.thema = THEMEN.filter(function (teil) { return gewaehlt.indexOf(teil) >= 0; });
+			kartenfilterAnwenden();
+		}
 	});
 	function filterSchliessen() {
 		filterLeiste.close();
@@ -4876,7 +4973,9 @@
 		if (filterMobil.matches) { filterLeiste.showModal(); }
 		else { filterLeiste.show(); }
 		filterKnopf.setAttribute('aria-expanded', 'true');
-		var wahl = filterLeiste.querySelector('input[name="kartenfortschritt"]:checked:not(:disabled)') || belohnungsWahl;
+		var wahl = filterLeiste.querySelector('input[name="kartenfortschritt"]:checked:not(:disabled)');
+		if (!wahl && themenFeld && !themenFeld.hidden) { wahl = themenFeld.querySelector('input[name="kartenthema"]'); }
+		if (!wahl && belohnungsFeld && !belohnungsFeld.hidden) { wahl = belohnungsWahl; }
 		if (wahl) { wahl.focus(); }
 	});
 	document.getElementById('kartenfilter-schliessen').addEventListener('click', filterSchliessen);
@@ -4884,6 +4983,7 @@
 	function kartenfilterZuruecksetzen() {
 		zustand.filter = 'alle';
 		zustand.belohnung = 'alle';
+		zustand.thema = [];
 		zustand.q = '';
 		aufgabenSuche.value = '';
 		if (belohnungsWahl) { belohnungsWahl.value = 'alle'; }

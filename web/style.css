@@ -166,6 +166,9 @@ main {
 	font-variant-numeric: tabular-nums; text-align: right;
 }
 .kartenfilter-status .kartenfilter-zahl[hidden] { display: none; }
+.kartenfilter-themen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kartenfilter-themen legend { grid-column: 1 / -1; }
+.kartenfilter-themen .kartenfilter-zahl { padding-left: 4px; }
 #filter-machbar { border-top: 1px solid var(--rand); margin-top: 2px; }
 .kartenfilter-kopf, .kartenfilter-fuss { display: none; }
 .kartenfilter-status[hidden], .kartenfilter-status label[hidden], .filter-knopf[hidden], #filter-anzahl[hidden] { display: none; }
@@ -475,6 +478,11 @@ main {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.innenkarte-bedingung {
+	margin: 0;
+	color: var(--schwach);
+	font-size: var(--text-bedienung);
+}
 .innenkarte-ansicht-kopf button,
 .innenkarte-umgebung-link {
 	min-height: 44px;
@@ -598,6 +606,7 @@ main {
 		font-size: var(--text-normal);
 		white-space: normal;
 	}
+	.innenkarte-bedingung { order: 4; flex: 1 1 100%; }
 	.innenkarte-filter { gap: 4px; }
 }
 

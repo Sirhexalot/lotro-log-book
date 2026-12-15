@@ -63,6 +63,22 @@ class BossIndexTest(unittest.TestCase):
             self.assertIn(teil, balhest['search'])
         self.assertTrue(balhest['genus'].strip() or balhest['species'].strip())
 
+    def test_classification_and_faction_reach_the_index(self):
+        self.assertTrue(any(row.get('alignment') for row in self.rows))
+        self.assertTrue(any('trophies' in row for row in self.rows))
+        self.assertTrue(any(row.get('faction') for row in self.rows))
+        for row in self.rows:
+            self.assertTrue(row.get('subspecies') is None or row['subspecies'].strip())
+            if 'trophies' in row:
+                self.assertIsInstance(row['trophies'], bool)
+        regular = next(row for row in self.rows if row.get('faction'))
+        self.assertTrue(regular['faction'].strip())
+        template = (ROOT / 'php/templates/bosses/list.twig').read_text(encoding='utf-8')
+        self.assertIn('row.details', template)
+        php = (ROOT / 'php/src/Bosses.php').read_text(encoding='utf-8')
+        for key in ("['faction']", "['gender']", "['trophies']"):
+            self.assertIn(key, php)
+
     def test_instance_finder_finds_a_boss_name(self):
         index = json.loads((DATEN / 'de' / 'instances-index.json').read_text())['instances']
         elendil = next(row for row in index if row['id'] == '7002148C')

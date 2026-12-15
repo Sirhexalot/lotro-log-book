@@ -29,7 +29,7 @@ QUELLE = HIER.parent / 'lotro-data' / 'item-icons'
 
 
 def symbole():
-    """Symbol ID -> one example ID, from every item and mount the site shows."""
+    """Symbol ID -> one example ID, from every item, mount and virtue shown."""
     items = json.loads((DATEN / 'items.json').read_text(encoding='utf-8'))['items']
     gefunden = {}
     for iid, eintrag in items.items():
@@ -44,6 +44,13 @@ def symbole():
             for symbol in [eintrag.get('icon')] + [v.get('icon') for v in eintrag.get('variants') or []]:
                 if symbol:
                     gefunden.setdefault(str(symbol), ident)
+    # Virtue icons come from the trait record of the 2026-12-15 catalogue.
+    tugenden = DATEN / 'tugenden.json'
+    if tugenden.is_file():
+        for ident, eintrag in json.loads(tugenden.read_text(encoding='utf-8')).get('eintraege', {}).items():
+            symbol = eintrag.get('ic')
+            if symbol:
+                gefunden.setdefault(str(symbol), ident)
     return gefunden, items
 
 

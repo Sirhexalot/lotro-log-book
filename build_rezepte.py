@@ -9,7 +9,8 @@ Reads `recipes.json` (export_recipes.py) and writes `web/rezepte-<language>.js`:
                                critical result name, profession key, recipe ID,
                                tier, crit %, time, crit %, time, result symbol,
                                critical symbol, result item ID, critical item ID,
-                               [[result item ID, name, level, symbol], …]], …],
+                               [[result item ID, name, level, symbol], …],
+                               eligibility, xp, guild, one_time, facility], …],
                            b: [[bucket key, bucket label], …],
                            k: {category name: [bucket key, base key, base type,
                                                leaf label], …}}
@@ -160,6 +161,14 @@ def baue(quelle, sprache, variants=None):
                 item_level = 0
             result_rows.append([item_id, item_name, item_level, symbol(item_id),
                                 anforderungen(item_id)])
+        facility = recipe.get('facility') or {}
+        facility_name = ''
+        if isinstance(facility, dict):
+            facility_name = sauber(facility.get(sprache) or facility.get('en') or '')
+        elif isinstance(facility, str):
+            facility_name = sauber(facility)
+        xp = recipe.get('xp')
+        xp = int(xp) if isinstance(xp, (int, float)) and not isinstance(xp, bool) else None
         zeilen.append([
             result_name,
             int(result.get('q') or result.get('quality') or 0),
@@ -186,6 +195,11 @@ def baue(quelle, sprache, variants=None):
             result_rows,
             # Trage-Voraussetzungen des Ergebnisses für die Eignungsfarbe.
             anforderungen(recipe['result'][0]),
+            # 2026-12-15: Erfahrung, Gilde, Einmal-Rezept und Werkstatt.
+            xp,
+            bool(recipe.get('guild')) if 'guild' in recipe else None,
+            bool(recipe.get('one_time')) if 'one_time' in recipe else None,
+            facility_name or None,
         ])
     zeilen.sort(key=lambda row: (row[0].lower(), row[3], row[1]))
     return zeilen, buendel, kategorie_baum, kategorie_hinweise

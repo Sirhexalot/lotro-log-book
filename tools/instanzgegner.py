@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -19,6 +20,7 @@ else:
     from build_instanz_beute import block_referenzen
 
 DATEN = Path('/Users/adrian/Developer/Lotro/lotro-data')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache' / 'llb-catalogue'))
 LAND = DATEN / 'landblock-rooms.json'
 MARKER = DATEN / 'map-markers.json'
 QUESTS = DATEN / 'full-dat-en-de-fr-2026-11-03/raw.jsonl'
@@ -127,16 +129,34 @@ def boss_dids(feinde, kisten, namen):
 
 
 def lade_mobs() -> dict:
-    """Every mob by the client's decimal id, with genus/species as code strings."""
-    pfad = DATEN / 'mobs.json'
+    """Every mob by decimal client id, from the neutral catalogue when present.
+
+    The 2026-12-15 catalogue carries the localised classification labels,
+    gender, trophy flag and faction on each creature. An older catalogue or the
+    former lotro-data export still works; the new fields simply stay absent.
+    """
+    pfad = KATALOG / 'mobs.json'
     if not pfad.is_file():
-        raise SystemExit('MISSING: %s (neutral mob export)' % pfad)
+        pfad = DATEN / 'mobs.json'
+    if not pfad.is_file():
+        raise SystemExit('MISSING: %s (neutral mob catalogue)' % pfad)
     ergebnis = {}
     for ident, eintrag in json.loads(pfad.read_text(encoding='utf-8'))['mobs'].items():
+        eintrag = dict(eintrag or {})
         ergebnis[str(eintrag['id'])] = {
-            'name': eintrag['name'],
-            'genus': ','.join(str(code) for code in eintrag['genus']),
+            'id': eintrag.get('id'),
+            'name': eintrag.get('name') or {},
+            'genus': ','.join(str(code) for code in (eintrag.get('genus') or [])),
             'species': str(eintrag['species']) if eintrag.get('species') is not None else '',
+            'genus_labels': eintrag.get('genus_labels') or [],
+            'species_label': eintrag.get('species_label'),
+            'sub_species_label': eintrag.get('sub_species_label'),
+            'alignment_label': eintrag.get('alignment_label'),
+            'class_label': eintrag.get('class_label'),
+            'class_filter_label': eintrag.get('class_filter_label'),
+            'gender': eintrag.get('gender'),
+            'trophies': eintrag.get('trophies'),
+            'faction': eintrag.get('faction'),
         }
     return ergebnis
 
@@ -200,6 +220,15 @@ def _gruppen(dids, mobs, genus_namen, species_namen, namen):
     return ergebnis
 
 
+def mob_label(value, lang: str) -> str:
+    """Localized name of a mob enum label ({code, name} or a name map)."""
+    if not isinstance(value, dict):
+        return ''
+    names = value.get('name') if isinstance(value.get('name'), dict) else value
+    return str((names or {}).get(lang) or (names or {}).get('en')
+               or (names or {}).get('de') or '').strip()
+
+
 def instanzdaten(instanzen, roh: Path, quests: Path = QUESTS):
     """Enemies, their genus/species groups and proven bosses, per language."""
     feinde, kisten = marker_daten(instanzen, roh)
@@ -242,14 +271,31 @@ def instanzdaten(instanzen, roh: Path, quests: Path = QUESTS):
                 if not name:
                     continue
                 eintrag = mobs.get(did) or {}
-                rows.append({
+                row = {
                     'id': did,
                     'name': name,
                     'genus': genus_namen.get(eintrag.get('genus')) or '',
                     'species': species_namen.get(eintrag.get('species')) or '',
                     'genus_key': eintrag.get('genus'),
                     'species_key': eintrag.get('species'),
-                })
+                }
+                for feld, quelle in (('subspecies', 'sub_species_label'),
+                                     ('alignment', 'alignment_label'),
+                                     ('class', 'class_label'),
+                                     ('class_filter', 'class_filter_label')):
+                    text = mob_label(eintrag.get(quelle), lang)
+                    if text:
+                        row[feld] = text
+                faction = eintrag.get('faction') or {}
+                if isinstance(faction, dict):
+                    name = mob_label(faction.get('name'), lang)
+                    if name:
+                        row['faction'] = name
+                if eintrag.get('gender') in ('male', 'female'):
+                    row['gender'] = eintrag['gender']
+                if eintrag.get('trophies') is not None:
+                    row['trophies'] = bool(eintrag['trophies'])
+                rows.append(row)
             if rows:
                 details[ident] = sorted(rows, key=lambda row: row['name'].casefold())
         ergebnis['bosse_details'][lang] = details

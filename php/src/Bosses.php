@@ -181,12 +181,28 @@ final class Bosses
 
         $page_rows = array_slice($selected, ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE);
         foreach ($page_rows as &$row) {
-            // Genus and species repeat for e.g. dwarves ("Zwerg › Zwerg").
+            // Classification labels repeat for e.g. dwarves ("Zwerg › Zwerg");
+            // keep every distinct client label in one readable chain.
             $teile = [$row['genus']];
-            if ($row['species'] !== '' && $row['species'] !== $row['genus']) {
-                $teile[] = $row['species'];
+            foreach (['species', 'subspecies', 'alignment', 'class', 'class_filter'] as $feld) {
+                $wert = trim((string) ($row[$feld] ?? ''));
+                if ($wert !== '' && !in_array($wert, $teile, true)) {
+                    $teile[] = $wert;
+                }
             }
             $row['meta'] = implode(' › ', array_filter($teile));
+            $details = [];
+            if (!empty($row['faction'])) {
+                $details[] = $words['faction'] . ': ' . $row['faction'];
+            }
+            if (($row['gender'] ?? '') === 'female' || ($row['gender'] ?? '') === 'male') {
+                $details[] = $words['gender'] . ': ' . $words[$row['gender']];
+            }
+            if (array_key_exists('trophies', $row) && $row['trophies'] !== null) {
+                $details[] = $words['trophies'] . ': ' . Texte::get(
+                    $this->lang, $row['trophies'] ? 'word.yes' : 'word.no');
+            }
+            $row['details'] = $details;
         }
         unset($row);
 

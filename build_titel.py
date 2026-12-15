@@ -62,9 +62,11 @@ def neueste_rewards(ordner=DATEN_ORDNER):
 
 
 EXPORT = Path(os.environ.get('LLB_REWARDS') or neueste_rewards())
-# The neutral export of our own client.
-DATEN_QUELLE = Path(os.environ.get(
-    'LLB_CATALOGUE', '/Users/adrian/Developer/Lotro/lotro-data'))
+# The neutral catalogue of the published build. Older runs kept the client
+# export in lotro-data; that fallback stays for a checkout without a catalogue.
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache' / 'llb-catalogue'))
+DATEN_QUELLE = (KATALOG if (KATALOG / 'titles.json').is_file()
+                else Path('/Users/adrian/Developer/Lotro/lotro-data'))
 # The pages that already exist. Their IDs stay, so old addresses and search
 # entries keep working; new titles join them or bring their own ID.
 ID_LISTE = HIER / 'referenz' / 'titel-ids.json'
@@ -171,7 +173,11 @@ def client_titles():
                 name = titelname(roh, sprache)
                 if name:
                     namen[sprache] = name
-        titel[ident] = {'n': namen, 'k': kind_key(row.get('category') or '')}
+        eintrag = {'n': namen, 'k': kind_key(row.get('category') or '')}
+        placement = row.get('placement')
+        if placement in ('before', 'after'):
+            eintrag['pl'] = placement
+        titel[ident] = eintrag
     return titel
 
 
@@ -234,8 +240,11 @@ def baue_titel():
 
     eintraege = {}
     for ident, eintrag in client.items():
-        eintraege[ident] = {'n': dict(eintrag['n']),
-                            'q': {}, 'k': [eintrag['k']] if eintrag['k'] else []}
+        zeile = {'n': dict(eintrag['n']),
+                 'q': {}, 'k': [eintrag['k']] if eintrag['k'] else []}
+        if eintrag.get('pl'):
+            zeile['_pl'] = {eintrag['pl']}
+        eintraege[ident] = zeile
 
     # name -> IDs, in both spellings (client label and rendered reward name).
     namen = {}
@@ -280,6 +289,8 @@ def baue_titel():
         for art in eintraege[weitere]['k']:
             if art not in eintrag.setdefault('k', []):
                 eintrag['k'].append(art)
+        for pl in eintraege[weitere].get('_pl') or ():
+            eintrag.setdefault('_pl', set()).add(pl)
         for sprache, liste in (eintraege[weitere].get('a') or {}).items():
             alias = eintrag.setdefault('a', {}).setdefault(sprache, [])
             alias.extend(name for name in liste if name not in alias)
@@ -314,6 +325,10 @@ def baue_titel():
                 del eintraege[weitere]
         gesamt[ziel] = eintraege[ziel]
 
+    for eintrag in gesamt.values():
+        platzierungen = eintrag.pop('_pl', set())
+        if len(platzierungen) == 1:
+            eintrag['pl'] = next(iter(platzierungen))
     verworfen = sum(1 for ident in eintraege if not brauchbar(eintraege[ident]))
     ID_LISTE.parent.mkdir(parents=True, exist_ok=True)
     ID_LISTE.write_text(json.dumps({'ids': sorted(gesamt)}, indent=0) + '\n', encoding='utf-8')
@@ -324,16 +339,47 @@ def baue_titel():
     return gesamt
 
 
+def tugenden_quelle():
+    """Virtues from the neutral catalogue (with trait details), or its fallback.
+
+    The published 2026-12-15 build carries description, maximum rank, minimum
+    level, icon and trait id on every virtue. Older catalogues and the reward
+    export only carry names; the fields stay absent then.
+    """
+    quelle = DATEN_QUELLE / 'virtues.json'
+    if quelle.is_file():
+        daten = json.loads(quelle.read_text(encoding='utf-8'))
+        rows = daten.get('virtues') or []
+        if isinstance(rows, dict):
+            rows = list(rows.values())
+        ergebnis = {}
+        for row in rows:
+            ident = str(row.get('id') or '')
+            if not ident:
+                continue
+            eintrag = {'id': ident, 'n': row.get('name') or {}}
+            for schluessel, quell in (('d', 'description'), ('mr', 'max_rank'),
+                                      ('ml', 'min_level'), ('ic', 'icon'),
+                                      ('tid', 'trait_id')):
+                if row.get(quell) is not None:
+                    eintrag[schluessel] = row[quell]
+            ergebnis[ident] = eintrag
+        if ergebnis:
+            return ergebnis
+    rohdaten = json.loads(EXPORT.read_text(encoding='utf-8'))['virtues']
+    return {ident: {'id': ident, 'n': eintrag.get('n') or {}}
+            for ident, eintrag in rohdaten.items()}
+
+
 def baue(art):
-    """art: 't' titles, 'v' virtues. Returns id -> {n, q}."""
+    """art: 't' titles, 'v' virtues. Returns id -> {n, q, …}."""
     if art == 't':
         return baue_titel()
-    schluessel = 'virtues'
-    rohdaten = json.loads(EXPORT.read_text(encoding='utf-8'))[schluessel]
+    rohdaten = tugenden_quelle()
     ids = {}
     for ident, eintrag in rohdaten.items():
         for sprache in SPRACHEN:
-            name = tugendname(eintrag['n'].get(sprache, ''))
+            name = tugendname((eintrag.get('n') or {}).get(sprache, ''))
             if name:
                 ids.setdefault(sprache, {}).setdefault(name, []).append(ident)
 
@@ -361,12 +407,31 @@ def baue(art):
                 wert = [quelle[0], quelle[1], quelle[2], quelle[3] or '', quelle[4] or '', quelle[5] or '']
                 if wert not in liste:
                     liste.append(wert)
+    # Every catalogue virtue gets its page, even if no award row names it.
+    for ident, roh in rohdaten.items():
+        if ident not in gesammelt and (roh.get('n') or roh.get('d')):
+            gesammelt.setdefault(ident, {'n': {}, 'q': {}})
     for ident, eintrag in gesammelt.items():
+        roh = rohdaten.get(ident) or {}
         # A virtue can have a client name even if no quest in that
         # language supplies the link to it.
-        for sprache, name in rohdaten[ident]['n'].items():
+        for sprache, name in (roh.get('n') or {}).items():
             if sprache in SPRACHEN and name:
                 eintrag['n'][sprache] = tugendname(name)
+        beschreibung = roh.get('d')
+        if isinstance(beschreibung, dict):
+            texte = {sprache: tugendname(wert)
+                     for sprache, wert in beschreibung.items()
+                     if sprache in SPRACHEN and wert}
+            if texte:
+                eintrag['d'] = texte
+        for kurz, lang in (('mr', 'max_rank'), ('ml', 'min_level')):
+            if roh.get(kurz) is not None:
+                eintrag[kurz] = roh[kurz]
+        if roh.get('ic') is not None:
+            eintrag['ic'] = roh['ic']
+        if roh.get('tid') is not None:
+            eintrag['tid'] = roh['tid']
     return gesammelt, statistik
 
 

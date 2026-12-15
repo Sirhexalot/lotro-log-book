@@ -7,6 +7,7 @@ panel order, points outside their own map frame, or plants that repeat a
 crafting spot of the resource layer.
 """
 import json
+import os
 import re
 import unittest
 from pathlib import Path
@@ -81,6 +82,19 @@ class KartenebenenTests(unittest.TestCase):
         # The room a vendor stands in without an entrance is named, not silent.
         self.assertIn('1879092134', de['r'])
         self.assertNotIn('1879092134', [str(k) for k, _ in de['k']])
+
+    def test_required_dungeon_traits_are_localized(self):
+        de = lies('de')
+        if not de.get('d'):
+            self.skipTest('keine Dungeon-Bedingungen im Kartenstand')
+        for sprache in SPRACHEN:
+            daten = lies(sprache)['d']
+            self.assertEqual(sorted(daten), sorted(de['d']), sprache)
+            self.assertTrue(all(name.strip() for name in daten.values()), sprache)
+        if '1879124351' in de['d']:
+            self.assertEqual(de['d']['1879124351'], 'Erkunder der Tiefen')
+            self.assertEqual(lies('en')['d']['1879124351'], 'Seeker of Deep Places')
+            self.assertNotIn('${', lies('fr')['d']['1879124351'])
 
     def test_every_listed_map_has_its_layer_files(self):
         de = lies('de')
@@ -182,7 +196,8 @@ class KartenebenenTests(unittest.TestCase):
                 gesehen[ebene] = gesehen.get(ebene, 0) + len(punkte)
         self.assertGreater(gesehen.get('marksteine', 0), 0)
         self.assertGreater(gesehen.get('lagerfeuer', 0), 0)
-        katalog = Path.home() / '.cache' / 'llb-catalogue' / 'milestones.json'
+        katalog = Path(os.environ.get('LLB_CATALOGUE')
+                       or Path.home() / '.cache' / 'llb-catalogue') / 'milestones.json'
         if not katalog.is_file():
             return
         rohdaten = json.loads(katalog.read_text(encoding='utf-8'))

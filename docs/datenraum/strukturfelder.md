@@ -27,6 +27,35 @@ catalogue evidences a place, plus the new topic/event/class/origin fields.
 Existing fields (`r`, `z`, `u`, `f`, `fk`, `th`, `tp`) stay unchanged, so
 existing map paths, detail map shards, bookmarks and URLs keep working.
 
+## Fields of the 2026-12-15 catalogue
+
+The published 15 December 2026 catalogue adds fields on several entity types.
+They travel through the readers and page models as follows (missing values
+stay absent; no page prints a placeholder):
+
+| Entity | Catalogue field | Web / page model | Visible surface and note |
+|---|---|---|---|
+| Quests | `contains_instance_quest`, `can_bestow_inside_instance`, `show_raid_in_journal`, `auto_share` | booleans in `daten/quests-<lang>.json` and `build_daten.py` (`True` when set) | `tools/php_viewmodel.quest_view` adds a `Ja`/`Nein` fact per set flag with `word.*` labels; the cost value has no currency unit in the catalogue and is printed as its bare number |
+| Quests | `pay_to_repeat_cost` | positive integer in web data | fact with `word.pay_to_repeat_cost`; only present when the client supplies a positive value |
+| Quests | `topic` (and `tp`) | `topic` in web data, map shard and `MQL_KARTEN_SUMMARY` | map topic filter and detail `Thema` fact; see [`kartenfilter.md`](../fachbereiche/kartenfilter.md); the quest finder keeps its existing theme path and alias |
+| Items | `value` (copper), `item_class_label` | `val`, `icl` per language in `daten/items.json` | item page facts `Gegenstandsklasse` and `Wert` (gold/silver/copper formatted through `word.gold`, `word.silver`, `word.copper`); no item page shows a currency amount when `value` is absent or zero |
+| Items | `icon_background`, `icon_shadow`, `icon_underlay` | `icb`, `ics`, `icu` in the item data | carried for the composed client icon; the website shows the single item symbol from `ic` and no separate shadow or underlay layer |
+| Recipes | `xp`, `guild`, `one_time`, `facility` | columns 22–25 of `web/rezepte-<lang>.js` and `recipe_view` | recipe page facts: Erfahrung, Einrichtung, Gildenrezept (Ja/Nein), Einmal-Rezept (Ja/Nein); a missing catalogue value stays omitted |
+| Titles | `placement` (`before`/`after`) | `pl` in `daten/titel.json`, `honor_view` `placement` | title page chip `Platzierung: vor dem Namen` / `nach dem Namen` when unambiguous |
+| Virtues | description, `max_rank`, `min_level`, icon, trait id | `d`, `mr`, `ml`, `ic`, `tid` in `daten/tugenden.json` | virtue page description, facts `Benötigt Stufe` and `Höchstrang`; the icon (`ic`) is captured by `build_icons.py` and rendered through the entity header symbol |
+| Travel | route fields `swift` and `paper_items` | `schnell` and `papier` in `daten/reise-<lang>.json` and `web/reise-<lang>.js` | `swift` decides fast travel when present; `web/reise.js` labels a leg with `ohne Papierobjekte` when `papier` is false |
+| Bosses | `subspecies`, `alignment`, `class`, `class_filter`, `faction`, `gender`, `trophies` | `phpdata/<lang>/bosses-index.json` | boss rows join distinct classification labels in the meta line and list faction, gender and trophy flag in their details line; search includes the new fields |
+| Interiors | `requires` trait | `d` map (room id → localized trait name) in `web/kartenebenen-<lang>.js` | an interior map header names `Erfordert: <Trait>` when the client records a required trait for that room |
+
+`title.placement` is taken only when all merged client names of one title agree
+on the same placement; conflicting placements leave the field out. Recipes keep
+`guild` and `one_time` as booleans (`true`/`false`) once the catalogue carries
+them, so an explicit `false` is shown as `Nein` rather than confused with a
+missing value. Catalogue fields that have no visible surface in the website (emote lists,
+housing records, landmark placement variants or mob fields without a target
+page) stay in the neutral catalogue or are carried only where a page model
+uses them; no page invents a value to fill the gap.
+
 Deed type labels live in `i18n/<lang>.json` (`word.deed_type_<key>`) and are
 used by `build_taten.py` and `tools/php_viewmodel.py`; the old
 `Accomplishment_Category` export (`2026-11-03/deeds.json`) is no longer read for
@@ -93,6 +122,8 @@ each multi-zone deed is reachable from each of its zones.
   accepted as well. Class and origin facets keep reading the theme path `tp`
   (client keys in the URL, localized labels) and stay fully functional; the
   explicit `cls`/`origin` fields are available in the model for consumers.
+  The map application's own filter reads the explicit `topic` field directly
+  (see [`kartenfilter.md`](../fachbereiche/kartenfilter.md)).
 
 ## Tests
 

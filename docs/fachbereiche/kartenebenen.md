@@ -165,6 +165,15 @@ and the client's own map definitions:
   (`llb.catalogue.milestones`): kind, DE/EN/FR name and every placement with
   region, cell, coordinate and content layer. The two own switches read it;
   the raw export in `lotro-data` stays an input and is not changed.
+  `LLB_CATALOGUE` selects the catalogue folder, and since the 2026-12-15
+  build `dungeons.json` from the same folder supplies the required trait of
+  an interior (`requires.name`); its cleaned localized name is written as
+  `d`: room id → trait name in `web/kartenebenen-<lang>.js`. The interior map
+  header then adds `Erfordert: <Trait>` / `Requires: <Trait>` /
+  `Requiert : <Trait>` (`app.ebene_innenkarte_erfordert`). Rooms without a
+  recorded trait stay without that line. Build of 15.12.2026: 117 room
+  requirements; 3,825,297 points on 1,237 maps with 22,292 kinds, 1,089 rooms
+  with picture and name.
 - `tools/zonen.py` — which room a marker's `parentZoneId` belongs to and where
   its point sits on the picture, from the same neutral room frames.
 
@@ -178,7 +187,7 @@ Output, all generated and outside the repository (`.gitignore`):
 
 | File | Content |
 | --- | --- |
-| `web/kartenebenen-<lang>.js` | layer list `e`, kind names `k`, per map the point numbers `m`, interior-to-exterior links `u`, room map ids `i`, room names `r` |
+| `web/kartenebenen-<lang>.js` | layer list `e`, kind names `k`, per map the point numbers `m`, interior-to-exterior links `u`, room map ids `i`, room names `r`, required trait names `d` |
 | `web/kartenebenen-uebersicht.js` | the landscape map numbers only, without the 22.000 kind names (10 KB) |
 | `web/kartenebenen/<map>-<layer>.js` | the points of one layer on one map |
 | `daten/kartenebenen/` | the same points as plain JSON |

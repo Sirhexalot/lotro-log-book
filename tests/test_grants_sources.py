@@ -1,5 +1,6 @@
 """Honor-page sources match the catalogue's grants edges; recipe links are complete."""
 import json
+import os
 import re
 import sys
 import unittest
@@ -10,7 +11,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT))
 from build_php_data import title_grants, virtue_grants  # noqa: E402
 
-CATALOGUE = Path.home() / '.cache' / 'llb-catalogue'
+CATALOGUE = Path(os.environ.get('LLB_CATALOGUE')
+                 or Path.home() / '.cache' / 'llb-catalogue')
 
 
 def assignment(path, variable):

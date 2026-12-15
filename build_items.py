@@ -123,7 +123,9 @@ def seltenheit(wert):
 
 def leeres_item():
     return {'n': {}, 'q': None, 'l': None, 'b': None, 'bm': None, 'kat': None, 'slot': None,
-            'sub': None, 'ic': None, 'w': {}, 'quellen': [], 'rezepte': [], 'herstellung': [],
+            'sub': None, 'ic': None, 'val': None, 'icl': None, 'icb': None,
+            'ics': None, 'icu': None,
+            'w': {}, 'quellen': [], 'rezepte': [], 'herstellung': [],
             'zutat': [], 'verwendung': [], 'vor': [], 'haendler': [], 'tausch': []}
 
 
@@ -403,6 +405,18 @@ def baue():
         symbol = eintrag.get('icon')
         if symbol:
             e['ic'] = int(symbol)
+        # 2026-12-15 catalogue: vendor value in copper, localized item class
+        # and the icon background layer the client composes behind the symbol.
+        if isinstance(eintrag.get('value'), int) and not isinstance(eintrag.get('value'), bool):
+            e['val'] = eintrag['value']
+        klasse = eintrag.get('item_class_label')
+        if isinstance(klasse, dict) and any(klasse.values()):
+            e['icl'] = {sprache: klasse.get(sprache) or klasse.get('en') or klasse.get('de') or ''
+                        for sprache in SPRACHEN if klasse.get(sprache) or klasse.get('en') or klasse.get('de')}
+        for feld, kurz in (('icon_background', 'icb'), ('icon_shadow', 'ics'),
+                           ('icon_underlay', 'icu')):
+            if eintrag.get(feld):
+                e[kurz] = int(eintrag[feld])
         # Items that only a barter source knows have no equipment record: the
         # page and the search still need their category, slot, quality and level.
         if not e.get('kat'):

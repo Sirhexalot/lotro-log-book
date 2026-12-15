@@ -314,10 +314,13 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
 
     requirements = {'level': quest.get('vl'), 'all': [], 'one': [], 'extra': bool(quest.get('vb'))}
     facts = []
-    if quest.get('shareable'):
-        facts.append({'label': w['shareable'], 'text': w['yes']})
-    if quest.get('raid'):
-        facts.append({'label': w['raid'], 'text': w['yes']})
+    for key in ('shareable', 'raid', 'contains_instance_quest',
+                'can_bestow_inside_instance', 'show_raid_in_journal', 'auto_share'):
+        if quest.get(key) and w.get(key):
+            facts.append({'label': w[key], 'text': w['yes']})
+    if quest.get('pay_to_repeat_cost') and w.get('pay_to_repeat_cost'):
+        facts.append({'label': w['pay_to_repeat_cost'],
+                      'text': str(quest['pay_to_repeat_cost'])})
     for entry in rel.get('requires') or []:
         requirements['all'].append({'url': route(lang, 'q', entry['id']), 'text': entry['name']})
     for entry in rel.get('requires_one') or []:
@@ -724,7 +727,7 @@ def honor_view(builder: ViewBuilder, art: str, entry: dict) -> dict:
                         'kind': kind, 'level': stufe})
     from titelarten import label as titelart
     arten = [titelart(kind, lang) for kind in (entry.get('k') or [])]
-    return {
+    page = {
         'kind': art,
         'id': entry.get('i') or entry.get('id') or '',
         'name': name,
@@ -734,6 +737,23 @@ def honor_view(builder: ViewBuilder, art: str, entry: dict) -> dict:
         'ranked': bool(re.search(r'\bRANK\b|\bNAME\b|\bSURNAME\b', name)),
         'seo': seo.honor(lang, name=name, art=art, sources=sources),
     }
+    if art == 'title':
+        if entry.get('pl') in ('before', 'after'):
+            page['placement'] = entry['pl']
+    else:
+        beschreibung = entry.get('d') or {}
+        if isinstance(beschreibung, dict):
+            text = (beschreibung.get(lang) or beschreibung.get('en')
+                    or beschreibung.get('de') or '')
+            if text:
+                page['description'] = text
+        if entry.get('mr') is not None:
+            page['max_rank'] = entry['mr']
+        if entry.get('ml') is not None:
+            page['min_level'] = entry['ml']
+        if entry.get('ic') is not None:
+            page['symbol'] = entry['ic']
+    return page
 
 
 # --- Fraktionen und Landmarken -----------------------------------------
@@ -1063,6 +1083,11 @@ def recipe_view(builder: ViewBuilder, row: list, ohne_herkunft=None,
         'chance': row[12] if len(row) > 12 and row[12] else None,
         # The generator prints the stored float as-is ("7.0 s").
         'time': str(row[13]) if len(row) > 13 and row[13] else None,
+        # 2026-12-15 catalogue fields; None on an older web data stand.
+        'xp': row[22] if len(row) > 22 and row[22] is not None else None,
+        'guild': row[23] if len(row) > 23 and row[23] is not None else None,
+        'one_time': row[24] if len(row) > 24 and row[24] is not None else None,
+        'facility': row[25] if len(row) > 25 and row[25] else None,
         'craft_url': app_url(lang, 'handwerk'),
         'crumb_profession': {'text': profession_name, 'url': beruf_url(lang, profession)},
         'seo': seo.recipe(lang, name=row[0], profession=profession_name,
@@ -2041,6 +2066,32 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
                 if kurven:
                     vergleich['kurven'] = kurven
 
+    item_class = item.get('icl') or {}
+    item_class_label = ''
+    if isinstance(item_class, dict):
+        item_class_label = (item_class.get(lang) or item_class.get('en')
+                            or item_class.get('de') or '')
+    elif isinstance(item_class, str):
+        item_class_label = item_class
+    value_text = ''
+    value_copper = item.get('val')
+    if isinstance(value_copper, int) and not isinstance(value_copper, bool) and value_copper > 0:
+        gold, rest = divmod(value_copper, 10000)
+        silver, copper = divmod(rest, 100)
+        teile = []
+        if gold:
+            teile.append('%s %s' % (gold, w['gold']))
+        if silver:
+            teile.append('%s %s' % (silver, w['silver']))
+        if copper:
+            teile.append('%s %s' % (copper, w['copper']))
+        value_text = ' '.join(teile)
+    item_facts = []
+    if item_class_label:
+        item_facts.append({'label': w['item_class'], 'text': item_class_label})
+    if value_text:
+        item_facts.append({'label': w['value'], 'text': value_text})
+
     quality_text = ctx.label('quality', quality) if quality else ''
     seo_block = seo.item(
         lang, name=name, quality=quality_text, category=eyebrow,
@@ -2058,6 +2109,7 @@ def item_view(builder: ViewBuilder, ctx: ItemContext, ident: str, item: dict,
         'eyebrow': eyebrow,
         'head_class': ('q%d' % QUALITY_NUMBER.get(quality, 0)) if quality else '',
         'chips': chips,
+        'item_facts': item_facts,
         'description': description,
         'armour': armour,
         'slot': slot,

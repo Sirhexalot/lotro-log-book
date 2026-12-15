@@ -32,7 +32,7 @@
                 <tbody>
                 {% for row in bosses %}
                     <tr role="row">
-                        <td role="cell"><a class="gs-zeile" href="{{ row.url }}"><span class="mql-row-icon mql-row-icon-entity">{{ symbol('instance') }}</span><span class="gs-name">{{ row.name }}</span>{% if row.meta %}<span class="gs-meta">{{ row.meta }}</span>{% endif %}</a></td>
+                        <td role="cell"><a class="gs-zeile" href="{{ row.url }}"><span class="mql-row-icon mql-row-icon-entity">{{ symbol('instance') }}</span><span class="gs-name">{{ row.name }}</span>{% if row.meta %}<span class="gs-meta">{{ row.meta }}</span>{% endif %}{% if row.details|default([]) %}<span class="gs-meta">{{ row.details|join(' · ') }}</span>{% endif %}</a></td>
                         <td role="cell"><a href="{{ row.url }}">{{ row.instance_name }}</a></td>
                     </tr>
                 {% else %}

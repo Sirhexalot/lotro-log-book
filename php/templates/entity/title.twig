@@ -8,7 +8,7 @@
 {% block inhalt %}
 <article class="title-detail entity-detail-layout">
 {{ include('entity/_heading.twig') }}
-{% if page.categories|default([]) %}<ul class="katalog-metazeile katalog-chips">{% for kategorie in page.categories %}<li class="katalog-chip">{{ kategorie }}</li>{% endfor %}</ul>{% endif %}
+{% if page.categories|default([]) or page.placement %}<ul class="katalog-metazeile katalog-chips">{% for kategorie in page.categories|default([]) %}<li class="katalog-chip">{{ kategorie }}</li>{% endfor %}{% if page.placement %}<li class="katalog-chip">{{ t('word.placement') }}: {{ t(page.placement == 'before' ? 'word.placement_before' : 'word.placement_after') }}</li>{% endif %}</ul>{% endif %}
 
 {% set aus_aufgaben = page.sources|default([])|filter(quelle => quelle.kind|default('') == 'q') %}
 {% set aus_taten = page.sources|default([])|filter(quelle => quelle.kind|default('') == 'd') %}

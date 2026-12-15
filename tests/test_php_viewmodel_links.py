@@ -51,11 +51,25 @@ class ViewModelLinksTest(unittest.TestCase):
         quest = next(row for row in self.model['quests'])
         # The data may already carry these flags; the control is the function's
         # condition, so the base row is cleared first.
-        basis = {key: value for key, value in quest.items() if key not in ('shareable', 'raid')}
+        flags = ('shareable', 'raid', 'contains_instance_quest',
+                 'can_bestow_inside_instance', 'show_raid_in_journal',
+                 'auto_share', 'pay_to_repeat_cost')
+        basis = {key: value for key, value in quest.items() if key not in flags}
         page = quest_view(self.builder, dict(basis, rel=self.relations[quest['i']],
                                              shareable=True, raid=True))
         self.assertEqual([row['label'] for row in page['facts']], ['Teilbar', 'Schlachtzug'])
         self.assertEqual([row['text'] for row in page['facts']], ['Ja', 'Ja'])
+        full = quest_view(self.builder, dict(
+            basis, rel=self.relations[quest['i']],
+            shareable=True, raid=True, contains_instance_quest=True,
+            can_bestow_inside_instance=True, show_raid_in_journal=True,
+            auto_share=True, pay_to_repeat_cost=5))
+        self.assertEqual([row['label'] for row in full['facts']], [
+            'Teilbar', 'Schlachtzug', 'Enthält Instanzaufgabe',
+            'In Instanz annehmbar', 'Im Schlachtzug-Journal',
+            'Automatisch teilen', 'Kosten für sofortige Wiederholung'])
+        self.assertEqual([row['text'] for row in full['facts']],
+                         ['Ja', 'Ja', 'Ja', 'Ja', 'Ja', 'Ja', '5'])
         without = quest_view(self.builder, dict(basis, rel=self.relations[quest['i']]))
         self.assertEqual(without['facts'], [])
 
@@ -69,14 +83,29 @@ class ViewModelLinksTest(unittest.TestCase):
         self.assertEqual(text('fr', 'word.shareable'), 'Partageable')
         self.assertEqual(text('fr', 'word.raid'), 'Raid')
         self.assertEqual(text('fr', 'word.yes'), 'Oui')
+        for key in ('contains_instance_quest', 'can_bestow_inside_instance',
+                    'show_raid_in_journal', 'auto_share', 'pay_to_repeat_cost'):
+            for lang in ('de', 'en', 'fr'):
+                self.assertTrue(text(lang, 'word.' + key), (lang, key))
 
     def test_catalogue_flags_reach_web_record(self):
         source = {'id': '00000001', 'name': 'Example', 'level': None, 'path': [],
-                  'shareable': True, 'raid': True}
-        self.assertEqual({key: record(source)[key] for key in ('shareable', 'raid')},
-                         {'shareable': True, 'raid': True})
-        source['shareable'] = False
-        self.assertEqual(record(source).get('shareable'), None)
+                  'shareable': True, 'raid': True,
+                  'contains_instance_quest': True,
+                  'can_bestow_inside_instance': True,
+                  'show_raid_in_journal': True, 'auto_share': True,
+                  'pay_to_repeat_cost': 3}
+        record_out = record(source)
+        expected = ('shareable', 'raid', 'contains_instance_quest',
+                    'can_bestow_inside_instance', 'show_raid_in_journal',
+                    'auto_share')
+        self.assertEqual({key: record_out[key] for key in expected},
+                         {key: True for key in expected})
+        self.assertEqual(record_out['pay_to_repeat_cost'], 3)
+        source.update({key: False for key in expected})
+        source.pop('pay_to_repeat_cost')
+        self.assertEqual({key: record(source).get(key) for key in expected},
+                         {key: None for key in expected})
 
 
 if __name__ == '__main__':

@@ -25,7 +25,12 @@ KATALOG = Path(os.environ.get('LLB_CATALOGUE')
 SPRACHEN = ('de', 'en', 'fr')
 
 # readable catalogue field -> short web key; booleans arrive as 1
-BOOLEAN_FLAGS = (('daily_reset', 'dy'), ('session_play', 'x'), ('instance', 'ix'))
+BOOLEAN_FLAGS = (('daily_reset', 'dy'), ('session_play', 'x'), ('instance', 'ix'),
+                 ('shareable', 'shareable'), ('raid', 'raid'),
+                 ('contains_instance_quest', 'contains_instance_quest'),
+                 ('can_bestow_inside_instance', 'can_bestow_inside_instance'),
+                 ('show_raid_in_journal', 'show_raid_in_journal'),
+                 ('auto_share', 'auto_share'))
 
 
 def load(path):
@@ -78,6 +83,9 @@ class FlagHandoverTest(unittest.TestCase):
                 for readable, short in BOOLEAN_FLAGS:
                     self.assertEqual(bool(row.get(short)), bool(source.get(readable)),
                                      '%s %s: %s' % (lang, ident, readable))
+                self.assertEqual(row.get('pay_to_repeat_cost') or 0,
+                                 source.get('pay_to_repeat_cost') or 0,
+                                 '%s %s: pay_to_repeat_cost' % (lang, ident))
                 # technical is a real boolean: one_time() checks `is True`,
                 # relevant() checks `=== true`.
                 self.assertEqual('technical' in row, bool(source.get('technical')),
@@ -90,7 +98,12 @@ class FlagHandoverTest(unittest.TestCase):
         from tools.catalogue_reader import records
         entry = {'id': '70000001', 'name': 'Probe', 'level': 5, 'path': [],
                  'repeatable': -1, 'daily_reset': True, 'session_play': True,
-                 'instance': True, 'technical': True}
+                 'instance': True, 'technical': True,
+                 'shareable': True, 'raid': True,
+                 'contains_instance_quest': True,
+                 'can_bestow_inside_instance': True,
+                 'show_raid_in_journal': True, 'auto_share': True,
+                 'pay_to_repeat_cost': 5}
         catalogue = {'quests': {'de': [entry,
                                        dict(entry, id='70000002', hidden=True)]}}
         rows = records(catalogue, {}, 'de', 'aufgaben')
@@ -99,6 +112,7 @@ class FlagHandoverTest(unittest.TestCase):
         self.assertEqual(row['rp'], -1)
         for _, short in BOOLEAN_FLAGS:
             self.assertEqual(row[short], 1, short)
+        self.assertEqual(row['pay_to_repeat_cost'], 5)
         self.assertIs(row['technical'], True)
 
     def test_adventure_rows_are_all_one_time(self):

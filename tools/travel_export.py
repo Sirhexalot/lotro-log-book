@@ -16,6 +16,7 @@ Output: one compact JSON per language in the website's `daten/` folder.
 """
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 
@@ -25,6 +26,8 @@ ZUSATZ = re.compile(r'\s*[-–]\s*(Schiffsreise|Boat|Trajet maritime)$', re.I)
 
 
 DATEN_NEUTRAL = Path('/Users/adrian/Developer/Lotro/lotro-data')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE',
+                              Path.home() / '.cache' / 'llb-catalogue'))
 AREAS = DATEN_NEUTRAL / 'full-dat-en-de-fr-2026-11-03/areas.json'
 
 
@@ -148,6 +151,10 @@ def strecken(daten, ziel_map):
                 'art': route.get('mode') or None,
                 'segmente': route.get('segments') or 0,
                 'dauer': None,
+                # 2026-12-15 catalogue: explicit flags from the destination.
+                'schnell': route.get('swift') if 'swift' in route else None,
+                'papier': (route.get('paper_items')
+                           if 'paper_items' in route else None),
             })
     return ergebnis
 
@@ -252,7 +259,10 @@ def reise_skills(sprache, stationen_en=None):
 def baue(lore, ziel_ordner):
     ziel_ordner = Path(ziel_ordner)
     ziel_ordner.mkdir(parents=True, exist_ok=True)
-    daten = lade_neutral(DATEN_NEUTRAL / 'travel.json')
+    travel_path = KATALOG / 'travel.json'
+    if not travel_path.is_file():
+        travel_path = DATEN_NEUTRAL / 'travel.json'
+    daten = lade_neutral(travel_path)
     ziel_map = ziele(daten)
     knoten_map = knoten(daten, ziel_map)
     strecken_map = strecken(daten, ziel_map)
@@ -351,7 +361,11 @@ def baue(lore, ziel_ordner):
                     continue          # a destination without a place on the map
                 if nach == von:
                     continue
-                schnell = bool(ziel_map[s['ziel']]['schnell']) or bool(SCHNELL.search(s['name'] or ''))
+                if s.get('schnell') is not None:
+                    schnell = bool(s['schnell'])
+                else:
+                    schnell = (bool(ziel_map[s['ziel']]['schnell'])
+                               or bool(SCHNELL.search(s['name'] or '')))
                 # One leg per counter: two counters at the same place may sell
                 # the same destination at different prices.
                 schluessel = (von, nach, schnell, kid)
@@ -369,6 +383,8 @@ def baue(lore, ziel_ordner):
                     'ruf': s['ruf'],
                     'art': s['art'],
                     'dauer': s['dauer'],
+                    'papier': (bool(s.get('papier'))
+                               if s.get('papier') is not None else None),
                     'anbieter': kid,
                 })
         skills = []

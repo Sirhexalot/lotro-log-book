@@ -1,14 +1,17 @@
 # Hobby find areas and the hobby pages
 
-Status 11.12.2026. Data basis: client patch of 09.12.2026 (catalogue build
-2026-12-09). Item sources and both hobby pages are built and tested; the release
-follows with the next upload.
+Status 15.12.2026. Data basis: published catalogue build 2026-12-15 (client
+patch of 09.12.2026); the hobby fields are unchanged and the data run was
+repeated against the new catalogue. Item sources and both hobby pages are built
+and tested.
 
 ## Data
 
-`tools/build_hobbys.py` reads `~/.cache/llb-catalogue/hobbies.json` (from
-`llb.catalogue.hobbies`) plus `catalogue.json` (area tree) and
-`daten/karten.json` and writes `daten/hobbys.json`:
+`tools/build_hobbys.py` reads `hobbies.json` from the neutral catalogue
+(`LLB_CATALOGUE`, default `~/.cache/llb-catalogue`) plus `catalogue.json` (area
+tree) and `daten/karten.json` and writes `daten/hobbys.json`. The published
+build of 15 December 2026 keeps the same two hobbies, 580 items and 80 areas;
+the builder follows `LLB_CATALOGUE` like the other catalogue readers:
 
 - `hobbys`: the two hobbies with name, description, minimum level, icon and the
   five titles with the proficiency each needs;
