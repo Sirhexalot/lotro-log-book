@@ -375,8 +375,9 @@
 		return nachId[id] ? nachId[id].n : id;
 	}
 
-	/** Who sells this leg: only named when the place has several counters. */
+	/** Who sells this leg: the route's masters, else the counter at a shared place. */
 	function anbieterName(kante) {
+		if (kante.meister && kante.meister.length) { return kante.meister.join(', '); }
 		var ort = nachId[kante.von];
 		if (!kante.anbieter || !ort || !ort.anbieter) { return null; }
 		var namen = [];

@@ -39,17 +39,17 @@
 			handwerk: 'handwerk/rezepte', reise: 'reise', ruf: 'ruf', belohnungen: 'belohnungen',
 			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback', chat: 'im-chat',
 			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber',
-			vorkommen: 'vorkommen', kampfgruppen: 'kampfgruppen' },
+			vorkommen: 'vorkommen', kampfgruppen: 'kampfgruppen', housing: 'haus' },
 		en: { start: '', karte: 'map', finden: 'find', 'finden-taten': 'find/deeds', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
 			handwerk: 'crafting/recipes', reise: 'travel', ruf: 'reputation', belohnungen: 'rewards',
 			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback', chat: 'in-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor',
-			vorkommen: 'resources', kampfgruppen: 'warbands' },
+			vorkommen: 'resources', kampfgruppen: 'warbands', housing: 'housing' },
 		fr: { start: '', karte: 'carte', finden: 'trouver', 'finden-taten': 'trouver/prouesses', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
 			handwerk: 'artisanat/recettes', reise: 'voyage', ruf: 'reputation', belohnungen: 'recompenses',
 			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour', chat: 'dans-le-chat',
 			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller',
-			vorkommen: 'ressources', kampfgruppen: 'troupes-de-guerre' }
+			vorkommen: 'ressources', kampfgruppen: 'troupes-de-guerre', housing: 'maison' }
 	};
 	function app(seite) {
 		var teil = (APP[sprache] || {})[seite];
@@ -73,13 +73,13 @@
 	// Four families, plus the site-wide feedback destination.
 	var SEGMENT = {
 		de: { gegenstand: 'gegenstand', beruf: 'beruf', titel: 'titel', tugend: 'tugend', set: 'set',
-			auftraggeber: 'auftraggeber', vendor: 'haendler', reittier: 'reittier',
+			auftraggeber: 'auftraggeber', vendor: 'haendler', reittier: 'reittier', hobby: 'hobby',
 			landmarke: 'landmarke', fraktion: 'fraktion', tausch: 'tausch' },
 		en: { gegenstand: 'item', beruf: 'profession', titel: 'title', tugend: 'virtue', set: 'set',
-			auftraggeber: 'quest-giver', vendor: 'vendor', reittier: 'mount',
+			auftraggeber: 'quest-giver', vendor: 'vendor', reittier: 'mount', hobby: 'hobby',
 			landmarke: 'landmark', fraktion: 'faction', tausch: 'barter' },
 		fr: { gegenstand: 'objet', beruf: 'metier', titel: 'titre', tugend: 'vertu', set: 'ensemble',
-			auftraggeber: 'donneur-de-quete', vendor: 'marchand', reittier: 'monture',
+			auftraggeber: 'donneur-de-quete', vendor: 'marchand', reittier: 'monture', hobby: 'passe-temps',
 			landmarke: 'site', fraktion: 'faction', tausch: 'troc' }
 	}[sprache] || {};
 	function pfad(art) { return '/' + sprache + '/' + (SEGMENT[art] || art) + '/'; }
@@ -96,6 +96,7 @@
 			{ seite: 'reise', href: app('reise'), text: t('menue_reise'), desc: 'd_reise' },
 			{ seite: 'auftraggeber', href: pfad('auftraggeber'), text: t('menue_auftraggeber'), desc: 'd_auftraggeber' },
 			{ seite: 'landmarke', href: pfad('landmarke'), text: t('menue_landmarken'), desc: 'd_landmarken' },
+			{ seite: 'housing', href: app('housing'), text: t('menue_haeuser'), desc: 'd_haeuser' },
 			{ seite: 'fraktion', href: pfad('fraktion'), text: t('menue_fraktionen'), desc: 'd_fraktionen' },
 			{ seite: 'klassen', href: app('klassen'), text: t('menue_klassen'), desc: 'd_klassen' }] },
 		{ key: 'gegenstaende', text: t('nav_gegenstaende'), tab: [
@@ -110,6 +111,7 @@
 			{ seite: 'titel', href: pfad('titel'), text: t('menue_titel'), desc: 'd_titel' },
 			{ seite: 'tugend', href: pfad('tugend'), text: t('menue_tugenden'), desc: 'd_tugend' },
 			{ seite: 'reittier', href: pfad('reittier'), text: t('menue_reittiere'), desc: 'd_reittiere' },
+			{ seite: 'hobby', href: pfad('hobby'), text: t('menue_hobbys'), desc: 'd_hobbys' },
 			{ seite: 'ruf', href: app('ruf'), text: t('menue_ruf'), desc: 'd_ruf' }] },
 		{ key: 'charakter', text: t('nav_charakter'), tab: [
 			{ seite: 'abenteuer', href: app('adventures'), text: t('menue_abenteuer'), desc: 'd_abenteuer' },
@@ -120,10 +122,10 @@
 	// Which family the current page belongs to.
 	var ZUORDNUNG = { karte: 'aufgaben', finden: 'aufgaben', 'finden-taten': 'aufgaben', taten: 'aufgaben', kampfgruppen: 'aufgaben',
 		instanzen: 'aufgaben', bosses: 'aufgaben',
-		reise: 'welt', auftraggeber: 'welt', landmarke: 'welt', fraktion: 'welt', klassen: 'welt',
+		reise: 'welt', auftraggeber: 'welt', landmarke: 'welt', housing: 'welt', fraktion: 'welt', klassen: 'welt',
 		gegenstand: 'gegenstaende', vendor: 'gegenstaende', tausch: 'gegenstaende', vorkommen: 'gegenstaende',
 		handwerk: 'gegenstaende', beruf: 'gegenstaende', set: 'gegenstaende',
-		belohnungen: 'belohnungen', titel: 'belohnungen', tugend: 'belohnungen', reittier: 'belohnungen', ruf: 'belohnungen',
+		belohnungen: 'belohnungen', titel: 'belohnungen', tugend: 'belohnungen', reittier: 'belohnungen', hobby: 'belohnungen', ruf: 'belohnungen',
 		abenteuer: 'charakter', spielstand: 'charakter', import: 'charakter', plugin: 'charakter',
 		ratgeber: 'charakter' };
 	var familie = seite === 'feedback' ? '' : (ZUORDNUNG[seite] || 'welt');

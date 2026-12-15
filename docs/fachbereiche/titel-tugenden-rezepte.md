@@ -34,9 +34,15 @@ virtue page shows the description and the facts `Benötigt Stufe` and
 shared entity header symbol. Old catalogues without these fields still build
 the source lists without inventing values.
 
-Recipes carry four additional fields in `web/rezepte-<lang>.js` and
+Recipes carry five additional fields in `web/rezepte-<lang>.js` and
 `tools/php_viewmodel.recipe_view`: experience (`xp`), guild recipe (`guild`),
-one-time recipe (`one_time`) and facility/maker (`facility`). The recipe page
-lists them in its classification block; booleans show `Ja`/`Nein`, missing
-values are omitted. The recipe tests (`tests/test_katalog_20261215.py`) check
-the 26-column payload and all three languages.
+one-time recipe (`one_time`), facility/maker (`facility`) and cooldown
+(`cooldown`, seconds from the client's cooldown table: 2,262 recipes with
+64,800, 237,600 or 583,200 s). The recipe page lists them in its classification
+block; booleans show `Ja`/`Nein`, missing values are omitted, and the cooldown
+is formatted as whole days and hours (for example `2 Tage 18 Stunden`).
+`build_titel.py` also carries each title's localized client `template` as
+`tpl` when merged records agree; title pages show it as a `Titelvorlage` fact
+and derive the ranked note from the template. The recipe tests
+(`tests/test_katalog_20261215.py`) check the 27-column payload and all three
+languages.

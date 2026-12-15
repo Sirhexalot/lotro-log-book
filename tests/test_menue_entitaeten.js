@@ -19,6 +19,7 @@ const eintraege = [
 	{ key: 'set', texte: 'menue_sets', desc: 'd_sets', href: '/de/set/' },
 	{ key: 'vorkommen', texte: 'menue_vorkommen', desc: 'd_vorkommen', href: '/de/vorkommen/' },
 	{ key: 'mount', texte: 'menue_reittiere', desc: 'd_reittiere', href: '/de/reittier/' },
+	{ key: 'housing', texte: 'menue_haeuser', desc: 'd_haeuser', href: '/de/haus/' },
 ];
 
 for (const eintrag of eintraege) {
@@ -52,6 +53,9 @@ assert.match(menue, /seite:\s*'vendor'[^}]*pfad\('vendor'\)/, 'Menüeintrag Hän
 assert.match(menue, /vendor:\s*'gegenstaende'/, 'Händler ist keiner Familie zugeordnet');
 assert.match(menue, /seite:\s*'giver'|seite:\s*'auftraggeber'/, 'Auftraggeber fehlt im Clientmenü');
 assert.match(menue, /reittier:\s*'reittier'/, 'Segment für Reittiere fehlt');
+assert.match(menue, /housing:\s*'(haus|housing|maison)'/, 'Segment für Häuser fehlt');
+assert.match(menue, /seite:\s*'housing'[^}]*app\('housing'\)/, 'Menüeintrag Häuser fehlt');
+assert.match(menue, /housing:\s*'welt'/, 'Häuser ist keiner Familie zugeordnet');
 assert.match(menue, /seite:\s*'reittier'[^}]*pfad\('reittier'\)/, 'Menüeintrag Reittiere fehlt');
 assert.match(menue, /reittier:\s*'belohnungen'/, 'Reittiere ist keiner Familie zugeordnet');
 console.log('Menü: Server- und Clientmenü führen dieselben Entitäten.');

@@ -1,6 +1,7 @@
 {% extends 'layout.twig' %}
 {% import 'entity/_result_row.twig' as result %}
 {% import 'components/reiter.twig' as reiter %}
+{% import 'components/fakten.twig' as fakten %}
 
 {# Title page: the title kind and the tasks that award it. No description and
    no invented facts; a title without a source keeps its kind as the only
@@ -9,6 +10,9 @@
 <article class="title-detail entity-detail-layout">
 {{ include('entity/_heading.twig') }}
 {% if page.categories|default([]) or page.placement %}<ul class="katalog-metazeile katalog-chips">{% for kategorie in page.categories|default([]) %}<li class="katalog-chip">{{ kategorie }}</li>{% endfor %}{% if page.placement %}<li class="katalog-chip">{{ t('word.placement') }}: {{ t(page.placement == 'before' ? 'word.placement_before' : 'word.placement_after') }}</li>{% endif %}</ul>{% endif %}
+{% if page.template %}
+<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('word.title_template') }}</h2>{{ fakten.liste([{'label': t('word.title_template'), 'text': page.template}]) }}</section>
+{% endif %}
 
 {% set aus_aufgaben = page.sources|default([])|filter(quelle => quelle.kind|default('') == 'q') %}
 {% set aus_taten = page.sources|default([])|filter(quelle => quelle.kind|default('') == 'd') %}

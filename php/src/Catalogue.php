@@ -49,7 +49,7 @@ final class Catalogue
                    'landmarks' => 'landmarke', 'vendors' => 'haendler', 'barter' => 'tausch', 'vorkommen' => 'vorkommen', 'titles' => 'titel', 'factions' => 'fraktion', 'instances' => 'instanz',
                   'bosses' => 'boss',
                   'adventures' => 'abenteuer', 'ratgeber' => 'ratgeber', 'chat' => 'im-chat', 'mounts' => 'reittier', 'hobbys' => 'hobby',
-                   'kampfgruppen' => 'kampfgruppen'],
+                   'kampfgruppen' => 'kampfgruppen', 'housing' => 'haus'],
         'en' => ['start' => '', 'karte' => 'map', 'finden' => 'find', 'finden-taten' => 'find/deeds', 'taten' => 'map/deeds',
                  'gegenstandssuche' => 'item-search', 'handwerk' => 'crafting/recipes',
                  'reise' => 'travel', 'ruf' => 'reputation', 'belohnungen' => 'rewards',
@@ -59,7 +59,7 @@ final class Catalogue
                    'landmarks' => 'landmark', 'vendors' => 'vendor', 'barter' => 'barter', 'vorkommen' => 'resources', 'titles' => 'title', 'factions' => 'faction', 'instances' => 'instance',
                   'bosses' => 'bosses',
                   'adventures' => 'adventure', 'ratgeber' => 'advisor', 'chat' => 'in-chat', 'mounts' => 'mount', 'hobbys' => 'hobby',
-                   'kampfgruppen' => 'warbands'],
+                   'kampfgruppen' => 'warbands', 'housing' => 'housing'],
         'fr' => ['start' => '', 'karte' => 'carte', 'finden' => 'trouver', 'finden-taten' => 'trouver/prouesses', 'taten' => 'carte/prouesses',
                  'gegenstandssuche' => 'recherche-objets', 'handwerk' => 'artisanat/recettes',
                  'reise' => 'voyage', 'ruf' => 'reputation', 'belohnungen' => 'recompenses',
@@ -69,7 +69,7 @@ final class Catalogue
                    'landmarks' => 'site', 'vendors' => 'marchand', 'barter' => 'troc', 'vorkommen' => 'ressources', 'titles' => 'titre', 'factions' => 'faction', 'instances' => 'instance',
                   'bosses' => 'bosses',
                   'adventures' => 'aventure', 'ratgeber' => 'conseiller', 'chat' => 'dans-le-chat', 'mounts' => 'monture', 'hobbys' => 'passe-temps',
-                   'kampfgruppen' => 'troupes-de-guerre'],
+                   'kampfgruppen' => 'troupes-de-guerre', 'housing' => 'maison'],
     ];
 
     private array $labels;

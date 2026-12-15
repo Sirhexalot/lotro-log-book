@@ -132,32 +132,50 @@ def vertreter_fuer(knoten_map, positionen, netz=()):
 
 
 def strecken(daten, ziel_map):
-    """Routes grouped by node, with the price the node sells them for."""
+    """Routes grouped by selling node, with the price and sellers.
+
+    The 2026-12-15 catalogue names every selling node explicitly in
+    ``sold_by`` and the travel NPCs in ``masters``. A route sold at several
+    counters becomes one entry per counter, so the planner never assigns it
+    to only the last node. Older data without the top-level ``routes`` table
+    falls back to the per-node route lists.
+    """
+    def eintrag(route):
+        ziel = route.get('destination')
+        if not ziel:
+            treffer = [z['id'] for z in ziel_map.values()
+                       if z['name'] == (route.get('name') or {}).get('en')]
+            ziel = treffer[0] if len(treffer) == 1 else None
+        return {
+            'ziel': str(ziel) if ziel else None,
+            'name': (route.get('name') or {}).get('en') or '',
+            'kosten': route.get('cost'),
+            'stufe': route.get('min_level'),
+            'quest': (route.get('required_quest') or '').split(';')[0] or None,
+            'ruf': route.get('required_faction') or None,
+            'art': route.get('mode') or None,
+            'segmente': route.get('segments') or 0,
+            'dauer': None,
+            # 2026-12-15 catalogue: explicit flags from the destination.
+            'schnell': route.get('swift') if 'swift' in route else None,
+            'papier': (route.get('paper_items')
+                       if 'paper_items' in route else None),
+            'verkauft': [str(x) for x in route.get('sold_by') or []],
+            'meister': [str(x) for x in route.get('masters') or []],
+        }
+
     ergebnis = {}
+    verkauf = daten.get('routes')
+    if isinstance(verkauf, dict) and verkauf:
+        for route in verkauf.values():
+            seller = [str(x) for x in route.get('sold_by') or []]
+            for kid in seller:
+                ergebnis.setdefault(kid, []).append(eintrag(route))
+        return ergebnis
     for kid, node in daten['nodes'].items():
         for route in node.get('routes') or []:
-            ziel = route.get('destination')
-            if not ziel:
-                treffer = [z['id'] for z in ziel_map.values()
-                           if z['name'] == (route['name'] or {}).get('en')]
-                ziel = treffer[0] if len(treffer) == 1 else None
-            ergebnis.setdefault(kid, []).append({
-                'ziel': str(ziel) if ziel else None,
-                'name': (route['name'] or {}).get('en') or '',
-                'kosten': route.get('cost'),
-                'stufe': route.get('min_level'),
-                'quest': (route.get('required_quest') or '').split(';')[0] or None,
-                'ruf': route.get('required_faction') or None,
-                'art': route.get('mode') or None,
-                'segmente': route.get('segments') or 0,
-                'dauer': None,
-                # 2026-12-15 catalogue: explicit flags from the destination.
-                'schnell': route.get('swift') if 'swift' in route else None,
-                'papier': (route.get('paper_items')
-                           if 'paper_items' in route else None),
-            })
+            ergebnis.setdefault(kid, []).append(eintrag(route))
     return ergebnis
-
 
 def orte(daten):
     """Where every travel NPC stands: node -> list of places.
@@ -263,6 +281,7 @@ def baue(lore, ziel_ordner):
     if not travel_path.is_file():
         travel_path = DATEN_NEUTRAL / 'travel.json'
     daten = lade_neutral(travel_path)
+    npcs = {str(ident): npc for ident, npc in (daten.get('npcs') or {}).items()}
     ziel_map = ziele(daten)
     knoten_map = knoten(daten, ziel_map)
     strecken_map = strecken(daten, ziel_map)
@@ -372,7 +391,21 @@ def baue(lore, ziel_ordner):
                 if schluessel in gesehen:
                     continue
                 gesehen.add(schluessel)
-                strecken_liste.append({
+                # The route's `masters` name the NPCs at the selling nodes.
+                # Keep only masters whose own node is this counter; a route
+                # sold by several nodes therefore names the seller at this
+                # station, not every seller everywhere.
+                meister = []
+                for mid in s.get('meister') or []:
+                    npc = npcs.get(str(mid)) or {}
+                    if str(npc.get('node') or '') != str(kid):
+                        continue
+                    nr = npc.get('name') or {}
+                    name_npc = (nr.get(sprache) or nr.get('en')
+                                or nr.get('de') or '').strip()
+                    if name_npc and name_npc not in meister:
+                        meister.append(name_npc)
+                leg = {
                     'von': von,
                     'nach': nach,
                     'n': stationen[nach]['n'],
@@ -386,7 +419,10 @@ def baue(lore, ziel_ordner):
                     'papier': (bool(s.get('papier'))
                                if s.get('papier') is not None else None),
                     'anbieter': kid,
-                })
+                }
+                if meister:
+                    leg['meister'] = meister
+                strecken_liste.append(leg)
         skills = []
         for sk in reise_skills(sprache, englische_stationen):
             skills.append({'id': sk['id'], 'n': sk['n'],

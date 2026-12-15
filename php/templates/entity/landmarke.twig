@@ -23,10 +23,17 @@
 {% if orte.map_name|default('') %}<li class="katalog-chip">{{ orte.map_name }}</li>{% endif %}
 {% if orte.region|default({}) %}<li class="katalog-chip"><a href="{{ orte.region.url }}">{{ orte.region.text }}</a></li>{% endif %}
 {% if page.quests %}<li class="katalog-chip">{{ page.quests|length }} {{ t('word.qlist') }}</li>{% endif %}
+{% if page.placement_count|default(0) > 1 %}<li class="katalog-chip">{{ page.placement_count }} {{ t('word.placements') }}</li>{% endif %}
 </ul>
 
 {% if page.place_name or orte.coords or orte.map_name or orte.image %}
 {{ ort.block(lang, ort_daten, {'map': t('word.map'), 'route': t('word.route'), 'occurrences': t('word.occurrences'), 'points_count': t('word.points_count')}, t('word.place'), page.map_link|default('')) }}
+{% endif %}
+
+{% if page.placements|default([])|length > 1 %}
+<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('word.placements') }} · {{ page.placements|length }}</h2>
+<ul class="katalog-liste">{% for platz in page.placements %}<li>{% if platz.map_url %}<a href="{{ platz.map_url }}">{{ platz.map_name }}</a>{% elseif platz.map_name %}{{ platz.map_name }}{% endif %}{% if platz.map_name and platz.coords %} · {% endif %}{{ platz.coords }}</li>{% endfor %}</ul>
+</section>
 {% endif %}
 
 {% if page.landmark_map %}

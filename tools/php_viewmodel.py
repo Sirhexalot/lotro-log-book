@@ -43,19 +43,19 @@ APP_SEGMENTS = {
            'reise': 'reise', 'ruf': 'ruf', 'belohnungen': 'belohnungen',
            'spielstand': 'spielstand', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'suche', 'givers': 'auftraggeber', 'vendors': 'haendler', 'landmarks': 'landmarke', 'factions': 'fraktion', 'instances': 'instanz',
-            'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier', 'kampfgruppen': 'kampfgruppen', 'finden': 'finden', 'finden-taten': 'finden/taten'},
+            'bosses': 'boss', 'chat': 'im-chat', 'mounts': 'reittier', 'kampfgruppen': 'kampfgruppen', 'finden': 'finden', 'finden-taten': 'finden/taten', 'housing': 'haus'},
     'en': {'start': '', 'karte': 'map', 'taten': 'map/deeds',
            'gegenstandssuche': 'item-search', 'handwerk': 'crafting/recipes',
            'reise': 'travel', 'ruf': 'reputation', 'belohnungen': 'rewards',
            'spielstand': 'progress', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'search', 'givers': 'quest-giver', 'vendors': 'vendor', 'landmarks': 'landmark', 'factions': 'faction', 'instances': 'instance',
-            'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount', 'kampfgruppen': 'warbands', 'finden': 'find', 'finden-taten': 'find/deeds'},
+            'bosses': 'bosses', 'chat': 'in-chat', 'mounts': 'mount', 'kampfgruppen': 'warbands', 'finden': 'find', 'finden-taten': 'find/deeds', 'housing': 'housing'},
     'fr': {'start': '', 'karte': 'carte', 'taten': 'carte/prouesses',
            'gegenstandssuche': 'recherche-objets', 'handwerk': 'artisanat/recettes',
            'reise': 'voyage', 'ruf': 'reputation', 'belohnungen': 'recompenses',
            'spielstand': 'progression', 'companion': 'companion', 'plugin': 'plugin',
             'suche': 'recherche', 'givers': 'donneur-de-quete', 'vendors': 'marchand', 'landmarks': 'site', 'factions': 'faction', 'instances': 'instance',
-            'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture', 'kampfgruppen': 'troupes-de-guerre', 'finden': 'trouver', 'finden-taten': 'trouver/prouesses'},
+            'bosses': 'bosses', 'chat': 'dans-le-chat', 'mounts': 'monture', 'kampfgruppen': 'troupes-de-guerre', 'finden': 'trouver', 'finden-taten': 'trouver/prouesses', 'housing': 'maison'},
 }
 
 
@@ -700,6 +700,8 @@ def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict | 
                                          w['maps_count'].replace('%s', str(len(maps))))
 
     facts = [{'label': w['deed_type'], 'text': kind}]
+    if deed.get('vl'):
+        facts.append({'label': w['min_level'], 'text': deed['vl']})
     if deed.get('a'):
         facts.append({'label': w['category'], 'text': deed['a']})
     if gebiet_teile:
@@ -814,6 +816,10 @@ def honor_view(builder: ViewBuilder, art: str, entry: dict) -> dict:
                         'kind': kind, 'level': stufe})
     from titelarten import label as titelart
     arten = [titelart(kind, lang) for kind in (entry.get('k') or [])]
+    vorlagen = entry.get('tpl') or {}
+    vorlage = (vorlagen.get(lang) or vorlagen.get('en')
+               or vorlagen.get('de') or '') if isinstance(vorlagen, dict) else ''
+    rang_text = vorlage or name
     page = {
         'kind': art,
         'id': entry.get('i') or entry.get('id') or '',
@@ -821,12 +827,14 @@ def honor_view(builder: ViewBuilder, art: str, entry: dict) -> dict:
         'icon': 'titel' if art == 'title' else 'tugend',
         'categories': [wert for wert in arten if wert],
         'sources': sources,
-        'ranked': bool(re.search(r'\bRANK\b|\bNAME\b|\bSURNAME\b', name)),
+        'ranked': bool(re.search(r'\bRANK\b|\bNAME\b|\bSURNAME\b', rang_text)),
         'seo': seo.honor(lang, name=name, art=art, sources=sources),
     }
     if art == 'title':
         if entry.get('pl') in ('before', 'after'):
             page['placement'] = entry['pl']
+        if vorlage:
+            page['template'] = vorlage
     else:
         beschreibung = entry.get('d') or {}
         if isinstance(beschreibung, dict):
@@ -1014,6 +1022,25 @@ def landmark_view(builder: ViewBuilder, entry: dict) -> dict:
                     'points': sorted(siblings, key=lambda row: (row['name'].casefold(), row['id'])),
                 }
 
+    placements = []
+    seen_places = set()
+    for platz in entry.get('placements') or []:
+        if platz.get('lat') is None or platz.get('lon') is None:
+            continue
+        schluessel = (platz.get('map'), round(float(platz['lat']), 5),
+                      round(float(platz['lon']), 5))
+        if schluessel in seen_places:
+            continue
+        seen_places.add(schluessel)
+        karte_p = builder.maps.get(str(platz.get('map'))) if platz.get('map') is not None else None
+        map_name = (karte_p or {}).get('name') or None
+        map_link_p = builder.map_link(platz.get('map'), map_name or '') if karte_p else None
+        placements.append({
+            'coords': coords(float(platz['lat']), float(platz['lon'])),
+            'map_name': map_name,
+            'map_url': map_link_p['url'] if map_link_p else None,
+        })
+
     return {
         'kind': 'l',
         'id': entry.get('id') or '',
@@ -1022,6 +1049,8 @@ def landmark_view(builder: ViewBuilder, entry: dict) -> dict:
         'place': ort,
         'place_name': place_name,
         'place_chain': chain,
+        'placements': placements,
+        'placement_count': len(placements),
         'landmark_map': map_view,
         'quests': ziele,
         # Open the map at this area, not at the overview: `vorkarte` is the
@@ -1039,6 +1068,30 @@ def landmark_view(builder: ViewBuilder, entry: dict) -> dict:
 
 
 # --- recipes -----------------------------------------------------------
+
+def dauer_abklingzeit(seconds, w):
+    """Seconds as typed days and hours for a recipe cooldown.
+
+    The catalogue values are whole hours (18 h, 2 d 18 h, 6 d 18 h). Any
+    value that does not divide into hours stays a plain second count instead
+    of being rounded into an invented duration.
+    """
+    try:
+        seconds = int(seconds)
+    except (TypeError, ValueError):
+        return None
+    if seconds <= 0:
+        return None
+    if seconds % 3600:
+        return '%s s' % seconds
+    tage, stunden = divmod(seconds // 3600, 24)
+    teile = []
+    if tage:
+        teile.append(w['day_one'] if tage == 1 else w['days_n'] % tage)
+    if stunden:
+        teile.append(w['hour_one'] if stunden == 1 else w['hours_n'] % stunden)
+    return ' '.join(teile)
+
 
 def recipe_view(builder: ViewBuilder, row: list, ohne_herkunft=None,
                 sources=None, vendor_names=None, vendor_ids=None,
@@ -1175,6 +1228,9 @@ def recipe_view(builder: ViewBuilder, row: list, ohne_herkunft=None,
         'guild': row[23] if len(row) > 23 and row[23] is not None else None,
         'one_time': row[24] if len(row) > 24 and row[24] is not None else None,
         'facility': row[25] if len(row) > 25 and row[25] else None,
+        'cooldown': (row[26] if len(row) > 26 and row[26] is not None else None),
+        'cooldown_text': (dauer_abklingzeit(row[26], w)
+                          if len(row) > 26 and row[26] is not None else None),
         'craft_url': app_url(lang, 'handwerk'),
         'crumb_profession': {'text': profession_name, 'url': beruf_url(lang, profession)},
         'seo': seo.recipe(lang, name=row[0], profession=profession_name,

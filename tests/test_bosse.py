@@ -73,10 +73,12 @@ class BossIndexTest(unittest.TestCase):
                 self.assertIsInstance(row['trophies'], bool)
         regular = next(row for row in self.rows if row.get('faction'))
         self.assertTrue(regular['faction'].strip())
+        self.assertTrue(all(isinstance(row.get('areas'), list) and row['areas']
+                            for row in self.rows))
         template = (ROOT / 'php/templates/bosses/list.twig').read_text(encoding='utf-8')
         self.assertIn('row.details', template)
         php = (ROOT / 'php/src/Bosses.php').read_text(encoding='utf-8')
-        for key in ("['faction']", "['gender']", "['trophies']"):
+        for key in ("['faction']", "['gender']", "['trophies']", "['areas']"):
             self.assertIn(key, php)
 
     def test_instance_finder_finds_a_boss_name(self):

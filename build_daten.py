@@ -965,7 +965,17 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
         for target in targets:
             karte = int(target['gm'])
             lat, lon = round(float(target['lat']), 5), round(float(target['lon']), 5)
-            position = [karte, lat, lon, str(target['step'])]
+            # The client's target condition metadata travels after the map
+            # position. The first four values keep their long-standing shape
+            # for the map app; the objective/condition index lets a later view
+            # match a point to its objective without parsing text.
+            oi = target.get('objective_index')
+            ci = target.get('condition_index')
+            tid = target.get('target_id')
+            position = [karte, lat, lon, str(target['step']),
+                        int(oi) if isinstance(oi, (int, str)) and str(oi).lstrip('-').isdigit() else None,
+                        int(ci) if isinstance(ci, (int, str)) and str(ci).lstrip('-').isdigit() else None,
+                        str(tid) if tid else None]
             if karte not in bekannt:
                 verloren += 1
                 continue

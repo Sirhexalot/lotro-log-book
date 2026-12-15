@@ -161,6 +161,22 @@ class LandmarkenTest(unittest.TestCase):
             if eintrag.get('lat') is None:
                 self.assertNotIn('map', eintrag, ident)
 
+    def test_every_recorded_placement_reaches_the_page_model(self):
+        self.assertGreater(self.daten['zaehler'].get('platzierungen', 0), 5000)
+        maps = {str(row['idx']): row for row in lade('karten.json')}
+        model = {'quests': [], 'deeds': [], 'items': {}, 'recipes': [],
+                 'professions': [], 'titles': [], 'virtues': []}
+        builder = ViewBuilder('de', model, maps)
+        builder.landmarks = self.landmarken
+        ident, entry = next((key, value) for key, value in self.landmarken.items()
+                            if len(value.get('placements') or []) > 1)
+        page = landmark_view(builder, entry)
+        self.assertEqual(page['placement_count'], len(page['placements']))
+        self.assertGreater(len(page['placements']), 1)
+        for platz in page['placements']:
+            self.assertTrue(platz['coords'])
+            self.assertTrue(platz['map_name'] is None or isinstance(platz['map_url'], (str, type(None))))
+
     def test_map_view_contains_only_landmarks_on_the_assigned_map(self):
         maps = {str(row['idx']): row for row in lade('karten.json')}
         model = {'quests': [], 'deeds': [], 'items': {}, 'recipes': [],

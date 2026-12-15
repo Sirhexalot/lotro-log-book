@@ -67,6 +67,31 @@ class TravelExportTest(unittest.TestCase):
         self.assertEqual(reps['south'], 'south')
         self.assertEqual(reps['housing'], 'housing')
 
+    def test_sold_by_and_masters_expand_to_every_seller(self):
+        data = {
+            'destinations': {
+                '10': {'id': 10, 'name': {'en': 'South Bree'}, 'swift': False},
+                '20': {'id': 20, 'name': {'en': 'Esteldín'}, 'swift': False},
+            },
+            'nodes': {},
+            'routes': {
+                '1': {'id': 1, 'destination': 20,
+                      'name': {'en': 'Esteldín'}, 'cost': 2500, 'mode': 'HORSE',
+                      'segments': 2, 'swift': False, 'paper_items': True,
+                      'sold_by': [11, 12], 'masters': [101, 102]},
+                '2': {'id': 2, 'destination': 10,
+                      'name': {'en': 'South Bree'}, 'cost': 100, 'mode': 'HORSE',
+                      'segments': 1, 'swift': False, 'paper_items': False,
+                      'sold_by': [13]},
+            },
+        }
+        result = travel_export.strecken(data, travel_export.ziele(data))
+        self.assertEqual(set(result), {'11', '12', '13'})
+        self.assertEqual(result['11'][0]['verkauft'], ['11', '12'])
+        self.assertEqual(result['12'][0]['meister'], ['101', '102'])
+        self.assertEqual(result['13'][0]['verkauft'], ['13'])
+        self.assertIs(result['13'][0]['papier'], False)
+
     def test_haefen_keeps_every_npc_at_the_place(self):
         orte = {'k': [{'lon': 1.0, 'lat': 2.0, 'zone': 'z',
                        'npc': {'id': '1', 'en': 'Bert'},

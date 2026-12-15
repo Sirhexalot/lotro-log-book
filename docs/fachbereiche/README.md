@@ -7,6 +7,7 @@
 - [Terrain view](gelaende.md)
 - [Chat probe (hidden test page)](chatprobe.md)
 - [Crafting resources (Vorkommen)](vorkommen.md)
+- [Houses and homesteads](haeuser.md)
 - [Instance finder: data source and reproduction](instanzenfinder-dat.md)
 - [Landmark map view and local discovery evidence](landmarks.md)
 - [Language: where the site's own wording lives](sprache.md)

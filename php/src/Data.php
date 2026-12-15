@@ -170,6 +170,11 @@ final class Data
         return $this->read($this->root . '/' . $lang . '/hobby-index.json');
     }
 
+    public function housingIndex(string $lang): array
+    {
+        return $this->read($this->root . '/' . $lang . '/housing-index.json');
+    }
+
     public function instanceIndex(string $lang): array
     {
         return $this->read($this->root . '/' . $lang . '/instances-index.json');

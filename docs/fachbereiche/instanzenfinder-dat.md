@@ -257,11 +257,13 @@ their own; the data-room contract records the list and states why.
 
 Since the 2026-12-15 catalogue, `tools/instanzgegner.py` reads the neutral
 `mobs.json` (`LLB_CATALOGUE`) with localised classification labels:
-`subspecies`, `alignment`, `class`, `class_filter`, `faction`, `gender` and
-`trophies`. `write_boss_index()` carries the present fields into
-`bosses-index.json` and includes them in the search text. The boss list joins
-distinct classification labels in its meta line and names faction, gender and
-the trophy flag (yes/no) in its second meta line; a missing field is omitted.
+`subspecies`, `alignment`, `class`, `class_filter`, `faction`, `gender`,
+`trophies` and the distinct placement `areas`. `write_boss_index()` carries the
+present fields into `bosses-index.json` and includes them in the search text.
+The boss list joins distinct classification labels in its meta line and names
+faction, gender, the trophy flag (yes/no) and the placement areas in its second
+meta line; a missing field is omitted. The 52 boss rows all carry at least one
+localized area.
 Tests live in `tests/test_bosse.py` and `tests/test_katalog_20261215.py` (all
 three languages share the same boss ids and classification surfaces).
 

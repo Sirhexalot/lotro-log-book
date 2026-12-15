@@ -19,6 +19,7 @@
 {% if page.time %}{% set rows = rows|merge([{'label': t('word.time'), 'text': page.time ~ ' s'}]) %}{% endif %}
 {% if page.xp is not null %}{% set rows = rows|merge([{'label': t('word.xp'), 'text': page.xp}]) %}{% endif %}
 {% if page.facility %}{% set rows = rows|merge([{'label': t('word.facility'), 'text': page.facility}]) %}{% endif %}
+{% if page.cooldown_text %}{% set rows = rows|merge([{'label': t('word.cooldown'), 'text': page.cooldown_text}]) %}{% endif %}
 {% if page.guild is not null %}{% set rows = rows|merge([{'label': t('word.guild'), 'text': page.guild ? t('word.yes') : t('word.no')}]) %}{% endif %}
 {% if page.one_time is not null %}{% set rows = rows|merge([{'label': t('word.one_time'), 'text': page.one_time ? t('word.yes') : t('word.no')}]) %}{% endif %}
 <section class="llb-flaeche"><h2>{{ {de: 'Einordnung', en: 'Classification', fr: 'Classement'}[lang] }}</h2>{{ fakten.liste(rows) }}</section>

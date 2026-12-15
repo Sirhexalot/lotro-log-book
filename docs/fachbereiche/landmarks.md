@@ -1,13 +1,21 @@
 # Landmark map view
 
-**Status as of:** 05.12.2026. **Status:** implemented in the PHP landmark
-detail pages; local preview/build verification is pending.
+**Status as of:** 15.12.2026. **Status:** implemented in the PHP landmark
+detail pages and rebuilt against the published 2026-12-15 catalogue.
 
 Each landmark page with a landscape map now includes a map of every catalogue
 landmark assigned to that same map. It reuses the map frame and point
 coordinates from `daten/landmarken.json`; mapless rooms and landmarks without
 an evidenced map remain outside the overlay. The list below the map links each
 point to its own landmark page.
+
+The 2026-12-15 catalogue carries all 6,000 `placements` over 2,761 landmarks
+(5,956 after the 36 developer-marker entries are dropped). `tools/build_landmarken.py`
+reads them through `--katalog`/`LLB_CATALOGUE`; the primary place and pins keep
+the old world-layer rule, and every recorded placement is kept as `placements`
+with its coordinates and, when a map frame holds it, its map id and pin. The landmark page shows a
+`Platzierungen` list when more than one distinct placement exists; no link is
+invented for a placement outside every known map frame.
 
 Names the client keeps as developer markers (`TBD`, `DNT`, `HIDING CONTENT`)
 are no landmarks. `tools/build_landmarken.py` drops them through

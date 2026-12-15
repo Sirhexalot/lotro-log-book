@@ -1,0 +1,48 @@
+{% extends 'layout.twig' %}
+{% import 'components/fakten.twig' as fakten %}
+{# Houses and homesteads: one section per settlement with the template values
+   the catalogue carries and each house with its traits. #}
+{% block inhalt %}
+<article class="housing-detail entity-detail-layout">
+<header class="katalog-kopf katalog-detailkopf">
+    <h1>{{ t('housing.title') }}</h1>
+    <p class="katalog-text">{{ t('housing.intro') }}</p>
+</header>
+{% for stelle in rows %}
+<section class="katalog-abschnitt llb-flaeche" id="siedlung-{{ stelle.id }}">
+    <h2>{{ stelle.name }}</h2>
+    {% set zeilen = [] %}
+    {% if stelle.house_plots is not null %}{% set zeilen = zeilen|merge([{'label': t('housing.plots'), 'text': stelle.house_plots}]) %}{% endif %}
+    {% if stelle.initial_instances is not null %}{% set zeilen = zeilen|merge([{'label': t('housing.initial_instances'), 'text': stelle.initial_instances}]) %}{% endif %}
+    {% if stelle.rollout_step is not null %}{% set zeilen = zeilen|merge([{'label': t('housing.rollout_step'), 'text': stelle.rollout_step}]) %}{% endif %}
+    {% if stelle.occupancy_text %}{% set zeilen = zeilen|merge([{'label': t('housing.occupancy_threshold'), 'text': stelle.occupancy_text}]) %}{% endif %}
+    {% if zeilen %}{{ fakten.liste(zeilen) }}{% endif %}
+    <h3>{{ t('housing.houses') }} · {{ stelle.house_count }}</h3>
+    <div class="tabellen-rahmen">
+    <table class="llb-tabelle bl-tabelle">
+        <thead><tr>
+            <th scope="col">{{ t('housing.address') }}</th>
+            <th scope="col">{{ t('housing.house_type') }}</th>
+            <th scope="col">{{ t('housing.characteristics') }}</th>
+        </tr></thead>
+        <tbody>
+        {% for haus in stelle.houses %}
+        <tr>
+            <td>
+                <strong>{{ haus.address }}</strong>
+                {% if haus.description %}<p class="gs-meta">{{ haus.description }}</p>{% endif %}
+                {% if haus.premium or haus.kinship %}<p class="gs-meta">{% if haus.premium %}{{ t('housing.premium') }}{% endif %}{% if haus.premium and haus.kinship %} · {% endif %}{% if haus.kinship %}{{ t('housing.kinship') }}{% endif %}</p>{% endif %}
+            </td>
+            <td>{{ haus.type }}</td>
+            <td>{% if haus.characteristics %}{{ haus.characteristics|join(' · ') }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% else %}
+<p class="llb-hinweis">{{ t('housing.empty') }}</p>
+{% endfor %}
+</article>
+{% endblock %}

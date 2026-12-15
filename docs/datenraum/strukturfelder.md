@@ -58,23 +58,29 @@ stay absent; no page prints a placeholder):
 | Quests | `contains_instance_quest`, `can_bestow_inside_instance`, `show_raid_in_journal`, `auto_share` | booleans in `daten/quests-<lang>.json` and `build_daten.py` (`True` when set) | `tools/php_viewmodel.quest_view` adds a `Ja`/`Nein` fact per set flag with `word.*` labels; the cost value has no currency unit in the catalogue and is printed as its bare number |
 | Quests | `pay_to_repeat_cost` | positive integer in web data | fact with `word.pay_to_repeat_cost`; only present when the client supplies a positive value |
 | Quests | `topic` (and `tp`) | `topic` in web data, map shard and `MQL_KARTEN_SUMMARY` | map topic filter and detail `Thema` fact; see [`kartenfilter.md`](../fachbereiche/kartenfilter.md); the quest finder keeps its existing theme path and alias |
+| Quests | detail `targets`: `objective_index`, `condition_index`, `target_id` | target position tuple in `web/daten-<lang>.js`, `daten/quests-<lang>.json` and detail shards: `[map, lat, lon, step, objective_index, condition_index, target_id]` | the first four values keep the map app's long-standing shape; the condition metadata travels for clients that match a point to its objective. Block/cell/local coordinates stay technical catalogue fields and are not printed on the page |
 | Items | `value` (copper), `item_class_label` | `val`, `icl` per language in `daten/items.json` | item page facts `Gegenstandsklasse` and `Wert` (gold/silver/copper formatted through `word.gold`, `word.silver`, `word.copper`); no item page shows a currency amount when `value` is absent or zero |
-| Items | `icon_background`, `icon_shadow`, `icon_underlay` | `icb`, `ics`, `icu` in the item data | carried for the composed client icon; the website shows the single item symbol from `ic` and no separate shadow or underlay layer |
-| Recipes | `xp`, `guild`, `one_time`, `facility` | columns 22–25 of `web/rezepte-<lang>.js` and `recipe_view` | recipe page facts: Erfahrung, Einrichtung, Gildenrezept (Ja/Nein), Einmal-Rezept (Ja/Nein); a missing catalogue value stays omitted |
-| Titles | `placement` (`before`/`after`) | `pl` in `daten/titel.json`, `honor_view` `placement` | title page chip `Platzierung: vor dem Namen` / `nach dem Namen` when unambiguous |
+| Items | `icon_background`, `icon_shadow`, `icon_underlay` | `icb`, `ics`, `icu` in the item data | stored for the composed client icon; the item icon export carries only the single `ic` bitmap, so the existing 32×32 symbol tile shows `ic` and no invented shadow or underlay layer |
+| Recipes | `xp`, `guild`, `one_time`, `facility`, `cooldown` | columns 22–26 of `web/rezepte-<lang>.js` and `recipe_view` | recipe page facts: Erfahrung, Einrichtung, Gildenrezept (Ja/Nein), Einmal-Rezept (Ja/Nein), Abklingzeit (`cooldown` in seconds formatted as whole days/hours: 18 Stunden, 2 Tage 18 Stunden, 6 Tage 18 Stunden); a missing value stays omitted |
+| Deeds | `min_level` | `vl` in `daten/taten-<lang>.json` (already mapped by `catalogue_reader`) and `deed_view` | deed page fact `Benötigt Stufe`; the deed level stays its own `Stufe` label |
+| Titles | `placement` (`before`/`after`), `template` | `pl`, `tpl` in `daten/titel.json`, `honor_view` `placement`/`template` | title page chip `Platzierung: vor dem Namen` / `nach dem Namen` when unambiguous, and a `Titelvorlage` fact with the localized client template (only quote markers cleaned; placeholders stay). `ranked` follows the template, not the already stripped display name |
 | Virtues | description, `max_rank`, `min_level`, icon, trait id | `d`, `mr`, `ml`, `ic`, `tid` in `daten/tugenden.json` | virtue page description, facts `Benötigt Stufe` and `Höchstrang`; the icon (`ic`) is captured by `build_icons.py` and rendered through the entity header symbol |
-| Travel | route fields `swift` and `paper_items` | `schnell` and `papier` in `daten/reise-<lang>.json` and `web/reise-<lang>.js` | `swift` decides fast travel when present; `web/reise.js` labels a leg with `ohne Papierobjekte` when `papier` is false |
-| Bosses | `subspecies`, `alignment`, `class`, `class_filter`, `faction`, `gender`, `trophies` | `phpdata/<lang>/bosses-index.json` | boss rows join distinct classification labels in the meta line and list faction, gender and trophy flag in their details line; search includes the new fields |
+| Travel | route fields `swift`, `paper_items`, `sold_by`, `masters` | `schnell`, `papier`, `verkauft`, `meister` in `daten/reise-<lang>.json` and `web/reise-<lang>.js` | `sold_by` expands a route into one leg per selling counter; `masters` name the seller NPC at that counter; `web/reise.js` prints `verkauft von <Name>` and `ohne Papierobjekte` when `papier` is false. Nodes without an NPC position stay without an invented map point |
+| Bosses | `subspecies`, `alignment`, `class`, `class_filter`, `faction`, `gender`, `trophies`, `areas` | `phpdata/<lang>/bosses-index.json` | boss rows join distinct classification labels in the meta line and list faction, gender, trophy flag and placement areas in their details line; search includes the new fields |
+| Housing | `characteristic_traits`; per homestead `house_plots`, `initial_instances`, `rollout_step`, `occupancy_threshold` | `daten/housing.json` from `tools/build_housing.py`, `phpdata/<lang>/housing-index.json` | new `Häuser & Siedlungen` page (`/de/haus/`, `/en/housing/`, `/fr/maison/`) lists each settlement with its template values and every house with type, description and characteristic traits; two developer test templates stay out (see [`haeuser.md`](../fachbereiche/haeuser.md)) |
+| Landmarks | `placements` | `placements` in `daten/landmarken.json`; `landmark_view` returns resolved placements | base place and pins keep their old rule; every recorded placement keeps its coordinates and, where a map frame holds it, map position. A landmark with more than one placement shows a `Platzierungen` list with map and coordinates |
 | Interiors | `requires` trait | `d` map (room id → localized trait name) in `web/kartenebenen-<lang>.js` | an interior map header names `Erfordert: <Trait>` when the client records a required trait for that room |
 
 `title.placement` is taken only when all merged client names of one title agree
-on the same placement; conflicting placements leave the field out. Recipes keep
-`guild` and `one_time` as booleans (`true`/`false`) once the catalogue carries
-them, so an explicit `false` is shown as `Nein` rather than confused with a
-missing value. Catalogue fields that have no visible surface in the website (emote lists,
-housing records, landmark placement variants or mob fields without a target
-page) stay in the neutral catalogue or are carried only where a page model
-uses them; no page invents a value to fill the gap.
+on the same placement; conflicting placements leave the field out. The title
+template follows the same conflict rule per language. Recipes keep `guild` and
+`one_time` as booleans (`true`/`false`) once the catalogue carries them, so an
+explicit `false` is shown as `Nein` rather than confused with a missing value.
+Catalogue fields without a visible surface in the website (emote lists,
+places/deeds player data in phase 2, raw target block/cell/local coordinates or
+item icon layer bitmaps not present in the asset export) stay in the neutral
+catalogue or are carried only where a page model uses them; no page invents a
+value to fill the gap.
 
 Deed type labels live in `i18n/<lang>.json` (`word.deed_type_<key>`) and are
 used by `build_taten.py` and `tools/php_viewmodel.py`; the old

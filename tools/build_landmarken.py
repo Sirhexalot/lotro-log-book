@@ -22,12 +22,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parents[1]
 EXPORT = Path('/Users/adrian/Developer/Lotro/lotro-data')
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', Path.home() / '.cache' / 'llb-catalogue'))
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
 
@@ -212,16 +214,115 @@ def baue(export: Path) -> dict:
                         'mit_karte': sum(1 for s in seiten.values() if s.get('map'))}}
 
 
+def _platz_block(ort: dict) -> list:
+    return [
+        int(ort.get('region') or 0),
+        int(ort.get('block_x') or 0),
+        int(ort.get('block_y') or 0),
+        int(str(ort.get('cell') or '0'), 16),
+    ]
+
+
+def _platz_pin(karte: dict, lat: float, lon: float) -> dict:
+    breite = karte['east'] - karte['west']
+    hoehe = karte['north'] - karte['south']
+    return {'map': int(karte['idx']),
+            'x': round((lon - karte['west']) / breite * 100, 2),
+            'y': round((karte['north'] - lat) / hoehe * 100, 2)}
+
+
+def baue_aus_katalog(katalog: Path) -> dict:
+    """Landmarks from the neutral catalogue, including every placement.
+
+    The base place keeps the old rule: the first world-layer placement is the
+    primary spot; a landmark only on content layers is pinned when one map
+    holds all its placements. In addition every recorded placement is kept with
+    its own coordinates and, when a map holds it, its map position. No pin is
+    invented for a placement outside all known map frames.
+    """
+    quelle = Path(katalog) / 'landmarks.json'
+    landmarken = json.loads(quelle.read_text(encoding='utf-8')).get('landmarks') or {}
+    karten = json.loads((DATEN / 'karten.json').read_text(encoding='utf-8'))
+    nach_kennung = {int(karte['idx']): karte for karte in karten}
+    gruppen = karten_je_region(karten)
+
+    seiten = {}
+    ohne_ort = 0
+    for ident, eintrag in landmarken.items():
+        rohname = eintrag.get('name') or {}
+        name = {sprache: str(rohname.get(sprache) or '') for sprache in SPRACHEN}
+        if not name['de'] and not name['en']:
+            continue
+        if ist_platzhalter(name):
+            continue
+        seite = {'name': name,
+                 'targets': sorted({str(ziel) for ziel in eintrag.get('targets') or []
+                                    if ziel})}
+        plaetze = [dict(p) for p in eintrag.get('placements') or []
+                   if p.get('instance') in (0, None)]
+        ort = next((p for p in plaetze if p.get('layer') in (0, None)), None)
+        karte = None
+        if ort is not None:
+            lat, lon = float(ort['latitude']), float(ort['longitude'])
+            karte = passende_karte(gruppen, ort.get('region'), lat, lon)
+        elif plaetze:
+            ort = plaetze[0]
+            lat, lon = float(ort['latitude']), float(ort['longitude'])
+            karte = gemeinsame_karte(gruppen, plaetze)
+        if ort is not None:
+            seite['lat'], seite['lon'], seite['game_region'] = lat, lon, ort.get('region')
+            seite['block'] = _platz_block(ort)
+            if karte:
+                seite.update(_platz_pin(karte, lat, lon))
+                seite['region'] = region_von(karte, nach_kennung)
+                seite['area'] = int(karte['idx'])
+        else:
+            ohne_ort += 1
+        if plaetze:
+            aufgelistet = []
+            for p in plaetze:
+                plat, plon = float(p['latitude']), float(p['longitude'])
+                eintrag_p = {'layer': p.get('layer'), 'region': p.get('region'),
+                             'lat': plat, 'lon': plon,
+                             'block': _platz_block(p)}
+                karte_p = passende_karte(gruppen, p.get('region'), plat, plon)
+                if karte_p:
+                    eintrag_p.update(_platz_pin(karte_p, plat, plon))
+                aufgelistet.append(eintrag_p)
+            seite['placements'] = aufgelistet
+        seiten[ident] = seite
+
+    # Use the same client landblock resolver as vendors and quest givers.
+    from zonen import anreichern
+    anreichern([(int(ident, 16), seite) for ident, seite in seiten.items()])
+    # A landmark in the client's test areas is no live content.
+    for ident in [k for k, seite in seiten.items() if seite.get('testort')]:
+        seiten.pop(ident)
+    return {'schema': 1, 'landmarken': seiten,
+            'zaehler': {'gesamt': len(seiten), 'ohne_ort': ohne_ort,
+                        'mit_ziel': sum(1 for s in seiten.values() if s['targets']),
+                        'mit_karte': sum(1 for s in seiten.values() if s.get('map')),
+                        'mit_platzierungen': sum(1 for s in seiten.values() if s.get('placements')),
+                        'platzierungen': sum(len(s.get('placements') or []) for s in seiten.values())}}
+
+
 def main() -> int:
     zerleger = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     zerleger.add_argument('--ziel', type=Path, default=DATEN / 'landmarken.json')
+    zerleger.add_argument('--katalog', type=Path, default=KATALOG)
     optionen = zerleger.parse_args()
-    payload = baue(EXPORT)
+    if (optionen.katalog / 'landmarks.json').is_file():
+        payload = baue_aus_katalog(optionen.katalog)
+    else:
+        payload = baue(EXPORT)
     optionen.ziel.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')),
                              encoding='utf-8')
     z = payload['zaehler']
     print('landmarken: %d, mit Karte %d, mit Ziel %d, ohne Ort %d'
           % (z['gesamt'], z['mit_karte'], z['mit_ziel'], z['ohne_ort']))
+    if 'platzierungen' in z:
+        print('Platzierungen: %d an %d Landmarken'
+              % (z['platzierungen'], z['mit_platzierungen']))
     print('geschrieben: %s' % optionen.ziel)
     return 0
 

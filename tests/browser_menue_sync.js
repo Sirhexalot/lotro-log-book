@@ -52,7 +52,7 @@ const lesen = () => {
 			assert.equal(client.length, familie, 'Familien im Browsermenü: ' + start);
 			assert.deepEqual(client, server, 'Server und Browser nennen dieselben Ziele: ' + start);
 			const eintraege = server.reduce((summe, [, liste]) => summe + liste.length, 0);
-			assert.equal(eintraege, 25, 'Einträge je Familie ergeben zusammen 25: ' + start);
+			assert.equal(eintraege, 27, 'Einträge je Familie ergeben zusammen 27: ' + start);
 			// Der Finder ersetzt den alten Aufgabenfinder an seiner Stelle.
 			const aufgaben = server[0][1];
 			const finderIndex = aufgaben.findIndex(([, ziel]) => ziel === app);

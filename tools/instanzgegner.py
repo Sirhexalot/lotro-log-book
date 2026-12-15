@@ -157,6 +157,7 @@ def lade_mobs() -> dict:
             'gender': eintrag.get('gender'),
             'trophies': eintrag.get('trophies'),
             'faction': eintrag.get('faction'),
+            'areas': eintrag.get('areas') or [],
         }
     return ergebnis
 
@@ -295,6 +296,13 @@ def instanzdaten(instanzen, roh: Path, quests: Path = QUESTS):
                     row['gender'] = eintrag['gender']
                 if eintrag.get('trophies') is not None:
                     row['trophies'] = bool(eintrag['trophies'])
+                orte = []
+                for area in eintrag.get('areas') or []:
+                    text = mob_label(area, lang)
+                    if text and text not in orte:
+                        orte.append(text)
+                if orte:
+                    row['areas'] = orte
                 rows.append(row)
             if rows:
                 details[ident] = sorted(rows, key=lambda row: row['name'].casefold())

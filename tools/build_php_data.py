@@ -1031,12 +1031,13 @@ def write_boss_index(target: Path, lang: str, instanzen: dict,
                                                  boss['species'], instance_name))).lower(),
             }
             for feld in ('subspecies', 'alignment', 'class', 'class_filter',
-                         'faction', 'gender', 'trophies'):
+                         'faction', 'gender', 'trophies', 'areas'):
                 if feld in boss:
                     row[feld] = boss[feld]
             teile = [row['name'], row['genus'], row['species'],
                      row.get('subspecies'), row.get('alignment'), row.get('class'),
-                     row.get('class_filter'), row.get('faction'), instance_name]
+                     row.get('class_filter'), row.get('faction'),
+                     *((row.get('areas') or [])), instance_name]
             row['search'] = ' '.join(filter(None, teile)).lower()
             rows.append(row)
     rows.sort(key=lambda row: (schluessel(row['name']), row['instance'], row['id']))
@@ -1438,6 +1439,7 @@ def language_data(model: dict, lang: str, fraktionen: dict, landmarken: dict,
             'bild': entry.get('bild'), 'pin_x': entry.get('pin_x'),
             'pin_y': entry.get('pin_y'),
             'quests': len(entry.get('targets') or []),
+            'placements': [dict(platz) for platz in entry.get('placements') or []],
         }
 
     return out
@@ -2154,6 +2156,15 @@ def main() -> int:
                 json.dumps(hobby_index(lang, hobby_roh.get('hobbys') or {},
                                        hobby_roh.get('item_sources') or {}),
                            ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+        housing_datei = DATEN / 'housing.json'
+        if housing_datei.is_file():
+            from housing_viewmodel import housing_index
+            housing_roh = json.loads(housing_datei.read_text(encoding='utf-8'))
+            (folder / 'housing-index.json').write_text(
+                json.dumps(housing_index(lang, housing_roh),
+                           ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+            counts['housing'] = housing_roh.get('counts', {}).get('houses', 0)
 
         faction_pages = {ident: faction_view(builder, entry)
                          for ident, entry in data['f'].items()}

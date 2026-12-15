@@ -363,12 +363,15 @@ python3 tools/build_gebiete.py && python3 tools/build_epik.py
 python3 tools/build_truhen.py && python3 tools/build_tauschwaren.py
 python3 tools/build_npc_identitaeten.py && python3 build_auftraggeber.py
 python3 tools/build_haendler.py && python3 tools/build_haendler_karte.py
-python3 tools/build_landmarken.py
+python3 tools/build_landmarken.py --katalog "$KAT"
 python3 tools/build_fraktionen.py && python3 tools/build_instanzen.py --katalog "$KAT/instances.json"
 python3 tools/build_klassen_guides.py && python3 tools/build_class_data.py
 python3 tools/build_ratwerte.py && python3 tools/build_rat_sets.py
-python3 tools/build_reise_orte.py && python3 build_reise.py
-python3 tools/build_reittiere.py --katalog "$KAT" && python3 build_icons.py
+python3 tools/build_reise_orte.py && python3 tools/travel_export.py --ziel daten && python3 build_reise.py
+python3 tools/build_reittiere.py --katalog "$KAT"
+python3 tools/build_hobbys.py --katalog "$KAT" && python3 tools/build_berufe_guides.py --katalog "$KAT"
+python3 tools/build_housing.py --katalog "$KAT" && python3 build_icons.py
+python3 tools/build_kartenebenen.py
 python3 tools/build_php_data.py --ziel "$HOME/.cache/llb-php/phpdata" --sprache alle \
     --sitemap-state "$HOME/.cache/llb-php/sitemap-state.json.gz"
 python3 tools/build_php_labels.py --ziel "$HOME/.cache/llb-php/phpdata/labels.json"

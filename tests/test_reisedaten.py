@@ -133,6 +133,20 @@ class ReiseDatenTest(unittest.TestCase):
                 self.assertIn(strecke['anbieter'], knoten[strecke['von']]['knoten'],
                               (sprache, strecke['von'], strecke['n']))
 
+    def test_every_route_names_the_masters_that_sell_it(self):
+        for sprache in SPRACHEN:
+            inhalt = lade(sprache)
+            self.assertTrue(any(s.get('meister') for s in inhalt['strecken']), sprache)
+            for strecke in inhalt['strecken']:
+                if strecke.get('meister'):
+                    self.assertIsInstance(strecke['meister'], list)
+                    self.assertTrue(all(name.strip() for name in strecke['meister']), strecke)
+        de = lade('de')
+        jax = station(de, 'Jax Phanâl')
+        kanten = [s for s in de['strecken']
+                  if s['von'] == jax['id'] and s['n'] == 'Khûtra']
+        self.assertTrue(any('Stallmeisterin' in (s.get('meister') or []) for s in kanten))
+
     def test_a_place_names_its_counters_when_they_differ(self):
         inhalt = lade('de')
         anbieter = {k['n']: {a['n'] for a in k['anbieter']} for k in inhalt['knoten']}

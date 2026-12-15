@@ -10,7 +10,8 @@ Reads `recipes.json` (export_recipes.py) and writes `web/rezepte-<language>.js`:
                                tier, crit %, time, crit %, time, result symbol,
                                critical symbol, result item ID, critical item ID,
                                [[result item ID, name, level, symbol], …],
-                               eligibility, xp, guild, one_time, facility], …],
+                               eligibility, xp, guild, one_time, facility,
+                               cooldown], …],
                            b: [[bucket key, bucket label], …],
                            k: {category name: [bucket key, base key, base type,
                                                leaf label], …}}
@@ -169,6 +170,9 @@ def baue(quelle, sprache, variants=None):
             facility_name = sauber(facility)
         xp = recipe.get('xp')
         xp = int(xp) if isinstance(xp, (int, float)) and not isinstance(xp, bool) else None
+        cooldown = recipe.get('cooldown')
+        cooldown = (int(cooldown) if isinstance(cooldown, (int, float))
+                    and not isinstance(cooldown, bool) and cooldown > 0 else None)
         zeilen.append([
             result_name,
             int(result.get('q') or result.get('quality') or 0),
@@ -200,6 +204,8 @@ def baue(quelle, sprache, variants=None):
             bool(recipe.get('guild')) if 'guild' in recipe else None,
             bool(recipe.get('one_time')) if 'one_time' in recipe else None,
             facility_name or None,
+            # Abklingzeit in Sekunden aus dem clientseitigen Cooldown-Topf.
+            cooldown,
         ])
     zeilen.sort(key=lambda row: (row[0].lower(), row[3], row[1]))
     return zeilen, buendel, kategorie_baum, kategorie_hinweise

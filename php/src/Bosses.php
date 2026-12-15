@@ -202,6 +202,9 @@ final class Bosses
                 $details[] = $words['trophies'] . ': ' . Texte::get(
                     $this->lang, $row['trophies'] ? 'word.yes' : 'word.no');
             }
+            if (!empty($row['areas'])) {
+                $details[] = $words['areas'] . ': ' . implode(' · ', $row['areas']);
+            }
             $row['details'] = $details;
         }
         unset($row);

@@ -112,6 +112,12 @@ class TitelTest(unittest.TestCase):
         self.assertGreater(platz.get('after', 0), 3000)
         self.assertEqual(platz.get('before', 0) + platz.get('after', 0),
                          len(self.titel) - platz.get(None, 0))
+        vorlagen = [e for e in self.titel.values() if e.get('tpl')]
+        self.assertGreater(len(vorlagen), 3000)
+        for eintrag in vorlagen:
+            for sprache, text in eintrag['tpl'].items():
+                self.assertIn('${', text, (sprache, text))
+                self.assertNotIn('\\q', text, (sprache, text))
         tugenden = json.loads((DATEN / 'tugenden.json').read_text(encoding='utf-8'))['eintraege']
         self.assertEqual(len(tugenden), 20)
         for ident, eintrag in tugenden.items():

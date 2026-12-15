@@ -127,6 +127,40 @@ def titelname(text, sprache):
     return re.sub(r'\s{2,}', ' ', name).strip()
 
 
+QUOTES = {'de': ('\u201e', '\u201c'),
+          'en': ('\u201c', '\u201d'),
+          'fr': ('\u00ab\u00a0', '\u00a0\u00bb')}
+
+
+def vorlage_text(text, sprache):
+    """The client's title template, cleaned of its quote markup only.
+
+    Placeholders such as ``${RANK}``, ``${NAME}`` and ``${SURNAME}`` carry the
+    game's own syntax, so nothing is removed from them. Only the export's
+    ``\\q`` quote marker becomes the language's typographic quotes, as it does
+    for item names.
+    """
+    text = str(text or '').replace('\u00a0', ' ')
+    if not text:
+        return ''
+    offen, zu = QUOTES.get(sprache, QUOTES['de'])
+    aus, naechste_offen, i = [], True, 0
+    while i < len(text):
+        if text[i] == '\\' and i + 1 < len(text) and text[i + 1].isalpha():
+            folge = text[i + 1]
+            if folge == 'n':
+                aus.append(' ')
+                i += 2
+                continue
+            aus.append(offen if naechste_offen else zu)
+            naechste_offen = not naechste_offen
+            i += 2 if folge == 'q' else 1
+            continue
+        aus.append(text[i])
+        i += 1
+    return re.sub(r'\s{2,}', ' ', ''.join(aus)).strip()
+
+
 def norm(name):
     """Matching key: case, quotes and spaces must not hide the same title."""
     text = unicodedata.normalize('NFKC', str(name or '')).casefold()
@@ -177,6 +211,13 @@ def client_titles():
         placement = row.get('placement')
         if placement in ('before', 'after'):
             eintrag['pl'] = placement
+        vorlagen = row.get('template') or {}
+        if isinstance(vorlagen, dict):
+            sauber = {sprache: vorlage_text(vorlagen.get(sprache), sprache)
+                      for sprache in SPRACHEN if vorlagen.get(sprache)}
+            sauber = {sprache: wert for sprache, wert in sauber.items() if wert}
+            if sauber:
+                eintrag['tpl'] = sauber
         titel[ident] = eintrag
     return titel
 
@@ -244,6 +285,8 @@ def baue_titel():
                  'q': {}, 'k': [eintrag['k']] if eintrag['k'] else []}
         if eintrag.get('pl'):
             zeile['_pl'] = {eintrag['pl']}
+        if eintrag.get('tpl'):
+            zeile['_tpl'] = {sprache: {wert} for sprache, wert in eintrag['tpl'].items()}
         eintraege[ident] = zeile
 
     # name -> IDs, in both spellings (client label and rendered reward name).
@@ -291,6 +334,8 @@ def baue_titel():
                 eintrag['k'].append(art)
         for pl in eintraege[weitere].get('_pl') or ():
             eintrag.setdefault('_pl', set()).add(pl)
+        for sprache, werte in (eintraege[weitere].get('_tpl') or {}).items():
+            eintrag.setdefault('_tpl', {}).setdefault(sprache, set()).update(werte)
         for sprache, liste in (eintraege[weitere].get('a') or {}).items():
             alias = eintrag.setdefault('a', {}).setdefault(sprache, [])
             alias.extend(name for name in liste if name not in alias)
@@ -329,6 +374,11 @@ def baue_titel():
         platzierungen = eintrag.pop('_pl', set())
         if len(platzierungen) == 1:
             eintrag['pl'] = next(iter(platzierungen))
+        vorlagen = eintrag.pop('_tpl', {})
+        tpl = {sprache: next(iter(werte)) for sprache, werte in vorlagen.items()
+               if len(werte) == 1}
+        if tpl:
+            eintrag['tpl'] = tpl
     verworfen = sum(1 for ident in eintraege if not brauchbar(eintraege[ident]))
     ID_LISTE.parent.mkdir(parents=True, exist_ok=True)
     ID_LISTE.write_text(json.dumps({'ids': sorted(gesamt)}, indent=0) + '\n', encoding='utf-8')

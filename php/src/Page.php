@@ -233,6 +233,9 @@ final class Page
         if ($page === 'bosses') {
             return (new Bosses($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
         }
+        if ($page === 'housing') {
+            return (new Housing($this->catalogue, $this->data, $this->shell, $this->view, $lang))->listing($_GET);
+        }
         if ($page === 'adventures') {
             return (new Adventures($this->catalogue, $this->data, $this->shell, $this->view, $lang))->page();
         }
