@@ -19,6 +19,7 @@ Usage:
 """
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -124,7 +125,7 @@ def baue(export):
     return {'fraktionen': fraktionen, 'berufe': berufe}, fehlend
 
 
-KATALOG = HIER.parent / 'MagicQuestLog/plugin/MagicQuestLog/Data'
+KATALOG = Path(os.environ.get('LLB_CATALOGUE', HIER.parent / 'MagicQuestLog/plugin/MagicQuestLog/Data'))
 
 
 def ruf_quellen(katalog, sprache):
