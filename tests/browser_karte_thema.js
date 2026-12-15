@@ -15,6 +15,131 @@ async function zeilen(page) {
 	return page.locator('#liste > li .qname').count();
 }
 
+const ROUTES = { de: 'karte', en: 'map', fr: 'carte' };
+
+/* Readability of the open topic filter: one row per topic, no word broken
+ * inside a label, right-aligned count badges, visible header/footer and a
+ * popup that stays inside the viewport. */
+async function layoutPruefen(browser, lang, design, width, height, mitFortschritt) {
+	const context = await browser.newContext({ viewport: { width, height } });
+	const page = await context.newPage();
+	const fehler = [];
+	page.on('pageerror', (e) => fehler.push(e.message));
+	await page.addInitScript(([theme, langKey, fortschritt]) => {
+		try {
+			localStorage.setItem('mql.theme', theme);
+			localStorage.removeItem('mql.kartenfilter.' + langKey);
+			if (fortschritt) {
+				localStorage.setItem('mql.charaktere', JSON.stringify({
+					aktiv: 'layout', liste: { layout: {
+						key: 'layout', name: 'Layoutprobe', server: 'Test', level: '30',
+						quests: ['70000094'], deeds: [], rezepte: [], handwerk: {}, ruf: [],
+						importMeta: { quests: true },
+					} },
+				}));
+			}
+		} catch (e) { /* egal */ }
+	}, [design, lang, !!mitFortschritt]);
+	await page.goto(base + '/' + lang + '/' + ROUTES[lang] + '/' + KARTE, { waitUntil: 'load' });
+	await page.waitForFunction(() => document.querySelectorAll('#liste > li .qname').length > 50,
+		null, { timeout: 30000 });
+	await page.click('#filter-knopf');
+	await page.locator('#kartenfilter-themen label').first().waitFor();
+	const boxen = page.locator('#kartenfilter-themen input[name="kartenthema"]');
+	const anzahl = await boxen.count();
+	assert.ok(anzahl >= 8, lang + ': zu wenige Themen im Filter');
+	await boxen.nth(0).check();
+	await boxen.nth(Math.min(3, anzahl - 1)).check();
+	await page.waitForTimeout(80);
+	if (mitFortschritt) {
+		await page.evaluate(() => {
+			const innen = document.querySelector('.kartenfilter-inhalt');
+			innen.scrollTop = innen.scrollHeight;
+		});
+	}
+	const stand = await page.evaluate(() => {
+		const dialog = document.getElementById('filter');
+		const dr = dialog.getBoundingClientRect();
+		const feld = document.getElementById('kartenfilter-themen');
+		const labels = Array.from(feld.querySelectorAll('label'));
+		const broken = [];
+		let overflow = dialog.scrollWidth > dialog.clientWidth + 1;
+		const rows = [];
+		for (const label of labels) {
+			const span = label.querySelector('span');
+			const box = label.querySelector('input');
+			const badge = label.querySelector('[data-themazahl]');
+			const sr = span.getBoundingClientRect();
+			const lr = label.getBoundingClientRect();
+			const br = badge ? badge.getBoundingClientRect() : null;
+			const wr = box.getBoundingClientRect();
+			const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+			let node;
+			while ((node = walker.nextNode())) {
+				const re = /\S+/g;
+				let m;
+				while ((m = re.exec(node.textContent))) {
+					const range = document.createRange();
+					range.setStart(node, m.index);
+					range.setEnd(node, m.index + m[0].length);
+					const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
+					if (rects.length > 1) { broken.push(m[0]); }
+				}
+			}
+			if (br && (br.right > lr.right + 1 || br.left < sr.right - 1)) {
+				overflow = true;
+			}
+			if (wr.right > sr.left + 1) { overflow = true; }
+			rows.push({ h: lr.height, badgeRight: br ? lr.right - br.right : null });
+		}
+		const checked = labels.filter((label) => label.querySelector('input').checked);
+		const unchecked = labels.filter((label) => !label.querySelector('input').checked);
+		const activeBg = checked.length ? getComputedStyle(checked[0]).backgroundColor : '';
+		const normalBg = unchecked.length ? getComputedStyle(unchecked[0]).backgroundColor : '';
+		const header = dialog.querySelector('.kartenfilter-kopf');
+		const footer = dialog.querySelector('.kartenfilter-fuss');
+		const hr = header ? header.getBoundingClientRect() : null;
+		const fr = footer ? footer.getBoundingClientRect() : null;
+		const inner = dialog.querySelector('.kartenfilter-inhalt');
+		return {
+			fits: dr.left >= -1 && dr.top >= -1 && dr.right <= innerWidth + 1 && dr.bottom <= innerHeight + 1,
+			dialog: { x: dr.x, y: dr.y, w: dr.width, h: dr.height, bottom: dr.bottom },
+			viewport: { w: innerWidth, h: innerHeight },
+			cols: getComputedStyle(feld).gridTemplateColumns.replace(/minmax\([^)]*\)/g, 'x').trim().split(/\s+/).length,
+			broken,
+			overflow,
+			overflowWrap: getComputedStyle(labels[0].querySelector('span')).overflowWrap,
+			rows,
+			selected: checked.length,
+			activeBg, normalBg,
+			header: getComputedStyle(header).display,
+			footer: getComputedStyle(footer).display,
+			headerVisible: !!hr && hr.height > 0 && hr.top >= dr.top - 1 && hr.bottom <= dr.bottom + 1,
+			footerVisible: !!fr && fr.height > 0 && fr.bottom <= Math.min(innerHeight, dr.bottom) + 1 && fr.top >= dr.top - 1,
+			scroll: inner ? { top: inner.scrollTop, h: inner.scrollHeight, c: inner.clientHeight } : null,
+		};
+	});
+	const wo = lang + '/' + design + '/' + width;
+	assert.equal(stand.fits, true, wo + ': Popup ragt aus dem Viewport ' + JSON.stringify(stand.dialog || stand));
+	assert.equal(stand.cols, 1, wo + ': Themenspalten nicht einspaltig');
+	assert.deepEqual(stand.broken, [], wo + ': Wort mitten im Wort umgebrochen');
+	assert.equal(stand.overflow, false, wo + ': horizontales Überlaufen');
+	assert.notEqual(stand.overflowWrap, 'anywhere', wo + ': overflow-wrap anywhere');
+	assert.equal(stand.selected, 2, wo + ': Auswahl nicht gesetzt');
+	assert.notEqual(stand.activeBg, stand.normalBg, wo + ': aktive Auswahl nicht hervorgehoben');
+	assert.equal(stand.header, 'flex', wo + ': Kopf nicht sichtbar');
+	assert.equal(stand.footer, 'flex', wo + ': Fuß nicht sichtbar');
+	assert.equal(stand.headerVisible, true, wo + ': Kopf außerhalb des Popups');
+	assert.equal(stand.footerVisible, true, wo + ': Fuß außerhalb des Popups');
+	assert.ok(stand.rows.every((r) => r.badgeRight != null && r.badgeRight >= 2 && r.badgeRight <= 16),
+		wo + ': Zahlen nicht rechtsbündig am Rand: ' + JSON.stringify(stand.rows.map((r) => r.badgeRight)));
+	if (mitFortschritt) {
+		assert.ok(stand.scroll.h > stand.scroll.c && stand.scroll.top > 0, wo + ': Inhalt scrollt nicht');
+	}
+	assert.deepEqual(fehler, [], wo + ': JS-Fehler: ' + fehler.join(' | '));
+	await context.close();
+}
+
 (async () => {
 	const browser = await chromium.launch({ channel: 'chrome' });
 	try {
@@ -152,7 +277,17 @@ async function zeilen(page) {
 
 		assert.deepEqual(fehler, [], 'JS-Fehler: ' + fehler.join(' | '));
 		await context.close();
-		console.log('Karte: flache Liste, Thema-Filter mit Zahlen, Detail-Thema und Epik-Schutz ok');
+
+		/* Layout in all three languages, both designs and on a phone. */
+		for (const lang of ['de', 'en', 'fr']) {
+			for (const design of ['light', 'dark']) {
+				await layoutPruefen(browser, lang, design, 1280, 900, false);
+			}
+		}
+		await layoutPruefen(browser, 'de', 'light', 1024, 700, false);
+		await layoutPruefen(browser, 'de', 'light', 390, 844, true);
+		await layoutPruefen(browser, 'de', 'dark', 390, 844, false);
+		console.log('Karte: flache Liste, Thema-Filter mit Zahlen und lesbarem Layout, Detail-Thema und Epik-Schutz ok');
 	} finally {
 		await browser.close();
 	}

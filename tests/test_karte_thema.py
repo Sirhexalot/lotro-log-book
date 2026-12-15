@@ -35,8 +35,17 @@ class KarteThemaTest(unittest.TestCase):
             self.assertIn('id="kartenfilter-themen"', text, path)
             self.assertIn('data-t="kartenfilter_thema"', text, path)
         css = (ROOT / 'web/style.css').read_text(encoding='utf-8')
-        self.assertIn('.kartenfilter-themen', css)
-        self.assertIn('grid-column: 1 / -1', css)
+        # One full-width row per topic instead of the cramped two-column grid.
+        self.assertIn('#kartenfilter-themen { grid-template-columns: minmax(0, 1fr); }', css)
+        self.assertIn('#kartenfilter-themen label { align-items: center; gap: 10px; min-height: 30px; padding: 4px 8px; }', css)
+        self.assertIn('#kartenfilter-themen .kartenfilter-zahl {', css)
+        self.assertIn('overflow-wrap: normal; word-break: normal; hyphens: none;', css)
+        filter_css = css.split('.kartenfilter {', 1)[1].split('\n.ast {', 1)[0]
+        self.assertNotIn('overflow-wrap: anywhere', filter_css)
+        # Header and footer stay visible on desktop too; the popup fits the viewport.
+        self.assertIn('.kartenfilter-kopf, .kartenfilter-fuss {', css)
+        self.assertIn('max-height: min(72vh, 580px, calc(100vh - 235px));', css)
+        self.assertIn('min-width: 32px;', css)
 
     def test_topic_labels_exist_in_all_three_languages(self):
         for lang in ('de', 'en', 'fr'):

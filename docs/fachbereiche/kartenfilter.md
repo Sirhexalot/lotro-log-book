@@ -46,6 +46,16 @@ on the current geographic node, plus already selected topics. Labels come from
 - Deeds keep their reward filter and have no topic group. The epic special
   view (`?gebiet=Epische Geschichte`) renders its own tree and ignores the map
   topic filter, so a previously selected map topic never empties the epic view.
+- Layout (15.12.2026, follow-up): the topic fieldset is a single column for
+  every viewport (`#kartenfilter-themen`), with checkbox, label and a
+  right-aligned tabular count badge on each row. Labels wrap only at spaces
+  (`overflow-wrap: normal; word-break: normal; hyphens: none`), so single words
+  such as „Aufgabenbrett“ or „Herkunftsaufgaben“ stay intact in DE, EN and FR.
+  The popup is wider (`min(360px, …)`) and its height is capped by the viewport
+  (`min(72vh, 580px, calc(100vh - 235px))`); header and footer are visible on
+  desktop too, the content area scrolls inside, and selected rows keep the
+  `--auswahl` background while their badge takes the accent border. Mobile
+  keeps one column with 44-px rows and the full-width bottom sheet.
 
 ## Detail pane
 
@@ -62,7 +72,11 @@ read it for grouping or labels.
   web data.
 - `tests/browser_karte_thema.js` (against the local preview): flat list,
   topic numbers, OR selection, persistence, detail topic, reset, deeds without
-  topic group, phone width and the epic special view with a stored map topic.
+  topic group, phone width and the epic special view with a stored map topic;
+  the layout block checks all three languages in light and dark at 1280×900,
+  a 1024×700 viewport and 390×844 with progress/scroll: one column, no broken
+  words, right-aligned badges, visible header/footer and a popup inside the
+  viewport.
 - Existing checks `tests/test_kartenstart.py` and
   `tests/browser_karte_filter.js` cover the start files, progress facets and
   map-ID entry.

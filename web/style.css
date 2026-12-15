@@ -144,19 +144,34 @@ main {
 
 .kartenfilter {
 	position: absolute; inset: 100% auto auto 10px; z-index: 5; margin: 0; padding: 8px;
-	box-sizing: border-box; width: min(310px, calc(100% - 20px)); max-width: none;
-	max-height: min(55vh, 380px); border: 1px solid var(--rand); border-radius: 4px;
+	box-sizing: border-box; width: min(360px, calc(100% - 20px)); max-width: none;
+	max-height: min(72vh, 580px, calc(100vh - 235px));
+	border: 1px solid var(--rand); border-radius: 6px;
 	background: var(--grund); color: var(--text); box-shadow: 0 5px 15px var(--llb-palette-0003);
 	font-size: var(--text-bedienung);
 }
 .kartenfilter[open] { display: flex; flex-direction: column; }
-.kartenfilter-inhalt { overflow: auto; min-height: 0; overscroll-behavior: contain; }
-.kartenfilter-status { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; gap: 2px; }
+.kartenfilter-kopf, .kartenfilter-fuss {
+	display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px;
+}
+.kartenfilter-kopf { margin: 0 0 6px; padding: 0 4px 6px; border-bottom: 1px solid var(--rand); }
+.kartenfilter-kopf strong { color: var(--akzent); font-weight: var(--gewicht-bold); }
+.kartenfilter-kopf button {
+	min-width: 28px; min-height: 28px; padding: 0 4px; border: 0; border-radius: 3px;
+	background: none; color: var(--schwach); cursor: pointer; font-size: var(--text-normal);
+	line-height: var(--zeile-einfach);
+}
+.kartenfilter-kopf button:hover { color: var(--akzent); background: var(--fläche-hell); }
+.kartenfilter-inhalt { overflow: auto; min-height: 0; overscroll-behavior: contain; padding-right: 2px; }
+.kartenfilter-status { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; gap: 1px; }
 .kartenfilter-status legend { color: var(--akzent); font-weight: var(--gewicht-bold); margin: 0 0 4px; padding: 0 6px; }
-.kartenfilter-status label { display: flex; align-items: baseline; gap: 8px; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
+.kartenfilter-status label {
+	display: flex; align-items: baseline; gap: 8px; padding: 4px 6px; border-radius: 3px; cursor: pointer;
+}
+.kartenfilter-status label:hover { background: var(--hover-flaeche); }
 .kartenfilter-status label:has(input:checked) { background: var(--auswahl); }
 .kartenfilter-status input { width: auto; align-self: flex-start; flex: none; margin: .28em 0 0; accent-color: var(--akzent); }
-.kartenfilter-status label > span { min-width: 0; overflow-wrap: anywhere; }
+.kartenfilter-status label > span { min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .kartenfilter-status small { display: block; margin-top: 2px; color: var(--schwach); font-size: var(--text-klein); }
 /* Count beside a progress option, like the finder's facet numbers: the state
    stays readable, the number says how much it would show. */
@@ -166,11 +181,33 @@ main {
 	font-variant-numeric: tabular-nums; text-align: right;
 }
 .kartenfilter-status .kartenfilter-zahl[hidden] { display: none; }
-.kartenfilter-themen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.kartenfilter-themen legend { grid-column: 1 / -1; }
-.kartenfilter-themen .kartenfilter-zahl { padding-left: 4px; }
+/* Topics are one readable row each: checkbox, label and a right-aligned
+   count badge. The old two-column grid broke words like "Aufgabenbrett" in a
+   narrow list column. */
+#kartenfilter-themen { grid-template-columns: minmax(0, 1fr); }
+#kartenfilter-themen label { align-items: center; gap: 10px; min-height: 30px; padding: 4px 8px; }
+#kartenfilter-themen label > span { flex: 1 1 auto; min-width: 0; }
+#kartenfilter-themen input { align-self: center; width: 16px; height: 16px; margin: 0; }
+#kartenfilter-themen .kartenfilter-zahl {
+	flex: 0 0 auto; margin: 0; padding: 1px 7px; min-width: 32px;
+	border: 1px solid var(--rand); border-radius: 999px;
+	background: var(--fläche-hell); color: var(--schwach);
+	font-size: var(--text-klein); line-height: 1.45; text-align: right;
+}
+#kartenfilter-themen label:has(input:checked) .kartenfilter-zahl {
+	border-color: var(--akzent); background: var(--grund); color: var(--akzent);
+}
+#kartenfilter-status:not([hidden]) + #kartenfilter-themen {
+	border-top: 1px solid var(--rand); margin-top: 6px; padding-top: 6px;
+}
+.kartenfilter-fuss { margin-top: 6px; padding: 6px 2px 0; border-top: 1px solid var(--rand); }
+.kartenfilter-fuss button {
+	min-height: 30px; padding: 3px 8px; border: 1px solid transparent; border-radius: 3px;
+	background: none; color: var(--akzent); cursor: pointer; font-size: var(--text-klein);
+}
+.kartenfilter-fuss button:last-child { font-weight: var(--gewicht-bold); }
+.kartenfilter-fuss button:hover { background: var(--fläche-hell); }
 #filter-machbar { border-top: 1px solid var(--rand); margin-top: 2px; }
-.kartenfilter-kopf, .kartenfilter-fuss { display: none; }
 .kartenfilter-status[hidden], .kartenfilter-status label[hidden], .filter-knopf[hidden], #filter-anzahl[hidden] { display: none; }
 
 
@@ -1475,18 +1512,22 @@ main { grid-template-columns: 310px minmax(320px, 1fr) 360px; }
 		max-height: 85vh; max-height: 85dvh; border-radius: 12px 12px 0 0;
 	}
 	.kartenfilter::backdrop { background: var(--llb-palette-rgba-0-0-0-p35); }
+	.kartenfilter-kopf { margin: 0; padding: 4px 0; }
 	.kartenfilter-kopf, .kartenfilter-fuss {
 		display: flex; flex: none; align-items: center; justify-content: space-between;
 		gap: 6px; color: var(--text);
 	}
-	.kartenfilter-fuss { border-top: 1px solid var(--rand); margin-top: 4px; }
+	.kartenfilter-fuss { border-top: 1px solid var(--rand); margin-top: 4px; padding: 4px 0 0; }
 	.kartenfilter-kopf button, .kartenfilter-fuss button {
-		min-width: 44px; min-height: 44px; background: none; border: 0; color: var(--akzent);
+		min-width: 44px; min-height: 44px; padding: 0 8px; background: none; border: 0; color: var(--akzent);
 	}
 	.kartenfilter-fuss button:last-child { font-weight: var(--gewicht-bold); }
+	.kartenfilter-inhalt { padding-right: 0; }
 	.kartenfilter-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.kartenfilter-status label { min-height: 44px; align-items: center; }
 	.kartenfilter-status input { align-self: center; margin: 0; }
+	#kartenfilter-themen { grid-template-columns: minmax(0, 1fr); }
+	#kartenfilter-themen label { min-height: 44px; }
 	#filter-machbar { grid-column: 1 / -1; align-items: flex-start; }
 	#filter-machbar input { align-self: flex-start; margin-top: .28em; }
 }
