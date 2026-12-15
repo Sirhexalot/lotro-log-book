@@ -78,12 +78,23 @@ class Renderer(katalog.Renderer):
                 if q['i'] != quest['i']]
 
     # --- building blocks --------------------------------------------------
+    def geo_pfad(self, quest):
+        if isinstance(quest.get('geo'), list) and quest.get('geo'):
+            for labels in quest['geo']:
+                parts = [str(part) for part in (labels or []) if part]
+                if parts:
+                    return parts
+        return []
+
     def chips(self, quest):
         w = self.w
         werte = []
         if quest.get('l'):
             werte.append('%s %s%s' % (w['level'], quest['l'], ' *' if quest.get('ls') else ''))
-        if quest.get('f'):
+        pfad = self.geo_pfad(quest)
+        if pfad:
+            werte.append(' › '.join(pfad))
+        elif quest.get('f'):
             werte.append(' › '.join(quest['f']))
         if quest.get('g'):
             werte.append(quest['g'])
@@ -150,7 +161,7 @@ class Renderer(katalog.Renderer):
             # No NPC pages yet: the search lists what belongs to this name.
             suche = '/suche.html?lang=%s&q=%s' % (self.lang, quote_plus(quest['g']))
             fakten.append((w['giver'], katalog.a(suche, quest['g'])))
-        if quest.get('f'):
+        if quest.get('geo') or quest.get('f'):
             fakten.append((w['area_label'], ' › '.join(self.pfad_links(quest))))
         inhalt = ''
         if fakten:
@@ -174,7 +185,25 @@ class Renderer(katalog.Renderer):
         return abschnitt(titel, inhalt)
 
     def pfad_links(self, quest):
-        """Region and area as catalogue links; anything deeper stays text."""
+        """Region → zone → area from the explicit catalogue path as links when unique."""
+        pfad = self.geo_pfad(quest)
+        if pfad:
+            aus = []
+            for nummer, name in enumerate(pfad):
+                treffer = []
+                for key, entry in (self.model.get('maps') or {}).items():
+                    if (entry.get('name') or '') != name:
+                        continue
+                    if (nummer == 0) != (entry.get('tier') == 1):
+                        continue
+                    if key not in treffer:
+                        treffer.append(key)
+                if len(treffer) == 1:
+                    kind = 'region' if nummer == 0 else 'area'
+                    aus.append(self.link(kind, treffer[0], name))
+                else:
+                    aus.append(katalog.escape(name))
+            return aus
         fk = quest.get('fk') or []
         aus = []
         for nummer, name in enumerate(quest.get('f') or []):

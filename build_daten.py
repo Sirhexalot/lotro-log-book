@@ -563,15 +563,42 @@ def questmerkmale():
 
 
 AREA_LABELS = None
+CURRENT_ALIASES = {}
+CURRENT_GEOGRAPHY = {}
+CURRENT_HIDDEN_KEYS = set()
+
+
+def resolve_area_key(key):
+    """Resolve a persisted or catalogue area key through `area_aliases`."""
+    key = str(key or '')
+    seen = set()
+    while key in CURRENT_ALIASES and key not in seen:
+        seen.add(key)
+        key = str(CURRENT_ALIASES[key])
+    return key
+
+
+def visible_area_key(key):
+    """Canonical key of a visible catalogue node, or '' when hidden/unknown."""
+    key = resolve_area_key(key)
+    if not key or key in CURRENT_HIDDEN_KEYS:
+        return ''
+    if CURRENT_AREATREE and key not in CURRENT_AREATREE:
+        return ''
+    return key
 
 
 def arealabel(key, sprache):
-    """Display name of a region/zone/area key from the catalogue area tree."""
+    """Display name of a visible region/zone/area key from `area_tree`."""
     global AREA_LABELS
+    key = resolve_area_key(key)
+    if not key or key in CURRENT_HIDDEN_KEYS:
+        return ''
     if AREA_LABELS is None:
-        AREA_LABELS = {entry['key']: entry for entry in (CURRENT_CATALOGUE.get('area_tree') or [])}
-    labels = (AREA_LABELS.get(key) or {}).get('labels') or {}
-    return str(labels.get(sprache) or labels.get('en') or key).replace('\xa0', ' ')
+        AREA_LABELS = dict(CURRENT_AREATREE)
+    node = AREA_LABELS.get(key) or {}
+    labels = node.get('labels') or {}
+    return str(labels.get(sprache) or labels.get('en') or '').replace('\xa0', ' ')
 
 
 def deed_type_label(key, sprache):
@@ -655,15 +682,38 @@ def platzierung(key, sprache, aufloesen, arealabel_fn, region_label):
 def strukturfelder(record, sprache, art, aufloesen):
     """Explicit place, type and topic fields from the catalogue in web form.
 
-    Place keys resolve through `area_tree` to localized names. `gpl` pairs
-    region and zone for display/filter trees; `pl`/`pk` are the map-tree
-    placement paths for deeds (multiple paths: a deed with several zones is
-    placed in every affected landscape and area tile). `f`/`fk` stay the
-    original map/dot path.
+    Place keys resolve through the visible `area_tree` (canonical keys after
+    `area_aliases`) to localized names. `reg`/`zon`/`are` keep the display
+    name lists; `geo`/`gek` carry the complete region → zone → area paths as
+    parallel localized names and stable keys, so duplicate area names stay
+    distinct and hidden nodes never reach a filter. `gpl` keeps the historical
+    region/zone pairs for older consumers; `pl`/`pk` are the map-tree placement
+    paths for deeds. `f`/`fk` stay the original map/dot path.
     """
-    reg_keys = list(record.get('regions') or [])
-    zon_keys = list(record.get('zones') or [])
-    are_keys = list(record.get('areas') or [])
+    reg_keys = []
+    for raw in record.get('regions') or []:
+        key = visible_area_key(raw)
+        if key and key not in reg_keys:
+            reg_keys.append(key)
+    zon_keys = []
+    for raw in record.get('zones') or []:
+        key = visible_area_key(raw)
+        if key and key not in zon_keys:
+            zon_keys.append(key)
+    are_keys = []
+    for raw in record.get('areas') or []:
+        key = visible_area_key(raw)
+        if key and key not in are_keys:
+            are_keys.append(key)
+
+    def parent_of(key):
+        parent = (CURRENT_AREATREE.get(key) or {}).get('parent')
+        if not parent:
+            return ''
+        # Parent keys in the tree are already visible; alias resolution keeps
+        # a future catalogue consistent as well.
+        return visible_area_key(parent)
+
     reg = []
     for key in reg_keys:
         name = arealabel(key, sprache)
@@ -681,7 +731,7 @@ def strukturfelder(record, sprache, art, aufloesen):
             are.append(name)
     gpl = []
     for key in zon_keys:
-        parent = (CURRENT_AREATREE.get(key) or {}).get('parent')
+        parent = parent_of(key)
         region_label = arealabel(parent, sprache) if parent else (reg[0] if reg else '')
         zone_label = arealabel(key, sprache)
         if not region_label and not zone_label:
@@ -692,12 +742,53 @@ def strukturfelder(record, sprache, art, aufloesen):
     if not gpl and reg:
         for region_label in reg:
             gpl.append([region_label, ''])
+
+    # Complete explicit paths: region → zone → area (a missing level is '').
+    geo, gek = [], []
+    represented_zones = set()
+    for area_key in are_keys:
+        zone_key = parent_of(area_key)
+        if not zone_key:
+            zone_key = zon_keys[0] if len(zon_keys) == 1 else ''
+        region_key = parent_of(zone_key) if zone_key else (reg_keys[0] if reg_keys else '')
+        if not region_key:
+            continue
+        labels = [arealabel(region_key, sprache), arealabel(zone_key, sprache) if zone_key else '',
+                  arealabel(area_key, sprache)]
+        keys = [region_key, zone_key, area_key]
+        if labels[0] and [labels, keys] not in list(zip(geo, gek)):
+            geo.append(labels)
+            gek.append(keys)
+        if zone_key:
+            represented_zones.add(zone_key)
+    for zone_key in zon_keys:
+        if zone_key in represented_zones:
+            continue
+        region_key = parent_of(zone_key)
+        if not region_key:
+            continue
+        labels = [arealabel(region_key, sprache), arealabel(zone_key, sprache), '']
+        keys = [region_key, zone_key, '']
+        if labels[0] and labels[1] and [labels, keys] not in list(zip(geo, gek)):
+            geo.append(labels)
+            gek.append(keys)
+    if not geo and reg_keys:
+        for region_key in reg_keys:
+            labels = [arealabel(region_key, sprache), '', '']
+            keys = [region_key, '', '']
+            if labels[0] and [labels, keys] not in list(zip(geo, gek)):
+                geo.append(labels)
+                gek.append(keys)
+
     out = {}
     if art == 'taten':
         out['reg'] = reg
         out['zon'] = zon
         out['are'] = are
         out['gpl'] = gpl
+        if geo:
+            out['geo'] = geo
+            out['gek'] = gek
         dtype = record.get('type')
         if dtype:
             out['type'] = deed_type_label(dtype, sprache)
@@ -715,7 +806,7 @@ def strukturfelder(record, sprache, art, aufloesen):
         pl, pk = [], []
         if zon_keys:
             for key in zon_keys:
-                parent = (CURRENT_AREATREE.get(key) or {}).get('parent')
+                parent = parent_of(key)
                 region_label = arealabel(parent, sprache) if parent else (reg[0] if reg else '')
                 labels, ids = platzierung(key, sprache, aufloesen, arealabel, region_label)
                 if labels and [labels, ids] not in list(zip(pl, pk)):
@@ -739,6 +830,9 @@ def strukturfelder(record, sprache, art, aufloesen):
             out['are'] = are
         if gpl:
             out['gpl'] = gpl
+        if geo:
+            out['geo'] = geo
+            out['gek'] = gek
         if record.get('category_id') is not None:
             out['cid'] = int(record['category_id'])
         if record.get('topic'):
@@ -753,19 +847,30 @@ def strukturfelder(record, sprache, art, aufloesen):
             out['wev'] = [int(x) for x in record['world_event_ids']]
     return out
 
-
 def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
     orte = orte or set()
     instanz_kapitel, ausgeschlossen = questmerkmale()
     geber_ids = quest_geber_ids() if art != 'taten' else {}
     bekannt = {karte['idx'] for karte in json.loads(Path(karten_datei).read_text(encoding='utf-8'))}
     umgelegt = verloren = 0
-    from catalogue_reader import load as katalog_laden, records as katalog_eintraege
+    from catalogue_reader import (geography as katalog_geografie,
+                                 load as katalog_laden, load_areas as katalog_flaechen,
+                                 records as katalog_eintraege)
     catalogue, detail_dateien = katalog_laden(katalog)
+    areas_document = katalog_flaechen(katalog)
+    geo_document = katalog_geografie(catalogue, areas_document)
     global GEBIETSNAMEN, AREA_LABELS, CURRENT_CATALOGUE, CURRENT_AREATREE
+    global CURRENT_ALIASES, CURRENT_GEOGRAPHY, CURRENT_HIDDEN_KEYS
     CURRENT_CATALOGUE = catalogue
+    CURRENT_ALIASES = dict(geo_document.get('aliases') or {})
+    CURRENT_GEOGRAPHY = geo_document
+    CURRENT_HIDDEN_KEYS = set(geo_document.get('hidden_keys') or [])
     AREA_LABELS = None
-    CURRENT_AREATREE = {entry['key']: entry for entry in (catalogue.get('area_tree') or [])}
+    CURRENT_AREATREE = dict(geo_document.get('nodes') or {})
+    # Catalogue builds without schema-2 area_tree (older fixtures) fall back to
+    # the raw nodes, remaining useful for compatibility checks.
+    if not CURRENT_AREATREE:
+        CURRENT_AREATREE = {entry['key']: entry for entry in (catalogue.get('area_tree') or [])}
     karten = json.loads(Path(karten_datei).read_text(encoding='utf-8'))
     innenkarten_anmelden(karten)
     aufloesen = ortskette_aufloeser(sprache, karten)

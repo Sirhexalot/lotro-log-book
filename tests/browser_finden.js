@@ -17,19 +17,19 @@ const basis = (process.argv[2] || 'http://127.0.0.1:8817').replace(/\/$/, '');
 const SPRACHEN = [
 	{ lang: 'de', q: '/de/finden/', d: '/de/finden/taten/', h1: 'Aufgaben & Taten finden',
 	  start: 'Startseite', tat: 'Taten', leer: /Keine passenden/, erledigt: 'Erledigt',
-	  zurueck: 'Zurücksetzen', troll: 'Trollhöhen', taten: 75,
+	  zurueck: 'Zurücksetzen', troll: 'Die Trollhöhen', taten: 90,
 	  // Ohne Spielstand verbirgt die Filterleiste „Fortschritt“; mit Spielstand
 	  // deckt browser_filter_alle.js die Gruppe zusätzlich ab.
 	  gruppen: ['Region und Landschaft', 'Thema', 'Klasse', 'Herkunft', 'Merkmale', 'Stufe'],
 	  tatgruppen: ['Gebiet', 'Taten-Typ', 'Belohnung'] },
 	{ lang: 'en', q: '/en/find/', d: '/en/find/deeds/', h1: 'Find quests & deeds',
 	  start: 'Home', tat: 'Deeds', leer: /No matching/, erledigt: 'Completed',
-	  zurueck: 'Reset', troll: 'Trollshaws', taten: 75,
+	  zurueck: 'Reset', troll: 'The Trollshaws', taten: 90,
 	  gruppen: ['Region and landscape', 'Topic', 'Class', 'Origin', 'Properties', 'Level'],
 	  tatgruppen: ['Area', 'Deed type', 'Reward'] },
 	{ lang: 'fr', q: '/fr/trouver/', d: '/fr/trouver/prouesses/', h1: 'Trouver quêtes et prouesses',
 	  start: 'Accueil', tat: 'Prouesses', leer: /Aucune/, erledigt: 'Terminée',
-	  zurueck: 'Réinitialiser', troll: 'Hauts des Trolls', taten: 75,
+	  zurueck: 'Réinitialiser', troll: 'La Trouée des Trolls', taten: 90,
 	  gruppen: ['Région et zone', 'Thème', 'Classe', 'Origine', 'Caractéristiques', 'Niveau'],
 	  tatgruppen: ['Zone', 'Type de prouesse', 'Récompense'] },
 ];

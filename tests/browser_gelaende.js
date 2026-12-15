@@ -191,7 +191,10 @@ async function mode(page){return page.locator('#welt').getAttribute('data-karten
     const kacheln=await p.locator('.landschaft-kachel').count();
     const placeholders=await p.locator('.landschaft-bild-leer').count();
     const bilder=await p.locator('.landschaft-kachel img').count();
-    assert.equal(placeholders+bilder,kacheln,'Kachel ohne Bild oder Platzhalter');
+    const ohneBild=await p.locator('.landschaft-kachel.ohne-bild').count();
+    assert.equal(placeholders+bilder+ohneBild,kacheln,'Kachel ohne Bild, Platzhalter oder bewusst bildlose Territoriumskarte');
+    assert.equal(placeholders,0,'Leere Bildfläche in der Gebietsübersicht');
+    assert.ok(ohneBild>0,'Mehrkarten-Territorien erscheinen als bildlose Karten');
     assert.ok(!await p.locator('#landschaften').textContent().then(s=>s.includes('Für diesen Ort ist noch keine Karte verfügbar')));
     await p.screenshot({path:path.join(output,'overview.png')});
     results.push('unsupported map preserves preference; overview row heights and empty image slots OK');

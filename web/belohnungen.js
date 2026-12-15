@@ -19,6 +19,9 @@
 	function sourcePath(source) {
 		return source[7] || [];
 	}
+	function sourcePaths(source) {
+		return Array.isArray(source[8]) && source[8].length ? source[8] : [sourcePath(source)];
+	}
 	function makeGeoTree(rows) {
 		var roots = [];
 		var known = new Map();
@@ -37,7 +40,9 @@
 			add(path, depth + 1, option);
 		}
 		rows.forEach(function (row) {
-			row.sources.forEach(function (source) { add(sourcePath(source), 0, null); });
+			row.sources.forEach(function (source) {
+				sourcePaths(source).forEach(function (path) { add(path, 0, null); });
+			});
 		});
 		function clean(options) {
 			options.sort(function (a, b) { return MQL_SORT.compare(a.label, b.label); });
@@ -58,15 +63,16 @@
 			sources = sources || [];
 			var geo = [];
 			sources.forEach(function (source) {
-				var path = sourcePath(source);
-				for (var length = 1; length <= path.length; length++) {
-					var ids = path.slice(0, length).map(function (pair) { return String(pair[0]); });
-					var key = JSON.stringify(ids);
-					if (!allGeoPaths.has(key)) { allGeoPaths.set(key, path.slice(0, length)); }
-					if (length === path.length && !geo.some(function (p) { return JSON.stringify(p) === key; })) {
-						geo.push(ids);
+				sourcePaths(source).forEach(function (path) {
+					for (var length = 1; length <= path.length; length++) {
+						var ids = path.slice(0, length).map(function (pair) { return String(pair[0]); });
+						var key = JSON.stringify(ids);
+						if (!allGeoPaths.has(key)) { allGeoPaths.set(key, path.slice(0, length)); }
+						if (length === path.length && !geo.some(function (p) { return JSON.stringify(p) === key; })) {
+							geo.push(ids);
+						}
 					}
-				}
+				});
 			});
 			rows.push({
 				id: 'g:' + raw[0], raw: raw, name: name, sources: sources, geo: geo,

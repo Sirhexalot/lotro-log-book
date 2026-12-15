@@ -94,6 +94,39 @@ class Renderer(katalog.Renderer):
         return gebiet_gruppen(deed)
 
     def gebiet_teile(self, deed, trenner=' › '):
+        geo = deed.get('geo')
+        if isinstance(geo, list) and geo:
+            groups, order = {}, []
+            for labels in geo:
+                labels = list(labels or [])
+                if not labels or not labels[0]:
+                    continue
+                region = labels[0]
+                zone = labels[1] if len(labels) > 1 and labels[1] else ''
+                area = labels[2] if len(labels) > 2 and labels[2] else ''
+                if region not in groups:
+                    groups[region] = {'zones': [], 'areas': {}}
+                    order.append(region)
+                zones = groups[region]['zones']
+                if zone and zone not in zones:
+                    zones.append(zone)
+                if zone and area:
+                    areas = groups[region]['areas'].setdefault(zone, [])
+                    if area not in areas:
+                        areas.append(area)
+            if order:
+                parts = []
+                for region in order:
+                    zones = groups[region]['zones']
+                    if not zones:
+                        parts.append(region)
+                        continue
+                    texte = []
+                    for zone in zones:
+                        areas = groups[region]['areas'].get(zone) or []
+                        texte.append(zone + (' (' + ', '.join(areas) + ')' if areas else ''))
+                    parts.append('%s%s%s' % (region, trenner, ', '.join(texte)))
+                return parts
         parts = []
         for region, zonen in self.gebiet(deed):
             if region and zonen:

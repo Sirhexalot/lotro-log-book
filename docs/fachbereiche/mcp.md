@@ -150,9 +150,12 @@ The endpoint reads one small index per language and type
 models as the website.
 `tools/mcp_index.py` builds the index from the prepared shards; the call sits
 at the end of every language in `tools/build_php_data.py`, so index and pages
-cannot drift. A missing index file only means an empty search result, not an
-error. Item contexts come from `phpdata/<lang>/mcp-item-areas.json`, written
-from the finished page models: the chains of the gathering spots of every item.
+cannot drift. Quest and deed contexts and extras use the explicit schema-2
+region → zone → area paths, with the old map path only as a fallback for rows
+without explicit geography. A missing index file only means an empty search
+result, not an error. Item contexts come from
+`phpdata/<lang>/mcp-item-areas.json`, written from the finished page models:
+the chains of the gathering spots of every item.
 
 | Type | Index source | Detail source |
 |---|---|---|

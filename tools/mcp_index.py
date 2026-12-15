@@ -75,14 +75,30 @@ def _level(value) -> int | None:
         return None
 
 
+def _place_context(row: dict, separator: str = ' › ') -> str:
+    paths = []
+    for labels in row.get('geo') or []:
+        parts = [str(part) for part in (labels or []) if part]
+        if parts and parts not in paths:
+            paths.append(parts)
+    if paths:
+        return ' · '.join(' › '.join(path) for path in paths)
+    return separator.join(part for part in (row.get('f') or []) if part)
+
+
 def _quest(entries: dict) -> list:
     rows = []
     for ident, row in entries.items():
         name = (row.get('n') or '').strip()
         if not name:
             continue
-        context = ' › '.join(part for part in (row.get('f') or []) if part)
-        extra = ' '.join(part for part in (row.get('g'), row.get('r')) if part)
+        context = _place_context(row)
+        geo_labels = [str(part) for labels in (row.get('geo') or []) for part in (labels or []) if part]
+        extra = ' '.join(dict.fromkeys(str(part) for part in (
+            [row.get('g'), row.get('r')] +
+            list(row.get('reg') or []) + list(row.get('zon') or []) + list(row.get('are') or []) +
+            geo_labels
+        ) if part))
         rows.append([ident, name, context, _level(row.get('l')), None, extra, _rewards(row)])
     return rows
 
@@ -93,8 +109,13 @@ def _deed(entries: dict) -> list:
         name = (row.get('n') or '').strip()
         if not name:
             continue
-        context = ' · '.join(part for part in (row.get('f') or []) if part)
-        rows.append([ident, name, context, _level(row.get('l')), None, '', _rewards(row)])
+        context = _place_context(row, ' · ')
+        geo_labels = [str(part) for labels in (row.get('geo') or []) for part in (labels or []) if part]
+        extra = ' '.join(dict.fromkeys(str(part) for part in (
+            list(row.get('reg') or []) + list(row.get('zon') or []) + list(row.get('are') or []) +
+            geo_labels
+        ) if part))
+        rows.append([ident, name, context, _level(row.get('l')), None, extra, _rewards(row)])
     return rows
 
 

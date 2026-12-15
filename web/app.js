@@ -130,14 +130,48 @@
 	// Old duplicate deed ids count for their replacement.
 	var ersetzt = window.MQL_REPLACED || {};
 	fortschritt.ids = fortschritt.ids.map(function (id) { return ersetzt[id] || id; });
+	var karteNachIndex = {};
+	karten.forEach(function (karte) { karteNachIndex[karte.idx] = karte; });
+	function ortsnameNorm(name) {
+		return String(name == null ? '' : name).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+			.toLowerCase().replace(/[^a-z0-9]/g, '');
+	}
+	var kartenNachName = {};
+	karten.forEach(function (karte) {
+		var name = String(karte.name || '');
+		[karte.name, name.replace(/^[^:]+:\s*/, '')].forEach(function (variante) {
+			var key = ortsnameNorm(variante);
+			if (!key) { return; }
+			if (!kartenNachName[key]) { kartenNachName[key] = []; }
+			if (kartenNachName[key].indexOf(karte.idx) < 0) { kartenNachName[key].push(karte.idx); }
+		});
+	});
+	function karteFuerOrtsname(label) {
+		var treffer = kartenNachName[ortsnameNorm(label)];
+		return treffer && treffer.length === 1 ? treffer[0] : null;
+	}
 	var zusammenfassungNachPfad = {};
 	var zusammenfassungNachKarte = {};
 	function merkeEindeutig(liste, quest) {
 		if (liste.indexOf(quest) < 0) { liste.push(quest); }
 	}
 	function questPfade(quest) {
-		// Explicit place paths from the neutral catalogue (deeds): every
-		// affected landscape/area receives the entry once.
+		// Explicit catalogue geography first: region → zone → area, as built
+		// from schema-2 area_tree/area_aliases. Map ids are attached only where
+		// one game map carries the node's own name; otherwise the map app picks
+		// the best map for the selected node.
+		if (Array.isArray(quest.geo) && quest.geo.length) {
+			return quest.geo.map(function (labels) {
+				var namen = [], ids = [];
+				(labels || []).forEach(function (label) {
+					if (!label) { return; }
+					namen.push(label);
+					ids.push(karteFuerOrtsname(label));
+				});
+				return { labels: namen, ids: ids, explicit: true };
+			}).filter(function (pfad) { return pfad.labels.length; });
+		}
+		// Deeds from the old structure export carried explicit map placement.
 		if (Array.isArray(quest.pl) && quest.pl.length) {
 			return quest.pl.map(function (labels, index) {
 				return { labels: labels || [], ids: (quest.pk && quest.pk[index]) || [] };
@@ -420,9 +454,7 @@
 		y: 0
 	};
 
-	var karteNachIndex = {};
 	var lesbareKartennamen = {};
-	karten.forEach(function (karte) { karteNachIndex[karte.idx] = karte; });
 
 	// Breadcrumb of the map app: the landscape overview first, then the area
 	// path of the shown list. Every step is a link, so the list column no longer
@@ -624,6 +656,52 @@
 		// Explicit place paths are used first; otherwise the map path applies.
 		eintragen(quest);
 	});
+	// The visible schema-2 area tree is the geographic frame for the map, even
+	// before an area shard arrives: direct ?gebiet links to a client area must
+	// resolve to its region → zone → area node. Entries still come from their
+	// shards; the shared map navigation afterwards adds map tabs of its own.
+	(function ergaenzeGeoBaum() {
+		var baum = window.MQL_AREATREE;
+		if (!baum || !Array.isArray(baum.regions)) { return; }
+		function karteVonKnoten(node) {
+			if (!node) { return null; }
+			if (node.map != null) { return Number(node.map); }
+			if (Array.isArray(node.maps) && node.maps.length) { return null; }
+			return karteFuerOrtsname(node.label);
+		}
+		function uebernehmeKarten(knoten, node) {
+			if (!node) { return; }
+			if (node.map != null && knoten.karte == null) { knoten.karte = Number(node.map); }
+			if (Array.isArray(node.maps) && node.maps.length) {
+				knoten.karten = node.maps.map(function (id) { return Number(id); });
+			}
+		}
+		function kind(elternKnoten, name, karte) {
+			var schluessel = elternKnoten.schluessel + '|' + name;
+			var vorhanden = elternKnoten.kinder[schluessel];
+			if (vorhanden) {
+				if (vorhanden.karte == null && karte != null) { vorhanden.karte = karte; }
+				return vorhanden;
+			}
+			var neu = { schluessel: schluessel, name: name, tiefe: elternKnoten.tiefe + 1,
+				quests: [], eigene: [], kinder: {}, reihenfolge: [], karte: karte == null ? null : karte };
+			elternKnoten.kinder[schluessel] = neu;
+			elternKnoten.reihenfolge.push(neu);
+			return neu;
+		}
+		baum.regions.forEach(function (region) {
+			var rk = kind(WURZEL, region.label, karteVonKnoten(region));
+			uebernehmeKarten(rk, region);
+			(region.zones || []).forEach(function (zone) {
+				var zk = kind(rk, zone.label, karteVonKnoten(zone));
+				uebernehmeKarten(zk, zone);
+				(zone.areas || []).forEach(function (area) {
+					var ak = kind(zk, area.label, karteVonKnoten(area));
+					uebernehmeKarten(ak, area);
+				});
+			});
+		});
+	})();
 	sortiere(WURZEL);
 
 	// --- One landscape navigation for quests and deeds ------------------
@@ -719,8 +797,34 @@
 			WURZEL.kinder[wurzelSchluessel] = wurzel;
 			WURZEL.reihenfolge.push(wurzel);
 		}
+		function knotenMitKennung(knoten, kennung) {
+			if (knoten !== wurzel && knoten.karte != null && Number(knoten.karte) === Number(kennung)) { return knoten; }
+			for (var kindIndex = 0; kindIndex < (knoten.reihenfolge || []).length; kindIndex += 1) {
+				var gefunden = knotenMitKennung(knoten.reihenfolge[kindIndex], kennung);
+				if (gefunden) { return gefunden; }
+			}
+			return null;
+		}
+		function knotenMitName(knoten, name) {
+			if (knoten !== wurzel && knoten.name === name) { return knoten; }
+			for (var kindIndex = 0; kindIndex < (knoten.reihenfolge || []).length; kindIndex += 1) {
+				var gefunden = knotenMitName(knoten.reihenfolge[kindIndex], name);
+				if (gefunden) { return gefunden; }
+			}
+			return null;
+		}
 		passendeKarten.forEach(function (karte) {
 			var id = Number(karte.idx), schluessel = wurzel.schluessel + '|' + karte.name;
+			// Schema 2 already represents these stories as visible area-tree
+			// nodes (e.g. zone Belagertes Mordor, area Azanulbizar 2799). Attach
+			// the map to that node instead of adding a duplicate map branch.
+			if (window.MQL_AREATREE) {
+				var vorhanden = knotenMitKennung(wurzel, id) || knotenMitName(wurzel, karte.name);
+				if (vorhanden) {
+					if (vorhanden.karte == null) { vorhanden.karte = id; }
+					return;
+				}
+			}
 			var passend = quests.filter(function (quest) {
 				return (quest.fk || []).some(function (mapId) { return Number(mapId) === id; });
 			});
@@ -1056,6 +1160,10 @@
 			pfad = new URLSearchParams(window.location.search).get('gebiet');
 		} catch (fehler) { return null; }
 		if (!pfad) { return null; }
+		if (window.MQL_GEO && window.MQL_GEO.normalizePathString) {
+			var normalisiert = window.MQL_GEO.normalizePathString(pfad);
+			if (normalisiert) { pfad = normalisiert; }
+		}
 		var schluessel = '|' + pfad;
 		if (!knoepfe[schluessel]) { return null; }
 		return findeKnoten(WURZEL, schluessel);
@@ -1123,6 +1231,16 @@
 		var region = teile[0];
 		var regionDatei = window.MQL_SHARD_REGION && window.MQL_SHARD_REGION[region];
 		if (regionDatei) { add(regionDatei); }
+		// Schema-2 geography shards: one file per region/zone. A zone or area
+		// node loads its zone; a region loads every zone below it.
+		var geoIndex = window.MQL_SHARD_GEO || {};
+		if (teile[1]) {
+			if (geoIndex[region + '|' + teile[1]]) { add(geoIndex[region + '|' + teile[1]]); }
+		} else if (region) {
+			Object.keys(geoIndex).forEach(function (key) {
+				if (key.indexOf(region + '|') === 0) { add(geoIndex[key]); }
+			});
+		}
 		if (!dateien.length) { fertig(); return; }
 		var offen = dateien.length;
 		var naechste = 0;
@@ -3423,6 +3541,9 @@
 
 	/** Geographic order of a flat list: place path first, then the name. */
 	function geografieSchluessel(quest) {
+		if (Array.isArray(quest.geo) && quest.geo.length) {
+			return (quest.geo[0] || []).filter(Boolean).join(' › ');
+		}
 		if (Array.isArray(quest.pl) && quest.pl.length) {
 			return (quest.pl[0] || []).filter(Boolean).join(' › ');
 		}
@@ -4134,7 +4255,18 @@
 				faktum(t('detail_auftraggeber'), quest.g);
 			}
 		}
-		if (loesung && ('gpl' in quest || 'reg' in quest || 'zon' in quest)) {
+		var geoFakten = (quest.geo || []).map(function (labels) {
+			return (labels || []).filter(Boolean).join(' › ');
+		}).filter(Boolean);
+		if (geoFakten.length) {
+			faktum(t('detail_gebiet'), geoFakten.join(' · '));
+			if (loesung) {
+				if (quest.type) { faktum(t('bl_tatart'), quest.type); }
+			} else {
+				var thema = themaName(themaVon(quest));
+				if (thema) { faktum(t('kartenfilter_thema'), thema); }
+			}
+		} else if (loesung && ('gpl' in quest || 'reg' in quest || 'zon' in quest)) {
 			var explizit = (quest.gpl || []).map(function (pair) {
 				var region = pair[0] || '', zone = pair[1] || '';
 				return [region, zone].filter(Boolean).join(' › ');
@@ -4575,7 +4707,11 @@
 		feld.appendChild(eltern('strong', quest.n));
 		var zeile = [];
 		if (quest.l) { zeile.push(t('stufe') + ' ' + stufeText(quest)); }
-		if (quest.f && quest.f.length) { zeile.push(quest.f[quest.f.length - 1]); }
+		var geoVorschau = (quest.geo || []).map(function (labels) {
+			return (labels || []).filter(Boolean);
+		}).filter(function (labels) { return labels.length; });
+		if (geoVorschau.length) { zeile.push(geoVorschau[0][geoVorschau[0].length - 1]); }
+		else if (quest.f && quest.f.length) { zeile.push(quest.f[quest.f.length - 1]); }
 		if (zeile.length) {
 			var klein = eltern('div', zeile.join(' · '));
 			klein.className = 'vorschau-zeile';
@@ -5361,6 +5497,27 @@
 		// Game map IDs survive language changes; no English names are guessed.
 		return (eintrag.karte != null ? 'map-' + eintrag.karte : 'section-' + encodeURIComponent(eintrag.knoten.schluessel));
 	}
+	function landschaftFuerKarte(kennung) {
+		var id = Number(kennung);
+		var direkt = landschaften.find(function (e) { return e.karte != null && Number(e.karte) === id; });
+		if (direkt) { return direkt; }
+		var knoten = knotenFuerKarte(WURZEL, id);
+		if (knoten) {
+			var eintrag = landschaftFinde(knoten);
+			if (eintrag) { return eintrag; }
+		}
+		var karte = karteNachIndex[id];
+		var oben = karte ? Number(karte.eltern) : 0;
+		for (var tiefe = 0; karte && tiefe < 8 && oben; tiefe += 1) {
+			var eltern = landschaften.find(function (e) { return e.karte != null && Number(e.karte) === oben; });
+			if (eltern) { return eltern; }
+			var elternKarte = karteNachIndex[oben];
+			oben = elternKarte ? Number(elternKarte.eltern) : 0;
+		}
+		return landschaften.find(function (e) {
+			return !!knotenFuerKarte(e.knoten, id);
+		}) || null;
+	}
 	function mapPathSlug(name) {
 		var slug = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 			.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -5665,7 +5822,7 @@
 				beobachteKartenVorschau(img);
 				knopf.appendChild(img);
 			}
-			else { knopf.appendChild(platzhalter); }
+			else { knopf.classList.add('ohne-bild'); }
 			var inhalt = eltern('span'); inhalt.className = 'inhalt'; inhalt.appendChild(eltern('strong', e.knoten.name));
 			if (e.showOverviewLink) {
 				inhalt.appendChild(eltern('small', {
@@ -5696,12 +5853,49 @@
 					// Promoted maps have their own cards. Avoid listing them again
 					// as links under the overview card.
 				} else if (e.karte == null) {
-					inhaltsKinder(e.knoten).forEach(function (kind) {
-						var ziel = 'group-' + encodeURIComponent(kind.schluessel);
-						var link = eltern('a', kind.name); link.href = '#' + landschaftSlug(e) + '/' + ziel;
-						link.onclick = function (event) { event.preventDefault(); landschaftOeffnen(e, ziel); };
+					// A territory without one own tile shows no empty image area and
+					// links its evidenced sub-maps from the area tree directly.
+					var kartenListe = (e.knoten.karten || []).map(Number);
+					if (!kartenListe.length) {
+						(e.knoten.reihenfolge || []).forEach(function (kind) {
+							if (kind.karte != null) { kartenListe.push(Number(kind.karte)); }
+							(kind.karten || []).forEach(function (id) { kartenListe.push(Number(id)); });
+						});
+					}
+					kartenListe = kartenListe.filter(function (id, index, liste) { return liste.indexOf(id) === index; });
+					var kindLabels = {};
+					(e.knoten.reihenfolge || []).forEach(function (kind) {
+						var ids = kind.karte != null ? [Number(kind.karte)] : (kind.karten || []).map(Number);
+						ids.forEach(function (id) { if (!kindLabels[id]) { kindLabels[id] = kind.name; } });
+					});
+					var benutzteLabels = {};
+					kartenListe.forEach(function (id) {
+						var ziel = landschaftFuerKarte(id);
+						if (!ziel) { return; }
+						var label = kindLabels[id];
+						if (!label) {
+							label = (Number(ziel.karte) === id ? ziel.knoten.name :
+								(karteNachIndex[id] && karteNachIndex[id].name)) || '';
+						}
+						if (!label) { return; }
+						if (benutzteLabels[label]) {
+							var kartenName = (karteNachIndex[id] && karteNachIndex[id].name) || '';
+							if (kartenName && kartenName !== label) { label = label + ' · ' + kartenName; }
+						}
+						benutzteLabels[label] = true;
+						var link = eltern('a', label); link.href = '#' + landschaftSlug(ziel) + '/' + id;
+						link.dataset.karte = String(id);
+						link.onclick = function (event) { event.preventDefault(); landschaftOeffnen(ziel, id); };
 						untergebiete.appendChild(link);
 					});
+					if (!untergebiete.childElementCount) {
+						inhaltsKinder(e.knoten).forEach(function (kind) {
+							var ziel = 'group-' + encodeURIComponent(kind.schluessel);
+							var link = eltern('a', kind.name); link.href = '#' + landschaftSlug(e) + '/' + ziel;
+							link.onclick = function (event) { event.preventDefault(); landschaftOeffnen(e, ziel); };
+							untergebiete.appendChild(link);
+						});
+					}
 				} else { unterorte(e.knoten); }
 				if (untergebiete.childElementCount) { kachel.appendChild(untergebiete); }
 			}
@@ -5756,7 +5950,18 @@
 						var gruppe = (gebietsAnzeige.groups || []).find(function (g) { return g.id === e.anzeigeGruppe.id; });
 						if (gruppe) {
 							var orte = gruppenKarten(gruppe, e);
-							var uebersicht = e.sourceParent ? landschaften.find(function (x) { return x.showOverviewLink; }) : null;
+							var uebersicht = null;
+							// The overview card belongs to the group even when an explicit
+							// area-tree node (not a promoted entry) opens the group block.
+							var quelle = landschaften.find(function (x) {
+								return x.sourceParent && x.anzeigeGruppe &&
+									x.anzeigeGruppe.id === e.anzeigeGruppe.id;
+							});
+							if (quelle) {
+								uebersicht = landschaften.find(function (x) {
+									return x.showOverviewLink && Number(x.karte) === Number(quelle.sourceParent);
+								}) || null;
+							}
 							if (uebersicht && (!suchbegriff ||
 								falten(uebersicht.knoten.name + ' ' + e.region).indexOf(suchbegriff) >= 0)) {
 								uebersichtGerendert[String(uebersicht.karte)] = true;

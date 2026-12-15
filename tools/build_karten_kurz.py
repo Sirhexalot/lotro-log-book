@@ -15,7 +15,7 @@ KEEP = {
     'fk', 'e', 'x', 'mp', 'ie', 'f', 'th', 't', 'd', 'rw',
     'dy', 'rp', 'gr', 'ix', 'ls',
     # Explicit catalogue placement and type fields (deeds/quests).
-    'pl', 'pk', 'reg', 'zon', 'are', 'gpl', 'type', 'dtype', 'cls',
+    'pl', 'pk', 'reg', 'zon', 'are', 'gpl', 'geo', 'gek', 'type', 'dtype', 'cls',
     'dfilter', 'dtab', 'dgroup', 'topic', 'event', 'origin', 'cid', 'wev',
 }
 # Descriptions are only needed after selecting an entry. Leaving them out of
@@ -24,7 +24,7 @@ KEEP = {
 INITIAL_KEEP = KEEP - {'d'}
 SUMMARY_KEEP = {'i', 'z', 'ie', 'x', 'mp', 'e', 'l', 'ls', 'vl', 'vb', 'v', 'vo',
                 'f', 'fk', 'th', 'a', 'topic', 'pl', 'pk', 'type', 'dtype', 'gpl',
-                'reg', 'zon', 'are'}
+                'reg', 'zon', 'are', 'geo', 'gek'}
 # Everything the detail pane needs beyond the compact map entry. The full
 # catalogue is never fetched for the map any more: one small file per map (or
 # per region for entries without a map) carries exactly these fields.
@@ -72,6 +72,7 @@ def build(lang: str, deeds: bool = False) -> None:
     ]
     map_shards = {}
     region_shards = {}
+    geo_shards = {}
     detail_map = {}
     detail_region = {}
     for quest in quests:
@@ -93,6 +94,19 @@ def build(lang: str, deeds: bool = False) -> None:
         if quest.get('th') in ('class', 'origin') and quest.get('tp'):
             eintrag['tp'] = quest['tp']
         compact.append(eintrag)
+        # Explicit schema-2 geography shards: an area in the map tree loads
+        # its zone's entries even when no game map carries that area's name.
+        geo_paths = quest.get('geo') or []
+        gesehen_geo = set()
+        for labels in geo_paths:
+            labels = list(labels or [])
+            if len(labels) < 2 or not labels[0] or not labels[1]:
+                continue
+            key = labels[0] + '|' + labels[1]
+            if key in gesehen_geo:
+                continue
+            gesehen_geo.add(key)
+            geo_shards.setdefault(key, []).append(eintrag)
         # Detail shards keep their old map/region key so a selected entry
         # always finds its description, steps and targets.
         detail = {key: quest[key] for key in DETAIL_KEEP if key in quest}
@@ -173,6 +187,14 @@ def build(lang: str, deeds: bool = False) -> None:
         (detail_dir / ('detail-' + filename)).write_text(
             'window.MQL_GEBIETS_DETAILS = %s;\n' % inhalt, encoding='utf-8')
         detail_bytes += len(inhalt.encode('utf-8'))
+    geo_index = {}
+    for number, key in enumerate(sorted(geo_shards)):
+        filename = 'geo-%d.js' % number
+        geo_index[key] = filename
+        (shard_dir / filename).write_text(
+            'window.MQL_GEBIETS_DATEN = %s;\n' %
+            json.dumps(geo_shards[key], ensure_ascii=False, separators=(',', ':')),
+            encoding='utf-8')
     # The map knows from here which shards exist; a landscape overview map has
     # no shard of its own and must not cost a 404 on every visit.
     shard_maps = sorted(map_shards, key=lambda wert: int(wert))
@@ -182,11 +204,12 @@ def build(lang: str, deeds: bool = False) -> None:
         '/* Map structure only; entries load when an area is opened. */\n'
         '%swindow.MQL_QUESTS = [];\nwindow.MQL_KARTEN = %s;\n'
         'window.MQL_SHARD_REGION = %s;\nwindow.MQL_SHARD_MAPS = %s;\n'
-        'window.MQL_KARTEN_SUMMARY = %s;\n' % (
+        'window.MQL_SHARD_GEO = %s;\nwindow.MQL_KARTEN_SUMMARY = %s;\n' % (
             replacement,
             json.dumps(maps, ensure_ascii=False, separators=(',', ':')),
             json.dumps(region_index, ensure_ascii=False, separators=(',', ':')),
             json.dumps(shard_maps, ensure_ascii=False, separators=(',', ':')),
+            json.dumps(geo_index, ensure_ascii=False, separators=(',', ':')),
             json.dumps(summary, ensure_ascii=False, separators=(',', ':'))),
         encoding='utf-8')
     print('%s%s: %d entries, %.1f KiB, details %.1f MiB' %

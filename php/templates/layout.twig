@@ -53,6 +53,8 @@
 <script src="/sortierung.js?v={{ asset_stand }}" defer></script>
 <script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
 <script src="/listen-sprache.js?v={{ asset_stand }}" defer></script>
+<script src="/areatree-{{ lang }}.js?v={{ asset_stand }}" defer></script>
+<script src="/geografie.js?v={{ asset_stand }}" defer></script>
 {{ scripts|raw }}
 {% if related_lists|default([]) %}
 <script type="application/json" id="related-lists">{{ related_json|raw }}</script>

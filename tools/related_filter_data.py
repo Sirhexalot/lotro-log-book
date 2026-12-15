@@ -13,6 +13,28 @@ def task_rows(records, pages, other_deed=()):
         return '' if text.lower() in ('other', 'none', 'unknown') else text
 
     def places_of(row):
+        if isinstance(row.get('geo'), list) and row.get('geo'):
+            keys = row.get('gek') or []
+            out = []
+            for index, labels in enumerate(row.get('geo') or []):
+                labels = list(labels or [])
+                if not labels:
+                    continue
+                key_path = list(keys[index]) if index < len(keys) and keys[index] else []
+                region = belegt(labels[0] if len(labels) > 0 else '')
+                zone = belegt(labels[1] if len(labels) > 1 else '')
+                area = belegt(labels[2] if len(labels) > 2 else '')
+                if not (region or zone or area):
+                    continue
+                item = {
+                    'region': region, 'zone': zone, 'area': area,
+                    'region_key': key_path[0] if len(key_path) > 0 else '',
+                    'zone_key': key_path[1] if len(key_path) > 1 else '',
+                    'area_key': key_path[2] if len(key_path) > 2 else '',
+                }
+                if item not in out:
+                    out.append(item)
+            return out
         if isinstance(row.get('gpl'), list) and any(
                 key in row for key in ('reg', 'zon', 'gpl')):
             out = []
@@ -40,6 +62,14 @@ def task_rows(records, pages, other_deed=()):
         level = re.search(r'\d+', str(row.get('l') or ''))
         kind = row.get('type') or (facts[0]['text'] if facts else '')
         places = places_of(row)
+        if places and 'zone' in places[0]:
+            summary_region = places[0]['region']
+            summary_area = ' › '.join(part for part in (places[0].get('zone'), places[0].get('area')) if part)
+            if not summary_area:
+                summary_area = places[0].get('zone') or ''
+        else:
+            summary_region = places[0]['region'] if places else ''
+            summary_area = places[0]['area'] if places else ''
         flags = [key for key in ('dy', 'rp', 'ix', 'ls') if row.get(key)]
         if row.get('gr') == 1:
             flags.append('gr1')
@@ -56,8 +86,8 @@ def task_rows(records, pages, other_deed=()):
             'type': '' if kind in other_deed else kind,
             'type_key': row.get('dtype') or '',
             'flags': flags,
-            'region': places[0]['region'] if places else '',
-            'area': places[0]['area'] if places else '',
+            'region': summary_region,
+            'area': summary_area,
             'places': places,
             'level': int(level.group()) if level else None,
             'rewards': sorted({r[0] for r in row.get('rw') or []}),

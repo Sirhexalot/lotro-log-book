@@ -56,6 +56,7 @@ main.landschaft-start > :not(#landschaften) { display: none; }
 .landschaft-untergebiete a:hover { color: var(--akzent); }
 .landschaft-kachel img { width: 100%; height: 145px; object-fit: cover; display: block; }
 .landschaft-bild-leer { display:block; height:145px; background:var(--grund); }
+.landschaft-kachel.ohne-bild .inhalt { padding-top: 16px; }
 .landschaft-kachel .inhalt { display: block; padding: 12px; }
 .landschaft-kachel strong { display: block; color: var(--text); font-size: var(--text-normal); }
 .landschaft-kachel:hover strong, .landschaft-kachel:focus-visible strong { color: var(--akzent); }

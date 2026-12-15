@@ -125,9 +125,14 @@ class StrukturfelderDatenTest(unittest.TestCase):
                     self.assertTrue(quest.get('topic'), '%s %s ohne topic' % (lang, quest['i']))
             sample = next(quest for quest in quests if quest['i'] == '70035920')
             self.assertEqual(sample.get('topic'), 'regional')
-            self.assertEqual(sample.get('zon'), [{'de': 'Wildermark', 'en': 'Wildermore', 'fr': 'Landes farouches'}[lang]])
+            self.assertEqual(sample.get('zon'), [{'de': 'Fangorn', 'en': 'Fangorn', 'fr': 'Fangorn'}[lang]])
+            self.assertEqual(sample.get('are'), [{'de': 'Bundwald', 'en': 'Balewood', 'fr': 'Bottebois'}[lang]])
             self.assertEqual(sample.get('gpl'), [[{'de': 'Rohan', 'en': 'Rohan', 'fr': 'Rohan'}[lang],
-                                                  {'de': 'Wildermark', 'en': 'Wildermore', 'fr': 'Landes farouches'}[lang]]])
+                                                  {'de': 'Fangorn', 'en': 'Fangorn', 'fr': 'Fangorn'}[lang]]])
+            self.assertEqual(sample.get('geo'), [[
+                {'de': 'Rohan', 'en': 'Rohan', 'fr': 'Rohan'}[lang],
+                {'de': 'Fangorn', 'en': 'Fangorn', 'fr': 'Fangorn'}[lang],
+                {'de': 'Bundwald', 'en': 'Balewood', 'fr': 'Bottebois'}[lang]]])
 
 
 class StrukturfelderSeitenTest(unittest.TestCase):
@@ -148,7 +153,8 @@ class StrukturfelderSeitenTest(unittest.TestCase):
     def test_swanfleet_tab_deed_shows_real_area_and_type(self):
         page = self.render_deed(self.deeds['700624DE'])
         self.assertIn('Ruf', page['chips'])
-        self.assertIn('Eriador · Schwanenfleet', page['chips'])
+        self.assertTrue(any(c.startswith('Eriador · Schwanenfleet (') and 'Mooshang' in c
+                            for c in page['chips']), page['chips'])
         self.assertNotIn('Weitere Inhalte', ' '.join(page['chips']))
         self.assertNotIn('Ohne Gebiet', ' '.join(page['chips']))
         self.assertEqual(page['facts'][0], {'label': 'Taten-Typ', 'text': 'Ruf'})
@@ -176,8 +182,8 @@ class StrukturfelderSeitenTest(unittest.TestCase):
         quest = next(quest for quest in self.model['quests'] if quest['i'] == '70035920')
         page = self.render_quest(quest)
         texts = [part['text'] for part in page['area_trail']]
-        self.assertEqual(texts, ['Rohan', 'Wildermark'])
-        self.assertIn('Rohan › Wildermark', page['chips'])
+        self.assertEqual(texts, ['Rohan', 'Fangorn', 'Bundwald'])
+        self.assertIn('Rohan › Fangorn › Bundwald', page['chips'])
         self.assertEqual(quest.get('are'), ['Bundwald'])
 
 

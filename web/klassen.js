@@ -263,7 +263,12 @@
 		return (window.MQL_KLASSEN_KATALOG[kind] || []).filter(function (row) {
 			return (!row[3] || row[3] === classKey) && (!row[4] || row[4] === raceKey) && (!row[2] || row[2] <= level);
 		}).map(function (row) {
-			return {id:row[0],name:row[1],level:row[2] || null,type:'',flags:row[7] || [],region:row[5] || '',area:row[6] || '',rewards:row[8] || [],points:row[9] || 0};
+			var places = Array.isArray(row[10]) ? row[10] : null;
+			var first = places && places.length ? places[0] : null;
+			var areaText = first ? [first.zone, first.area].filter(Boolean).join(' › ') : (row[6] || '');
+			return {id:row[0],name:row[1],level:row[2] || null,type:'',flags:row[7] || [],
+				region:first ? (first.region || '') : (row[5] || ''),area:areaText,
+				places:places || undefined,rewards:row[8] || [],points:row[9] || 0};
 		});
 	}
 	function mountTask(kind, classKey, raceKey, level, signature) {

@@ -18,7 +18,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-SCHEMA = 1
+SCHEMA = 2
+SUPPORTED_SCHEMAS = (1, 2)
 POINT_KEYS = {'map_id': 'gm', 'moormap': 'map', 'latitude': 'lat', 'longitude': 'lon'}
 REWARD_LETTERS = {'item': 'i', 'choice': 'c', 'title': 't', 'virtue': 'v',
                   'trait': 'tr', 'emote': 'e'}
@@ -27,7 +28,7 @@ REWARD_LETTERS = {'item': 'i', 'choice': 'c', 'title': 't', 'virtue': 'v',
 def load(directory):
     directory = Path(directory)
     catalogue = json.loads((directory / 'catalogue.json').read_text(encoding='utf-8'))
-    if catalogue.get('schema') != SCHEMA:
+    if catalogue.get('schema') not in SUPPORTED_SCHEMAS:
         raise SystemExit('unsupported catalogue schema in %s: %r'
                          % (directory, catalogue.get('schema')))
     details = {}
@@ -160,3 +161,136 @@ def records(catalogue, details, locale, art):
 def area_names(catalogue):
     """English area name -> localized names, as the map naming expects it."""
     return catalogue.get('area_names') or {}
+
+
+# --- geography (catalogue schema 2) -----------------------------------
+
+def resolve_area_key(key, aliases):
+    """Resolve a stored region/zone/area key through `area_aliases`.
+
+    Aliases can form a chain in a future catalogue; a cycle or an unknown key
+    stays as it is instead of looping. Key parsing never splits on ':'.
+    """
+    key = str(key or '')
+    aliases = aliases or {}
+    seen = set()
+    while key in aliases and key not in seen:
+        seen.add(key)
+        key = str(aliases[key])
+    return key
+
+
+def load_areas(directory):
+    """Read the optional `areas.json` next to `catalogue.json`.
+
+    `areas.json` is its own schema 1 document (`kind: "areas"`). Older
+    catalogue builds do not have it; callers get an empty mapping then.
+    """
+    path = Path(directory) / 'areas.json'
+    if not path.is_file():
+        return {'areas': {}, 'regions': {}, 'territories': {}, 'counts': {}}
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if data.get('schema') != 1:
+        raise SystemExit('unsupported areas schema in %s: %r'
+                         % (directory, data.get('schema')))
+    return data
+
+
+def geography(catalogue, areas_document=None):
+    """Canonical, visible geography for the website.
+
+    The tree is built from `area_tree` and follows each node's `parent` field;
+    keys are never split on ':' (a zone key may contain a colon itself). Hidden
+    nodes and their descendants are filtered, aliases resolve to canonical
+    nodes. `areas.json` fills client id lookups and duplicate rows without
+    inventing tree nodes.
+    """
+    raw_nodes = {entry['key']: dict(entry)
+                 for entry in (catalogue.get('area_tree') or [])}
+    aliases = dict(catalogue.get('area_aliases') or {})
+
+    hidden = set()
+    for key, entry in raw_nodes.items():
+        if entry.get('hidden'):
+            hidden.add(key)
+    changed = True
+    while changed:
+        changed = False
+        for key, entry in raw_nodes.items():
+            parent = entry.get('parent')
+            if key not in hidden and parent in hidden:
+                hidden.add(key)
+                changed = True
+
+    nodes = {}
+    for key, entry in raw_nodes.items():
+        canonical = resolve_area_key(key, aliases)
+        if canonical in hidden or canonical not in raw_nodes or canonical in nodes:
+            continue
+        source = raw_nodes[canonical]
+        parent = source.get('parent')
+        if parent:
+            parent = resolve_area_key(parent, aliases)
+            if parent in hidden:
+                continue
+        labels = {lang: str(label).replace('\xa0', ' ')
+                  for lang, label in (source.get('labels') or {}).items()}
+        node = {
+            'key': canonical,
+            'labels': labels,
+            'parent': parent,
+        }
+        for extra in ('client_ids', 'icon'):
+            if source.get(extra):
+                node[extra] = source[extra]
+        nodes[canonical] = node
+
+    # Derive the level from the parent chain, never from the key text.
+    levels = {}
+    for key in nodes:
+        level, cursor, seen = 0, nodes[key].get('parent'), set()
+        while cursor and cursor in nodes and cursor not in seen:
+            seen.add(cursor)
+            level += 1
+            cursor = nodes[cursor].get('parent')
+        levels[key] = level
+        nodes[key]['level'] = level
+        nodes[key]['children'] = []
+
+    for key, node in nodes.items():
+        parent = node.get('parent')
+        if parent in nodes:
+            nodes[parent]['children'].append(key)
+    # Keep the catalogue's stable order inside each parent.
+    order = {entry['key']: index for index, entry in enumerate(catalogue.get('area_tree') or [])}
+    for node in nodes.values():
+        node['children'].sort(key=lambda child: order.get(child, 0))
+
+    clients = {}
+    raw_clients = ((areas_document or {}).get('areas') or {})
+    for client_id, row in raw_clients.items():
+        target = row.get('tree_key')
+        target = resolve_area_key(target, aliases) if target else None
+        visible = not row.get('hidden') and row.get('status') != 'hidden' \
+            and target in nodes
+        copy = dict(row)
+        copy['tree_key'] = target if visible else None
+        copy['visible'] = visible
+        if row.get('duplicate_of'):
+            copy['duplicate_of'] = resolve_area_key(row['duplicate_of'], aliases)
+        if row.get('zone'):
+            copy['zone'] = resolve_area_key(row['zone'], aliases)
+        clients[str(client_id)] = copy
+
+    return {
+        'aliases': aliases,
+        'raw_keys': list(raw_nodes),
+        'hidden_keys': sorted(hidden),
+        'nodes': nodes,
+        'levels': levels,
+        'order': [key for key in raw_nodes if key in nodes],
+        'clients': clients,
+        'regions': (areas_document or {}).get('regions') or {},
+        'territories': (areas_document or {}).get('territories') or {},
+        'counts': (areas_document or {}).get('counts') or {},
+    }

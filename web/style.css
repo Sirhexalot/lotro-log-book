@@ -189,7 +189,7 @@ main {
 .kartenfilter-optionen label > span { flex: 1 1 auto; min-width: 0; }
 .kartenfilter-optionen input { align-self: center; width: 16px; height: 16px; margin: 0; }
 .kartenfilter-optionen .kartenfilter-zahl {
-	flex: 0 0 auto; margin: 0; padding: 1px 7px; min-width: 32px;
+	flex: 0 0 auto; margin: 0; padding: 1px 8px; min-width: 32px;
 	border: 1px solid var(--rand); border-radius: 999px;
 	background: var(--fläche-hell); color: var(--schwach);
 	font-size: var(--text-klein); line-height: 1.45; text-align: right;
@@ -205,7 +205,7 @@ main {
 }
 .kartenfilter-fuss { margin-top: 6px; padding: 6px 2px 0; border-top: 1px solid var(--rand); }
 .kartenfilter-fuss button {
-	min-height: 30px; padding: 3px 8px; border: 1px solid transparent; border-radius: 3px;
+	min-height: 30px; padding: 4px 8px; border: 1px solid transparent; border-radius: 3px;
 	background: none; color: var(--akzent); cursor: pointer; font-size: var(--text-klein);
 }
 .kartenfilter-fuss button:last-child { font-weight: var(--gewicht-bold); }

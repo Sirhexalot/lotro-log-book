@@ -53,6 +53,34 @@ def katalog_deed_types(katalog_dir, sprache):
             if entry.get('type')}
 
 
+def lade_details(katalog_dir, sprache):
+    """Catalogue detail entries (rewards with item ids) for one language."""
+    pfad = Path(katalog_dir) / ('catalogue-details-%s.json' % sprache)
+    if not pfad.is_file():
+        return {}
+    return json.loads(pfad.read_text(encoding='utf-8')).get('entries') or {}
+
+
+REWARD_KINDS = {'item': 'i', 'choice': 'c', 'title': 't', 'virtue': 'v',
+                'trait': 'tr', 'emote': 'e'}
+
+
+def detail_rewards(details, ident):
+    """Normalized reward rows [kind, name, quality, level, count, bound, itemId]."""
+    entry = details.get(str(ident or '').upper())
+    if not entry or 'rewards' not in entry:
+        return None
+    out = []
+    for row in entry.get('rewards') or []:
+        art = REWARD_KINDS.get(row.get('kind'))
+        if not art:
+            continue
+        out.append([art, row.get('name') or '', int(row.get('quality') or 0),
+                    int(row.get('level') or 0), int(row.get('count') or 1),
+                    int(row.get('bound') or 0), str(row.get('item_id') or '')])
+    return out
+
+
 def liste(wert):
     if wert is None:
         return []
@@ -60,6 +88,16 @@ def liste(wert):
 
 
 def sammle(katalog_dir, sprache, art):
+    """Read the prepared web rows built from the neutral schema-2 catalogue.
+
+    They already carry the normalized rewards with item ids and the explicit
+    `geo`/`gek` paths. The old Lua reader stays only for a legacy catalogue
+    directory without prepared web data.
+    """
+    dateiname = ('taten-%s.json' if art == 'taten' else 'quests-%s.json') % sprache
+    pfad = HIER / 'daten' / dateiname
+    if pfad.is_file():
+        return json.loads(pfad.read_text(encoding='utf-8')).get('quests', [])
     from lupa.lua51 import LuaRuntime
     runtime = LuaRuntime(unpack_returned_tuples=True)
     path = katalog_dir / ('%s_%s.lua' % ('Deeds' if art == 'taten' else 'Quests', sprache))
@@ -83,7 +121,11 @@ def sammle(katalog_dir, sprache, art):
 
 
 def katalog_geografie(sprache):
-    """Return translated map paths with stable map ids for reward sources."""
+    """Return schema-2 region → zone → area paths with stable keys.
+
+    Rows without explicit geography keep their legacy map path so thematic
+    entries stay filterable without inventing a place.
+    """
     out = {}
     for art in ('taten', 'quests'):
         pfad = HIER / 'daten' / ('%s-%s.json' % (art, sprache))
@@ -91,6 +133,23 @@ def katalog_geografie(sprache):
             continue
         daten = json.loads(pfad.read_text(encoding='utf-8'))
         for record in daten.get('quests', []):
+            geo = record.get('geo') or []
+            gek = record.get('gek') or []
+            paths = []
+            for index, labels in enumerate(geo):
+                keys = gek[index] if index < len(gek) and gek[index] else []
+                path = []
+                for position, name in enumerate(labels or []):
+                    if not name:
+                        continue
+                    key = keys[position] if position < len(keys) and keys[position] else ''
+                    if key:
+                        path.append((str(key), str(name)))
+                if path:
+                    paths.append(tuple(path))
+            if paths:
+                out[record.get('i')] = tuple(tuple(tuple(pair) for pair in path) for path in paths)
+                continue
             namen = record.get('f') or []
             ids = record.get('fk') or []
             path = []
@@ -98,7 +157,7 @@ def katalog_geografie(sprache):
                 if name and ident is not None:
                     path.append((str(ident), name))
             if path:
-                out[record.get('i')] = tuple(path)
+                out[record.get('i')] = (tuple(tuple(pair) for pair in path),)
     return out
 
 
@@ -121,19 +180,30 @@ def reward_ids(sprache, dateiname):
 
 
 def eintrag(kind, record, deed_types, labels, geografien):
+    """One reward source row from a web record (or a legacy Lua record)."""
+    ident = str(record.get('i') or record.get('id') or '').upper()
+    name = record.get('n') or record.get('name') or ''
     zone, region = '', ''
     for part in liste(record['p'] if 'p' in record else None):
         if str(part['k']).startswith('zone:'):
             zone = part['n']
         elif str(part['k']).startswith('region:'):
             region = part['n']
+    if not zone and record.get('zon'):
+        zone = (record.get('zon') or [''])[0]
+    if not region and record.get('reg'):
+        region = (record.get('reg') or [''])[0]
     if kind == 'd':
-        art = deed_types.get(str(record['id']).upper()) or 'other'
+        art = record.get('dtype') or deed_types.get(ident) or 'other'
     else:
         art = 'quest'
-    level = record['l'] if 'l' in record and record['l'] else ''
-    return [kind, record['id'], record['name'], zone, region, labels[art], level,
-            geografien.get(record['id'], ())]
+    if art not in labels:
+        art = 'other'
+    level = record.get('l') if record.get('l') else ''
+    paths = tuple(geografien.get(ident) or ())
+    first = paths[0] if paths else ()
+    return (kind, ident, name, zone, region, labels[art], level,
+            tuple(first), paths)
 
 
 def item_stats(rewards_dir, sprache):
@@ -169,6 +239,7 @@ def baue(katalog_dir, sprache, ziel, export_dir, rewards_dir):
     deed_types = katalog_deed_types(katalog_dir, sprache)
     labels = type_labels(sprache)
     geografien = katalog_geografie(sprache)
+    details = lade_details(katalog_dir, sprache)
     tugend_ids = reward_ids(sprache, 'tugenden.json')
     titel_ids = reward_ids(sprache, 'titel.json')
     statistik = item_stats(rewards_dir, sprache)
@@ -177,9 +248,33 @@ def baue(katalog_dir, sprache, ziel, export_dir, rewards_dir):
     for art, kind in (('taten', 'd'), ('aufgaben', 'q')):
         for record in sammle(katalog_dir, sprache, art):
             quelle = eintrag(kind, record, deed_types, labels, geografien)
-            for reward in liste(record['rw'] if 'rw' in record else None):
-                art_reward = reward[1]
-                name = sauberer_name(reward[2], sprache)
+            raw = record.get('rw')
+            ident = str(record.get('i') or record.get('id') or '').upper()
+            from_details = detail_rewards(details, ident)
+            # Web rows already carry normalized [art, name, quality, level,
+            # count, bound, itemId]; legacy Lua rows use 1-based fields.
+            web_rewards = from_details is not None or isinstance(record.get('i'), str)
+            rewards = from_details if from_details is not None else ((raw or []) if isinstance(record.get('i'), str) else liste(raw))
+            for reward in rewards:
+                if web_rewards:
+                    art_reward = reward[0]
+                    reward_name = reward[1]
+                    quality = int(reward[2] or 0) if len(reward) > 2 else 0
+                    item_level = int(reward[3] or 0) if len(reward) > 3 else 0
+                    bound = int(reward[5] or 0) if len(reward) > 5 else 0
+                    ident = reward[6] if len(reward) > 6 else ''
+                else:
+                    art_reward = reward[1]
+                    reward_name = reward[2]
+                    if art_reward == 'i':
+                        ident, bound = reward[7], int(reward[6] or 0)
+                    elif art_reward == 'c':
+                        ident, bound = reward[6], int(reward[5] or 0)
+                    else:
+                        ident, bound = '', 0
+                    quality = int(reward[3] or 0)
+                    item_level = int(reward[4] or 0)
+                name = sauberer_name(reward_name, sprache)
                 if not name:
                     continue
                 if art_reward == 'v':
@@ -187,14 +282,10 @@ def baue(katalog_dir, sprache, ziel, export_dir, rewards_dir):
                 elif art_reward == 't':
                     titel.setdefault(name, []).append(quelle)
                 elif art_reward in ('i', 'c'):
-                    if art_reward == 'i':
-                        ident, bound = reward[7], int(reward[6] or 0)
-                    else:
-                        ident, bound = reward[6], int(reward[5] or 0)
                     if not ident:
                         continue
                     item = gegenstaende.setdefault(ident, {
-                        'n': name, 'q': int(reward[3] or 0), 'l': int(reward[4] or 0),
+                        'n': name, 'q': quality, 'l': item_level,
                         'b': bound, 's': {},
                         'e': anforderungen.get(str(ident).upper()) or None})
                     item['s'][tuple(quelle)] = True

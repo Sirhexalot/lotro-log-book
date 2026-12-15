@@ -12,9 +12,13 @@ same navigation; a landscape without entries simply counts zero.
 
     python3 tools/build_gebiete.py            # all three languages
 
-Result: `web/gebiete-<sprache>.js`, loaded by the map before `app.js`.
+Result: `web/gebiete-<sprache>.js` and the visible schema-2 area tree
+`web/areatree-<sprache>.js` (with evidenced zone/area map associations), both
+loaded by the map before `app.js`.
 """
+import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,6 +29,112 @@ HIER = Path(__file__).resolve().parents[1]
 SPRACHEN = ('de', 'en', 'fr')
 sys.path.insert(0, str(HIER / 'tools'))
 from gebietssicht import map_group_data, validate_configuration
+from catalogue_reader import geography as katalog_geografie, load as katalog_laden, load_areas as katalog_flaechen
+from zonenkarten import assignments as kartenzuordnungen, normalize_name
+
+
+def lade_geografie(katalog):
+    """Load catalogue schema-2 geography once for the tree and map associations."""
+    katalog = Path(katalog)
+    if not (katalog / 'catalogue.json').is_file():
+        return None, None
+    catalogue, _details = katalog_laden(katalog)
+    areas_document = katalog_flaechen(katalog)
+    return katalog_geografie(catalogue, areas_document), catalogue
+
+
+def normalize_areatree(lang, katalog=None, *, geo=None, zuordnungen=None):
+    """Visible region → zone → area tree plus clients, aliases and maps.
+
+    `build_daten.py` runs before this tool. The catalogue directory comes from
+    `--katalog` or `LLB_CATALOGUE` (default ~/.cache/llb-catalogue); a missing
+    catalogue leaves an older schema-1 tree usable, while schema-2 hidden nodes,
+    aliases, client rows and evidenced map associations are emitted only for
+    visible entries.
+    """
+    if geo is None:
+        if katalog is None:
+            katalog = Path(os.environ.get(
+                'LLB_CATALOGUE', Path.home() / '.cache' / 'llb-catalogue'))
+        geo, catalogue = lade_geografie(katalog)
+        if geo is None:
+            return None
+        if zuordnungen is None:
+            zuordnungen = kartenzuordnungen(geo, catalogue=catalogue)
+    if not geo:
+        return None
+    zuordnungen = zuordnungen or {}
+    nodes = {}
+    for key in geo.get('order') or []:
+        node = geo['nodes'][key]
+        row = {
+            'label': node['labels'].get(lang) or node['labels'].get('en') or '',
+            'parent': node.get('parent') or '',
+            'level': node.get('level', 0),
+        }
+        if node.get('client_ids'):
+            row['client_ids'] = list(node['client_ids'])
+        if node.get('icon'):
+            row['icon'] = node['icon']
+        if key in zuordnungen:
+            row.update(zuordnungen[key])
+        nodes[key] = row
+    regions = []
+    region_nodes = {}
+    zone_nodes = {}
+    area_items = {}
+    for key in geo.get('order') or []:
+        node = geo['nodes'][key]
+        if node.get('level') == 0:
+            item = dict(nodes[key]); item['key'] = key; item['zones'] = []
+            regions.append(item); region_nodes[key] = item
+        elif node.get('level') == 1:
+            item = dict(nodes[key]); item['key'] = key; item['areas'] = []
+            zone_nodes[key] = item
+        elif node.get('level') == 2:
+            item = dict(nodes[key]); item['key'] = key
+            area_items[key] = item
+    # Attach after collecting: catalogue order lists area keys before zones.
+    for key, item in zone_nodes.items():
+        parent = region_nodes.get(item.get('parent'))
+        if parent is not None:
+            parent['zones'].append(item)
+    for key, item in area_items.items():
+        parent = zone_nodes.get(item.get('parent'))
+        if parent is not None:
+            parent['areas'].append(item)
+    clients = {}
+    for client_id, row in (geo.get('clients') or {}).items():
+        if not row.get('visible'):
+            continue
+        entry = {
+            'name': {code: (row.get('name') or {}).get(code) or ''
+                     for code in ('de', 'en', 'fr')},
+            'tree_key': row.get('tree_key'),
+            'zone': row.get('zone'),
+            'icon': row.get('icon') or 0,
+            'status': row.get('status') or '',
+        }
+        if row.get('duplicate_of'):
+            entry['duplicate_of'] = row['duplicate_of']
+        if row.get('merged_into'):
+            entry['merged_into'] = row['merged_into']
+        clients[str(client_id)] = entry
+    return {
+        'schema': 2,
+        'lang': lang,
+        'nodes': nodes,
+        'regions': regions,
+        'aliases': {old: new for old, new in (geo.get('aliases') or {}).items()
+                    if new in nodes},
+        'clients': clients,
+        'client_count': len(clients),
+        'counts': {
+            'regions': sum(1 for n in nodes.values() if n['level'] == 0),
+            'zones': sum(1 for n in nodes.values() if n['level'] == 1),
+            'areas': sum(1 for n in nodes.values() if n['level'] == 2),
+        },
+    }
 
 
 def kataloge(sprache):
@@ -65,7 +175,52 @@ def pfade_des_eintrags(eintrag):
         yield labels, list(karten), False
 
 
-def sammle(sprache):
+def lade_areatree(sprache):
+    """Read the generated browser tree when a caller asks `sammle` standalone."""
+    pfad = HIER / 'web' / ('areatree-%s.js' % sprache)
+    if not pfad.is_file():
+        return None
+    text = pfad.read_text(encoding='utf-8')
+    marke = 'window.MQL_AREATREE = '
+    if marke not in text:
+        return None
+    try:
+        return json.JSONDecoder().raw_decode(text[text.index(marke) + len(marke):])[0]
+    except ValueError:
+        return None
+
+
+def wende_zonenkarten_an(liste, baum):
+    """Align landscape tiles with the evidenced zone maps of the area tree.
+
+    A zone with one evidenced map uses it as its card; a territory with several
+    maps keeps its explicit zone tile (without an image area) and carries the
+    map list on the tree node. Old paths never force a single tile for a
+    multi-map territory.
+    """
+    if not baum:
+        return liste
+    zones = {}
+    for region in baum.get('regions') or []:
+        for zone in region.get('zones') or []:
+            zones[(normalize_name(region.get('label')),
+                   normalize_name(zone.get('label')))] = zone
+    for region in liste:
+        for gebiet in region['gebiete']:
+            zone = zones.get((normalize_name(region['name']),
+                              normalize_name(gebiet['name'])))
+            if not zone:
+                continue
+            if zone.get('map') is not None:
+                gebiet['karte'] = zone['map']
+                gebiet.pop('zone', None)
+            elif zone.get('maps'):
+                gebiet['karte'] = None
+                gebiet['zone'] = True
+    return liste
+
+
+def sammle(sprache, baum=None):
     regionen = {}
     for art, daten in kataloge(sprache):
         for eintrag in daten.get('quests', []):
@@ -101,15 +256,31 @@ def sammle(sprache):
             gebiete.append(eintrag)
         if gebiete:
             liste.append({'name': name, 'gebiete': gebiete})
-    return liste
+    if baum is None:
+        baum = lade_areatree(sprache)
+    return wende_zonenkarten_an(liste, baum)
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--katalog', type=Path,
+                        default=Path(os.environ.get('LLB_CATALOGUE',
+                                                    Path.home() / '.cache' / 'llb-catalogue')))
+    optionen = parser.parse_args()
     validate_configuration()
+    geo, catalogue = lade_geografie(optionen.katalog)
+    zuordnungen = kartenzuordnungen(geo, catalogue=catalogue) if geo else {}
     for sprache in SPRACHEN:
-        liste = sammle(sprache)
+        baum = normalize_areatree(sprache, geo=geo, zuordnungen=zuordnungen)
+        liste = sammle(sprache, baum if baum is not None else False)
         if not liste:
             raise SystemExit('Keine Katalogdaten für %s; zuerst build_daten.py laufen lassen' % sprache)
+        if baum is not None:
+            (HIER / 'web' / ('areatree-%s.js' % sprache)).write_text(
+                '/* Generated by tools/build_gebiete.py. Do not edit. */\n'
+                'window.MQL_AREATREE = '
+                + json.dumps(baum, ensure_ascii=False, separators=(',', ':'))
+                + ';\n', encoding='utf-8')
         ziel = HIER / 'web' / ('gebiete-%s.js' % sprache)
         ziel.write_text('/* Generated by tools/build_gebiete.py. Do not edit. */\n'
                         'window.MQL_GEBIETE = '

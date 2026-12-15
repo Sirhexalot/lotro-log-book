@@ -29,10 +29,28 @@
 		var progress = window.MQL_STATUS_UI ? window.MQL_STATUS_UI.words(lang) : {progress:'',all:'',open:'',running:'',done:''};
 		var replaced = window.MQL_REPLACED || {}, store = window.MQL_SPEICHER;
 		var known, manual, laufend, hasProgress, progressCache;
+		var GEO = window.MQL_GEO || null;
 		function explicitPlace(d) {
-			return ('gpl' in d || 'reg' in d || 'zon' in d);
+			return ('geo' in d || 'gpl' in d || 'reg' in d || 'zon' in d);
+		}
+		function geoPfad(path) {
+			if (!path || typeof path !== 'object') { return null; }
+			if (GEO && GEO.normalizePath) { return GEO.normalizePath(path); }
+			return Object.assign({}, path);
 		}
 		function placesOf(d) {
+			if (d.__mqlGeoPlaces) { return d.__mqlGeoPlaces; }
+			var ergebnis = placesOfRaw(d);
+			try { Object.defineProperty(d, '__mqlGeoPlaces', { value: ergebnis, writable: true, configurable: true }); }
+			catch (fehler) { d.__mqlGeoPlaces = ergebnis; }
+			return ergebnis;
+		}
+		function placesOfRaw(d) {
+			if (Array.isArray(d.geo) && d.geo.length) {
+				return d.geo.map(function (labels) {
+					return (labels || []).filter(function (name) { return name; });
+				}).filter(function (labels) { return labels.length; });
+			}
 			if (explicitPlace(d)) {
 				return (d.gpl || []).filter(function (pair) { return pair && (pair[0] || pair[1]); });
 			}
@@ -41,7 +59,45 @@
 			if (!namen.length || !namen[0]) { return []; }
 			return [namen];
 		}
+		function pfadSchluessel(path) {
+			return [path.region || '', path.area || '', path.teil || ''].join('\u0001');
+		}
+		function zeilenPfade(paths) {
+			var out = {}, add = function (path) { out[pfadSchluessel(path)] = path; };
+			paths.forEach(function (labels) {
+				if (!labels.length) { return; }
+				add({ region: labels[0] });
+				if (labels.length < 2) { return; }
+				add({ region: labels[0], area: labels[1] });
+				if (labels.length < 3) { return; }
+				for (var d = 2; d <= labels.length; d += 1) {
+					add({ region: labels[0], area: labels[1], teil: labels.slice(2, d).join(' › ') });
+				}
+			});
+			return out;
+		}
 		function placeMeta(d) {
+			if (Array.isArray(d.geo) && d.geo.length) {
+				var groups = [], seen = {};
+				placesOf(d).forEach(function (labels) {
+					var region = labels[0] || '', zone = labels[1] || '', area = labels[2] || '';
+					var key = region + '|' + zone + '|' + area;
+					if (seen[key]) { return; }
+					seen[key] = true;
+					var group = null;
+					for (var i = 0; i < groups.length; i += 1) {
+						if (groups[i].region === region && groups[i].zone === zone) { group = groups[i]; break; }
+					}
+					if (!group) {
+						group = { region: region, zone: zone, areas: [] };
+						groups.push(group);
+					}
+					if (area && group.areas.indexOf(area) < 0) { group.areas.push(area); }
+				});
+				return groups.map(function (group) {
+					return [group.region, group.zone, group.areas.join(', ')].filter(Boolean).join(' › ');
+				}).join(' · ');
+			}
 			if (explicitPlace(d)) {
 				var groups = [], seen = {};
 				placesOf(d).forEach(function (pair) {
@@ -65,7 +121,8 @@
 		deeds.forEach(function (d) {
 			searchIndex.set(d, fold([
 				d.n, d.i, d.r, d.z, d.u, d.a, d.type, d.dtype,
-				(d.reg || []).join(' '), (d.zon || []).join(' '), (d.are || []).join(' ')
+				(d.reg || []).join(' '), (d.zon || []).join(' '), (d.are || []).join(' '),
+				(d.gek || []).reduce(function (all, path) { return all.concat(path || []); }, []).join(' ')
 			].join(' ')));
 		});
 		function currentId(id) { id = String(id || '').toUpperCase(); return replaced[id] || id; }
@@ -98,8 +155,9 @@
 			return stand;
 		}
 
-		// Place tree from the deed's explicit regions/zones; legacy records
-		// without the explicit fields fall back to their map path.
+		// Place tree from the explicit catalogue paths: region → zone → area.
+		// Legacy records without `geo` keep their explicit region/zone pairs or
+		// map path; names are never split on ':' (e.g. a zone with a colon).
 		var geoTree = {};
 		deeds.forEach(function (d) {
 			placesOf(d).forEach(function (namen) {
@@ -113,7 +171,7 @@
 				});
 			});
 		});
-		function geoLabel(name) { return name.replace(/^[^:]{2,32}:\s+/, ''); }
+		function geoLabel(name) { return name; }
 		function geoKinder(node, path, tiefe, area) {
 			return Object.keys(node.children).sort(MQL_SORT.compare).map(function (name) {
 				var kind = node.children[name];
@@ -186,13 +244,16 @@
 				if (!state.filters.reward.some(function (k) { return !!haben[k]; })) { return false; }
 			}
 			if (except !== 'geography' && state.filters.geography && state.filters.geography.length) {
-				var treffer = state.filters.geography.some(function (path) {
+				var treffer = state.filters.geography.some(function (rawPath) {
+					var path = geoPfad(rawPath) || rawPath;
 					if (!validPath(path)) { return false; }
 					if (explicitPlace(row)) {
-						return placesOf(row).some(function (pair) {
-							return pair[0] === path.region
-								&& (!path.area || pair[1] === path.area)
-								&& !path.teil;
+						return placesOf(row).some(function (labels) {
+							if ((labels[0] || '') !== path.region) { return false; }
+							if (path.area && (labels[1] || '') !== path.area) { return false; }
+							if (!path.teil) { return true; }
+							var rest = labels.slice(2).join(' › ');
+							return rest === path.teil || rest.indexOf(path.teil + ' › ') === 0;
 						});
 					}
 					var namen = [row.r, row.z, row.u].filter(Boolean);
@@ -237,7 +298,17 @@
 			sort:{keys:['name'],ersteRichtung:{name:'asc'},options:[]},
 			pagination:{kind:'limit',size:50},
 			defaults:defaults,
-			urlCodec:baseCodec
+			urlCodec:{
+				decode:function (url) {
+					var parsed = baseCodec.decode(url);
+					if (parsed.state.filters && Array.isArray(parsed.state.filters.geography)) {
+						parsed.state.filters.geography = parsed.state.filters.geography
+							.map(geoPfad).filter(Boolean);
+					}
+					return parsed;
+				},
+				encode:baseCodec.encode
+			}
 		};
 		function legacyRender(result, target) {
 			target.replaceChildren();
@@ -268,15 +339,24 @@
 					var options = [];
 					(function collect(items) { items.forEach(function (option) { options.push(option); if (option.children) { collect(option.children); } }); })(group.options);
 					var candidates = all.filter(function (row) { return matches(row, state, group.id); });
+					if (group.kind === 'tree') {
+						var zaehler = {};
+						candidates.forEach(function (row) {
+							Object.keys(zeilenPfade(placesOf(row))).forEach(function (key) {
+								zaehler[key] = (zaehler[key] || 0) + 1;
+							});
+						});
+						result[group.id] = options.map(function (option) {
+							var value = option.path;
+							return { value:value, count: zaehler[pfadSchluessel(value)] || 0 };
+						});
+						return;
+					}
 					result[group.id] = options.map(function (option) {
 						var value = group.kind === 'tree' ? option.path : option.value;
+						var kopie = Object.assign({}, state.filters);
+						kopie[group.id] = [value];
 						return { value:value, count:candidates.filter(function (row) {
-							if (group.kind === 'tree') {
-								var kopie = Object.assign({}, state.filters);
-								return matches(row, { q:state.q, filters:Object.assign(kopie, { geography:[value] }) });
-							}
-							var kopie = Object.assign({}, state.filters);
-							kopie[group.id] = [value];
 							return matches(row, { q:state.q, filters:kopie });
 						}).length };
 					});

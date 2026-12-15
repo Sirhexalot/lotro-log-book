@@ -77,11 +77,11 @@ final class Factions
                     $erlaubt[$wert] = true;
                 }
             }
-            $allowed = array_map('intval', array_keys($erlaubt));
+            $allowed = array_map('strval', array_keys($erlaubt));
             $values = $input[$key] ?? [];
             $values = is_array($values) ? $values : [$values];
-            $werte = array_map('intval', array_map('strval', $values));
-            $out[$key] = array_values(array_filter($allowed, static fn ($v) => in_array($v, $werte, true)));
+            $werte = array_map('strval', $values);
+            $out[$key] = array_values(array_filter($allowed, static fn ($v) => in_array((string) $v, $werte, true)));
         }
         $out['mit'] = ($input['mit'] ?? '') === '1' ? '1' : '';
         return $out;
@@ -167,9 +167,9 @@ final class Factions
             $options = [];
             foreach (array_keys($labels[$key]) as $value) {
                 $candidate = $filters;
-                $candidate[$key] = [(int) $value];
+                $candidate[$key] = [(string) $value];
                 $count = count(array_filter($rows, fn ($row) => self::matches($row, $candidate)));
-                $checked = in_array((int) $value, $filters[$key], true);
+                $checked = in_array((string) $value, $filters[$key], true);
                 // A checked area must keep its parent region visible even when
                 // the region itself has no hit under the other filters.
                 $holds_checked_area = $key === 'region' && array_reduce(

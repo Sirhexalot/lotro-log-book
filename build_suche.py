@@ -53,20 +53,38 @@ def js_datei(pfad, name):
     return json.JSONDecoder().raw_decode(text[text.index(marker) + len(marker):])[0]
 
 
-def taten_json(sprache):
-    """The already filtered deed rows; no second read of the Lua source."""
-    path = HIER / 'daten' / ('taten-%s.json' % sprache)
+def ortstext(row):
+    """Searchable place text from the explicit region → zone → area paths."""
+    geo = row.get('geo')
+    if isinstance(geo, list) and geo:
+        paths = []
+        for labels in geo:
+            labels = [str(part) for part in (labels or []) if part]
+            if labels:
+                paths.append(' › '.join(labels))
+        if paths:
+            return ' · '.join(dict.fromkeys(paths))
+    return row.get('z') or row.get('u') or ''
+
+
+def daten_json(sprache, datei):
+    """Already filtered web rows; no second read of the Lua source."""
+    path = HIER / 'daten' / datei
     if not path.is_file():
         return None
     data = json.loads(path.read_text(encoding='utf-8'))
-    return [[row['i'], row.get('n', ''), row.get('z') or row.get('u') or '',
+    return [[row['i'], row.get('n', ''), ortstext(row),
              str(row.get('l') or '')] for row in data.get('quests', [])]
+
+
+def taten_json(sprache):
+    return daten_json(sprache, 'taten-%s.json' % sprache)
 
 
 def baue(katalog_dir, sprache):
     rows = []
     for kind, art in (('q', 'aufgaben'), ('d', 'taten')):
-        quelle = taten_json(sprache) if kind == 'd' else None
+        quelle = daten_json(sprache, 'quests-%s.json' % sprache) if kind == 'q' else taten_json(sprache)
         if quelle is None:
             quelle = katalog(katalog_dir, sprache, art)
         for ident, name, zone, level in quelle:

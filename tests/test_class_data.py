@@ -31,13 +31,20 @@ class ClassDataTest(unittest.TestCase):
         rows = build_class_data.catalogue_data('de')
         self.assertTrue(rows['quests'])
         self.assertTrue(rows['deeds'])
-        self.assertTrue(all(len(row) == 10 for row in rows['quests'] + rows['deeds']))
+        self.assertTrue(all(len(row) == 11 for row in rows['quests'] + rows['deeds']))
         self.assertTrue(all(row[0] and row[1] for row in rows['quests'] + rows['deeds']))
         self.assertTrue(any(row[3] == 'Hunter' for row in rows['quests']))
         self.assertTrue(any(row[4] == 'hobbit' for row in rows['deeds']))
         self.assertTrue(any(row[5] and row[6] for row in rows['quests']))
         self.assertTrue(any(row[7] for row in rows['quests']))
         self.assertTrue(any(row[8] for row in rows['deeds']))
+        # Explicit schema-2 paths reach the profile: region → zone → area with
+        # stable keys stay available to the shared task filter.
+        self.assertTrue(any(row[10] for row in rows['quests'] + rows['deeds']))
+        sample = next(row for row in rows['quests']
+                      if any(place.get('zone') and place.get('area') for place in row[10]))
+        place = next(p for p in sample[10] if p.get('zone') and p.get('area'))
+        self.assertTrue(place['region_key'] and place['zone_key'] and place['area_key'])
 
     def test_profile_items_share_one_filterable_list(self):
         template = Path('php/templates/app/klassen.twig').read_text()

@@ -311,12 +311,16 @@ source in `build_items.py` and adds items without a documented way to obtain the
 Build PHP data and labels into the same isolated directory, using a copy of the
 previous sitemap state, and point `LLB_DATA` at it for the tests.
 
-**The Lua catalogues stand beside the neutral one, not inside it.** `build_referenz.py`,
-`build_belohnungen.py` and `build_suche.py` read `Quests_<sprache>.lua`,
-`Deeds_<sprache>.lua` and `QuestDetails_<sprache>_<n>.lua` from the directory
-`LLB_CATALOGUE` names, but the published catalogue repository ships no Lua. Write
-them from the same frozen catalogue into a directory of their own and have the
-run point at an assembly that links both, so the frozen catalogue stays untouched:
+**The Lua catalogues stand beside the neutral one, not inside it.** `build_referenz.py`
+still reads `Quests_<sprache>.lua`, `Deeds_<sprache>.lua` and
+`QuestDetails_<sprache>_<n>.lua` from the directory `LLB_CATALOGUE` names, but
+the published catalogue repository ships no Lua. Since the schema-2 area
+migration `build_belohnungen.py` and `build_suche.py` read the prepared web
+rows (`daten/quests-<sprache>.json`, `daten/taten-<sprache>.json`) and
+`catalogue-details-<sprache>.json`; the Lua reader remains only as a legacy
+fallback. Write the Lua files from the same frozen catalogue into a directory of
+their own and have the run point at an assembly that links both, so the frozen
+catalogue stays untouched:
 
 ```sh
 X="$HOME/Developer/Lotro/lotro-dat-exporter"
@@ -345,7 +349,7 @@ for s in de en fr; do
   python3 build_daten.py --sprache $s --katalog "$KAT" --fortschritt /nonexistent
   python3 build_daten.py --sprache $s --art taten --katalog "$KAT" --fortschritt /nonexistent
   python3 build_rezepte.py --sprache $s
-  ../MagicQuestLog/.venv/bin/python build_belohnungen.py --sprache $s --katalog "$KAT" \
+  python3 build_belohnungen.py --sprache $s --katalog "$KAT" \
       --export "$D/full-dat-en-de-fr-$RUN" --rewards "$D/rewards-$RUN"
 done
 python3 build_titel.py
@@ -354,7 +358,7 @@ python3 build_gegenstandssuche.py
 python3 tools/build_gegenstand_erkennung.py
 ../MagicQuestLog/.venv/bin/python build_referenz.py
 python3 build_notizen.py && python3 build_vorkommen.py
-../MagicQuestLog/.venv/bin/python build_suche.py --katalog "$KAT"
+python3 build_suche.py --katalog "$KAT"
 python3 tools/build_gebiete.py && python3 tools/build_epik.py
 python3 tools/build_truhen.py && python3 tools/build_tauschwaren.py
 python3 tools/build_npc_identitaeten.py && python3 build_auftraggeber.py

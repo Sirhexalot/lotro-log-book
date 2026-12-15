@@ -40,11 +40,53 @@
 			}).sort(function (a, b) { return MQL_SORT.compare(a.label, b.label); });
 		}
 		var classValues = themenWerte('class'), originValues = themenWerte('origin');
+		var GEO = window.MQL_GEO || null;
+		function pathenVon(q) {
+			if (q.__mqlGeoPaths) { return q.__mqlGeoPaths; }
+			var ergebnis;
+			if (Array.isArray(q.geo) && q.geo.length) {
+				ergebnis = q.geo.map(function (labels) {
+					return (labels || []).filter(function (name) { return name; });
+				}).filter(function (labels) { return labels.length; });
+			} else {
+				var path = q.f && q.f.length && q.f[0] === q.r ? q.f : [q.r, q.z || q.u];
+				var labels = (path || []).filter(function (name) {
+					return name && !/^karte\s+\d+/i.test(name);
+				});
+				ergebnis = labels.length && labels[0] ? [labels] : [];
+			}
+			try { Object.defineProperty(q, '__mqlGeoPaths', { value: ergebnis, writable: true, configurable: true }); }
+			catch (fehler) { q.__mqlGeoPaths = ergebnis; }
+			return ergebnis;
+		}
+		function pfadSchluessel(path) {
+			return [path.region || '', path.area || '', path.teil || ''].join('\u0001');
+		}
+		/* All tree options one row matches (region, zone and every area prefix). */
+		function zeilenPfade(paths) {
+			var out = {}, add = function (path) { out[pfadSchluessel(path)] = path; };
+			paths.forEach(function (labels) {
+				if (!labels.length) { return; }
+				add({ region: labels[0] });
+				if (labels.length < 2) { return; }
+				add({ region: labels[0], area: labels[1] });
+				if (labels.length < 3) { return; }
+				for (var d = 2; d <= labels.length; d += 1) {
+					add({ region: labels[0], area: labels[1], teil: labels.slice(2, d).join(' › ') });
+				}
+			});
+			return out;
+		}
+		function geoPfad(path) {
+			if (!path || typeof path !== 'object') { return null; }
+			if (GEO && GEO.normalizePath) { return GEO.normalizePath(path); }
+			return Object.assign({}, path);
+		}
 		var replaced = window.MQL_REPLACED || {}, store = window.MQL_SPEICHER;
 		var known, manual, hasQuestProgress, hasMachbar, laufend, characterLevel, progressCache;
 		var searchIndex = new Map(), searchQuery = null, searchNeedle = '';
 		quests.forEach(function (q) {
-			searchIndex.set(q, fold([q.n,q.i,q.g,q.r,q.z,q.u].join(' ')));
+			searchIndex.set(q, fold([q.n,q.i,q.g,q.r,q.z,q.u].concat(q.are || [], (q.geo || []).reduce(function (all, labels) { return all.concat(labels || []); }, [])).join(' ')));
 		});
 		function currentId(id) { id = String(id || '').toUpperCase(); return replaced[id] || id; }
 		function refreshProgress() {
@@ -69,31 +111,24 @@
 			return known.has(currentId(id)) || manualStatus(id) === 'fertig';
 		}
 		refreshProgress();
-		// The filter tree mirrors the map hierarchy: region → area → sub-area.
-		// Labels come from the catalogue path (`f`), which is built from the game
-		// maps. The map view and the finder therefore show the same levels.
+		// The filter tree follows the catalogue area tree: region → zone → area.
+		// Explicit `geo`/`gek` paths are authoritative; legacy records without
+		// them fall back to their map path. Labels are never split on ':' (a zone
+		// such as "Tales of Yore: Azanulbizar" is one name).
 		var geoTree = {};
 		quests.forEach(function (q) {
-			var path = q.f && q.f.length && q.f[0] === q.r ? q.f : [q.r, q.z || q.u];
-			var labels = path.filter(function (name) {
-				return name && !/^karte\s+\d+/i.test(name);
-			});
-			if (!labels.length || !labels[0]) { return; }
-			var region = labels[0];
-			var node = geoTree[region] || (geoTree[region] = { label: region, children: {} });
-			labels.slice(1).forEach(function (name) {
-				node.children[name] = node.children[name] || { label: name, children: {} };
-				node = node.children[name];
+			pathenVon(q).forEach(function (labels) {
+				var region = labels[0];
+				var node = geoTree[region] || (geoTree[region] = { label: region, children: {} });
+				labels.slice(1).forEach(function (name) {
+					if (!name) { return; }
+					node.children[name] = node.children[name] || { label: name, children: {} };
+					node = node.children[name];
+				});
 			});
 		});
 		var regions = Object.keys(geoTree).sort(MQL_SORT.compare);
-		// Deep tree labels repeat their group ("Ost-Rohan: Die Steppe"). The
-		// heading already names the group, so the option keeps the short name.
-		function geoLabel(name) {
-			// Map labels repeat their group as a prefix ("Ost-Rohan: Die Steppe").
-			// The branch above already carries that name.
-			return name.replace(/^[^:]{2,32}:\s+/, '');
-		}
+		function geoLabel(name) { return name; }
 		function geoKinder(node, region, path, tiefe, area) {
 			return Object.keys(node.children).sort(MQL_SORT.compare).map(function (name) {
 				var kind = node.children[name];
@@ -203,6 +238,10 @@
 			urlCodec:{
 				decode:function (url) {
 					var parsed = baseCodec.decode(url);
+					if (parsed.state.filters && Array.isArray(parsed.state.filters.geography)) {
+						parsed.state.filters.geography = parsed.state.filters.geography
+							.map(geoPfad).filter(Boolean);
+					}
 					var roh = url.searchParams.get('sort');
 					if (roh) {
 						var gelesen = sortLesen(roh);
@@ -265,13 +304,15 @@
 					return !value.length || (row.th === group.id && teil && value.indexOf(teil[0]) >= 0);
 				}
 				if (group.id === 'geography') {
-					return !value.length || value.some(function (path) {
-						if (path.region !== row.r) { return false; }
-						var labels = row.f && row.f.length && row.f[0] === row.r ? row.f : [];
-						if (path.area && path.area !== (labels[1] || row.z || row.u)) { return false; }
-						if (!path.teil) { return true; }
-						var rest = labels.slice(2).join(' › ');
-						return rest === path.teil || rest.indexOf(path.teil + ' › ') === 0;
+					return !value.length || value.some(function (rawPath) {
+						var path = geoPfad(rawPath) || rawPath;
+						return pathenVon(row).some(function (labels) {
+							if (!labels.length || path.region !== labels[0]) { return false; }
+							if (path.area && path.area !== (labels[1] || '')) { return false; }
+							if (!path.teil) { return true; }
+							var rest = labels.slice(2).join(' › ');
+							return rest === path.teil || rest.indexOf(path.teil + ' › ') === 0;
+						});
 					});
 				}
 				if (group.id === 'flag') {
@@ -359,6 +400,20 @@
 					}
 					collect(group.options);
 					var candidates = all.filter(function (row) { return matches(row,state,group.id); });
+					if (group.kind === 'tree') {
+						var zaehler = {};
+						candidates.forEach(function (row) {
+							var treffer = zeilenPfade(pathenVon(row));
+							Object.keys(treffer).forEach(function (key) {
+								zaehler[key] = (zaehler[key] || 0) + 1;
+							});
+						});
+						result[group.id] = options.map(function (option) {
+							var value = option.path;
+							return { value: value, count: zaehler[pfadSchluessel(value)] || 0 };
+						});
+						return;
+					}
 					result[group.id]=options.map(function (option) {
 						var value = group.kind === 'tree' ? option.path : option.value;
 						return {value:value,count:candidates.filter(function (row) {

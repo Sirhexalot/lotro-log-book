@@ -319,6 +319,7 @@ def pruefen(ziel: Path) -> list[str]:
                   'klassen.css', 'klassen.js', 'php/templates/app/klassen.twig',
                  'php/templates/app/finden.twig', 'finden.js',
                  'karten-aufgabenfilter.js', 'karten-tatenfilter.js',
+                 'geografie.js', 'areatree-de.js', 'areatree-en.js', 'areatree-fr.js',
                  'skalierung.js', 'umschmieden.js', 'ratgeber.js', 'ratgeber.css',
                  'texte-i18n.js', 'eignung.js', 'klassen-proficiency.js',
                  'gegenstand-werte.js', 'rat-sets.js',

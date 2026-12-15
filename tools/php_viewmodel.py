@@ -135,6 +135,36 @@ def coords(lat, lon) -> str:
                                  abs(lon), 'W' if lon < 0 else 'E')
 
 
+def geo_paths(record) -> list[list[str]]:
+    """Explicit region → zone → area label paths of a web record."""
+    if isinstance(record.get('geo'), list) and record.get('geo'):
+        out = []
+        for labels in record.get('geo') or []:
+            parts = [str(part) for part in (labels or []) if part]
+            if parts and parts not in out:
+                out.append(parts)
+        if out:
+            return out
+    if isinstance(record.get('gpl'), list) and record.get('gpl'):
+        out = []
+        for pair in record.get('gpl') or []:
+            parts = [str(part) for part in (pair or []) if part]
+            if parts and parts not in out:
+                out.append(parts)
+        if out:
+            return out
+    f = [str(part) for part in (record.get('f') or []) if part]
+    if f:
+        return [f]
+    fallback = [part for part in (record.get('r'), record.get('z'), record.get('u')) if part]
+    return [fallback] if fallback else []
+
+
+def geo_text(record, separator=' › ') -> str:
+    paths = geo_paths(record)
+    return separator.join(paths[0]) if paths else ''
+
+
 class ViewBuilder:
     """Language-wide helpers shared by every entity page type."""
 
@@ -192,6 +222,20 @@ class ViewBuilder:
             return None
         kind = 'region' if entry.get('tier') == 1 else 'area'
         return {'url': route(self.lang, kind, str(map_id)), 'text': name}
+
+    def map_link_for_label(self, label, level='region'):
+        """Link a catalogue place name when exactly one game map carries it."""
+        matches = []
+        for key, entry in self.maps.items():
+            if (entry.get('name') or '') != label:
+                continue
+            is_region = entry.get('tier') == 1
+            if (level == 'region') != is_region:
+                continue
+            link = self.map_link(key, label)
+            if link and all(item['url'] != link['url'] for item in matches):
+                matches.append(link)
+        return matches[0] if len(matches) == 1 else None
 
 
 
@@ -253,7 +297,10 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
     chips = []
     if quest.get('l'):
         chips.append('%s %s%s' % (w['level'], quest['l'], ' *' if quest.get('ls') else ''))
-    if quest.get('f'):
+    pfad_text = geo_text(quest)
+    if pfad_text:
+        chips.append(pfad_text)
+    elif quest.get('f'):
         chips.append(' › '.join(quest['f']))
     if quest.get('g'):
         chips.append(quest['g'])
@@ -270,11 +317,18 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
 
     area_trail = []
     fk = quest.get('fk') or []
-    for index, name in enumerate(quest.get('f') or []):
-        link = None
-        if index < len(fk):
-            link = builder.map_link(fk[index], name)
-        area_trail.append({'text': name, 'url': link['url'] if link else None})
+    geo_pfade = geo_paths(quest)
+    if quest.get('geo') and geo_pfade:
+        for index, name in enumerate(geo_pfade[0]):
+            level = 'region' if index == 0 else 'area'
+            link = builder.map_link_for_label(name, level)
+            area_trail.append({'text': name, 'url': link['url'] if link else None})
+    else:
+        for index, name in enumerate(quest.get('f') or []):
+            link = None
+            if index < len(fk):
+                link = builder.map_link(fk[index], name)
+            area_trail.append({'text': name, 'url': link['url'] if link else None})
 
     place = None
     spot = quest.get('gt')
@@ -405,7 +459,7 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
     # Ein Text für alle Seiten dieser Art, gebaut aus den Werten, die die
     # Seite ohnehin zeigt (tools/seo.py).
     seo_block = seo.quest(
-        lang, name=quest['n'], area=' › '.join(quest.get('f') or []),
+        lang, name=quest['n'], area=pfad_text or ' › '.join(quest.get('f') or []),
         level=quest.get('l') or '', giver=quest.get('g') or '',
         steps=len(quest.get('s') or []), rewards=len(quest.get('rw') or []))
 
@@ -504,6 +558,39 @@ def deed_gruppen(deed) -> list:
 
 
 def deed_gebiet_teile(deed, trenner=' · ') -> list:
+    geo = deed.get('geo')
+    if isinstance(geo, list) and geo:
+        groups, order = {}, []
+        for labels in geo:
+            labels = list(labels or [])
+            if not labels or not labels[0]:
+                continue
+            region = labels[0]
+            zone = labels[1] if len(labels) > 1 and labels[1] else ''
+            area = labels[2] if len(labels) > 2 and labels[2] else ''
+            if region not in groups:
+                groups[region] = {'zones': [], 'areas': {}}
+                order.append(region)
+            zones = groups[region]['zones']
+            if zone and zone not in zones:
+                zones.append(zone)
+            if zone and area:
+                areas = groups[region]['areas'].setdefault(zone, [])
+                if area not in areas:
+                    areas.append(area)
+        if order:
+            parts = []
+            for region in order:
+                zones = groups[region]['zones']
+                if not zones:
+                    parts.append(region)
+                    continue
+                zone_texte = []
+                for zone in zones:
+                    areas = groups[region]['areas'].get(zone) or []
+                    zone_texte.append(zone + (' (' + ', '.join(areas) + ')' if areas else ''))
+                parts.append('%s%s%s' % (region, trenner, ', '.join(zone_texte)))
+            return parts
     parts = []
     for region, zones in deed_gruppen(deed):
         if region and zones:

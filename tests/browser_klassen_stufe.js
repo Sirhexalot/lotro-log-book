@@ -45,7 +45,7 @@ function digits(text) {
 
 			// The tab counters come from the same level-filtered rows.
 			const counters = await page.locator('[role=tab]').allInnerTexts();
-			assert.deepEqual(counters.map(digits), [11512, 3685, 16104], counters.join(' | '));
+			assert.deepEqual(counters.map(digits), [11520, 3802, 17055], counters.join(' | '));
 			assert.ok(counters[0].includes(tabs[0]));
 
 			// Deeds use the visible deed level too: a level-130 deed stays out.
@@ -105,10 +105,10 @@ function digits(text) {
 				const n = document.querySelector('#filter-gegenstaende .filter-result-toolbar [role=status]');
 				return n && n.textContent.includes('120');
 			}, { timeout: 30000 });
-			await page.waitForFunction(() => /15.?989/.test(document.querySelector('#klassen-items').textContent)
-				&& /11.?413/.test(document.querySelector('#klassen-quests').textContent), { timeout: 30000 });
+			await page.waitForFunction(() => /16.?940/.test(document.querySelector('#klassen-items').textContent)
+				&& /11.?421/.test(document.querySelector('#klassen-quests').textContent), { timeout: 30000 });
 			assert.equal(await page.evaluate(() => [...new URLSearchParams(location.search).keys()].some(k => k.startsWith('kf-'))), false, 'scoped filters reset');
-			assert.deepEqual((await page.locator('[role=tab]').allInnerTexts()).map(digits), [11413, 3685, 15989]);
+			assert.deepEqual((await page.locator('[role=tab]').allInnerTexts()).map(digits), [11421, 3802, 16940]);
 
 			// Mobile: the same filter opens as a dialog.
 			await page.setViewportSize({ width: 390, height: 844 });

@@ -525,27 +525,179 @@ def write_progress_recommendations(lang: str, deeds: list[dict],
         encoding='utf-8')
 
 
+def area_lookup(lang: str) -> dict | None:
+    """Visible area-tree labels for resolving legacy map paths, if generated."""
+    path = WEB / ('areatree-%s.js' % lang)
+    if not path.is_file():
+        return None
+    try:
+        tree = read_assignment(path, 'MQL_AREATREE')
+    except SystemExit:
+        return None
+    nodes = tree.get('nodes') or {}
+    regions, zones, areas = {}, {}, {}
+    for key, node in nodes.items():
+        label = str(node.get('label') or '')
+        parent = str(node.get('parent') or '')
+        level = node.get('level')
+        if level == 0:
+            regions[label] = key
+        elif level == 1:
+            zones.setdefault((parent, label), key)
+        elif level == 2:
+            areas.setdefault((parent, label), key)
+    return {'regions': regions, 'zones': zones, 'areas': areas}
+
+
+def _fold_label(text: str) -> str:
+    import unicodedata
+    text = unicodedata.normalize('NFD', str(text or ''))
+    text = ''.join(ch for ch in text if unicodedata.category(ch) != 'Mn')
+    return text.casefold().replace('ß', 'ss')
+
+
+def _match_label(table: dict, parent: str, label: str) -> str:
+    key = table.get((parent, label))
+    if key:
+        return key
+    wanted = _fold_label(label)
+    hits = []
+    for (p, candidate), value in table.items():
+        if p != parent:
+            continue
+        folded = _fold_label(candidate)
+        if folded == wanted or folded.endswith(wanted) or wanted.endswith(folded):
+            hits.append((value, candidate))
+    return hits[0][0] if len(hits) == 1 else ''
+
+
+def record_places(record: dict, labels: dict, lookup: dict | None = None) -> tuple[set[str], set[str], list[str]]:
+    """Canonical region and place keys of a quest/deed for list filters.
+
+    Explicit schema-2 paths supply region → zone → area; the list shows the
+    deepest evidenced place under its region. Rows without explicit geography
+    keep their legacy map path so thematic entries stay filterable.
+    """
+    regionen: set[str] = set()
+    gebiete: set[str] = set()
+    namen: list[str] = []
+    geo = record.get('geo') if isinstance(record.get('geo'), list) else []
+    gek = record.get('gek') if isinstance(record.get('gek'), list) else []
+    if geo:
+        for index, path_labels in enumerate(geo):
+            path_labels = list(path_labels or [])
+            path_keys = list(gek[index]) if index < len(gek) and gek[index] else []
+            if not path_labels or not path_labels[0]:
+                continue
+            region_key = path_keys[0] if path_keys and path_keys[0] else 'region:' + path_labels[0]
+            labels['region'].setdefault(region_key, path_labels[0])
+            regionen.add(region_key)
+            region_label = path_labels[0]
+            zone_label = path_labels[1] if len(path_labels) > 1 and path_labels[1] else ''
+            area_label = path_labels[2] if len(path_labels) > 2 and path_labels[2] else ''
+            if zone_label:
+                zone_key = path_keys[1] if len(path_keys) > 1 and path_keys[1] else 'zone:' + zone_label
+            else:
+                zone_key = ''
+            if area_label:
+                area_key = path_keys[2] if len(path_keys) > 2 and path_keys[2] else 'area:' + area_label
+                labels['area'].setdefault(area_key, area_label)
+                labels['area_region'][area_key] = region_key
+                gebiete.add(area_key)
+                namen.extend(part for part in (region_label, zone_label, area_label) if part)
+            elif zone_key:
+                labels['area'].setdefault(zone_key, zone_label)
+                labels['area_region'][zone_key] = region_key
+                gebiete.add(zone_key)
+                namen.extend(part for part in (region_label, zone_label) if part)
+            else:
+                namen.append(region_label)
+        return regionen, gebiete, namen
+    if lookup is not None:
+        # Legacy map labels resolve against the visible schema-2 tree instead
+        # of minting a second numeric option beside the canonical region.
+        names = list(record.get('f') or [])
+        if not names:
+            return regionen, gebiete, namen
+        region_key = lookup['regions'].get(names[0], '')
+        region_label = names[0]
+        if not region_key:
+            normalized = _fold_label(names[0])
+            hits = [(key, label) for label, key in lookup['regions'].items()
+                    if _fold_label(label) == normalized or _fold_label(label).endswith(normalized)
+                    or normalized.endswith(_fold_label(label))]
+            if len(hits) != 1:
+                return regionen, gebiete, namen
+            region_key, region_label = hits[0]
+        labels['region'].setdefault(region_key, region_label)
+        regionen.add(region_key)
+        namen.append(region_label)
+        zone_key = ''
+        if len(names) > 1:
+            zone_key = _match_label(lookup['zones'], region_key, names[1])
+        if not zone_key:
+            return regionen, gebiete, namen
+        zone_label = next((label for (parent, label), key in lookup['zones'].items()
+                           if key == zone_key), names[1])
+        area_key = ''
+        for extra in names[2:]:
+            hit = _match_label(lookup['areas'], zone_key, extra)
+            if hit:
+                area_key = hit
+                area_label = next((label for (parent, label), key in lookup['areas'].items()
+                                   if key == hit), extra)
+                labels['area'][area_key] = area_label
+                namen.append(area_label)
+        if area_key:
+            labels['area_region'][area_key] = region_key
+            gebiete.add(area_key)
+        else:
+            labels['area'][zone_key] = zone_label
+            labels['area_region'][zone_key] = region_key
+            gebiete.add(zone_key)
+            namen.append(zone_label)
+        return regionen, gebiete, namen
+    fk = record.get('fk') or []
+    if fk:
+        region = int(fk[0])
+        gebiet = int(fk[1]) if len(fk) > 1 else region
+        regionen.add(str(region))
+        gebiete.add(str(gebiet))
+        if gebiet != region:
+            labels['area_region'][str(gebiet)] = str(region)
+        for wert in (gebiet, region):
+            name = labels['area'].get(str(wert)) or labels['region'].get(str(wert))
+            if name:
+                namen.append(name)
+    return regionen, gebiete, namen
+
+
 def write_faction_index(target: Path, lang: str, factions: dict,
                         quests: dict, deeds: dict, maps: dict) -> None:
     """The filter index for the faction browser.
 
     A faction has no place of its own, but its reputation sources do: each
-    quest or deed carries the map path (fk) of where it plays. The set of those
-    regions and areas becomes the faction's place list.
+    quest or deed carries its explicit schema-2 place path. The regions and
+    deepest places become the faction's filter tree; an old map path remains
+    only as fallback for a row without explicit geography.
     """
     labels = {'area': {}, 'region': {}, 'area_region': {}}
-    for idx, entry in maps.items():
-        name = entry.get('name')
-        if not name:
-            continue
-        if entry.get('tier') == 1:
-            labels['region'][str(idx)] = name
-        else:
-            labels['area'][str(idx)] = name
+    lookup = area_lookup(lang)
+    if lookup is None:
+        for idx, entry in maps.items():
+            name = entry.get('name')
+            if not name:
+                continue
+            if entry.get('tier') == 1:
+                labels['region'].setdefault(str(idx), name)
+            else:
+                labels['area'].setdefault(str(idx), name)
 
     rows = []
     for ident, eintrag in factions.items():
-        paare: set[tuple[int, int]] = set()
+        regionen: set[str] = set()
+        gebiete: set[str] = set()
+        such_namen: list[str] = []
         aufgaben = taten = 0
         for quelle in eintrag.get('sources') or []:
             art, qid = quelle.get('kind'), quelle.get('id')
@@ -556,24 +708,17 @@ def write_faction_index(target: Path, lang: str, factions: dict,
                 aufgaben += 1
             else:
                 taten += 1
-            fk = record.get('fk') or []
-            if fk:
-                region = int(fk[0])
-                gebiet = int(fk[1]) if len(fk) > 1 else region
-                paare.add((region, gebiet))
-        regionen = {region for region, _ in paare}
-        gebiete = {gebiet for _, gebiet in paare}
-        for region, gebiet in paare:
-            if gebiet != region:
-                labels['area_region'][str(gebiet)] = str(region)
-        teile = [eintrag['name']]
-        for wert in sorted(gebiete):
-            teile.append(labels['area'].get(str(wert))
-                         or labels['region'].get(str(wert)) or '')
+            r, g, namen = record_places(record, labels, lookup)
+            regionen |= r
+            gebiete |= g
+            such_namen.extend(namen)
+        teile = [eintrag['name']] + such_namen
+        teile.extend(labels['area'].get(str(wert)) or labels['region'].get(str(wert)) or ''
+                     for wert in sorted(gebiete))
         rows.append({'id': ident, 'name': eintrag['name'],
                      'regions': sorted(regionen), 'areas': sorted(gebiete),
                      'quests': aufgaben, 'deeds': taten,
-                     'search': ' '.join(teil for teil in teile if teil).lower()})
+                     'search': ' '.join(dict.fromkeys(teil for teil in teile if teil)).lower()})
     rows.sort(key=lambda row: schluessel(row['name']))
     payload = {'schema': 1, 'lang': lang, 'labels': labels, 'factions': rows}
     (target / lang / 'factions-index.json').write_text(
@@ -584,19 +729,21 @@ def write_title_index(target: Path, lang: str, titles: dict,
                       quests: dict, deeds: dict, maps: dict) -> None:
     """The filter index for the title browser.
 
-    A title has no place of its own; its sources do. Each source carries the map
-    path (fk) where it plays, and deeds carry their kind. Both become filters:
-    origin (deed or quest), kind and the region/area tree.
+    A title has no place of its own; its sources do. Each source carries its
+    explicit schema-2 place path; deeds carry their kind. Both become filters:
+    origin (deed or quest), kind and the region/place tree.
     """
     labels = {'area': {}, 'region': {}, 'area_region': {}}
-    for idx, entry in maps.items():
-        name = entry.get('name')
-        if not name:
-            continue
-        if entry.get('tier') == 1:
-            labels['region'][str(idx)] = name
-        else:
-            labels['area'][str(idx)] = name
+    lookup = area_lookup(lang)
+    if lookup is None:
+        for idx, entry in maps.items():
+            name = entry.get('name')
+            if not name:
+                continue
+            if entry.get('tier') == 1:
+                labels['region'].setdefault(str(idx), name)
+            else:
+                labels['area'].setdefault(str(idx), name)
 
     # Deed types arrive already localized from the explicit catalogue field
     # in the web model (`build_daten.py`).
@@ -612,7 +759,9 @@ def write_title_index(target: Path, lang: str, titles: dict,
     for ident, eintrag in titles.items():
         quellen = ((eintrag.get('q') or {}).get(lang)
                    or (eintrag.get('q') or {}).get('en') or [])
-        paare: set[tuple[int, int]] = set()
+        regionen: set[str] = set()
+        gebiete: set[str] = set()
+        such_namen: list[str] = []
         aufgaben = taten = 0
         arten: set[str] = set()
         for quelle in quellen:
@@ -628,16 +777,10 @@ def write_title_index(target: Path, lang: str, titles: dict,
                 kind = tat_art(qid)
                 if kind:
                     arten.add(kind)
-            fk = record.get('fk') or []
-            if fk:
-                region = int(fk[0])
-                gebiet = int(fk[1]) if len(fk) > 1 else region
-                paare.add((region, gebiet))
-        regionen = {region for region, _ in paare}
-        gebiete = {gebiet for _, gebiet in paare}
-        for region, gebiet in paare:
-            if gebiet != region:
-                labels['area_region'][str(gebiet)] = str(region)
+            r, g, namen = record_places(record, labels, lookup)
+            regionen |= r
+            gebiete |= g
+            such_namen.extend(namen)
         # The client's title kind ("Crafting", "Kinship", …) is its own filter:
         # it is the only statement about titles that no quest or deed awards.
         arten_titel = [titelart(kind, lang) for kind in (eintrag.get('k') or [])
@@ -645,6 +788,7 @@ def write_title_index(target: Path, lang: str, titles: dict,
         teile = [eintrag['name']] + arten_titel
         for quelle in quellen:
             teile.append(quelle[2])
+        teile.extend(such_namen)
         for wert in sorted(gebiete):
             teile.append(labels['area'].get(str(wert))
                          or labels['region'].get(str(wert)) or '')
@@ -653,7 +797,7 @@ def write_title_index(target: Path, lang: str, titles: dict,
                      'regions': sorted(regionen), 'areas': sorted(gebiete),
                      'quests': aufgaben, 'deeds': taten, 'arten': sorted(arten),
                      'cats': arten_titel,
-                     'search': ' '.join(teil for teil in teile if teil).lower()})
+                     'search': ' '.join(dict.fromkeys(teil for teil in teile if teil)).lower()})
     rows.sort(key=lambda row: schluessel(row['name']))
     # Deed kinds arrive already localised from the page models; they are their
     # own labels.
@@ -738,13 +882,38 @@ def write_kampfgruppen_index(target: Path, lang: str, models: dict,
             name = re.sub(r'\[[A-Za-z]{1,4}\]', '', name).strip()
             if not name:
                 continue
-            fk = record.get('fk') or []
-            region = int(fk[0]) if len(fk) > 0 else None
-            gebiet = int(fk[1]) if len(fk) > 1 else region
-            regions = {region} if region is not None else set()
-            areas = {gebiet} if gebiet is not None else set()
-            if region is not None and gebiet is not None and gebiet != region:
-                labels['area_region'][str(gebiet)] = str(region)
+            geo = record.get('geo') if isinstance(record.get('geo'), list) else []
+            gek = record.get('gek') if isinstance(record.get('gek'), list) else []
+            regions, areas = set(), set()
+            if geo:
+                for index, path_labels in enumerate(geo):
+                    path_labels = list(path_labels or [])
+                    path_keys = list(gek[index]) if index < len(gek) and gek[index] else []
+                    if not path_labels or not path_labels[0]:
+                        continue
+                    region_key = path_keys[0] if path_keys else 'region:' + path_labels[0]
+                    labels['region'].setdefault(region_key, path_labels[0])
+                    regions.add(region_key)
+                    if len(path_labels) > 2 and path_labels[2]:
+                        place_key = path_keys[2] if len(path_keys) > 2 and path_keys[2] else 'area:' + path_labels[2]
+                        labels['area'].setdefault(place_key, path_labels[2])
+                    elif len(path_labels) > 1 and path_labels[1]:
+                        place_key = path_keys[1] if len(path_keys) > 1 and path_keys[1] else 'zone:' + path_labels[1]
+                        labels['area'].setdefault(place_key, path_labels[1])
+                    else:
+                        continue
+                    areas.add(place_key)
+                    labels['area_region'][str(place_key)] = str(region_key)
+            else:
+                fk = record.get('fk') or []
+                region = int(fk[0]) if len(fk) > 0 else None
+                gebiet = int(fk[1]) if len(fk) > 1 else region
+                regions = {region} if region is not None else set()
+                areas = {gebiet} if gebiet is not None else set()
+                if region is not None and gebiet is not None and gebiet != region:
+                    labels['area_region'][str(gebiet)] = str(region)
+                regions = {str(wert) for wert in regions}
+                areas = {str(wert) for wert in areas}
             teile = [name]
             for wert in sorted(areas):
                 teile.append(labels['area'].get(str(wert))
@@ -2047,7 +2216,7 @@ def main() -> int:
                 selected = []
                 fields = ('i', 'n', 'r', 'z', 'u', 'a', 'g', 'l', 'th', 'f',
                           'dy', 'rp', 'gr', 'ix', 'ls', 'v', 'vo', 'vl', 'vb',
-                          'e', 'x', 'mp', 'rw')
+                          'e', 'x', 'mp', 'rw', 'reg', 'zon', 'are', 'gpl', 'geo', 'gek')
                 for task_id in dict.fromkeys(ids):
                     if task_id in source:
                         selected.append({key: source[task_id].get(key)

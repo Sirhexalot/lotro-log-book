@@ -302,6 +302,8 @@
 			// The shared landscape list lets both catalogues show the same
 			// navigation; a missing file leaves the tree as the entries built it.
 			ladeParallel([
+				'areatree-' + sprache + '.js' + stempel(),
+				'geografie.js' + stempel(),
 				'gebiete-' + sprache + '.js' + stempel(),
 				'fortschritt.js' + stempel(),
 				'epik-kapitel.js' + stempel(),

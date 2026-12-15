@@ -300,7 +300,9 @@ class DarstellungIststandTest(unittest.TestCase):
         self.assertIn('.filter-branch .filter-branch::before', css)
         js = read('web/karten-aufgabenfilter.js')
         self.assertIn('geoLabel', js)
-        self.assertIn("replace(/^[^:]{2,32}:", js)
+        # Schema 2 keeps colon-bearing zone names such as
+        # "Tales of Yore: Azanulbizar" whole; labels are not split or stripped.
+        self.assertIn('function geoLabel(name) { return name; }', js)
 
     def test_local_preview_has_one_fixed_port(self):
         script = read('tools/lokalserver.py')

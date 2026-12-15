@@ -36,16 +36,24 @@ class ViewModelLinksTest(unittest.TestCase):
         self.assertIsNone(builder.map_link(123, 'Karte 123'))
 
     def test_every_named_quest_path_segment_gets_its_map_link(self):
+        # The page now shows the explicit region → zone → area path; a unique
+        # map name is linked, everything else stays text. Legacy fallback rows
+        # without explicit geography keep their map-path links.
         quest = next(row for row in self.model['quests']
-                     if len(row.get('f') or []) == len(row.get('fk') or []) > 2)
-        page = quest_view(self.builder, dict(
-            quest, rel=self.relations[quest['i']],
+                     if isinstance(row.get('geo'), list) and row['geo'] and all(row['geo'][0]))
+        page = quest_view(self.builder, dict(quest, rel=self.relations[quest['i']]))
+        self.assertEqual(len(page['area_trail']), len(quest['geo'][0]))
+        self.assertEqual([crumb['text'] for crumb in page['area_trail']], quest['geo'][0])
+        legacy = next(row for row in self.model['quests']
+                      if len(row.get('f') or []) == len(row.get('fk') or []) > 2)
+        fallback = quest_view(self.builder, dict(
+            legacy, geo=[], gek=[], rel=self.relations[legacy['i']],
         ))
-        self.assertEqual(len(page['area_trail']), len(quest['f']))
-        for index, crumb in enumerate(page['area_trail']):
-            map_entry = self.maps[str(quest['fk'][index])]
+        self.assertEqual(len(fallback['area_trail']), len(legacy['f']))
+        for index, crumb in enumerate(fallback['area_trail']):
+            map_entry = self.maps[str(legacy['fk'][index])]
             kind = 'region' if map_entry.get('tier') == 1 else 'gebiet'
-            self.assertEqual(crumb['url'], '/de/%s/%s/' % (kind, quest['fk'][index]))
+            self.assertEqual(crumb['url'], '/de/%s/%s/' % (kind, legacy['fk'][index]))
 
     def test_shareable_and_raid_facts_are_conditional(self):
         quest = next(row for row in self.model['quests'])

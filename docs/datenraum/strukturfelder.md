@@ -5,17 +5,37 @@ replace the old deed category export and the map-path derivation for display and
 filtering. They do not replace the game map path used for map dots, detail map
 tabs and existing links: `f`/`fk` remain the map navigation path.
 
-## Catalogue to web model
+## Catalogue schema 2 and the area tree
 
-`tools/catalogue_reader.py` keeps the language-neutral catalogue fields on the
-compact record shape. `build_daten.py` resolves the place keys through
-`area_tree` into the build language and writes the following fields into
+Since the 2026-12-15 catalogue the neutral build is **schema 2** (builder schema
+4). `tools/catalogue_reader.py` accepts schema 1 and 2, reads the optional
+`areas.json` (`schema: 1`, `kind: "areas"`, 679 client area rows) and exposes
+the visible geography:
+
+- `area_tree` keeps its region → zone → area keys and `parent` pointers. Keys
+  are never parsed by splitting on `:`; a zone such as
+  `zone:Tales of Yore: Azanulbizar` is one node and its level comes from its
+  parent chain.
+- Nodes with `hidden: true` (`test` or `placeholder`, 8 in `area_tree` and 7
+  further rows only in `areas.json`) and their descendants are excluded from
+  every website tree, filter, count, search context and map shard. Self-merged
+  zone nodes keep their `client_ids` and `icon`; duplicate client rows point at
+  the canonical tree key, hidden client rows get no tree key.
+- The 21 removed legacy keys in `area_aliases` resolve to their canonical
+  keys before labels, paths or filters are built. Persisted old keys in URLs,
+  map `?gebiet=` addresses and filter state are resolved the same way on the
+  browser side.
+
+`build_daten.py` resolves the place keys through the visible `area_tree` into
+the build language and writes the following fields into
 `web/daten-taten-<lang>.js` and `web/daten-<lang>.js`:
 
 | Web field | Catalogue source | Meaning |
 |---|---|---|
-| `reg`, `zon`, `are` | deeds/quests `regions`, `zones`, `areas` | localized names from `area_tree.labels` |
+| `reg`, `zon`, `are` | deeds/quests `regions`, `zones`, `areas` | localized names from `area_tree.labels`, canonical and visible only |
 | `gpl` | zones and their parent regions | `[region, zone]` display/filter pairs; for deeds with a zone |
+| `geo` | `regions`/`zones`/`areas` resolved through `parent` | complete localized region → zone → area paths, one triple per evidenced area (or zone); missing levels are `''` |
+| `gek` | `regions`/`zones`/`areas` | parallel stable keys for `geo` (`region:…`, `zone:…`, `area:…`); `''` for a missing level |
 | `pl`, `pk` | deeds `regions`/`zones` | placement paths (labels and map ids) for the map tree; one path per affected zone |
 | `type`, `dtype` | deeds `type` | localized deed type label and its language-neutral key (`slayer`, `reputation`, `class`, `explorer`, `lore`, `event`, `race`) |
 | `cls`, `dfilter`, `dtab`, `dgroup` | deeds `class`, `deed_filter`, `deed_tab`, `deed_group` | optional class key and client classification |
@@ -61,10 +81,11 @@ used by `build_taten.py` and `tools/php_viewmodel.py`; the old
 `Accomplishment_Category` export (`2026-11-03/deeds.json`) is no longer read for
 deed types. `build_belohnungen.py` reads the catalogue `type` field as well.
 
-## Placement rule: every affected landscape and area
+## Placement paths and the map tree
 
-For a deed with explicit zones, `build_daten.py` creates one placement path per
-zone in `pl`/`pk`:
+For a deed with explicit zones, `build_daten.py` still creates one placement
+path per zone in `pl`/`pk` for the shared map-tile navigation
+(`tools/build_gebiete.py`, `MQL_GEBIETE`):
 
 - When the zone label resolves in the game map tree, the path is the map tree
   chain and its map ids, so the deed lands in the existing landscape/area tile
@@ -82,50 +103,90 @@ zone in `pl`/`pk`:
   and falls back to the old map/section path only for the map tree, so it does
   not get an invented area.
 
-The map app builds its tree and summary counts from `pl`/`pk` (idempotent when
-a multi-zone deed is loaded from several map or region shards), while map dots,
-objective maps and detail shards still use the original `f`/`fk` path.
-`tools/build_gebiete.py` reads `pl`/`pk` first and `f`/`fk` for records without
-placement paths; configuration validation and the existing `f`/`fk` contracts
-are untouched.
+The map application's own entry tree and list counts now come from the explicit
+schema-2 paths (`geo`/`gek`), completed by the visible `areatree-<lang>.js`
+frame: region → zone → area. Map ids are attached to a node only when exactly
+one game map carries that node's name; entries without an explicit place path
+keep the old map/theme fallback. Map dots, objective maps and detail shards
+still use the original `f`/`fk` path. `tools/build_gebiete.py` reads `pl`/`pk`
+first and `f`/`fk` for records without placement paths for its map tiles;
+configuration validation and the existing `f`/`fk` contracts are untouched.
 
 ## Deed page chips and context
 
-Deed pages show a "Gebiet" chip and fact from the explicit `gpl` groups (region
-and all zones, zones joined with commas). Old pseudo labels such as
+Deed pages show "Gebiet" chips and facts from the explicit `geo` groups
+(region → zone → area; several areas of a zone are grouped in parentheses,
+several zones or regions are joined with ` · `). Old pseudo labels such as
 "Weitere Inhalte > Ohne Gebiet" never appear as a place. A pure type deed without
 an evidenced zone/region has neither an area chip nor a Gebiet fact; a type deed
-with an evidenced path zone shows that real zone. "More deeds in this area" in
-`build_taten.py` and `related_area` in the PHP view model are indexed by every
-explicit zone of the deed, so a Moria deed lists all 171 other Moria deeds and
-each multi-zone deed is reachable from each of its zones.
+with an evidenced path zone shows that real zone. The quest page uses the first
+explicit region → zone → area path for its place trail, chips and SEO text.
+"More deeds in this area" in `build_taten.py` and `related_area` in the PHP view
+model are indexed by every explicit zone of the deed, so a Moria deed lists all
+171 other Moria deeds and each multi-zone deed is reachable from each of its
+zones.
 
 ## Filters
 
-- **Deed finder** (`web/karten-tatenfilter.js`): the existing URL groups
-  `geography` and `kind` remain; their labels are now "Gebiet" / "Area" / "Zone"
-  and "Taten-Typ" / "Deed type" / "Type de prouesse". `kind` options and matches
-  use the localized catalogue `type` (falling back to the old category only for
-  legacy fixtures without the field). `geography` builds its region zone tree
-  from `gpl`; a multi-zone deed matches each of its zones, and region facet
-  counts count each deed once. Facet counting uses the same predicate as the
-  visible list.
-- **Deed index and embedded deed lists** (`web/aufgaben-filter.js` with rows
-  from `tools/related_filter_data.task_rows`): `geography` uses `places` (all
-  explicit region/zone pairs) and `type` uses the localized deed type. The
-  public list definition keeps its existing group ids (`geography`, `type`,
-  `reward`, ...), so existing URLs stay valid.
+All geographic filters build their tree from the explicit paths: **region →
+zone → area**. The public tree path shape stays compatible (`{region, area,
+teil}` where `area` is the zone and `teil` is the area or a deeper legacy map
+label); a new-shaped `{region, zone, area}` object, stable keys (`region:…`,
+`zone:…`, `area:…`) and the 21 old keys resolve through
+`web/geografie.js` and `area_aliases`. Duplicate area names in different zones
+stay distinct through their path and keys; a colon in a zone name never splits
+the tree branch.
+
 - **Quest finder** (`web/karten-aufgabenfilter.js`): keeps its group ids,
-  option values and URL codec. The existing topic value `festivals` (Feste und
-  Ereignisse) now matches catalogue `topic = event` and any quest with an
-  `event` key, so all festival quests are findable; the alias value `event` is
-  accepted as well. Class and origin facets keep reading the theme path `tp`
-  (client keys in the URL, localized labels) and stay fully functional; the
-  explicit `cls`/`origin` fields are available in the model for consumers.
-  The map application's own filter reads the explicit `topic` field directly
-  (see [`kartenfilter.md`](../fachbereiche/kartenfilter.md)); in the deeds view
-  its type filter reads the explicit `dtype` key and `type` label, never the
-  old `a`/category value.
+  option values and URL codec. The geography tree reads `geo` (falling back to
+  the map path for legacy rows), matches every path of a multi-area quest and
+  counts facets in one pass per matching path. The existing topic value
+  `festivals` (Feste und Ereignisse) matches catalogue `topic = event` and any
+  quest with an `event` key; the alias `event` is accepted as well. Class and
+  origin facets keep reading the theme path `tp`.
+- **Deed finder** (`web/karten-tatenfilter.js`): the existing URL groups
+  `geography` and `kind` remain; labels are "Gebiet" / "Area" / "Zone" and
+  "Taten-Typ" / "Deed type" / "Type de prouesse". `kind` options and matches
+  use the localized catalogue `type`. `geography` builds region → zone → area
+  from `geo` (falling back to explicit `gpl` pairs for legacy fixtures); a
+  multi-zone deed matches each zone and each area path, facet counts count each
+  deed once per option and old area keys in the address resolve through the
+  alias map.
+- **Deed index and embedded deed lists** (`web/aufgaben-filter.js` with rows
+  from `tools/related_filter_data.task_rows`): `places` carries
+  `region`/`zone`/`area` labels and `region_key`/`zone_key`/`area_key` for
+  explicit `geo` rows (legacy `gpl` rows keep their two-field place shape).
+  The geography tree reaches the area level; `type` and all other group ids
+  stay unchanged, so existing URLs remain valid. The search text includes all
+  three place levels.
+- **PHP page models** (`tools/php_viewmodel.py`, `build_aufgaben.py`,
+  `build_taten.py`): quest chips/trail and deed chips/facts use the explicit
+  first path / all explicit region-zone-area groups instead of the old map
+  path; links are added only when a label matches one catalogue map uniquely.
+- **Related lists and item source filters** (`tools/build_php_data.py`,
+  `tools/related_filter_data.py`): the embedded `filter-q`/`filter-d` rows and
+  the large item source filters carry `geo`/`gek`; `task_rows()` exposes
+  `places` with `region`/`zone`/`area` labels and stable keys, so relation
+  lists, item-source lists and the deed index reach the area level.
+- **Reward browser** (`build_belohnungen.py`, `web/belohnungen.js`): reward
+  sources carry one or more explicit schema-2 paths with stable keys; the
+  geographic filter tree and its URL state show region → zone → area. Rows
+  without explicit geography keep their old map path as fallback. Reward names
+  and item ids come from the prepared web rows and catalogue details.
+- **Class profile** (`tools/build_class_data.py`, `web/klassen.js`): quest and
+  deed rows include their rich `places` paths for the shared task filter, so
+  the profile list reaches the area level and uses schema-2 labels.
+- **Warbands, titles and factions** (`tools/build_php_data.py`): the warband
+  and title/faction indexes resolve their source rows through the explicit
+  `geo` paths (deepest evidenced area or zone under its region) and keep the
+  old map path only as fallback; the PHP list classes accept string place keys.
+- **MCP** (`tools/mcp_index.py`): quest and deed contexts and search extras use
+  the explicit paths, so `search_catalog` names region, zone and area and the
+  hidden nodes never appear.
+- **Search** (`build_suche.py`): quest and deed rows use the explicit
+  region → zone → area path as their searchable context, so area and zone
+  names are findable; hidden nodes are absent because the web data excludes
+  them.
 
 ## Tests
 
@@ -134,4 +195,11 @@ slayer 2,270, reputation 1,203, class 610, explorer 502, lore 501, event 375,
 race 1), explicit place placement (Moria 172, Mirkwood 53, Croftlands 55,
 Rohan-Eastemnet 23, multi-zone in every zone), quest fields, chips/facts and
 "More deeds" lists. `tests/test_strukturfilter.js` pins the deed finder, quest
-finder and shared deed list predicates and facet counts.
+finder and shared deed list predicates and facet counts. The schema-2 checks
+live in `tests/test_areamigration.py` (reader, `areas.json`, hidden nodes,
+aliases, client ids/icons, built web data, PHP models, reward paths, MCP and
+search) and `tests/test_geografie.js` (helper, all 21 aliases in every URL
+surface, colon zone, multi-zone paths, finder URL state).
+`tests/browser_areamigration.js` covers DE/EN/FR browser surfaces, persisted
+old keys in URL and filter memory, map detail and tree, and layout; see also
+`tests/test_class_data.py` for the profile paths.

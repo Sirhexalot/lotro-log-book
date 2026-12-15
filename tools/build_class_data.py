@@ -182,10 +182,30 @@ def catalogue_data(lang: str) -> dict:
                 flags.append('gr1')
             elif row.get('gr') == 2:
                 flags.append('gr2')
+            places = []
+            for index, labels in enumerate(row.get('geo') or []):
+                labels = list(labels or [])
+                keys = row.get('gek') or []
+                key_path = list(keys[index]) if index < len(keys) and keys[index] else []
+                region = optional_name(labels[0] if len(labels) > 0 else '')
+                zone = optional_name(labels[1] if len(labels) > 1 else '')
+                area = optional_name(labels[2] if len(labels) > 2 else '')
+                if not (region or zone or area):
+                    continue
+                places.append({
+                    'region': region, 'zone': zone, 'area': area,
+                    'region_key': key_path[0] if len(key_path) > 0 else '',
+                    'zone_key': key_path[1] if len(key_path) > 1 else '',
+                    'area_key': key_path[2] if len(key_path) > 2 else '',
+                })
+            region_name = places[0]['region'] if places else optional_name(row.get('r'))
+            zone_name = places[0]['zone'] if places else optional_name(row.get('z'))
+            if not zone_name and places and places[0].get('area'):
+                zone_name = places[0]['area']
             found.append([row['i'], row['n'], level,
                           raw.get('requiredClass', ''), raw.get('requiredRace', ''),
-                          optional_name(row.get('r')), optional_name(row.get('z')),
-                          flags, rewards, points])
+                          region_name, zone_name,
+                          flags, rewards, points, places])
         return found
     return {'quests': compact(quest_rows, quests), 'deeds': compact(deed_rows, deeds)}
 

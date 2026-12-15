@@ -73,6 +73,7 @@ phptmp/
 i18n/_herkunft.json
 
 # Generated catalogue data (game content, built locally, never versioned)
+web/areatree-*.js
 web/berufe-guide-*.js
 web/fortschritt-empfehlungen-*.js
 web/fortschritt-index-*.js
