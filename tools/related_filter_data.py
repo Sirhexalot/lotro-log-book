@@ -1,12 +1,19 @@
 """Bounded list records: the browser receives relations, never a full catalogue."""
 import re
 
+try:
+    import eventzonen
+except ImportError:
+    from tools import eventzonen  # noqa: F401
 
 TASK_LABELS = {'Auftrag', 'Task', 'Tâche'}
 
 
-def task_rows(records, pages, other_deed=()):
+def task_rows(records, pages, other_deed=(), event_zones=None):
     """One row per quest or deed: what a list needs, nothing localised twice."""
+    if event_zones is None:
+        event_zones = eventzonen.aus_zeilen(records)
+
     def belegt(value):
         # "other" is the client's placeholder for "no recorded area", not a name.
         text = str(value or '').strip()
@@ -21,6 +28,8 @@ def task_rows(records, pages, other_deed=()):
                     continue
                 region = belegt(pair[0] if len(pair) > 0 else '')
                 area = belegt(pair[1] if len(pair) > 1 else '')
+                if area in event_zones:
+                    area = ''
                 if region or area:
                     item = {'region': region, 'area': area}
                     if item not in out:
@@ -32,6 +41,8 @@ def task_rows(records, pages, other_deed=()):
                         out.append({'region': region, 'area': ''})
             return out
         region, area = belegt(row.get('r')), belegt(row.get('z'))
+        if area in event_zones:
+            area = ''
         return [{'region': region, 'area': area}] if (region or area) else []
 
     result = {}
@@ -46,7 +57,7 @@ def task_rows(records, pages, other_deed=()):
         elif row.get('gr') == 2:
             flags.append('gr2')
         # Task-board quests carry the client's "Task" category in every language.
-        if str(row.get('a') or '') in TASK_LABELS:
+        if str(row.get('a') or '') in TASK_LABELS or row.get('topic') == 'task':
             flags.append('tb')
         result[ident] = {
             'id': ident, 'name': row['n'],

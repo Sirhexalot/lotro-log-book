@@ -18,12 +18,15 @@ class SharedLandscapeTests(unittest.TestCase):
             for art in ('quests', 'taten'):
                 daten = json.loads((ROOT / 'daten' / ('%s-%s.json' % (art, sprache))).read_text())
                 for eintrag in daten.get('quests', []):
-                    labels = eintrag.get('f') or []
-                    karten = eintrag.get('fk') or []
-                    if len(labels) < 2 or len(karten) < 2 or not karten[1]:
-                        continue
-                    self.assertIn((labels[0], labels[1]), namen,
-                                  '%s fehlt in %s: %s' % (art, sprache, labels[1]))
+                    if art == 'quests' and isinstance(eintrag.get('pl'), list):
+                        pfade = list(zip(eintrag['pl'], eintrag.get('pk') or []))
+                    else:
+                        pfade = [(eintrag.get('f') or [], eintrag.get('fk') or [])]
+                    for labels, karten in pfade:
+                        if len(labels) < 2 or len(karten) < 2 or not karten[1]:
+                            continue
+                        self.assertIn((labels[0], labels[1]), namen,
+                                      '%s fehlt in %s: %s' % (art, sprache, labels[1]))
 
     def test_number_of_map_tabs_is_the_same_for_breeland(self):
         liste = gebiete.sammle('de')

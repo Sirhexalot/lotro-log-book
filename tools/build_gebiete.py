@@ -35,20 +35,21 @@ def kataloge(sprache):
         yield art, json.loads(pfad.read_text())
 
 
-def pfade_des_eintrags(eintrag):
+def pfade_des_eintrags(eintrag, art='quests'):
     """Place paths of an entry: explicit catalogue fields plus old map tabs.
 
-    Deeds carry `pl`/`pk` derived from regions/zones/areas; each path is one
-    affected landscape/area tile (multi-zone deeds appear in every one). The
-    old `f`/`fk` map path is still added when it carries map ids, because its
-    sub-area map tabs belong to the shared navigation too; pseudo sections
-    without a map id are skipped by the existing `karten[1]` rule.
+    Entries with explicit `pl`/`pk` (deeds and catalogue-evidenced quest
+    zones) place through those paths; an explicit empty list means the entry
+    has no landscape or area (a task-board quest without a zone), so it must
+    not fall back to its old map path. A deed keeps its old `f`/`fk` map path
+    beside the explicit paths, because its sub-area map tabs belong to the
+    shared navigation too (pseudo sections without a map id are skipped).
+    Records without `pl` keep the old `f`/`fk` map path.
     """
-    gesehen = set()
-    explizit = eintrag.get('pl')
-    if isinstance(explizit, list) and explizit:
+    if isinstance(eintrag.get('pl'), list):
         karten_liste = eintrag.get('pk') or []
-        for nummer, labels in enumerate(explizit):
+        gesehen = set()
+        for nummer, labels in enumerate(eintrag['pl']):
             labels = labels or []
             karten = list(karten_liste[nummer]) if nummer < len(karten_liste) else []
             if len(karten) < len(labels):
@@ -58,18 +59,24 @@ def pfade_des_eintrags(eintrag):
                 continue
             gesehen.add(schluessel)
             yield labels, karten, True
+        if art != 'taten':
+            return
+        labels = eintrag.get('f') or []
+        karten = list(eintrag.get('fk') or [])
+        schluessel = (tuple(labels), tuple(karten))
+        if schluessel not in gesehen:
+            yield labels, karten, False
+        return
     labels = eintrag.get('f') or []
     karten = eintrag.get('fk') or []
-    schluessel = (tuple(labels), tuple(karten))
-    if schluessel not in gesehen:
-        yield labels, list(karten), False
+    yield labels, list(karten), False
 
 
 def sammle(sprache):
     regionen = {}
     for art, daten in kataloge(sprache):
         for eintrag in daten.get('quests', []):
-            for labels, karten, explizit in pfade_des_eintrags(eintrag):
+            for labels, karten, explizit in pfade_des_eintrags(eintrag, art):
                 # Both lists describe the same levels; without them there is no
                 # landscape to file this entry under.
                 if len(labels) < 2 or len(karten) < 2:

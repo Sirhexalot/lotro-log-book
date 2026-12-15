@@ -136,9 +136,10 @@
 		if (liste.indexOf(quest) < 0) { liste.push(quest); }
 	}
 	function questPfade(quest) {
-		// Explicit place paths from the neutral catalogue (deeds): every
-		// affected landscape/area receives the entry once.
-		if (Array.isArray(quest.pl) && quest.pl.length) {
+		// Explicit place paths from the neutral catalogue: deeds, catalogue
+		// task zones and event-only zones. An explicit empty list suppresses
+		// the old map-path fallback, so a task without a zone stays unassigned.
+		if (Array.isArray(quest.pl)) {
 			return quest.pl.map(function (labels, index) {
 				return { labels: labels || [], ids: (quest.pk && quest.pk[index]) || [] };
 			});
@@ -521,7 +522,7 @@
 			// The map of this level (the tree follows the game's maps), if it has one.
 			if (ids && ids[index] != null && karteNachIndex[ids[index]]) {
 				kind.karte = ids[index];
-			} else if (Array.isArray(quest.pl) && quest.pl.length && ids && ids[index] == null && index === labels.length - 1) {
+			} else if (Array.isArray(quest.pl) && labels.length > 1 && ids && ids[index] == null && index === labels.length - 1) {
 				kind.zonePlatzhalter = true;
 			}
 			knoten = kind;
@@ -3978,6 +3979,19 @@
 			if (explizit.length) { faktum(t('detail_gebiet'), explizit.join(' · ')); }
 			if (quest.type) { faktum(t('bl_tatart'), quest.type); }
 			if (quest.a) { faktum(t('bl_art'), quest.a); }
+		} else if (Array.isArray(quest.pl)) {
+			var ortePl = questPfade(quest);
+			if (ortePl.length && ortePl[0].labels.length) {
+				var labelsPl = ortePl[0].labels, idsPl = ortePl[0].ids || [];
+				var letztePl = labelsPl.length - 1;
+				if (letztePl > 0) {
+					faktum(t('detail_gebiet'), gebietssprung(labelsPl[letztePl], idsPl[letztePl] != null ? idsPl[letztePl] : null));
+				}
+				if (labelsPl[0]) {
+					faktum(t('detail_region'), gebietssprung(labelsPl[0], idsPl[0] != null ? idsPl[0] : null));
+				}
+			}
+			if (quest.a) { faktum(t('bl_art'), quest.a); }
 		} else {
 			var gebiet = quest.z ? (ABSCHNITTE[quest.z] || quest.z) : (quest.f && quest.f.length ? quest.f[quest.f.length - 1] : '');
 			if (gebiet) {
@@ -4411,7 +4425,12 @@
 		feld.appendChild(eltern('strong', quest.n));
 		var zeile = [];
 		if (quest.l) { zeile.push(t('stufe') + ' ' + stufeText(quest)); }
-		if (quest.f && quest.f.length) { zeile.push(quest.f[quest.f.length - 1]); }
+		if (Array.isArray(quest.pl)) {
+			var pfadeVorschau = questPfade(quest);
+			if (pfadeVorschau.length && pfadeVorschau[0].labels.length) {
+				zeile.push(pfadeVorschau[0].labels[pfadeVorschau[0].labels.length - 1]);
+			}
+		} else if (quest.f && quest.f.length) { zeile.push(quest.f[quest.f.length - 1]); }
 		if (zeile.length) {
 			var klein = eltern('div', zeile.join(' · '));
 			klein.className = 'vorschau-zeile';
@@ -5388,7 +5407,7 @@
 			var quelle = (window.MQL_KARTEN_SUMMARY && window.MQL_KARTEN_SUMMARY.length)
 				? window.MQL_KARTEN_SUMMARY : quests;
 			var vorhanden = key === 'board'
-				? quelle.some(function (q) { return q.a === boardValue; })
+				? quelle.some(function (q) { return q.topic === 'task' || q.a === boardValue; })
 				: quelle.some(function (q) { return q.th === key; });
 			if (!vorhanden || !themenTexte[key]) { return; }
 			var link = eltern('a'); link.className = 'aufgaben-thema';
@@ -5913,7 +5932,12 @@
 		try { wunschId = (new URLSearchParams(window.location.search).get('id') || '').toUpperCase(); } catch (fehler) { wunschId = ''; }
 		if (wunschId) {
 			var zeile = (window.MQL_KARTEN_SUMMARY || []).find(function (row) { return row.i === wunschId; }) || null;
-			var pfadTeile = zeile && zeile.f ? zeile.f : [];
+			var pfadTeile = [];
+			if (zeile && Array.isArray(zeile.pl)) {
+				if (zeile.pl.length && zeile.pl[0]) { pfadTeile = zeile.pl[0]; }
+			} else {
+				pfadTeile = zeile && zeile.f ? zeile.f : [];
+			}
 			if (pfadTeile.length >= 2) {
 				wunschStart = findeKnoten(WURZEL, '|' + pfadTeile[0] + '|' + pfadTeile[1]);
 				if (wunschStart) { auswahlNachLaden = wunschId; }

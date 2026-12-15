@@ -23,7 +23,8 @@ KEEP = {
 # full catalogue is merged by app.js when the detail is opened.
 INITIAL_KEEP = KEEP - {'d'}
 SUMMARY_KEEP = {'i', 'z', 'ie', 'x', 'mp', 'e', 'l', 'ls', 'vl', 'vb', 'v', 'vo',
-                'f', 'fk', 'th', 'a', 'pl', 'pk', 'type', 'dtype', 'gpl', 'reg', 'zon', 'are'}
+                'f', 'fk', 'th', 'a', 'pl', 'pk', 'type', 'dtype', 'gpl', 'reg', 'zon', 'are',
+                'topic'}
 # Everything the detail pane needs beyond the compact map entry. The full
 # catalogue is never fetched for the map any more: one small file per map (or
 # per region for entries without a map) carries exactly these fields.
@@ -104,10 +105,12 @@ def build(lang: str, deeds: bool = False) -> None:
                 labels[0] if labels else quest.get('r') or 'ohne-zuordnung',
                 {})[quest['i']] = detail
         # Map data shards follow the explicit place paths when present: a
-        # multi-zone deed appears in each affected map/region shard and a
-        # zone without its own map lives in the region shard.
-        pl = quest.get('pl') if deeds and isinstance(quest.get('pl'), list) else None
-        if pl:
+        # multi-zone deed or a quest with an evidenced zone appears in each
+        # affected map/region shard and a zone without its own map lives in the
+        # region shard. An explicit empty list (task without a zone) has no
+        # landscape shard at all, so it stays honestly unassigned in the map.
+        pl = quest.get('pl') if isinstance(quest.get('pl'), list) else None
+        if pl is not None:
             pk = quest.get('pk') or []
             gruppen = []
             for index, labels in enumerate(pl):

@@ -36,6 +36,7 @@ KARTENDATEN = Path.home() / 'Developer' / 'Lotro' / 'lotro-data' / 'map-definiti
 sys.path.insert(0, str(BASIS / 'MagicQuestLog/tools'))
 from game_maps import GameMaps  # noqa: E402
 import texte_i18n  # noqa: E402
+import eventzonen  # noqa: E402
 
 # Maps, bounds and hierarchy come from the game (game_maps.py); MoorMap is not read.
 # Maps whose bounds do not hold for the places below them show only their own dots
@@ -228,7 +229,7 @@ def kartenpfade(quests, karten, sprache, art):
     def normal(name):
         name = re.sub(r'^.*?:\s*', '', (name or '').replace('\xa0', ' ').lower())
         name = name.split(',')[0]
-        name = re.sub(r"^(der|die|das|the|le|la|les|l')\s*", '', name)
+        name = re.sub(r"^(?:(?:les|le|la|der|die|das|the)\s+|l')", '', name)
         return re.sub(r'[^0-9a-zà-ÿ]', '', name)
 
     def kette(index):
@@ -587,12 +588,13 @@ def deed_type_label(key, sprache):
 def normalisiere_ort(name):
     name = re.sub(r'^.*?:\s*', '', (name or '').replace('\xa0', ' ').lower())
     name = name.split(',')[0]
-    name = re.sub(r"^(der|die|das|the|le|la|les|l')\s*", '', name)
+    name = re.sub(r"^(?:(?:les|le|la|der|die|das|the)\s+|l')", '', name)
     return re.sub(r'[^0-9a-zà-ÿ]', '', name)
 
 
 CURRENT_CATALOGUE = {}
 CURRENT_AREATREE = {}
+EVENT_ZONE_KEYS = set()
 
 
 def ortskette_aufloeser(sprache, karten):
@@ -657,8 +659,12 @@ def strukturfelder(record, sprache, art, aufloesen):
 
     Place keys resolve through `area_tree` to localized names. `gpl` pairs
     region and zone for display/filter trees; `pl`/`pk` are the map-tree
-    placement paths for deeds (multiple paths: a deed with several zones is
-    placed in every affected landscape and area tile). `f`/`fk` stay the
+    placement paths for deeds and for catalogue-evidenced quest zones
+    (multiple paths: an entry with several zones is placed in every affected
+    landscape and area tile). An explicit empty `pl` means "no geography" and
+    suppresses the old map-path fallback (task-board quests without a zone).
+    A zone whose quests are all event quests (Festival Grounds) stays in its
+    region only and never becomes a landscape or area tile. `f`/`fk` stay the
     original map/dot path.
     """
     reg_keys = list(record.get('regions') or [])
@@ -710,34 +716,16 @@ def strukturfelder(record, sprache, art, aufloesen):
             out['dtab'] = int(record['deed_tab'])
         if record.get('deed_group') is not None:
             out['dgroup'] = int(record['deed_group'])
-        # Placement paths from explicit regions/zones. A deed with several
-        # zones is placed in every affected landscape/area tile.
-        pl, pk = [], []
-        if zon_keys:
-            for key in zon_keys:
-                parent = (CURRENT_AREATREE.get(key) or {}).get('parent')
-                region_label = arealabel(parent, sprache) if parent else (reg[0] if reg else '')
-                labels, ids = platzierung(key, sprache, aufloesen, arealabel, region_label)
-                if labels and [labels, ids] not in list(zip(pl, pk)):
-                    pl.append(labels)
-                    pk.append(ids)
-        elif reg_keys:
-            for key in reg_keys:
-                labels, ids = platzierung(key, sprache, aufloesen, arealabel, '')
-                if labels and [labels, ids] not in list(zip(pl, pk)):
-                    pl.append(labels)
-                    pk.append(ids)
-        if pl:
-            out['pl'] = pl
-            out['pk'] = pk
+        # Placement paths from explicit regions/zones follow below; a deed
+        # with several zones is placed in every affected landscape/area tile.
     else:
-        if reg_keys:
+        if reg_keys or record.get('topic') == 'task':
             out['reg'] = reg
-        if zon_keys:
+        if zon_keys or record.get('topic') == 'task':
             out['zon'] = zon
-        if are_keys:
+        if are_keys or record.get('topic') == 'task':
             out['are'] = are
-        if gpl:
+        if gpl or record.get('topic') == 'task':
             out['gpl'] = gpl
         if record.get('category_id') is not None:
             out['cid'] = int(record['category_id'])
@@ -751,6 +739,39 @@ def strukturfelder(record, sprache, art, aufloesen):
             out['event'] = str(record['event'])
         if record.get('world_event_ids'):
             out['wev'] = [int(x) for x in record['world_event_ids']]
+
+    geo_zon_keys = [key for key in zon_keys if key not in EVENT_ZONE_KEYS]
+    has_event_zone = any(key in EVENT_ZONE_KEYS for key in zon_keys)
+    place = (art == 'taten' or record.get('topic') == 'task' or has_event_zone)
+    if place:
+        pl, pk = [], []
+        if geo_zon_keys:
+            for key in geo_zon_keys:
+                parent = (CURRENT_AREATREE.get(key) or {}).get('parent')
+                region_label = arealabel(parent, sprache) if parent else (reg[0] if reg else '')
+                labels, ids = platzierung(key, sprache, aufloesen, arealabel, region_label)
+                if labels and [labels, ids] not in list(zip(pl, pk)):
+                    pl.append(labels)
+                    pk.append(ids)
+        elif not has_event_zone and reg_keys:
+            for key in reg_keys:
+                labels, ids = platzierung(key, sprache, aufloesen, arealabel, '')
+                if labels and [labels, ids] not in list(zip(pl, pk)):
+                    pl.append(labels)
+                    pk.append(ids)
+        elif has_event_zone and reg_keys:
+            # Festival Grounds is no landscape; its event quests and deeds
+            # remain reachable in their region, with no area below it.
+            for key in reg_keys:
+                labels, ids = platzierung(key, sprache, aufloesen, arealabel, '')
+                if labels and [labels, ids] not in list(zip(pl, pk)):
+                    pl.append(labels)
+                    pk.append(ids)
+        # An explicit empty placement (task without a zone, or only an
+        # event-only zone without a region) must not fall back to f/fk.
+        if pl or record.get('topic') == 'task' or has_event_zone:
+            out['pl'] = pl
+            out['pk'] = pk
     return out
 
 
@@ -762,10 +783,11 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
     umgelegt = verloren = 0
     from catalogue_reader import load as katalog_laden, records as katalog_eintraege
     catalogue, detail_dateien = katalog_laden(katalog)
-    global GEBIETSNAMEN, AREA_LABELS, CURRENT_CATALOGUE, CURRENT_AREATREE
+    global GEBIETSNAMEN, AREA_LABELS, CURRENT_CATALOGUE, CURRENT_AREATREE, EVENT_ZONE_KEYS
     CURRENT_CATALOGUE = catalogue
     AREA_LABELS = None
     CURRENT_AREATREE = {entry['key']: entry for entry in (catalogue.get('area_tree') or [])}
+    EVENT_ZONE_KEYS = eventzonen.aus_katalog(catalogue, sprache)
     karten = json.loads(Path(karten_datei).read_text(encoding='utf-8'))
     innenkarten_anmelden(karten)
     aufloesen = ortskette_aufloeser(sprache, karten)

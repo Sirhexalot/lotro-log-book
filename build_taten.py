@@ -247,15 +247,25 @@ class Renderer(katalog.Renderer):
 
     def zusammenhang(self, deed):
         if self._gebiet_index is None:
+            try:
+                import eventzonen
+            except ImportError:  # pragma: no cover
+                from tools import eventzonen
+            event_zones = eventzonen.aus_zeilen(self.model['all'].get('q', {}))
             self._gebiet_index, self._art_index = {}, {}
             for other in self.model['all'].get('d', {}).values():
                 for zone in other.get('zon') or []:
+                    if zone in event_zones:
+                        continue
                     self._gebiet_index.setdefault(zone, []).append(other)
                 if other.get('a'):
                     self._art_index.setdefault(other['a'], []).append(other)
+            self._event_zones = event_zones
         w = self.w
         inhalt = self.kampfgruppen(deed)
         for zone in deed.get('zon') or []:
+            if zone in getattr(self, '_event_zones', ()):
+                continue
             andere = [q for q in self._gebiet_index.get(zone, []) if q['i'] != deed['i']]
             if andere:
                 inhalt += '<h3>%s · %s</h3><ul>%s</ul>' % (

@@ -1926,9 +1926,11 @@ def main() -> int:
         # requested relation IDs from these shards, not a browser-wide index.
         from related_filter_data import task_rows
         from php_viewmodel import OTHER_DEED
+        from eventzonen import aus_zeilen
         other_deed = set(OTHER_DEED.values())
-        quest_rows = task_rows(data['q'], quest_pages, other_deed)
-        deed_rows = task_rows(data['d'], deed_pages, other_deed)
+        event_zones = aus_zeilen(data['q'].values())
+        quest_rows = task_rows(data['q'], quest_pages, other_deed, event_zones)
+        deed_rows = task_rows(data['d'], deed_pages, other_deed, event_zones)
         write_shards(target, lang, 'filter-q', quest_rows)
         write_shards(target, lang, 'filter-d', deed_rows)
         # The deeds index is a list page, not a relation: it needs every deed at

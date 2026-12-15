@@ -22,6 +22,10 @@ from build_katalogseiten import WORDS, route, escape  # noqa: E402
 from giver_viewmodel import giver_url  # noqa: E402
 from vendor_viewmodel import vendor_url  # noqa: E402
 from platzhalter import ist_platzhalter  # noqa: E402
+try:
+    import eventzonen  # noqa: E402
+except ImportError:
+    from tools import eventzonen  # noqa: E402
 import seo  # noqa: E402
 from tools.sortierung import schluessel  # noqa: E402
 try:
@@ -250,11 +254,20 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
     w, lang = builder.w, builder.lang
     rel = quest.get('rel') or {}
 
+    place_labels = quest.get('f') or []
+    place_ids = quest.get('fk') or []
+    if quest.get('topic') == 'task' and isinstance(quest.get('pl'), list):
+        if quest['pl'] and quest['pl'][0]:
+            place_labels = quest['pl'][0]
+            place_ids = ((quest.get('pk') or [[]])[0]) or []
+        else:
+            place_labels, place_ids = [], []
+
     chips = []
     if quest.get('l'):
         chips.append('%s %s%s' % (w['level'], quest['l'], ' *' if quest.get('ls') else ''))
-    if quest.get('f'):
-        chips.append(' › '.join(quest['f']))
+    if place_labels:
+        chips.append(' › '.join(place_labels))
     if quest.get('g'):
         chips.append(quest['g'])
     if quest.get('s'):
@@ -270,10 +283,10 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
 
     area_trail = []
     fk = quest.get('fk') or []
-    for index, name in enumerate(quest.get('f') or []):
+    for index, name in enumerate(place_labels):
         link = None
-        if index < len(fk):
-            link = builder.map_link(fk[index], name)
+        if index < len(place_ids) and place_ids[index] is not None:
+            link = builder.map_link(place_ids[index], name)
         area_trail.append({'text': name, 'url': link['url'] if link else None})
 
     place = None
@@ -402,12 +415,12 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
     # Ein Text für alle Seiten dieser Art, gebaut aus den Werten, die die
     # Seite ohnehin zeigt (tools/seo.py).
     seo_block = seo.quest(
-        lang, name=quest['n'], area=' › '.join(quest.get('f') or []),
+        lang, name=quest['n'], area=' › '.join(place_labels),
         level=quest.get('l') or '', giver=quest.get('g') or '',
         steps=len(quest.get('s') or []), rewards=len(quest.get('rw') or []))
 
     crumb_maps = []
-    for map_id in fk:
+    for map_id in place_ids:
         entry = builder.maps.get(str(map_id))
         name = (entry or {}).get('name') or ''
         # "Karte 268…" is a technical file name, not a place.
@@ -526,9 +539,12 @@ def deed_zonen(deed) -> list:
 
 def deed_index(model) -> dict:
     """Area and category neighbours, resolved once for the whole language."""
+    event_zones = eventzonen.aus_zeilen(model.get('quests') or [])
     by_area, by_art = {}, {}
     for deed in model['deeds']:
         for zone in deed_zonen(deed):
+            if zone in event_zones:
+                continue
             by_area.setdefault(zone, []).append(deed)
         if deed.get('a'):
             by_art.setdefault(deed['a'], []).append(deed)
@@ -1085,7 +1101,12 @@ def members_index(builder: ViewBuilder, model: dict) -> dict:
     members = {kind: {} for kind in ('q', 'd', 'i')}
     for kind, rows in (('q', builder.quests), ('d', builder.deeds)):
         for ident, entry in rows.items():
-            for map_id in set(entry.get('fk') or []):
+            if kind == 'q' and isinstance(entry.get('pl'), list):
+                map_ids = {mid for ids in (entry.get('pk') or [])
+                           for mid in (ids or []) if mid is not None}
+            else:
+                map_ids = set(entry.get('fk') or [])
+            for map_id in map_ids:
                 members[kind].setdefault(map_id, []).append((ident, entry))
     for ident, item in builder.items.items():
         map_ids = set()
