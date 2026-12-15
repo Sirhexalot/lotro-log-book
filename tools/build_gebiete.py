@@ -30,7 +30,8 @@ SPRACHEN = ('de', 'en', 'fr')
 sys.path.insert(0, str(HIER / 'tools'))
 from gebietssicht import map_group_data, validate_configuration
 from catalogue_reader import geography as katalog_geografie, load as katalog_laden, load_areas as katalog_flaechen
-from zonenkarten import assignments as kartenzuordnungen, normalize_name
+from zonenkarten import (assignments as kartenzuordnungen, excluded_zone_keys,
+                         excluded_zones, normalize_name)
 
 
 def lade_geografie(katalog):
@@ -43,7 +44,8 @@ def lade_geografie(katalog):
     return katalog_geografie(catalogue, areas_document), catalogue
 
 
-def normalize_areatree(lang, katalog=None, *, geo=None, zuordnungen=None):
+def normalize_areatree(lang, katalog=None, *, geo=None, zuordnungen=None,
+                       excluded_meta=None):
     """Visible region → zone → area tree plus clients, aliases and maps.
 
     `build_daten.py` runs before this tool. The catalogue directory comes from
@@ -60,12 +62,20 @@ def normalize_areatree(lang, katalog=None, *, geo=None, zuordnungen=None):
         if geo is None:
             return None
         if zuordnungen is None:
-            zuordnungen = kartenzuordnungen(geo, catalogue=catalogue)
+            alle = kartenzuordnungen(geo, catalogue=catalogue, include_excluded=True)
+            ausgeschlossen = excluded_zone_keys(geo)
+            zuordnungen = {key: value for key, value in alle.items()
+                           if key not in ausgeschlossen}
+            if excluded_meta is None:
+                excluded_meta = excluded_zones(geo, alle)
     if not geo:
         return None
     zuordnungen = zuordnungen or {}
+    excluded = excluded_zone_keys(geo)
     nodes = {}
     for key in geo.get('order') or []:
+        if key in excluded:
+            continue
         node = geo['nodes'][key]
         row = {
             'label': node['labels'].get(lang) or node['labels'].get('en') or '',
@@ -84,6 +94,8 @@ def normalize_areatree(lang, katalog=None, *, geo=None, zuordnungen=None):
     zone_nodes = {}
     area_items = {}
     for key in geo.get('order') or []:
+        if key in excluded:
+            continue
         node = geo['nodes'][key]
         if node.get('level') == 0:
             item = dict(nodes[key]); item['key'] = key; item['zones'] = []
@@ -105,7 +117,7 @@ def normalize_areatree(lang, katalog=None, *, geo=None, zuordnungen=None):
             parent['areas'].append(item)
     clients = {}
     for client_id, row in (geo.get('clients') or {}).items():
-        if not row.get('visible'):
+        if not row.get('visible') or row.get('tree_key') not in nodes:
             continue
         entry = {
             'name': {code: (row.get('name') or {}).get(code) or ''
@@ -127,6 +139,7 @@ def normalize_areatree(lang, katalog=None, *, geo=None, zuordnungen=None):
         'regions': regions,
         'aliases': {old: new for old, new in (geo.get('aliases') or {}).items()
                     if new in nodes},
+        'excluded_zones': excluded_meta if excluded_meta is not None else excluded_zones(geo),
         'clients': clients,
         'client_count': len(clients),
         'counts': {
@@ -200,12 +213,27 @@ def wende_zonenkarten_an(liste, baum):
     """
     if not baum:
         return liste
+    excluded_names = {
+        normalize_name(label)
+        for zone in baum.get('excluded_zones') or []
+        for label in (zone.get('labels') or {}).values()
+    }
+    excluded_maps = {
+        int(map_id)
+        for zone in baum.get('excluded_zones') or []
+        for map_id in zone.get('maps') or []
+    }
     zones = {}
     for region in baum.get('regions') or []:
         for zone in region.get('zones') or []:
             zones[(normalize_name(region.get('label')),
                    normalize_name(zone.get('label')))] = zone
     for region in liste:
+        region['gebiete'] = [
+            gebiet for gebiet in region['gebiete']
+            if normalize_name(gebiet['name']) not in excluded_names
+            and int(gebiet.get('karte') or 0) not in excluded_maps
+        ]
         for gebiet in region['gebiete']:
             zone = zones.get((normalize_name(region['name']),
                               normalize_name(gebiet['name'])))
@@ -214,9 +242,14 @@ def wende_zonenkarten_an(liste, baum):
             if zone.get('map') is not None:
                 gebiet['karte'] = zone['map']
                 gebiet.pop('zone', None)
+                gebiet.pop('cover', None)
             elif zone.get('maps'):
                 gebiet['karte'] = None
                 gebiet['zone'] = True
+                if zone.get('cover') is not None:
+                    gebiet['cover'] = zone['cover']
+                gebiet['maps'] = list(zone['maps'])
+    liste[:] = [region for region in liste if region['gebiete']]
     return liste
 
 
@@ -269,9 +302,13 @@ def main() -> int:
     optionen = parser.parse_args()
     validate_configuration()
     geo, catalogue = lade_geografie(optionen.katalog)
-    zuordnungen = kartenzuordnungen(geo, catalogue=catalogue) if geo else {}
+    alle = kartenzuordnungen(geo, catalogue=catalogue, include_excluded=True) if geo else {}
+    ausgeschlossen = excluded_zone_keys(geo)
+    zuordnungen = {key: value for key, value in alle.items() if key not in ausgeschlossen}
+    excluded_meta = excluded_zones(geo, alle) if geo else []
     for sprache in SPRACHEN:
-        baum = normalize_areatree(sprache, geo=geo, zuordnungen=zuordnungen)
+        baum = normalize_areatree(sprache, geo=geo, zuordnungen=zuordnungen,
+                                  excluded_meta=excluded_meta)
         liste = sammle(sprache, baum if baum is not None else False)
         if not liste:
             raise SystemExit('Keine Katalogdaten für %s; zuerst build_daten.py laufen lassen' % sprache)

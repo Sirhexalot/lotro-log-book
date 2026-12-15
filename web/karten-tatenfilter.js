@@ -49,14 +49,19 @@
 			if (Array.isArray(d.geo) && d.geo.length) {
 				return d.geo.map(function (labels) {
 					return (labels || []).filter(function (name) { return name; });
-				}).filter(function (labels) { return labels.length; });
+				}).filter(function (labels) {
+					return labels.length && !(GEO && GEO.isThemePlaceLabels && GEO.isThemePlaceLabels(labels));
+				});
 			}
 			if (explicitPlace(d)) {
-				return (d.gpl || []).filter(function (pair) { return pair && (pair[0] || pair[1]); });
+				return (d.gpl || []).filter(function (pair) {
+					return pair && (pair[0] || pair[1]) &&
+						!(GEO && GEO.isThemePlaceLabels && GEO.isThemePlaceLabels(pair));
+				});
 			}
 			var path = d.f && d.f.length && d.f[0] === d.r ? d.f : [d.r, d.z || d.u];
 			var namen = (path || []).filter(function (name) { return name && !/^karte\s+\d+/i.test(name); });
-			if (!namen.length || !namen[0]) { return []; }
+			if (!namen.length || !namen[0] || (GEO && GEO.isThemePlaceLabels && GEO.isThemePlaceLabels(namen))) { return []; }
 			return [namen];
 		}
 		function pfadSchluessel(path) {

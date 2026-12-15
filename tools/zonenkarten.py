@@ -52,6 +52,49 @@ ZONE_GROUPS = {
     'zone:Rohan - Westemnet': 'west-rohan',
 }
 
+# Theme-only client zones belong to their topic branch (theme:festivals /
+# "Weitere Inhalte"), not to the geographic landscape tree or overview cards.
+GEOGRAPHY_EXCLUDED_ZONE_KEYS = frozenset({'zone:Festival Grounds'})
+
+
+def excluded_zone_keys(geo) -> set:
+    """Zone keys and descendants hidden from the geographic tree."""
+    nodes = (geo or {}).get('nodes') or {}
+    excluded = {key for key in GEOGRAPHY_EXCLUDED_ZONE_KEYS if key in nodes}
+    changed = True
+    while changed:
+        changed = False
+        for key, node in nodes.items():
+            if key not in excluded and node.get('parent') in excluded:
+                excluded.add(key)
+                changed = True
+    return excluded
+
+
+def excluded_zones(geo, mappings=None) -> list:
+    """Excluded theme zones with their labels, keys and maps for the browser."""
+    nodes = (geo or {}).get('nodes') or {}
+    excluded = excluded_zone_keys(geo)
+    out = []
+    for key in sorted(excluded):
+        node = nodes.get(key)
+        if not node or node.get('level') != 1:
+            continue
+        row = {
+            'key': key,
+            'labels': dict(node.get('labels') or {}),
+            'keys': sorted(child for child in excluded
+                           if child == key or (nodes.get(child) or {}).get('parent') == key),
+        }
+        mapping = (mappings or {}).get(key) or {}
+        maps = sorted(set(
+            ([int(mapping['map'])] if mapping.get('map') is not None else [])
+            + [int(value) for value in mapping.get('maps') or []]))
+        if maps:
+            row['maps'] = maps
+        out.append(row)
+    return out
+
 
 def normalize_name(text) -> str:
     """Lowercase, accent-free name without punctuation and leading article."""
@@ -104,7 +147,8 @@ def _map_names(available, mdef_by_id, karten_names, catalogue):
     return result
 
 
-def assignments(geo, *, catalogue=None, karten_file=KARTEN_FILE,
+def assignments(geo, *, catalogue=None, include_excluded=False,
+                karten_file=KARTEN_FILE,
                 map_definitions_file=MAP_DEFINITIONS,
                 geo_areas_file=GEO_AREAS,
                 config_file=CONFIG_FILE):
@@ -113,8 +157,9 @@ def assignments(geo, *, catalogue=None, karten_file=KARTEN_FILE,
     ``geo`` is the result of ``catalogue_reader.geography()`` and
     ``catalogue`` the loaded ``catalogue.json`` (for localized area names).
     The return value maps node keys to ``{'map': id}`` (one evidenced own map)
-    or ``{'maps': [ids...]}`` (several evidenced maps, rendered without an
-    image area). Nodes without any evidenced map are omitted.
+    or ``{'maps': [ids...], 'cover': id}`` (several evidenced maps with the
+    first as the card's main landscape image). Theme-only zones such as
+    Festival Grounds are omitted. Nodes without any evidenced map are omitted.
     """
     if not geo or not geo.get('nodes'):
         return {}
@@ -204,10 +249,11 @@ def assignments(geo, *, catalogue=None, karten_file=KARTEN_FILE,
         return found
 
     nodes = geo['nodes']
+    excluded = excluded_zone_keys(geo)
     zones = {key: node for key, node in nodes.items()
-             if node.get('level') == 1}
+             if node.get('level') == 1 and (include_excluded or key not in excluded)}
     areas = {key: node for key, node in nodes.items()
-             if node.get('level') == 2}
+             if node.get('level') == 2 and (include_excluded or key not in excluded)}
     groups = {group['id']: group for group in config.get('groups', [])}
 
     own_zone = {}
@@ -270,9 +316,11 @@ def assignments(geo, *, catalogue=None, karten_file=KARTEN_FILE,
             for child_key in node.get('children') or []:
                 if child_key in area_maps:
                     maps.update(area_maps[child_key])
-        maps = {ident for ident in maps if ident in available}
+        maps = sorted(ident for ident in maps if ident in available)
         if maps:
-            result[key] = {'maps': sorted(maps)}
+            # The main landscape card is the first evidenced map in the sorted
+            # list (lowest map id); the remaining maps stay explicit sub-links.
+            result[key] = {'maps': maps, 'cover': maps[0]}
 
     for key, node in areas.items():
         if key not in area_maps:
@@ -282,4 +330,7 @@ def assignments(geo, *, catalogue=None, karten_file=KARTEN_FILE,
             result[key] = {'map': hits[0]}
         else:
             result[key] = {'maps': hits}
+    if not include_excluded:
+        for key in excluded:
+            result.pop(key, None)
     return result

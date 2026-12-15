@@ -117,16 +117,17 @@ regions joined with ` · `) and keep their own `Tatart` without a topic row.
 `quest.a` remains in the web payload only for legacy caches and the old story
 helper; the list and the detail no longer read it for grouping or labels.
 
-## Territories without one own map tile (15.12.2026)
+## Multi-map territories and cover images (15.12.2026)
 
 The schema-2 area tree has client territories that cover several existing game
 maps and have no single map image of their own. The overview never leaves an
-empty image area and never picks an arbitrary map tile:
+empty image area and never invents an image, a map or a name:
 
 - `tools/zonenkarten.py` resolves evidenced associations for every visible
   zone and area node. `tools/build_gebiete.py` writes them into
   `web/areatree-<lang>.js` (`map` for one own tile, `maps` for several maps and
-  aligns the `zone` tiles of `web/gebiete-<lang>.js`.
+  `cover` for the card's title image) and aligns the `zone` tiles of
+  `web/gebiete-<lang>.js`.
 - Evidence rules, in order: (1) a localized name matching exactly one game map
   name across DE/EN/FR (map display prefix before `:` and a leading article are
   ignored), e.g. `Die Nordhöhen`/`Les Hauts du Nord` → map `268437634`,
@@ -143,30 +144,53 @@ empty image area and never picks an arbitrary map tile:
   `Rohan - Westemnet` (the 7 group cards including Edoras plus the two
   Glittering Caves map variants). Maps merged by `map_overrides.merge_into` are
   represented by their target card; only maps in `daten/karten.json` are used.
-- Multi-map territory cards (`Ackerland`/`Croftlands`, `Entwasser`/`Entwash`,
-  `Fangorn`, `Rohan - Ost-Emnet`/`Rohan - Eastemnet`, `Rohan - West-Emnet`/
-  `Rohan - Westemnet`, `Festplatz`, `Anórien`, `Belfalas & Dor-en-Ernil`,
-  `Ithilien`, `Die Zwergenfestungen`, `Festungen des Nordens`, `Umbar` and
-  further Haradwaith/Gondor territories) render with class `ohne-bild` and no
-  `landschaft-bild-leer` element: the card keeps title, level and count but
-  shows no empty image box. Under the card the sub-maps from the area tree are
-  linked directly (`data-karte`), e.g. Croftlands → `268448416`, `268448419`,
-  `268448422`, `268448941`; Entwash → `268448413`, `268449749`; Fangorn →
-  `268448410`, `268450628`. A click opens the existing map, not an empty zone
-  shell. A map-less territory with no evidenced maps keeps the old internal
-  entry list as a fallback and still renders no empty image area.
-- When a card image fails to load, the existing placeholder remains only as the
-  error fallback; in normal rendering the overview has zero placeholders.
+- The first evidenced map of a territory (lowest map ID; for Rohan the first
+  map of its presentation group) is its `cover` title image. It is an existing
+  game map of that territory, never a new or borrowed image. The overview
+  renders it with the normal 320×240 preview and shows the localized note
+  `Mehrere Karten · Unterkarten unten` / `Multiple maps · sub-maps below` /
+  `Plusieurs cartes · sous-cartes ci-dessous` (`app.mehrere_karten` in
+  `i18n/<lang>.json`), while the sub-maps from the area tree stay linked
+  directly under the card (`data-karte`): Croftlands → `268448416`,
+  `268448419`, `268448422`, `268448941`; Entwash → `268448413`, `268449749`;
+  Fangorn → `268448410`, `268450628`; Eastemnet/Westemnet → their 8/9 map
+  cards. A click on the card opens its cover map with the entries of that map;
+  a click on a sub-map link opens the linked map. A map-less territory with no
+  evidenced maps keeps its internal entry list as a fallback, while no empty
+  image box is rendered.
+- Multi-map territory card counts merge the entries of their maps once
+  (deduplicated by catalogue ID), so the Rohan Eastemnet/Westemnet group cards
+  no longer show 0 or only their direct zone entries. Single-map cards keep the
+  explicit place path count and fall back to the map's entries when needed.
+- Deeds carry both explicit placement (`pl`/`pk`) and the legacy map path
+  (`f`/`fk`). `web/app.js` attaches the evidenced map IDs of both to the visible
+  schema-2 area nodes (area/zone → map) and falls back to the old map-tree labels
+  only where the area tree has no node for that map (e.g. Galtrev, Dunland
+  overview, Ring of Isengard). `tools/build_karten_kurz.py` writes a deed into
+  the data shard of every known map id in its `pk` rows and `fk` path and of
+  every localized label that uniquely names a map, so a deed appears in every
+  map list that its card counts, without duplicate entries.
+- Theme-only `zone:Festival Grounds` (DE `Festplatz`, EN `Festival Grounds`,
+  FR `Pré aux festivités`, maps `268445611`/`268454775`, including the former
+  `Festinsel` card) is excluded from the geographic area tree and the landscape
+  overview by `tools/zonenkarten.py` (`GEOGRAPHY_EXCLUDED_ZONE_KEYS`). The
+  browser tree, finder geography adapters, reward-browser geography filter and
+  map app (`MQL_GEO.isThemePlaceLabels/isThemePlaceKeys`) also hide its paths;
+  the topic branch `Feste und Ereignisse` / `topic=festivals` and the festival
+  cards/quests remain reachable through the theme path, and canonical `gek` keys
+  stay in the catalogue data for that branch.
 - Checks: `tests/test_zonenkarten.py` pins evidence rules, generated maps,
-  single/multi-map tiles and fallback alignment; `tests/browser_zonenkarten.js`
-  checks DE/EN/FR desktop/mobile and light/dark, the 12 image-less territory
-  cards, zero empty image areas, sub-map links and opening a linked map.
+  covers, single/multi-map tiles and fallback alignment; `tests/browser_zonenkarten.js`
+  checks DE/EN/FR desktop/mobile and light/dark, the 11 multi-map cards with
+  cover images and sub-map links, Festival Grounds exclusion from overview and
+  tree, the festivals topic link, opening the cover map, and matching deed
+  card/list counts for Dunland and Nan Curunír.
 
 ## Tests and checks
 
 - `tests/test_zonenkarten.py` and `tests/browser_zonenkarten.js`: zone map
-  evidence, multi-map territory tiles without empty image areas and sub-map
-  links in DE/EN/FR (details above).
+  evidence, multi-map territory cover images, sub-map links, Festival Grounds
+  exclusion and deed map counts in DE/EN/FR (details above).
 - `tests/test_karte_thema.py`: templates, shared option CSS, all 15 topic
   labels and all seven deed-type labels in DE/EN/FR, catalogue topic set,
   `dtype` source (without old `a`/`category`), flat list and detail source

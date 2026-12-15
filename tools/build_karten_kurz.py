@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +76,42 @@ def build(lang: str, deeds: bool = False) -> None:
     geo_shards = {}
     detail_map = {}
     detail_region = {}
+    # Map names for the browser's geo-label map association (karteFuerOrtsname):
+    # full localized name and the variant without a leading "Prefix: " both
+    # resolve to a map when exactly one map carries that name.
+    def name_key(text):
+        text = unicodedata.normalize('NFKD', str(text or ''))
+        text = ''.join(ch for ch in text if not unicodedata.combining(ch))
+        return re.sub(r'[^a-z0-9]+', '', text.lower())
+    map_ids_available = {int(row['idx']) for row in maps if row.get('idx') is not None}
+    map_names = {}
+    for row in maps:
+        if row.get('idx') is None:
+            continue
+        ident = int(row['idx'])
+        name = str(row.get('name') or '')
+        for variant in (name, re.sub(r'^[^:]+:\s*', '', name)):
+            key = name_key(variant)
+            if key:
+                map_names.setdefault(key, set()).add(ident)
+
+    def deed_map_ids(quest):
+        ids = set()
+        for row in quest.get('pk') or []:
+            for value in row or []:
+                if value is not None:
+                    ids.add(int(value))
+        for value in quest.get('fk') or []:
+            if value is not None:
+                ids.add(int(value))
+        for labels in quest.get('geo') or []:
+            for label in labels or []:
+                if not label:
+                    continue
+                hits = map_names.get(name_key(label), set())
+                if len(hits) == 1:
+                    ids.update(hits)
+        return sorted(ident for ident in ids if ident in map_ids_available)
     for quest in quests:
         eintrag = {key: value for key, value in quest.items()
                    if key in INITIAL_KEEP}
@@ -132,6 +169,12 @@ def build(lang: str, deeds: bool = False) -> None:
                     gruppen.append(('map', str(ids[-1])))
                 else:
                     gruppen.append(('region', labels[0] if labels else (quest.get('r') or 'ohne-zuordnung')))
+            # The browser attaches every map id of pk/fk and every uniquely
+            # named geographic label to the deed's map nodes. Write the deed
+            # into each of those map shards too, so a card count and its map
+            # list always agree without duplicates.
+            for ident in deed_map_ids(quest):
+                gruppen.append(('map', str(ident)))
             for art, key in dict.fromkeys(gruppen):
                 (map_shards if art == 'map' else region_shards).setdefault(key, []).append(eintrag)
         elif karten:

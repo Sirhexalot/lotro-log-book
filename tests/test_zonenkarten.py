@@ -65,7 +65,12 @@ class ZoneMapsGeneratedTest(unittest.TestCase):
         self.assertEqual(nodes['zone:Wildermore']['map'], 268449335)
         self.assertNotIn('maps', nodes['zone:Great River'])
         # Multi-map Gondor/Rhovanion/Haradwaith territories stay lists.
-        self.assertEqual(nodes['zone:Festival Grounds']['maps'], [268445611, 268454775])
+        # Theme-only Festival Grounds is not part of the geographic tree; its
+        # maps remain recorded in excluded_zones for the theme branch.
+        self.assertNotIn('zone:Festival Grounds', nodes)
+        excluded = self.trees['de']['excluded_zones']
+        festival = next(zone for zone in excluded if zone['key'] == 'zone:Festival Grounds')
+        self.assertEqual(festival['maps'], [268445611, 268454775])
         self.assertEqual(nodes['zone:The Dwarf-holds']['maps'],
                          [268452631, 268452634, 268452655, 268452659, 268452717])
         self.assertEqual(nodes['zone:Strongholds of the North']['maps'],
@@ -103,7 +108,8 @@ class ZoneMapsGeneratedTest(unittest.TestCase):
         nodes = self.trees['de']['nodes']
         zones = [key for key, node in nodes.items()
                  if key.startswith('zone:')]
-        self.assertEqual(len(zones), 78)
+        self.assertEqual(len(zones), 77)
+        self.assertNotIn('zone:Festival Grounds', nodes)
         for key in zones:
             node = nodes[key]
             self.assertTrue(node.get('map') is not None or node.get('maps'), key)
@@ -123,6 +129,8 @@ class ZoneMapsGeneratedTest(unittest.TestCase):
             for name in names:
                 self.assertTrue(gebiete[name].get('zone'), (lang, name))
                 self.assertIsNone(gebiete[name]['karte'], (lang, name))
+                self.assertIsNotNone(gebiete[name].get('cover'), (lang, name))
+                self.assertIn(gebiete[name]['cover'], gebiete[name]['maps'], (lang, name))
             # A unique territory map corrects an old path tile into a normal card.
             self.assertEqual(gebiete['Der Große Fluss' if lang == 'de' else
                                      'The Great River' if lang == 'en' else 'Le Grand Fleuve']['karte'], 268447390)

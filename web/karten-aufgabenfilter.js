@@ -47,13 +47,15 @@
 			if (Array.isArray(q.geo) && q.geo.length) {
 				ergebnis = q.geo.map(function (labels) {
 					return (labels || []).filter(function (name) { return name; });
-				}).filter(function (labels) { return labels.length; });
+				}).filter(function (labels) {
+					return labels.length && !(GEO && GEO.isThemePlaceLabels && GEO.isThemePlaceLabels(labels));
+				});
 			} else {
 				var path = q.f && q.f.length && q.f[0] === q.r ? q.f : [q.r, q.z || q.u];
 				var labels = (path || []).filter(function (name) {
 					return name && !/^karte\s+\d+/i.test(name);
 				});
-				ergebnis = labels.length && labels[0] ? [labels] : [];
+				ergebnis = labels.length && labels[0] && !(GEO && GEO.isThemePlaceLabels && GEO.isThemePlaceLabels(labels)) ? [labels] : [];
 			}
 			try { Object.defineProperty(q, '__mqlGeoPaths', { value: ergebnis, writable: true, configurable: true }); }
 			catch (fehler) { q.__mqlGeoPaths = ergebnis; }

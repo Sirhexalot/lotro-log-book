@@ -15,12 +15,18 @@ class SharedLandscapeTests(unittest.TestCase):
         for sprache in gebiete.SPRACHEN:
             liste = gebiete.sammle(sprache)
             namen = {(region['name'], gebiet['name']) for region in liste for gebiet in region['gebiete']}
+            baum = gebiete.normalize_areatree(sprache)
+            excluded = {label for zone in (baum or {}).get('excluded_zones', [])
+                        for label in (zone.get('labels') or {}).values()}
             for art in ('quests', 'taten'):
                 daten = json.loads((ROOT / 'daten' / ('%s-%s.json' % (art, sprache))).read_text())
                 for eintrag in daten.get('quests', []):
                     labels = eintrag.get('f') or []
                     karten = eintrag.get('fk') or []
                     if len(labels) < 2 or len(karten) < 2 or not karten[1]:
+                        continue
+                    if any(path and len(path) > 1 and path[1] in excluded
+                           for path in eintrag.get('geo') or []):
                         continue
                     self.assertIn((labels[0], labels[1]), namen,
                                   '%s fehlt in %s: %s' % (art, sprache, labels[1]))

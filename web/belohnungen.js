@@ -22,6 +22,11 @@
 	function sourcePaths(source) {
 		return Array.isArray(source[8]) && source[8].length ? source[8] : [sourcePath(source)];
 	}
+	function geoPathAllowed(path) {
+		var GEO = window.MQL_GEO;
+		if (!GEO || !GEO.isThemePlaceKeys || !Array.isArray(path)) { return true; }
+		return !GEO.isThemePlaceKeys(path.map(function (pair) { return pair && pair[0]; }));
+	}
 	function makeGeoTree(rows) {
 		var roots = [];
 		var known = new Map();
@@ -41,7 +46,7 @@
 		}
 		rows.forEach(function (row) {
 			row.sources.forEach(function (source) {
-				sourcePaths(source).forEach(function (path) { add(path, 0, null); });
+				sourcePaths(source).filter(geoPathAllowed).forEach(function (path) { add(path, 0, null); });
 			});
 		});
 		function clean(options) {
@@ -63,7 +68,7 @@
 			sources = sources || [];
 			var geo = [];
 			sources.forEach(function (source) {
-				sourcePaths(source).forEach(function (path) {
+				sourcePaths(source).filter(geoPathAllowed).forEach(function (path) {
 					for (var length = 1; length <= path.length; length++) {
 						var ids = path.slice(0, length).map(function (pair) { return String(pair[0]); });
 						var key = JSON.stringify(ids);

@@ -186,15 +186,15 @@ async function mode(page){return page.locator('#welt').getAttribute('data-karten
     const heights=[...new Set(cards.map(c=>c.height))];assert.ok(heights.length>1,'All grid rows have a shared global height');
     const groups=new Map();for(const card of cards){if(!groups.has(card.top))groups.set(card.top,new Set());groups.get(card.top).add(card.height);}
     assert.ok([...groups.values()].every(s=>s.size===1),'Cards within a row should share its tallest height');
-    /* Jede Kachel hat ein Bild oder einen leeren Platz; wie viele leer sind,
-     * hängt am Geländebau, nicht an der Oberfläche. */
+    /* Jede Kachel hat ein Bild; mehrfach belegte Territorien tragen ihr
+     * belegtes Titelbild und keinen leeren Platz. */
     const kacheln=await p.locator('.landschaft-kachel').count();
     const placeholders=await p.locator('.landschaft-bild-leer').count();
     const bilder=await p.locator('.landschaft-kachel img').count();
     const ohneBild=await p.locator('.landschaft-kachel.ohne-bild').count();
-    assert.equal(placeholders+bilder+ohneBild,kacheln,'Kachel ohne Bild, Platzhalter oder bewusst bildlose Territoriumskarte');
+    assert.equal(placeholders+bilder+ohneBild,kacheln,'Kachel ohne Bild oder Platzhalter');
     assert.equal(placeholders,0,'Leere Bildfläche in der Gebietsübersicht');
-    assert.ok(ohneBild>0,'Mehrkarten-Territorien erscheinen als bildlose Karten');
+    assert.equal(ohneBild,0,'Mehrkarten-Territorien erscheinen ohne Titelbild');
     assert.ok(!await p.locator('#landschaften').textContent().then(s=>s.includes('Für diesen Ort ist noch keine Karte verfügbar')));
     await p.screenshot({path:path.join(output,'overview.png')});
     results.push('unsupported map preserves preference; overview row heights and empty image slots OK');

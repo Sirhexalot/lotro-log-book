@@ -98,9 +98,17 @@ class Schema2WebDataTest(unittest.TestCase):
 
     def test_browser_tree_is_visible_and_matches_catalogue_counts(self):
         self.assertEqual(self.tree['schema'], 2)
-        self.assertEqual(self.tree['counts'], {'regions': 8, 'zones': 78, 'areas': 630})
+        # Theme-only zones such as Festival Grounds are hidden from the
+        # geographic browser tree (but stay in the theme branch).
+        self.assertEqual(self.tree['counts'], {'regions': 8, 'zones': 77, 'areas': 626})
         self.assertEqual(len(self.tree['aliases']), 21)
-        self.assertEqual(len(self.tree['nodes']), 716)
+        self.assertEqual(len(self.tree['nodes']), 711)
+        self.assertNotIn('zone:Festival Grounds', self.tree['nodes'])
+        self.assertEqual([zone['key'] for zone in self.tree['excluded_zones']],
+                         ['zone:Festival Grounds'])
+        self.assertTrue(all(node.get('map') or node.get('maps')
+                            for key, node in self.tree['nodes'].items()
+                            if key.startswith('zone:')))
         self.assertTrue(all(bool(node.get('label')) for node in self.tree['nodes'].values()))
         for hidden in ('area:Bree-land:Eyes and Guard Tavern',
                        'area:Bree-land:Mount Test Area', 'area:Bree-land:Test',
@@ -113,6 +121,9 @@ class Schema2WebDataTest(unittest.TestCase):
 
     def test_web_data_uses_only_visible_canonical_keys(self):
         nodes = self.tree['nodes']
+        # Theme-only zones stay in the catalogue data for their topic branch
+        # but are not part of the geographic browser tree.
+        theme_keys = {key for zone in self.tree['excluded_zones'] for key in zone['keys']}
         old_keys = set(self.tree['aliases'])
         for kind, rows in (('quest', self.quests), ('deed', self.deeds)):
             for row in rows:
@@ -122,8 +133,12 @@ class Schema2WebDataTest(unittest.TestCase):
                     self.assertTrue(keys[0] in nodes, (kind, row['i'], keys))
                     for key in keys:
                         if key:
-                            self.assertIn(key, nodes, (kind, row['i'], key))
+                            if key in theme_keys:
+                                self.assertNotIn(key, nodes, (kind, row['i'], key))
+                            else:
+                                self.assertIn(key, nodes, (kind, row['i'], key))
                             self.assertNotIn(key, old_keys)
+                    self.assertFalse(keys[1] in theme_keys and keys[0] not in nodes, (kind, row['i'], keys))
                     self.assertTrue(labels[0])
                     if not labels[1]:
                         self.assertEqual(keys[1], '')

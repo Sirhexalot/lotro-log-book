@@ -129,7 +129,8 @@
 		function rowPaths(row) {
 			if (row.__mqlGeoPaths) { return row.__mqlGeoPaths; }
 			var ergebnis = placesOf(row).map(placeLabels).filter(function (labels) {
-				return labels.length && labels[0] && !/^karte\s+\d+/i.test(labels[0]);
+				return labels.length && labels[0] && !/^karte\s+\d+/i.test(labels[0])
+					&& !(GEO && GEO.isThemePlaceLabels && GEO.isThemePlaceLabels(labels));
 			});
 			try { Object.defineProperty(row, '__mqlGeoPaths', { value: ergebnis, writable: true, configurable: true }); }
 			catch (fehler) { row.__mqlGeoPaths = ergebnis; }

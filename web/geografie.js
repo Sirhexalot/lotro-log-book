@@ -12,6 +12,20 @@
 	function tree() { return root.MQL_AREATREE || null; }
 	function nodes() { return (tree() && tree().nodes) || {}; }
 	function aliases() { return (tree() && tree().aliases) || {}; }
+	function excludedZones() { return (tree() && tree().excluded_zones) || []; }
+	function isThemePlaceLabels(labels) {
+		if (!Array.isArray(labels) || labels.length < 2) { return false; }
+		return excludedZones().some(function (zone) {
+			var texts = zone.labels || {};
+			return Object.keys(texts).some(function (lang) { return texts[lang] === labels[1]; });
+		});
+	}
+	function isThemePlaceKeys(keys) {
+		if (!Array.isArray(keys) || keys.length < 2) { return false; }
+		return excludedZones().some(function (zone) {
+			return (zone.keys || []).indexOf(keys[1]) >= 0 || zone.key === keys[1];
+		});
+	}
 
 	function resolveKey(value) {
 		var key = value == null ? '' : String(value);
@@ -195,6 +209,9 @@
 		node: node,
 		chain: chain,
 		label: label,
+		excludedZones: excludedZones,
+		isThemePlaceLabels: isThemePlaceLabels,
+		isThemePlaceKeys: isThemePlaceKeys,
 		pathForKey: pathForKey,
 		normalizePath: normalizePath,
 		normalizePathString: normalizePathString,

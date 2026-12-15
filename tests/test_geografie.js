@@ -31,9 +31,12 @@ vm.runInNewContext(fs.readFileSync('web/geografie.js', 'utf8'), treeContext);
 const GEO = treeWindow.MQL_GEO;
 const tree = treeWindow.MQL_AREATREE;
 assert.equal(tree.counts.regions, 8);
-assert.equal(tree.counts.zones, 78);
-assert.equal(tree.counts.areas, 630);
+assert.equal(tree.counts.zones, 77);
+assert.equal(tree.counts.areas, 626);
 assert.equal(Object.keys(tree.aliases).length, 21);
+assert.equal(tree.nodes['zone:Festival Grounds'], undefined);
+assert.deepEqual(plain(tree.excluded_zones.map(zone => zone.key)), ['zone:Festival Grounds']);
+assert.ok(tree.excluded_zones[0].maps.includes(268454775));
 assert.equal(GEO.node('area:Bree-land:Test'), null, 'hidden client node is not exposed');
 for (const oldKey of Object.keys(tree.aliases)) {
 	const expected = GEO.pathForKey(tree.aliases[oldKey]);

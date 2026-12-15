@@ -475,6 +475,7 @@
   "app.marke_wiederholbar": "repeatable",
   "app.marke_zeit": "time limit %s",
   "app.mehr": "more (%s)",
+  "app.mehrere_karten": "Multiple maps · sub-maps below",
   "app.menue_abenteuer": "Adventure overview",
   "app.menue_alle_belohnungen": "All rewards",
   "app.menue_aufgaben_karte": "Quests on the map",
