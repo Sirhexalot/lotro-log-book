@@ -6,31 +6,41 @@ the [LOTRO Log Book](https://llb.sirhexalot.de) and the Magic Quest Log plugin.
 It runs only when the client actually carries new content, and it reports what
 changed before anything is published.
 
-Published stand: **2026-12-15**, data catalogue commit `b662266` (schema 3,
-57 packed families, 2026-12-15 build), with the area tree, map-note keys, bird
-and mob targets and the schema-3 epic chains, stations and implications. What
-stays in `~/.cache` after that run: [cache state](cache-stand.md).
+Published stand: **2026-12-16**, schema-3 catalogue build `epic-2026-12-15`
+(58 files, data date 2026-12-09), with mission, encounter, task, warband and
+reputation-modifier families attached to existing pages. What stays in
+`~/.cache` after that run: [cache state](cache-stand.md).
 
-The website went live from the same run on 15.12.2026: build of 133.684 files
-and 3.666,9 MB under `~/.cache/llb-release/current`, live version `7a803d343b`,
-133.677 manifest files. The release data came from the final schema-3
-catalogue through the complete generator chain (`phpdata`: 22.550 files,
-2.266,9 MB, 67 sitemaps, 392.640 URLs). A 1.500-address sample passed locally
-(1500/1500, all 200); the full sweep was not run because the live gate checked
-the same inventory immediately afterwards. The upload used the parallel path
-of [upload.md](upload.md) directly (14.004 changed files, 2.247,7 MB, eight
-connections, 23,7 min, 0 errors, per-file size check and local progress file);
-the deployment state was then written once with the same merge and all 133.677
+The website went live on 16.12.2026 from commit `63ab144`: build of 133.685
+files and 3.672,7 MB under `~/.cache/llb-release/2026-12-16`, live version
+`0776c8e4cb`, 133.678 manifest files. The release data came from the frozen
+folder `~/.cache/llb-php/release-data-20261216` (`phpdata` core: 22.550 files,
+67 sitemaps, 392.640 URLs) and carries the 31 new `detail.*` keys in DE/EN/FR.
+The full address sweep before upload was omitted; pre-upload browser checks on
+the complete release (`browser_epik.js`, `browser_karten_zahlen.js`) passed,
+and targeted live checks confirmed the new sections in DE/EN/FR. The upload
+used the parallel path of [upload.md](upload.md) directly (3.336 changed
+files, 423,1 MB, eight connections, 3,7 min, 0 errors, per-file size check and
+local progress file) in `daten` and `programm`; `assets` stayed unchanged. The
+deployment state was then written once with the same merge and all 133.678
 manifest files were verified by size on the server (0 missing, 0 different).
-The Twig cache was cleared (73 files, 64 folders), the complete live gate
-passed (27 page, 36 entity, 99 list and 18 redirect checks, 19 use cases,
-import, 7 visual references, inventory 392.640 URLs in 68 sitemaps with 0
-deviations) and nothing was rolled back. The deed map view now omits map cards,
-sub-links and map tabs with zero counted deeds while retaining the quest view
-and the shared area/tree navigation; Dunland keeps its five evidenced cards
-and the 88-deed counter in DE/EN/FR.
+The Twig cache was replaced by renaming after a `Directory not empty` race.
+The complete live gate passed (27 page, 36 entity, 99 list and 18 redirect
+checks, 19 use cases, import, 7 visual references, inventory 392.640 URLs in
+68 sitemaps with 0 deviations) and nothing was rolled back. Backups and the
+previous manifest stay in `~/.cache/llb-php/release-2026-12-16-backup/`; the
+15.12. release remains under `~/.cache/llb-release/current`. Content: mission
+facts on 412 quests, task-board facts on 540 quests, reputation modifiers on
+69 factions, curated warband profiles over 97 quests and 7 deeds, encounter
+facts on 55 instance pages.
 
-The previous release of 14.12.2026 (132.813 files, 3.463,3 MB, live version
+The previous release of 15.12.2026 (schema-3 catalogue commit `b662266`, 133.684
+files and 3.666,9 MB, live version `7a803d343b`, 133.677 manifest files) used
+the same parallel path (14.004 changed files, 2.247,7 MB, 23,7 min, 0 errors),
+had all manifest files verified by size and passed the complete live gate
+after refreshing three changed visual references; 392.640 URLs in 68 sitemaps.
+
+The release of 14.12.2026 (132.813 files, 3.463,3 MB, live version
 `8716ecaeed`, 392.640 URLs) used the same parallel path (6.679 changed files,
 423,6 MB, eight connections, 5,5 min) and had its component state confirmed
 the same way.
