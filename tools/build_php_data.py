@@ -821,8 +821,10 @@ def warband_seiten(lang: str, models: dict) -> dict | None:
     import kampfgruppen as kampf
     daten = kampf.laden(lang, KATALOG)
     daten['kuratiert'] = kampf.kuratiert(lang, KATALOG)
+    daten['profile'] = kampf.profile(lang, KATALOG)
     if not daten['quests'] and not daten['deeds'] \
-            and not daten['kuratiert']['quests'] and not daten['kuratiert']['deeds']:
+            and not daten['kuratiert']['quests'] and not daten['kuratiert']['deeds'] \
+            and not daten['profile']['quests'] and not daten['profile']['deeds']:
         return None
     marke = re.compile(r'\[[A-Za-z]{1,4}\]')
 
@@ -1230,6 +1232,35 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
                         'eignung': item.get('eignung') or {},
                         'quest_id': task['id'], 'quest': task['name'], 'quest_url': task['url'],
                     })
+        encounter_model = {}
+        raw_encounter = entry.get('encounter') or {}
+        if raw_encounter:
+            def encounter_quest(ident):
+                quest = quests.get(str(ident))
+                if not quest:
+                    return None
+                name = quest.get('n') or str(ident)
+                return {'name': name, 'text': name,
+                        'url': '/%s/%s/%s/' % (lang, quest_segment, ident)}
+            epic = encounter_quest((raw_encounter.get('epic_quest') or {}).get('quest'))
+            if epic:
+                encounter_model['epic_quest'] = epic
+            weekly = []
+            featured = raw_encounter.get('featured_instance') or {}
+            for key in ('cap_quest', 'non_cap_quest'):
+                row = encounter_quest(featured.get(key))
+                if row and row not in weekly:
+                    weekly.append(row)
+            if weekly:
+                encounter_model['weekly_instances'] = weekly
+            random_quests = []
+            for group in raw_encounter.get('random_bestowal_quests') or []:
+                for qid in group.get('quests') or []:
+                    row = encounter_quest(qid)
+                    if row and row not in random_quests:
+                        random_quests.append(row)
+            if random_quests:
+                encounter_model['random_quests'] = random_quests
         details[ident] = {
             'id': ident, 'name': name, 'description': desc,
             'description_seo': description_seo, 'facts': facts,
@@ -1247,6 +1278,7 @@ def write_instance_details(target: Path, lang: str, instanzen: dict, quests: dic
             'species_count': sum(len(group['arten'])
                                  for group in instance_data['gruppen'][lang].get(ident, [])),
             'quest_rewards': quest_rewards,
+            **({'encounter': encounter_model} if encounter_model else {}),
         }
         loot_items = {}
         for condition in loot_instances.get(ident, {}).get('beute') or []:
@@ -1419,6 +1451,7 @@ def language_data(model: dict, lang: str, fraktionen: dict, landmarken: dict,
             'desc': (entry.get('desc') or {}).get(lang) or '',
             'min': entry.get('min'), 'max': entry.get('max'), 'start': entry.get('start'),
             'tiers': entry.get('tiers') or {},
+            'modifier': entry.get('modifier') or {},
             'sources': (entry.get('sources') or {}).get(lang) or [],
         }
     for ident, entry in landmarken.items():
@@ -2066,6 +2099,7 @@ def main() -> int:
                                    quest_view, recipe_view, vendor_source_places)
         builder = ViewBuilder(lang, model, maps)
         builder.landmarks = data['l']
+        builder.factions = data['f']
         title_sources = title_grants(lang, data['title'], data['q'], data['d'])
         for ident, entry in data['title'].items():
             record = dict(entry)

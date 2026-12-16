@@ -57,12 +57,16 @@ class TaskRowsTest(unittest.TestCase):
             'B': {'n': 'B', 'l': '20', 'gr': 2, 'a': 'Task'},
             'C': {'n': 'C', 'l': '30', 'a': 'Tâche'},
             'D': {'n': 'D', 'l': '40'},
+            'E': {'n': 'E', 'l': '40', 'topic': 'task'},
+            'F': {'n': 'F', 'l': '40', 'topic': 'task', 'cid': 112},
         }
         rows = task_rows(records, {key: {'facts': []} for key in records})
         self.assertEqual(rows['A']['flags'], ['gr1', 'tb'])
         self.assertEqual(rows['B']['flags'], ['gr2', 'tb'])
         self.assertEqual(rows['C']['flags'], ['tb'])
         self.assertEqual(rows['D']['flags'], [])
+        self.assertEqual(rows['E']['flags'], ['tb'])
+        self.assertEqual(rows['F']['flags'], ['tb'])
         self.assertNotIn('gr', rows['A']['flags'])
 
     def test_explicit_places_and_type_reach_the_filter_rows(self):

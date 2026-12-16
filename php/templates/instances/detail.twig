@@ -45,6 +45,14 @@
     {% set inhalt %}<p class="katalog-text">{{ page.description|nl2br }}</p>{% endset %}
     {{ flaeche.flaeche(iw.description_label, inhalt, 2, 'katalog-abschnitt') }}
     {% endif %}
+    {% if page.encounter|default({}) %}
+    {% set encounter_rows = [] %}
+    {% if page.encounter.epic_quest|default(null) %}{% set encounter_rows = encounter_rows|merge([{'label': t('detail.epic_quest'), 'items': [{'text': page.encounter.epic_quest.name, 'url': page.encounter.epic_quest.url}]}]) %}{% endif %}
+    {% if page.encounter.weekly_instances|default([]) %}{% set encounter_rows = encounter_rows|merge([{'label': t('detail.weekly_instance'), 'items': page.encounter.weekly_instances}]) %}{% endif %}
+    {% if page.encounter.random_quests|default([]) %}{% set encounter_rows = encounter_rows|merge([{'label': t('detail.random_quests'), 'items': page.encounter.random_quests}]) %}{% endif %}
+    {% set inhalt %}{{ fakten.liste(encounter_rows) }}{% endset %}
+    {{ flaeche.flaeche('', inhalt, 2, 'katalog-abschnitt', 'begegnung') }}
+    {% endif %}
     {% if page.bosses or page.enemy_groups or page.map %}
     <div class="entity-detail-grid llb-raster{% if page.map and (page.bosses or page.enemy_groups) %} entity-detail-split{% endif %}">
         {% if page.bosses or page.enemy_groups %}<div class="entity-detail-reading">

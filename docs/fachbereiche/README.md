@@ -6,6 +6,7 @@
 - [Epic story](epische-geschichte.md)
 - [Terrain view](gelaende.md)
 - [Chat probe (hidden test page)](chatprobe.md)
+- [Catalogue enrichment on existing pages (missions, encounter facts, reputation bonuses, tasks, warbands)](datenanreicherung.md)
 - [Crafting resources (Vorkommen)](vorkommen.md)
 - [Houses and homesteads](haeuser.md)
 - [Instance finder: data source and reproduction](instanzenfinder-dat.md)

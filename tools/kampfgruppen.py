@@ -16,7 +16,9 @@ wird aus einem Namen geschlossen; fehlt eine Kante, fehlt der Bezug.
 Seit dem Katalogschritt `warbands` trägt derselbe Ordner eine kuratierte
 Familie (`warbands.json`, Objekt nach Anführer-ID). Sie nennt je Aufgabe und
 Tat den Anführer, die Landschaft, den Tagesreset und den Ruf; die Kanten
-bleiben als Rückfallebene. Fehlt die Datei, baut alles wie zuvor.
+bleiben als Rückfallebene. `profile()` liefert zusätzlich Beschreibung, Gruppe,
+Beute, Pfad/Fundorte, Wiederholbarkeit, Abklingzeit und Mindeststufe für die
+bestehenden Aufgaben- und Tatseiten. Fehlt die Datei, baut alles wie zuvor.
 """
 from __future__ import annotations
 
@@ -32,6 +34,20 @@ LANGS = ('de', 'en', 'fr')
 MARKE = re.compile(r'\[[A-Za-z]{1,4}\]')
 
 _caches: dict[str, dict] = {}
+
+
+def _text(sprache, key):
+    try:
+        import texte_i18n
+        return texte_i18n.text(sprache, key)
+    except (KeyError, ImportError):
+        return key
+
+
+def _arealabels(pfad):
+    daten = _lies(pfad / 'catalogue.json') or {}
+    return {entry.get('key'): entry.get('labels') or {}
+            for entry in daten.get('area_tree') or [] if entry.get('key')}
 
 
 def _lies(pfad):
@@ -173,6 +189,108 @@ def kuratiert(sprache: str, katalog: Path | str | None = None) -> dict:
             ergebnis['quests'].setdefault(str(quest), wert)
         for deed in eintrag.get('deeds') or []:
             ergebnis['deeds'].setdefault(str(deed), wert)
+    _caches[schluessel] = ergebnis
+    return ergebnis
+
+
+def profile(sprache: str, katalog: Path | str | None = None) -> dict:
+    """Vollständige Kampfgruppen-Profile für Aufgaben- und Tatseiten.
+
+    Ergänzt `kuratiert` um die Felder der kuratierten Familie, ohne dessen
+    Rückgabestruktur zu verändern. Fehlende Felder bleiben draußen; nichts
+    wird als 0 oder „unbekannt“ ergänzt.
+    """
+    pfad = Path(katalog) if katalog is not None else KATALOG
+    schluessel = ('profile', str(pfad), sprache)
+    if schluessel in _caches:
+        return _caches[schluessel]
+    ergebnis = {'quests': {}, 'deeds': {}}
+    daten = _lies(pfad / 'warbands.json') or {}
+    anfuehrer = daten.get('warbands') if isinstance(daten, dict) else None
+    if not isinstance(anfuehrer, dict):
+        _caches[schluessel] = ergebnis
+        return ergebnis
+    area_labels = _arealabels(pfad)
+
+    def loc(wert):
+        if not isinstance(wert, dict):
+            return ''
+        return _klartext(wert.get(sprache) or wert.get('en') or wert.get('de') or '')
+
+    gruppen = {
+        'raid': 'detail.group_raid',
+        'fellowship': 'detail.group_fellowship',
+        'small_fellowship': 'detail.group_small_fellowship',
+    }
+    for ident in sorted(anfuehrer):
+        eintrag = anfuehrer[ident]
+        if not isinstance(eintrag, dict):
+            continue
+        ruf = eintrag.get('reputation') or {}
+        ruf_name = loc(ruf.get('name')) if ruf else ''
+        ruf_id = str(ruf.get('id') or '') if ruf else ''
+        if ruf_id:
+            if re.fullmatch(r'[0-9A-Fa-f]{8}', ruf_id):
+                ruf_id = ruf_id.upper()
+            else:
+                try:
+                    ruf_id = '%08X' % int(ruf_id)
+                except (TypeError, ValueError):
+                    ruf_id = ''
+        loot = []
+        for row in (eintrag.get('loot') or {}).get('rows') or []:
+            item = str(row.get('item') or '')
+            name = loc(row.get('name'))
+            if not item or not name:
+                continue
+            loot.append({'item': item, 'name': name,
+                         'count': row.get('count') or 0,
+                         'choice': bool(row.get('choice'))})
+        pfad_labels = []
+        for key in eintrag.get('path') or []:
+            if str(key).startswith(('category:', 'theme:')):
+                continue
+            labels = area_labels.get(key) or {}
+            name = _klartext(labels.get(sprache) or labels.get('en') or '')
+            if not name and ':' in str(key):
+                name = str(key).split(':', 1)[1]
+            name = name or str(key)
+            if name and name not in pfad_labels:
+                pfad_labels.append(name)
+        orte = []
+        for ort in eintrag.get('places') or []:
+            if ort.get('latitude') is None or ort.get('longitude') is None:
+                continue
+            orte.append({'lat': ort['latitude'], 'lon': ort['longitude']})
+        gruppe = [_text(sprache, gruppen[key]) for key in gruppen
+                  if (eintrag.get('group') or {}).get(key)]
+        profil = {
+            'id': ident,
+            'name': loc(eintrag.get('name')),
+            'title': loc(eintrag.get('title')) or loc(eintrag.get('name')),
+            'description': loc(eintrag.get('description')),
+            'group': gruppe,
+            'loot': loot,
+            'path': pfad_labels,
+            'places': orte,
+        }
+        if eintrag.get('repeatable') is True:
+            profil['repeatable'] = True
+        if eintrag.get('daily_reset') is True:
+            profil['daily'] = True
+        if isinstance(eintrag.get('retry_seconds'), int) and eintrag['retry_seconds'] > 0:
+            profil['retry_seconds'] = eintrag['retry_seconds']
+        if isinstance(eintrag.get('min_level'), int) and eintrag['min_level'] > 0:
+            profil['min_level'] = eintrag['min_level']
+        if ruf_name and ruf.get('tier'):
+            profil['reputation'] = {'id': ruf_id, 'name': ruf_name,
+                                    'tier': ruf.get('tier')}
+        if eintrag.get('mutually_exclusive'):
+            profil['mutually_exclusive'] = [str(x) for x in eintrag['mutually_exclusive']]
+        for quest in eintrag.get('quests') or []:
+            ergebnis['quests'].setdefault(str(quest), profil)
+        for deed in eintrag.get('deeds') or []:
+            ergebnis['deeds'].setdefault(str(deed), profil)
     _caches[schluessel] = ergebnis
     return ergebnis
 

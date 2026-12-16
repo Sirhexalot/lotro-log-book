@@ -4,8 +4,10 @@
 The catalogue's `instances.json` already carries the finder selection: name in
 three languages, cluster, type, player limit, group sizes, levels, difficulty
 values, the assigned quests, the description and the duration. This builder
-only adds the site's kind classification and the area of the associated quest,
-which comes from the site's quest data.
+adds the site's kind classification and the area of the associated quest from
+the site's quest data, plus the matching encounter facts from the catalogue's
+`encounters.json` when that file sits next to `instances.json` (weekly
+instance, random quests, epic quest). Hidden templates stay out.
 
     python3 tools/build_instanzen.py
     python3 tools/build_instanzen.py --katalog ~/.cache/llb-catalogue/instances.json
@@ -16,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,7 +28,8 @@ from itemnamen import sauberer_name  # noqa: E402
 
 DATEN = HIER / 'daten'
 SPRACHEN = ('de', 'en', 'fr')
-KATALOG = Path.home() / '.cache/llb-catalogue/instances.json'
+KATALOG = Path(os.environ.get('LLB_CATALOGUE',
+                              Path.home() / '.cache/llb-catalogue')) / 'instances.json'
 
 
 def lade_katalog() -> dict:
@@ -38,10 +42,44 @@ def lade_katalog() -> dict:
     return {eintrag['i']: eintrag for eintrag in (daten.get('quests') or daten)}
 
 
-def baue(katalog: Path, quest_katalog: dict | None = None) -> dict:
+def _begegnung(encounters: dict, ident: str) -> dict:
+    """Encounter facts of one finder instance; hidden templates stay out."""
+    row = encounters.get(ident) if isinstance(encounters, dict) else None
+    if not isinstance(row, dict) or row.get('hidden'):
+        return {}
+    facts = {}
+    featured = row.get('featured_instance')
+    if isinstance(featured, dict):
+        featured = {key: str(value) for key, value in featured.items()
+                    if key in ('cap_quest', 'non_cap_quest') and value}
+        if featured:
+            facts['featured_instance'] = featured
+    random_quests = []
+    for group in row.get('random_bestowal_quests') or []:
+        quests = [str(quest) for quest in (group.get('quests') or []) if quest]
+        if quests:
+            random_quests.append({'count': group.get('count') or 1, 'quests': quests})
+    if random_quests:
+        facts['random_bestowal_quests'] = random_quests
+    epic = row.get('epic_quest')
+    if isinstance(epic, dict) and epic.get('quest'):
+        facts['epic_quest'] = {'quest': str(epic['quest'])}
+        if epic.get('objective') is not None:
+            facts['epic_quest']['objective'] = epic['objective']
+    return facts
+
+
+def baue(katalog: Path, quest_katalog: dict | None = None,
+         encounters_path: Path | None = None) -> dict:
     katalog = Path(katalog)
     if not katalog.is_file():
         raise SystemExit('MISSING: %s (llb.catalogue.instances)' % katalog)
+    if encounters_path is None:
+        encounters_path = katalog.parent / 'encounters.json'
+    encounters = {}
+    if encounters_path and Path(encounters_path).is_file():
+        encounters = (json.loads(Path(encounters_path).read_text(encoding='utf-8'))
+                      .get('encounters') or {})
     quests = quest_katalog if quest_katalog is not None else lade_katalog()
     seiten = {}
     for definition in json.loads(katalog.read_text(encoding='utf-8'))['instances']:
@@ -64,6 +102,7 @@ def baue(katalog: Path, quest_katalog: dict | None = None) -> dict:
         fk = (record or {}).get('fk') or []
         levels = definition.get('levels') or [None, None]
         cluster_id = definition.get('cluster_id')
+        encounter = _begegnung(encounters, ident)
         seiten[ident] = {
             'id': ident,
             'name': namen,
@@ -85,6 +124,7 @@ def baue(katalog: Path, quest_katalog: dict | None = None) -> dict:
             'description': definition.get('description') or {sprache: ''
                                                              for sprache in SPRACHEN},
             'duration_minutes': definition.get('duration_minutes'),
+            **({'encounter': encounter} if encounter else {}),
         }
     return {'schema': 2, 'instanzen': seiten,
             'zaehler': {'gesamt': len(seiten),
@@ -96,9 +136,11 @@ def baue(katalog: Path, quest_katalog: dict | None = None) -> dict:
 def main() -> int:
     zerleger = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     zerleger.add_argument('--katalog', type=Path, default=KATALOG)
+    zerleger.add_argument('--begegnungen', type=Path, default=None,
+                          help='encounters.json; default next to --katalog')
     zerleger.add_argument('--ziel', type=Path, default=DATEN / 'instanzen.json')
     optionen = zerleger.parse_args()
-    daten = baue(optionen.katalog)
+    daten = baue(optionen.katalog, encounters_path=optionen.begegnungen)
     optionen.ziel.write_text(json.dumps(daten, ensure_ascii=False, separators=(',', ':')),
                              encoding='utf-8')
     z = daten['zaehler']

@@ -294,7 +294,9 @@
 		function matchesGroup(row,group,value) {
 				if (group.id === 'topic') {
 					return !value.length || value.some(function (topic) {
-						if (topic === 'board') { return row.a === boardValue; }
+						if (topic === 'board') {
+							return row.a === boardValue || row.topic === 'task' || row.th === 'task';
+						}
 						if (topic === 'festivals' || topic === 'event') {
 							return row.th === 'festivals' || row.topic === 'event' || !!row.event;
 						}

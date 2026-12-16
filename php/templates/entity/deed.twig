@@ -24,6 +24,7 @@
 {{ ziele.ziele(t('word.objectives'), page.steps) }}
 {% endset %}
 {{ include('entity/_detail_grid.twig') }}
+{% include 'entity/_warband.twig' with {'warband_profile': page.warband_profile|default(null)} only %}
 {% if page.warband_quests|default([]) %}<section class="katalog-abschnitt llb-flaeche">
 <h2>{{ page.warband_label }}</h2>
 <ul data-quellen-liste>{% for entry in page.warband_quests %}<li><a href="{{ entry.url }}">{{ entry.text }}</a></li>{% endfor %}</ul>

@@ -8,6 +8,15 @@
 {% for absatz in page.paragraphs %}<p class="katalog-text">{{ absatz }}</p>{% endfor %}
 <p class="fraktion-ruf" id="fraktion-ruf" data-fraktion="{{ entity_id }}" data-stufe="{{ t('word.level') }}" data-ruf="{{ t('word.reputation') }}" hidden></p>
 {% if page.tiers %}<section><h2>{{ t('word.tiers') }}</h2><ol class="katalog-stufen">{% for tier in page.tiers %}<li><b>{{ tier.nr }}</b> {{ tier.name }}</li>{% endfor %}</ol></section>{% endif %}
+{% if page.modifier|default(null) %}
+<section class="katalog-abschnitt llb-flaeche" id="rufbonus">
+<h2>{{ t('detail.reputation_bonus') }}</h2>
+{% if page.modifier.name %}<h3>{{ page.modifier.name }}</h3>{% endif %}
+{% if page.modifier.description %}<p class="katalog-text">{{ page.modifier.description }}</p>{% endif %}
+{% if page.modifier.vip_exclusive %}<p class="llb-hinweis">{{ t('detail.vip') }}</p>{% endif %}
+<ul class="katalog-stufen">{% for tier in page.modifier.tiers %}<li>{{ tier.text }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
 <section><h2>{{ t('word.rep_sources') }}</h2>
 {% if page.groups %}{% for group in page.groups %}<h3>{% if group.kind == 'q' %}{{ t('word.qlist') }}{% else %}{{ t('word.dlist') }}{% endif %}</h3><ul class="katalog-liste quellen-liste" data-quellen-liste>{% for entry in group.entries %}<li{% if entry.url %} data-kind="{{ group.kind }}" data-url="{{ entry.url }}"{% endif %}>{% if entry.url %}<a href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif %}{% if entry.level %} · {{ t('word.level') }} {{ entry.level }}{% endif %}{% if entry.bar %} · <span class="katalog-rufstaerke" title="{{ t('word.reputation') }}">{{ entry.bar }}</span>{% endif %}{% if entry.extra %} · {{ entry.extra }}{% endif %}</li>{% endfor %}</ul>{% endfor %}{% else %}<p class="llb-hinweis">{{ t('word.no_rep_sources') }}</p>{% endif %}
 <p class="llb-aktionen"><a href="{{ page.stand_url }}" class="katalog-link">{{ t('word.reputation') }}</a></p></section>

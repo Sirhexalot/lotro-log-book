@@ -5976,7 +5976,7 @@
 			var quelle = (window.MQL_KARTEN_SUMMARY && window.MQL_KARTEN_SUMMARY.length)
 				? window.MQL_KARTEN_SUMMARY : quests;
 			var vorhanden = key === 'board'
-				? quelle.some(function (q) { return q.a === boardValue; })
+				? quelle.some(function (q) { return q.a === boardValue || q.topic === 'task' || q.th === 'task'; })
 				: quelle.some(function (q) { return q.th === key; });
 			if (!vorhanden || !themenTexte[key]) { return; }
 			var link = eltern('a'); link.className = 'aufgaben-thema';

@@ -239,6 +239,192 @@ class ViewBuilder:
 
 
 
+def _prozent_text(wert, lang):
+    """Client float (0.175) as a localized percentage number (17,5)."""
+    try:
+        zahl = round(float(wert) * 100, 4)
+    except (TypeError, ValueError):
+        return ''
+    text = ('%.4f' % zahl).rstrip('0').rstrip('.')
+    if text in ('', '-0'):
+        text = '0'
+    return text.replace('.', ',') if lang in ('de', 'fr') else text
+
+
+def _dauer_text(sekunden, lang):
+    try:
+        wert = int(sekunden)
+    except (TypeError, ValueError):
+        return ''
+    if wert <= 0:
+        return ''
+    if wert % 3600 == 0:
+        stunden = wert // 3600
+        return (texte_i18n.text(lang, 'word.hour_one') if stunden == 1
+                else texte_i18n.text(lang, 'word.hours_n') % stunden)
+    if wert % 60 == 0:
+        minuten = wert // 60
+        return (texte_i18n.text(lang, 'detail.minutes_one') if minuten == 1
+                else texte_i18n.text(lang, 'detail.minutes_n') % minuten)
+    return texte_i18n.text(lang, 'detail.seconds_n') % wert
+
+
+def _warband_profil_view(builder, profile):
+    if not isinstance(profile, dict):
+        return None
+    w, lang = builder.w, builder.lang
+    facts = []
+    if profile.get('group'):
+        facts.append({'label': texte_i18n.text(lang, 'detail.group'),
+                      'text': ' · '.join(profile['group'])})
+    if profile.get('repeatable'):
+        facts.append({'label': texte_i18n.text(lang, 'detail.repeatable'),
+                      'text': w.get('yes', 'Ja')})
+    if profile.get('daily'):
+        facts.append({'label': w.get('daily', 'Täglich'), 'text': w.get('yes', 'Ja')})
+    if profile.get('retry_seconds'):
+        facts.append({'label': w.get('cooldown', 'Abklingzeit'),
+                      'text': _dauer_text(profile['retry_seconds'], lang)})
+    if profile.get('min_level'):
+        facts.append({'label': w.get('min_level', 'Benötigt Stufe'),
+                      'text': str(profile['min_level'])})
+    if profile.get('path'):
+        facts.append({'label': texte_i18n.text(lang, 'detail.path'),
+                      'text': ' › '.join(profile['path'])})
+    if profile.get('places'):
+        orte = [coords(ort['lat'], ort['lon']) for ort in profile['places']
+                if ort.get('lat') is not None and ort.get('lon') is not None]
+        if orte:
+            facts.append({'label': texte_i18n.text(lang, 'detail.places'),
+                          'text': ' · '.join(orte)})
+    ruf = profile.get('reputation') or {}
+    if ruf.get('name'):
+        ruf_id = str(ruf.get('id') or '')
+        link = route(lang, 'f', ruf_id) if ruf_id else None
+        if link and ruf_id not in getattr(builder, 'factions', {}):
+            link = None
+        text = '%s (%s %s)' % (ruf['name'], w.get('level', 'Stufe'), ruf.get('tier'))
+        facts.append({'label': w.get('reputation', 'Ruf'),
+                      'text': text, **({'url': link} if link else {})})
+    loot = []
+    for row in profile.get('loot') or []:
+        item_id = str(row.get('item') or '').upper()
+        hat_seite = item_id in builder.items
+        loot.append({
+            'name': row.get('name') or item_id,
+            'count': row.get('count') or 0,
+            'choice': bool(row.get('choice')),
+            'url': route(lang, 'i', item_id) if hat_seite else None,
+        })
+    return {
+        'title': profile.get('title') or profile.get('name') or '',
+        'name': profile.get('name') or '',
+        'description': profile.get('description') or '',
+        'facts': facts,
+        'loot': loot,
+        'loot_label': texte_i18n.text(lang, 'detail.loot'),
+    }
+
+
+def _mission_view(builder, quest):
+    mission = quest.get('mission')
+    if not isinstance(mission, dict):
+        return None
+    w, lang = builder.w, builder.lang
+    facts = []
+    if mission.get('levels'):
+        werte = [str(x) for x in mission['levels'] if x is not None]
+        if werte:
+            facts.append({'label': texte_i18n.text(lang, 'detail.level_range'),
+                          'text': ('–'.join(werte) if len(werte) > 1 else werte[0])})
+    if mission.get('group_sizes'):
+        facts.append({'label': texte_i18n.text(lang, 'detail.group_sizes'),
+                      'text': ' / '.join(str(x) for x in mission['group_sizes'])})
+    if mission.get('max_players') is not None:
+        facts.append({'label': texte_i18n.text(lang, 'detail.max_players'),
+                      'text': str(mission['max_players'])})
+    if mission.get('difficulty_tiers'):
+        facts.append({'label': texte_i18n.text(lang, 'detail.difficulty'),
+                      'text': ' / '.join('T%s' % x for x in mission['difficulty_tiers'])})
+    if mission.get('delving_eligible'):
+        facts.append({'label': texte_i18n.text(lang, 'detail.delving_eligible'),
+                      'text': w.get('yes', 'Ja')})
+    if mission.get('repeatable'):
+        facts.append({'label': texte_i18n.text(lang, 'detail.repeatable'),
+                      'text': w.get('yes', 'Ja')})
+    if mission.get('daily_reset'):
+        facts.append({'label': w.get('daily', 'Täglich'), 'text': w.get('yes', 'Ja')})
+    requires = mission.get('requires') or {}
+    req = []
+    if requires.get('min_level'):
+        req.append('%s %s' % (w.get('min_level', 'Benötigt Stufe'), requires['min_level']))
+    if requires.get('max_level'):
+        req.append(texte_i18n.text(lang, 'detail.max_level') % requires['max_level'])
+    if req:
+        facts.append({'label': texte_i18n.text(lang, 'detail.requirements'),
+                      'text': ' · '.join(req)})
+    loot = []
+    for row in mission.get('loot') or []:
+        item_id = str(row.get('item') or '').upper()
+        item_name = row.get('name') or item_id
+        prob = row.get('probability')
+        extra = ''
+        if prob is not None:
+            extra = '%s%%' % (str(prob).replace('.', ',') if lang in ('de', 'fr') else str(prob))
+        loot.append({
+            'name': item_name,
+            'probability': extra,
+            'url': route(lang, 'i', item_id) if item_id in builder.items else None,
+        })
+    description = mission.get('description') or ''
+    if description.strip() == (quest.get('d') or '').strip():
+        description = ''
+    return {'description': description, 'facts': facts, 'loot': loot,
+            'loot_label': texte_i18n.text(lang, 'detail.loot')}
+
+
+def _task_view(builder, quest):
+    task = quest.get('task')
+    if not isinstance(task, dict):
+        return None
+    w, lang = builder.w, builder.lang
+    facts = []
+    hand_in = []
+    for row in task.get('hand_in') or []:
+        item_id = str(row.get('id') or '').upper()
+        name = row.get('name') or item_id
+        count = row.get('count') or 0
+        text = ('%s × %s' % (count, name) if count and count > 1 else name)
+        hand_in.append({
+            'text': text,
+            'url': route(lang, 'i', item_id) if item_id in builder.items else None,
+        })
+    if hand_in:
+        facts.append({'label': texte_i18n.text(lang, 'detail.hand_in'), 'items': hand_in})
+    faction = task.get('faction') or {}
+    if faction.get('name'):
+        fid = str(faction.get('id') or '').upper()
+        link = route(lang, 'f', fid) if fid in getattr(builder, 'factions', {}) else None
+        text = faction['name']
+        if faction.get('tier') is not None:
+            text += ' (%s %s)' % (w.get('level', 'Stufe'), faction['tier'])
+        row = {'label': texte_i18n.text(lang, 'detail.faction'), 'text': text}
+        if link:
+            row['url'] = link
+        facts.append(row)
+    if task.get('level') is not None:
+        facts.append({'label': w.get('level', 'Stufe'), 'text': str(task['level'])})
+    times = task.get('max_times')
+    if times == -1:
+        facts.append({'label': texte_i18n.text(lang, 'detail.repeatable'),
+                      'text': texte_i18n.text(lang, 'detail.unlimited')})
+    elif isinstance(times, int) and times > 0:
+        facts.append({'label': texte_i18n.text(lang, 'detail.repeatable'),
+                      'text': texte_i18n.text(lang, 'detail.max_times') % times})
+    objectives = task.get('objectives') or []
+    return {'facts': facts, 'objectives': list(objectives)}
+
+
 def warband_context(w, lang, quest, warband):
     """Zeile "Kampfgruppe" für den Zusammenhang einer Aufgabe.
 
@@ -448,6 +634,11 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
     gruppe = warband_context(w, lang, quest, warband)
     if gruppe:
         context.append({'label': w['warband'], 'items': gruppe, 'separator': ' · '})
+    warband_profil = None
+    if warband:
+        warband_profil = _warband_profil_view(
+            builder,
+            ((warband.get('profile') or {}).get('quests') or {}).get(quest['i']))
     middle = (len(context) + 1) // 2
     context_columns = [column for column in (context[:middle], context[middle:]) if column]
 
@@ -499,6 +690,9 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
         'related_label': w['required_by'],
         'context_columns': context_columns,
         'steps': steps,
+        'mission': _mission_view(builder, quest),
+        'task': _task_view(builder, quest),
+        'warband_profile': warband_profil,
         'crumb_maps': crumb_maps,
         'seo': seo_block,
     }
@@ -757,6 +951,11 @@ def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict | 
             name = (warband.get('namen') or {}).get(quest_id)
             if name:
                 warband_quests.append({'url': route(lang, 'q', quest_id), 'text': name})
+    warband_profil = None
+    if warband:
+        warband_profil = _warband_profil_view(
+            builder,
+            ((warband.get('profile') or {}).get('deeds') or {}).get(deed['i']))
 
     return {
         'kind': 'd',
@@ -765,6 +964,7 @@ def deed_view(builder: ViewBuilder, deed: dict, index: dict, categories: dict | 
         'icon': 'tat',
         'warband_quests': warband_quests,
         'warband_label': w['warbands'],
+        'warband_profile': warband_profil,
         'chips': chips,
         'description': deed.get('d') or '',
         'map_link': app_url(lang, 'taten', id=deed['i']),
@@ -898,6 +1098,31 @@ def faction_view(builder: ViewBuilder, entry: dict) -> dict:
             'bar': '▮' * staerke if 1 <= staerke <= 6 else '',
         })
 
+    modifier = entry.get('modifier') or {}
+    modifier_view = None
+    if isinstance(modifier, dict) and modifier.get('tiers'):
+        stufen_bonus = []
+        for row in modifier.get('tiers') or []:
+            if not isinstance(row, dict):
+                continue
+            bonus = _prozent_text(row.get('modifier'), lang)
+            if not bonus:
+                continue
+            stufen_bonus.append({
+                'tier': row.get('tier'),
+                'bonus': bonus,
+                'text': texte_i18n.text(lang, 'detail.bonus_tier')
+                        % (row.get('tier'), bonus),
+            })
+        if stufen_bonus:
+            modifier_view = {
+                'name': (modifier.get('name') or {}).get(lang)
+                        or (modifier.get('name') or {}).get('en') or '',
+                'description': (modifier.get('desc') or {}).get(lang)
+                               or (modifier.get('desc') or {}).get('en') or '',
+                'vip_exclusive': bool(modifier.get('vip_exclusive')),
+                'tiers': stufen_bonus,
+            }
     return {
         'kind': 'f',
         'id': entry.get('id') or '',
@@ -908,6 +1133,7 @@ def faction_view(builder: ViewBuilder, entry: dict) -> dict:
                        if absatz.strip()],
         'tiers': stufen,
         'start': entry.get('start'),
+        'modifier': modifier_view,
         'groups': [gruppen[key] for key in ('q', 't') if key in gruppen],
         'total': sum(len(gruppe['entries']) for gruppe in gruppen.values()),
         'stand_url': app_url(lang, 'ruf'),

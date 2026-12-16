@@ -82,6 +82,13 @@ No automatic links to possibly unpublished quests.
 The build must run after the finder export in this order:
 `tools/build_instanzen.py`, `tools/build_php_data.py`, `tools/build_release.py`.
 
+Since 16.12.2026 `tools/build_instanzen.py` also reads `encounters.json` from
+the catalogue directory and attaches matching encounter facts to the explicit
+finder rows (weekly instance, random quests, epic quest). Hidden templates and
+the four visible finder templates outside the 167-row finder selection stay
+out. The detail page shows linked quest names; the finder list and its 167
+rows remain unchanged. See [catalogue enrichment](datenanreicherung.md).
+
 ## Texts and interior maps (check on 20.11.2026)
 
 **Texts are completely present, but nowhere visible.** All 167

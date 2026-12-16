@@ -1091,11 +1091,130 @@ def baue(katalog, karten_datei, orte=None, sprache='de', art='aufgaben'):
             **strukturfelder(record, sprache, art, aufloesen),
         })
 
+    if art == 'aufgaben':
+        _ergaenze_katalogdaten(quests, katalog, sprache)
+
     print('%d quests, %d of them without a recorded target (no dot)' %
           (len(quests), ohne_ziel))
     print('%d single objectives, %d maps in the index; %d on a map missing from it'
           % (ziele, len(karten), verloren))
     return quests, karten
+
+
+def _lokalisiert(wert, sprache):
+    if isinstance(wert, dict):
+        return str(wert.get(sprache) or wert.get('en') or wert.get('de') or '')
+    return str(wert or '')
+
+
+def _task_objektive(roh, sprache):
+    """Localized objective descriptions from the task's objectives block."""
+    texte = []
+
+    def sammeln(knoten):
+        if isinstance(knoten, dict):
+            for schluessel, wert in knoten.items():
+                if schluessel == 'Quest_ObjectiveDescription' and isinstance(wert, dict):
+                    text = (wert.get('texts') or {}).get(sprache) or wert.get('value') or ''
+                    text = clean(str(text), '', sprache)
+                    if text and text not in texte:
+                        texte.append(text)
+                else:
+                    sammeln(wert)
+        elif isinstance(knoten, list):
+            for wert in knoten:
+                sammeln(wert)
+
+    sammeln(roh or [])
+    return texte
+
+
+def _ergaenze_katalogdaten(quests, katalog, sprache):
+    """Attach mission and task facts from the neutral catalogue.
+
+    These are views on records the quest catalogue already owns; no new entity
+    or list is created. Hidden mission records stay out, and task records only
+    reach quests that have a published page.
+    """
+    by_id = {quest['i']: quest for quest in quests}
+    missions = json.loads((Path(katalog) / 'missions.json').read_text(encoding='utf-8')) \
+        if (Path(katalog) / 'missions.json').is_file() else {}
+    for mission in (missions.get('missions') or {}).values():
+        if mission.get('hidden'):
+            continue
+        quest = by_id.get(str(mission.get('quest') or ''))
+        if not quest:
+            continue
+        facts = {'id': mission.get('id')}
+        description = _lokalisiert(mission.get('description'), sprache)
+        if description:
+            facts['description'] = clean(description, '', sprache)
+        for key in ('levels', 'group_sizes', 'difficulty_tiers'):
+            if mission.get(key):
+                facts[key] = list(mission[key])
+        if mission.get('max_players') is not None:
+            facts['max_players'] = mission['max_players']
+        if mission.get('delving_eligible') is True:
+            facts['delving_eligible'] = True
+        if mission.get('repeatable') is True:
+            facts['repeatable'] = True
+        if mission.get('daily_reset') is True:
+            facts['daily_reset'] = True
+        if mission.get('requires'):
+            facts['requires'] = dict(mission['requires'])
+        loot = []
+        for row in mission.get('loot') or []:
+            item = str(row.get('item') or '')
+            name = _lokalisiert(row.get('name'), sprache)
+            if not item or not name:
+                continue
+            entry = {'item': item, 'name': clean(name, '', sprache)}
+            if row.get('probability') is not None:
+                entry['probability'] = row['probability']
+            loot.append(entry)
+        if loot:
+            facts['loot'] = loot
+        quest['mission'] = facts
+
+    tasks = json.loads((Path(katalog) / 'tasks.json').read_text(encoding='utf-8')) \
+        if (Path(katalog) / 'tasks.json').is_file() else {}
+    task_rows = tasks.get('tasks') or []
+    if isinstance(task_rows, dict):
+        task_rows = task_rows.values()
+    for task in task_rows:
+        quest = by_id.get(str(task.get('id') or ''))
+        if not quest:
+            continue
+        facts = {}
+        hand_in = []
+        for row in task.get('hand_in') or []:
+            ident = str(row.get('id') or '')
+            name = _lokalisiert(row.get('name'), sprache)
+            if not ident:
+                continue
+            entry = {'id': ident, 'count': row.get('count') or 0,
+                     'name': clean(name, '', sprache) if name else ident}
+            hand_in.append(entry)
+        if hand_in:
+            facts['hand_in'] = hand_in
+        faction = task.get('faction')
+        if isinstance(faction, dict) and faction.get('id') is not None:
+            ruf = {'id': '%08X' % int(faction['id'])}
+            if faction.get('tier') is not None:
+                ruf['tier'] = faction['tier']
+            name = _lokalisiert(faction.get('name'), sprache)
+            if name:
+                ruf['name'] = clean(name, '', sprache)
+            facts['faction'] = ruf
+        if task.get('max_times') is not None:
+            facts['max_times'] = task['max_times']
+        if task.get('level') is not None:
+            facts['level'] = task['level']
+        objectives = _task_objektive(task.get('objectives'), sprache)
+        if objectives:
+            facts['objectives'] = objectives
+        if facts:
+            quest['task'] = facts
 
 
 def innenkarten_anmelden(karten):

@@ -73,7 +73,8 @@ function finder(imported) {
 		{i:'RUN00001',n:'Läuft',r:'Eriador',z:'Breeland',l:5},
 		{i:'OPEN0001',n:'Offen',r:'Eriador',z:'Breeland',l:5},
 		{i:'GREAT001',n:'Aufgabe am Großen Fluss',r:'Rohan',z:'Der Große Fluss',l:75},
-		{i:'EAST0001',n:'Aufgabe in der Steppe',r:'Rohan',z:'Die Steppe',l:75}
+		{i:'EAST0001',n:'Aufgabe in der Steppe',r:'Rohan',z:'Die Steppe',l:75},
+		{i:'TOPIC001',n:'Brettaufgabe ohne Abschnitt',topic:'task',cid:112,r:'Eriador',z:'Breeland',l:5}
 	];
 	window.MQL_KARTEN_AUFGABENFILTER.mount(root, quests, () => {});
 	return { config: captured.config, adapter: captured.adapter, reads: () => reads, reloads: () => reloads,
@@ -114,6 +115,8 @@ assert.equal(unimported.adapter.matches(rows[0], Object.assign(state({}), {q:'KL
 	'search remains case-insensitive with the prepared search index');
 assert.equal(unimported.adapter.matches(rows[1], state({origin:['category:210']})), true);
 assert.equal(unimported.adapter.matches(rows[2], state({topic:['board']})), true);
+assert.equal(unimported.adapter.matches(rows[8], state({topic:['board']})), true,
+	'task-board recognition must also work for tasks without the old section label');
 assert.equal(unimported.adapter.matches(rows[2], state({topic:['board'],origin:['category:210']})), false);
 assert.equal(unimported.adapter.matches(rows[5], state({status:'open'})), false,
 	'no imported progress must not classify every quest as open');

@@ -75,8 +75,10 @@ def task_rows(records, pages, other_deed=()):
             flags.append('gr1')
         elif row.get('gr') == 2:
             flags.append('gr2')
-        # Task-board quests carry the client's "Task" category in every language.
-        if str(row.get('a') or '') in TASK_LABELS:
+        # Task-board quests carry the client's "Task" category in every language;
+        # the neutral catalogue also marks them with topic=task.
+        if str(row.get('a') or '') in TASK_LABELS or row.get('topic') == 'task' \
+                or row.get('cid') == 112:
             flags.append('tb')
         result[ident] = {
             'id': ident, 'name': row['n'],

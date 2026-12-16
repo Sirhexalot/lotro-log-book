@@ -79,6 +79,7 @@ and where the implementation deliberately differs from the proposal.
 | 3 Chest evidence | done, narrower | `instance_chests` group in `_item_group.twig` | Only the 172 verified instance chests; no five-chest threshold rule, no chest page |
 | 4 Reverse navigation | done | `title.twig` (sources by quests and deeds), `virtue.twig` (sources), `recipe.twig` (ingredients, results), item page "Hergestellt durch" | A target without a page keeps its name and gets no link |
 | 5 Instance fields and clusters | done | `tools/build_instanzen.py`, `php/src/Instances.php` (duration fact and range filter), `php/templates/instances/detail.twig` (cluster, siblings) | `part_of` is not used as a second hierarchy; cluster and group come from the builder's own fields |
+| 7 Missions, encounter facts, tasks, warbands, reputation bonuses | done, local | `build_daten.py`, `tools/build_instanzen.py`, `tools/build_fraktionen.py`, `tools/kampfgruppen.py`, `tools/php_viewmodel.py`, existing quest/deed/faction/instance templates | Facts stay on existing entity pages; no new entity list or URL; hidden/template records stay out |
 | 6 Class and level filters | done, not yet published | Item search groups "Spielerklasse" (12) and "Monster-Play" (7), minimum-level range; payload from `tools/build_gegenstandssuche.py` | Monster Play sits in its own filter group beside the player classes |
 
 The published site still lacks block 6; it arrives with the next upload. The

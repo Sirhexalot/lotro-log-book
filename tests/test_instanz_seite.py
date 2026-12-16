@@ -118,6 +118,30 @@ class InstanzSeiteTest(unittest.TestCase):
         html = self.render('/de/instanz/%s/' % INSTANZ)
         self.assertNotIn('Weitere Instanzen dieser Gruppe', html)
 
+    def test_encounter_facts_render_as_linked_quests(self):
+        for lang in ('de', 'en', 'fr'):
+            ordner = self.tmp / lang
+            ordner.mkdir(parents=True, exist_ok=True)
+            page = seite([])
+            page['instances'][INSTANZ]['encounter'] = {
+                'epic_quest': {'name': 'Kapitel', 'text': 'Kapitel',
+                               'url': '/de/aufgabe/70000001/'},
+                'weekly_instances': [{'name': 'Wöchentliche Instanz',
+                                      'text': 'Wöchentliche Instanz',
+                                      'url': '/de/aufgabe/70000002/'}],
+                'random_quests': [{'name': 'Zufällige Aufgabe',
+                                   'text': 'Zufällige Aufgabe',
+                                   'url': '/de/aufgabe/70000003/'}],
+            }
+            (ordner / 'instance-details.json').write_text(
+                json.dumps(page, ensure_ascii=False), encoding='utf-8')
+        html = self.render('/de/instanz/%s/' % INSTANZ)
+        self.assertIn('Epische Aufgabe', html)
+        self.assertIn('Wöchentliche Instanz', html)
+        self.assertIn('Zufällige Aufgaben', html)
+        self.assertIn('href="/de/aufgabe/70000002/"', html)
+        self.assertIn('href="/de/aufgabe/70000003/"', html)
+
 
 if __name__ == '__main__':
     unittest.main()

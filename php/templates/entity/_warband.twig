@@ -1,0 +1,14 @@
+{% import 'components/fakten.twig' as fakten %}
+{# Kampfgruppen-Profil auf Aufgaben- und Tatseiten. Die Liste bleibt eine
+   gewöhnliche Katalogliste; hier stehen die Angaben der kuratierten Familie. #}
+{% if warband_profile|default(null) %}
+<section class="katalog-abschnitt llb-flaeche" id="kampfgruppe">
+    <h2>{{ warband_profile.title|default(t('word.warband')) }}</h2>
+    {% if warband_profile.description %}<p class="katalog-text">{{ warband_profile.description }}</p>{% endif %}
+    {% if warband_profile.facts %}{{ fakten.liste(warband_profile.facts) }}{% endif %}
+    {% if warband_profile.loot %}
+    <h3>{{ warband_profile.loot_label }}</h3>
+    <ul class="katalog-loot">{% for item in warband_profile.loot %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% if item.count and item.count > 1 %} ×{{ item.count }}{% endif %}{% if item.choice %} · {{ t('word.choice') }}{% endif %}</li>{% endfor %}</ul>
+    {% endif %}
+</section>
+{% endif %}

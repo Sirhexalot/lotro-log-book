@@ -111,6 +111,12 @@ on the current geographic node, plus already selected topics. Labels come from
 - Deeds keep their reward filter and have no topic group. The epic special
   view (`?gebiet=Epische Geschichte`) renders its own tree and ignores the map
   topic filter, so a previously selected map topic never empties the epic view.
+- Task-board recognition (16.12.2026): the finder and overview accept the
+  neutral `topic=task` (category 112) as well as the old localised `a`
+  section label, so all 540 visible tasks are reachable under
+  **Aufgabenbrett**. The task facts from `tasks.json` are shown on the same
+  quest pages; no separate task-board list exists (see
+  [catalogue enrichment](datenanreicherung.md)).
 
 ## Deed type filter
 

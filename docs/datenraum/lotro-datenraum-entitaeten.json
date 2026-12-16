@@ -155,6 +155,18 @@
             "bedingung": "mindestens eine Relation vorhanden"
           },
           {
+            "id": "mission_task_warband",
+            "titel": "Mission, Aufgabenbrett und Kampfgruppe",
+            "komponente": "entity/_warband.twig + components/fakten.twig",
+            "quelle": [
+              "mission",
+              "task",
+              "warband_profile"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "mission, task oder warband_profile vorhanden"
+          },
+          {
             "id": "brotkrumen",
             "titel": "Seitenpfad mit Kartenpfad",
             "komponente": "php/src/Shell.php (crumbs)",
@@ -295,6 +307,17 @@
             ],
             "status": "umgesetzt",
             "bedingung": "mindestens eine Gruppe vorhanden"
+          },
+          {
+            "id": "kampfgruppe",
+            "titel": "Kampfgruppe und gezählte Aufgaben",
+            "komponente": "entity/_warband.twig + components/fakten.twig",
+            "quelle": [
+              "warband_profile",
+              "warband_quests"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "warband_profile oder warband_quests vorhanden"
           },
           {
             "id": "brotkrumen",
@@ -1561,6 +1584,16 @@
             ],
             "status": "umgesetzt",
             "bedingung": "belegt"
+          },
+          {
+            "id": "begegnung",
+            "titel": "Encounter-Aufgaben (wöchentlich, zufällig, episch)",
+            "komponente": "components/fakten.twig",
+            "quelle": [
+              "encounter"
+            ],
+            "status": "umgesetzt",
+            "bedingung": "encounter vorhanden"
           },
           {
             "id": "zurueck",

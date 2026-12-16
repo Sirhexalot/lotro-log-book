@@ -29,6 +29,21 @@
 {% set has_requirements = page.requirements.level or page.requirements.all or page.requirements.one or page.requirements.extra %}
 {% set introductory_sections %}
 {% if page.description %}<section class="katalog-abschnitt llb-flaeche"><h2>{{ t('word.description') }}</h2><p class="katalog-text">{{ page.description }}</p></section>{% endif %}
+{% if page.mission|default(null) %}
+<section class="katalog-abschnitt llb-flaeche" id="mission">
+<h2>{{ t('detail.mission_title') }}</h2>
+{% if page.mission.description %}<p class="katalog-text">{{ page.mission.description }}</p>{% endif %}
+{{ fakten.liste(page.mission.facts) }}
+{% if page.mission.loot %}<h3>{{ page.mission.loot_label }}</h3><ul class="katalog-loot">{% for item in page.mission.loot %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}{% if item.probability %} · {{ item.probability }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+{% if page.task|default(null) %}
+<section class="katalog-abschnitt llb-flaeche" id="aufgabenbrett">
+<h2>{{ t('detail.task_title') }}</h2>
+{% if page.task.objectives %}<h3>{{ t('detail.objectives') }}</h3>{% if page.task.objectives|length == 1 %}<p class="katalog-text">{{ page.task.objectives[0] }}</p>{% else %}<ul>{% for line in page.task.objectives %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}{% endif %}
+{{ fakten.liste(page.task.facts) }}
+</section>
+{% endif %}
 {% if herkunft_rows or has_requirements %}
 <section class="quest-herkunft llb-flaeche" aria-labelledby="quest-herkunft">
 <h2 id="quest-herkunft">{{ t('section.where_from') }}</h2>
@@ -50,6 +65,7 @@
 {{ ziele.ziele(t('word.objectives'), page.steps) }}
 {% endset %}
 {{ include('entity/_detail_grid.twig') }}
+{% include 'entity/_warband.twig' with {'warband_profile': page.warband_profile|default(null)} only %}
 
 {% set weitere_label = {de: 'Weitere Aufgabenbezüge', en: 'Other quest connections', fr: 'Autres liens entre quêtes'}[lang] %}
 {% set bezug_tabs = [] %}
