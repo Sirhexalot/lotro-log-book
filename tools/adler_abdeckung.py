@@ -17,10 +17,17 @@ map ID is only resolved when it points to exactly one such area:
 * uniquely covered: the same key in all three areatree files as a level-2 node
   with the same parent zone, the same label (whitespace-normalised) and the
   same client IDs;
-* map IDs: a level-2 areatree node with an exact map link wins (so the game
-  map for Bree is Bree, not one of the other Bree-land areas sharing its map
-  ID); without such a node an Adler map ID counts only when one covered area
-  owns it. Shared overview maps and event maps stay unresolved.
+* map IDs: a covered level-2 areatree node with an exact map link wins (so the
+  game map for Bree is Bree, not one of the other Bree-land areas sharing its
+  map ID). Without one exact covered node, the covered areas directly mapped
+  to it in the Adler export are candidates (e.g. The Shire map -> its covered
+  areas; Bruchtal -> Delossad/Rivendell Valley; a level-1 zone map without
+  direct owners falls back to covered level-2 children of that zone). The
+  representative is the candidate with the most evidenced quest/deed entries
+  in the Adler export (`evidence.quest_deed_entries`), ties broken by area key
+  (stable, no random pick). Region overview maps (tier 1 in the game map
+  list) and event/interior/instance maps without a covered outdoor candidate
+  stay without a link; single Adler map owners keep the old `unique` rule.
 
     python3 tools/adler_abdeckung.py               Dateien schreiben + Bericht
     python3 tools/adler_abdeckung.py --pruefen     nur prüfen (Exit 1 bei Drift)
@@ -46,16 +53,28 @@ def _norm(text) -> str:
     return re.sub(r'\s+', ' ', str(text or '').replace('\xa0', ' ')).strip()
 
 
-def _js_obj(path: Path, variable: str) -> dict:
+def _js_obj(path: Path, variable: str):
     text = path.read_text(encoding='utf-8')
     mark = 'window.' + variable
     start = text.index(mark)
-    body = text[start:].split('=', 1)[1].strip().rstrip(';')
-    return json.loads(body)
+    body = text[start:].split('=', 1)[1].lstrip()
+    wert, _ende = json.JSONDecoder().raw_decode(body)
+    return wert
 
 
 def _areatree(web: Path, lang: str) -> dict:
     return _js_obj(web / ('areatree-%s.js' % lang), 'MQL_AREATREE')
+
+
+def _maps_meta(web: Path) -> dict[str, dict]:
+    """Game map metadata (tier/name) when the generated map list is present."""
+    try:
+        rows = _js_obj(web / 'karten-start-de.js', 'MQL_KARTEN')
+    except (OSError, ValueError, json.JSONDecodeError):
+        return {}
+    if not isinstance(rows, list):
+        return {}
+    return {str(row['idx']): row for row in rows if isinstance(row, dict) and row.get('idx') is not None}
 
 
 def _complete(area: dict) -> bool:
@@ -88,6 +107,7 @@ def erzeuge(quelle: Path = QUELLE, web: Path = WEB) -> dict:
     source = json.loads(quelle.read_text(encoding='utf-8'))
     trees = {lang: _areatree(web, lang) for lang in LANGS}
     nodes = {lang: trees[lang].get('nodes') or {} for lang in LANGS}
+    maps_meta = _maps_meta(web)
 
     event_keys = set()
     for zone in trees['de'].get('excluded_zones') or []:
@@ -97,8 +117,10 @@ def erzeuge(quelle: Path = QUELLE, web: Path = WEB) -> dict:
     regions_checked = len(source.get('regions') or [])
     zones_checked = 0
     areas_checked = 0
-    gaps = {'event': [], 'incomplete': [], 'ambiguous': [], 'maps_ambiguous': {}}
+    gaps = {'event': [], 'incomplete': [], 'ambiguous': [], 'maps_ambiguous': {},
+            'maps_level_unresolved': []}
     covered: dict[str, dict] = {}
+    evidence: dict[str, int | None] = {}
 
     for region in source.get('regions') or []:
         region_key = region.get('key') or ''
@@ -132,59 +154,89 @@ def erzeuge(quelle: Path = QUELLE, web: Path = WEB) -> dict:
                     'zone': zone_key,
                     'map': str(area.get('map_id')),
                 }
+                entry_evidence = (area.get('evidence') or {}).get('quest_deed_entries') \
+                    if isinstance(area.get('evidence'), dict) else None
+                evidence[key] = entry_evidence if isinstance(entry_evidence, int) else None
 
     # Which level-2 areatree nodes name a game map exactly?
     exact_nodes: dict[str, dict[str, set]] = {lang: defaultdict(set) for lang in LANGS}
-    all_level2_maps: dict[str, set] = defaultdict(set)
+    level_map_nodes: dict[str, set] = defaultdict(set)
     for lang in LANGS:
         for key, node in nodes[lang].items():
-            if not isinstance(node, dict) or node.get('level') != 2:
+            if not isinstance(node, dict) or node.get('level') not in (1, 2):
                 continue
             maps = set()
             if node.get('map') is not None:
                 maps.add(str(node['map']))
-            for map_id in node.get('maps') or []:
-                maps.add(str(map_id))
+            for other in node.get('maps') or []:
+                maps.add(str(other))
             for map_id in maps:
-                exact_nodes[lang][map_id].add(key)
-                all_level2_maps[map_id].add(key)
+                level_map_nodes[map_id].add(key)
+                if node.get('level') == 2:
+                    exact_nodes[lang][map_id].add(key)
 
     by_adler_map: dict[str, list[str]] = defaultdict(list)
+    zone_children: dict[str, set] = defaultdict(set)
     for key, row in covered.items():
         by_adler_map[row['map']].append(key)
+        zone_children[row['zone']].add(key)
+
+    def rang(key: str) -> tuple[int, str]:
+        """Deterministic representative: most evidenced entries, then key."""
+        wert = evidence.get(key)
+        return (-(wert if isinstance(wert, int) else -1), key)
+
+    def waehle(kandidaten) -> str | None:
+        liste = sorted(set(kandidaten), key=rang)
+        return liste[0] if liste else None
+
+    def als_vertretung(map_id: str, key: str, art: str) -> dict:
+        info = covered[key]
+        return {
+            'region': info['region'],
+            'area': info['area'],
+            'key': key,
+            'source': art,
+        }
 
     maps: dict[str, dict] = {}
-    all_map_ids = sorted(set(exact_nodes['de']) | set(by_adler_map) | set(all_level2_maps))
+    all_map_ids = sorted(set(exact_nodes['de']) | set(by_adler_map) | set(level_map_nodes))
     for map_id in all_map_ids:
-        exact_sets = [exact_nodes[lang].get(map_id, set()) for lang in LANGS]
-        exact = set().union(*exact_sets)
+        exact = set().union(*(exact_nodes[lang].get(map_id, set()) for lang in LANGS))
         if exact:
-            if len(exact) == 1:
-                key = next(iter(exact))
-                if key in covered:
-                    info = covered[key]
-                    maps[map_id] = {
-                        'region': info['region'],
-                        'area': info['area'],
-                        'key': key,
-                        'source': 'areatree',
-                    }
-                    continue
-            # Several level-2 nodes claim this map (or the single one is not
-            # covered): ambiguous, never fall back to a different area by map.
+            covered_exact = [key for key in exact if key in covered]
+            if covered_exact:
+                maps[map_id] = als_vertretung(map_id, waehle(covered_exact), 'exact-level2')
+                continue
+            # Exact level-2 nodes exist but none is covered: do not guess a
+            # different area by map.
             gaps['maps_ambiguous'][map_id] = sorted(exact)
             continue
-        adler = sorted(by_adler_map.get(map_id) or [])
-        if len(adler) == 1:
-            info = covered[adler[0]]
-            maps[map_id] = {
-                'region': info['region'],
-                'area': info['area'],
-                'key': adler[0],
-                'source': 'unique',
-            }
-        elif len(adler) > 1:
-            gaps['maps_ambiguous'][map_id] = adler
+
+        direct = [key for key in by_adler_map.get(map_id, []) if key in covered]
+        meta = maps_meta.get(map_id)
+        tier = meta.get('tier') if isinstance(meta, dict) else None
+        if direct:
+            if isinstance(tier, int) and tier <= 1:
+                # A region overview drawing is no landscape detail map.
+                gaps['maps_ambiguous'][map_id] = sorted(set(direct), key=rang)
+                continue
+            art = 'unique' if len(direct) == 1 else 'adler-map'
+            maps[map_id] = als_vertretung(map_id, waehle(direct), art)
+            continue
+
+        if map_id in level_map_nodes:
+            zones = [key for key in level_map_nodes.get(map_id, set())
+                     if nodes['de'].get(key, {}).get('level') == 1]
+            descendants = set()
+            for zone_key in zones:
+                descendants |= zone_children.get(zone_key, set())
+            if descendants:
+                maps[map_id] = als_vertretung(
+                    map_id, waehle(descendants), 'zone-descendant')
+                continue
+            gaps['maps_level_unresolved'].append(map_id)
+            continue
 
     # Keep the document deterministic and small.
     areas_out = {key: covered[key] for key in sorted(covered)}
@@ -202,6 +254,13 @@ def erzeuge(quelle: Path = QUELLE, web: Path = WEB) -> dict:
             'areas_incomplete': len(gaps['incomplete']),
             'areas_ambiguous': len(gaps['ambiguous']),
             'maps': len(maps_out),
+            'maps_by_source': dict(sorted(
+                ((source, sum(1 for row in maps_out.values() if row['source'] == source))
+                 for source in {row['source'] for row in maps_out.values()}),
+                key=lambda pair: pair[0])),
+            'level_maps_checked': len(level_map_nodes),
+            'level_maps_resolved': sum(1 for map_id in level_map_nodes if map_id in maps_out),
+            'level_maps_unresolved': len(gaps['maps_level_unresolved']),
             'maps_ambiguous': len(gaps['maps_ambiguous']),
         },
         'areas': areas_out,
@@ -212,6 +271,7 @@ def erzeuge(quelle: Path = QUELLE, web: Path = WEB) -> dict:
             'ambiguous': sorted(gaps['ambiguous']),
             'maps_ambiguous': {key: gaps['maps_ambiguous'][key]
                                for key in sorted(gaps['maps_ambiguous'])},
+            'maps_level_unresolved': sorted(gaps['maps_level_unresolved']),
         },
     }
 
@@ -233,7 +293,9 @@ def bericht(doc: dict) -> str:
             c['regions'], c['zones'], c['areas_checked']),
         '  abgedeckt: %d | Event: %d | unvollständig: %d | mehrdeutig: %d' % (
             c['areas_covered'], c['areas_event'], c['areas_incomplete'], c['areas_ambiguous']),
-        '  Karten-IDs eindeutig: %d | mehrdeutig: %d' % (c['maps'], c['maps_ambiguous']),
+        '  Karten-IDs aufgelöst: %d %s | Level-1/2-Karten: %d/%d | Level-Lücken: %d | mehrdeutig außerhalb: %d' % (
+            c['maps'], c['maps_by_source'], c['level_maps_resolved'],
+            c['level_maps_checked'], c['level_maps_unresolved'], c['maps_ambiguous']),
     ]
     if doc['gaps']['incomplete']:
         zeilen.append('  Lücken unvollständig: ' + ', '.join(doc['gaps']['incomplete']))
@@ -241,6 +303,9 @@ def bericht(doc: dict) -> str:
         zeilen.append('  Lücken mehrdeutig: ' + ', '.join(doc['gaps']['ambiguous']))
     if doc['gaps']['event']:
         zeilen.append('  Event (ausgeschlossen): ' + ', '.join(doc['gaps']['event']))
+    if doc['gaps']['maps_level_unresolved']:
+        zeilen.append('  Lücken Level-1/2-Karten ohne abgedeckte Area: '
+                      + ', '.join(doc['gaps']['maps_level_unresolved']))
     if doc['gaps']['maps_ambiguous']:
         zeilen.append('  Lücken mehrdeutige/Übersichts-Karten-IDs: '
                       + ', '.join(doc['gaps']['maps_ambiguous']))

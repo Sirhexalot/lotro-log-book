@@ -66,8 +66,12 @@ for (const paar of [[null, 'area:Bree-land:Bree'], ['region:Eriador', undefined]
 // Coverage lookups pass only the stored region and area.
 assert.equal(aktiv.linkFuerKarte(268437716),
 	VIEWER + '?region=region%3AEriador&area=area%3ABree-land%3ABree');
-assert.equal(aktiv.linkFuerKarte('268437713'), null, 'ambiguous Bruchtal map');
+assert.equal(aktiv.linkFuerKarte('268437713'),
+	VIEWER + '?region=region%3AEriador&area=area%3AThe%20Trollshaws%3ARivendell%20Valley');
+assert.equal(aktiv.linkFuerKarte('268437678'),
+	VIEWER + '?region=region%3AEriador&area=area%3AThe%20Shire%3AThe%20Hill');
 assert.equal(aktiv.linkFuerKarte('268445611'), null, 'event map excluded');
+assert.equal(aktiv.linkFuerKarte('268437557'), null, 'Eriador overview map excluded');
 assert.equal(aktiv.linkFuerArea('area:The Trollshaws:Rivendell Valley'),
 	VIEWER + '?region=region%3AEriador&area=area%3AThe%20Trollshaws%3ARivendell%20Valley');
 assert.equal(aktiv.linkFuerArea('area:Rohan - Eastemnet:Dwergfant'), null);

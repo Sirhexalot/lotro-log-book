@@ -108,6 +108,12 @@ async function adlerZustand(page) {
 		assert.ok(!publicStart.includes('start-adler') && !publicStart.includes('127.0.0.1:8946'),
 			'public start page must not show the local Adler feature');
 
+		/* The local terrain cache is linked for the preview. */
+		const terrainAntwort = await fetch(base + '/gelaende/manifest.json');
+		assert.equal(terrainAntwort.status, 200, 'local terrain manifest must answer 200');
+		const terrainManifest = await terrainAntwort.json();
+		assert.match(String(terrainManifest.version || ''), /^[a-f0-9]{12}$/);
+
 		/* Viewer and local preview both answer. */
 		for (const [regionKey, areaKey] of [['region:Eriador', 'area:Bree-land:Bree']]) {
 			const antwort = await fetch(viewerBase + '?region=' + encodeURIComponent(regionKey)
@@ -188,7 +194,7 @@ async function adlerZustand(page) {
 			await context.close();
 		}
 
-		/* Main map: third link, themes, languages and resolution. */
+		/* Main map with the real terrain manifest: third link, themes, languages. */
 		for (const lang of ['de', 'en', 'fr']) {
 			for (const theme of (lang === 'de' ? ['dark', 'light'] : ['dark'])) {
 				const context = await kontext(browser, 1280, 900, theme);
@@ -197,6 +203,10 @@ async function adlerZustand(page) {
 				page.on('pageerror', (e) => fehler.push(e.message));
 				await page.goto(`${base}/${lang}/${ROUTES[lang].map}/?vorkarte=268437716`, { waitUntil: 'domcontentloaded' });
 				await karteBereit(page, 268437716);
+				await page.waitForFunction(() => {
+					const g = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+					return g && !g.hidden && !g.disabled;
+				});
 				const zustand = await adlerZustand(page);
 				assert.equal(zustand.hidden, false, lang + ': Bree map link visible');
 				assert.notEqual(zustand.display, 'none');
@@ -204,8 +214,7 @@ async function adlerZustand(page) {
 				assert.equal(zustand.rel, 'noopener');
 				assert.equal(zustand.text, '3D');
 				assert.ok((await page.locator('#adler-link').getAttribute('aria-label') || '').includes(texts[lang].action));
-				// The two old map buttons stay visible even without /gelaende/manifest.json:
-				// game map active, terrain visible and disabled with its hint.
+				// All three controls stay visible on one desktop row with terrain data.
 				const alteKnoepfe = await page.evaluate(() => {
 					const box = (el) => {
 						const rect = el.getBoundingClientRect();
@@ -224,10 +233,9 @@ async function adlerZustand(page) {
 				assert.equal(alteKnoepfe.groupHidden, false, lang + ': map view group stays visible');
 				assert.equal(alteKnoepfe.gelaende.hidden, false, lang + ': Gelände stays visible');
 				assert.notEqual(alteKnoepfe.gelaende.display, 'none');
-				assert.equal(alteKnoepfe.gelaende.disabled, true, lang + ': Gelände disabled without manifest');
-				assert.ok(alteKnoepfe.gelaende.title.length > 0, lang + ': Gelände carries a hint');
-				assert.ok(alteKnoepfe.gelaende.aria.includes(alteKnoepfe.gelaende.title),
-					lang + ': Gelände aria-label repeats the hint');
+				assert.equal(alteKnoepfe.gelaende.disabled, false, lang + ': Gelände usable with manifest');
+				assert.equal(alteKnoepfe.gelaende.title, '', lang + ': no disabled hint with manifest');
+				assert.equal(alteKnoepfe.gelaende.aria, '', lang + ': no disabled aria-label with manifest');
 				assert.equal(alteKnoepfe.spielkarte.hidden, false, lang + ': Spielkarte stays visible');
 				assert.notEqual(alteKnoepfe.spielkarte.display, 'none');
 				assert.equal(alteKnoepfe.spielkarte.disabled, false);
@@ -249,7 +257,49 @@ async function adlerZustand(page) {
 			}
 		}
 
-		/* Mobile: hidden below 1000px, no horizontal overflow. */
+		/* Without the manifest (explicit 404) both old buttons stay visible:
+		   game map active, terrain visibly disabled with its localized hint. */
+		for (const lang of ['de', 'en', 'fr']) {
+			const context = await kontext(browser, 1280, 900, 'dark');
+			await context.route('**/gelaende/manifest.json', (route) =>
+				route.fulfill({ status: 404, contentType: 'text/plain', body: '' }));
+			const page = await context.newPage();
+			await page.goto(`${base}/${lang}/${ROUTES[lang].map}/?vorkarte=268437716`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437716);
+			const zustand = await adlerZustand(page);
+			assert.equal(zustand.hidden, false, lang + ': fallback keeps the 3D link');
+			const alte = await page.evaluate(() => {
+				const g = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+				const k = document.querySelector('#kartenansicht [data-kartenansicht="karte"]');
+				const box = (el) => {
+					const r = el.getBoundingClientRect();
+					return { hidden: el.hidden, display: getComputedStyle(el).display,
+						disabled: el.disabled, pressed: el.getAttribute('aria-pressed'),
+						title: el.title, aria: el.getAttribute('aria-label') || '',
+						top: Math.round(r.top), height: Math.round(r.height) };
+				};
+				return { groupHidden: document.getElementById('kartenansicht').hidden,
+					gelaende: box(g), spielkarte: box(k), adler: box(document.getElementById('adler-link')) };
+			});
+			assert.equal(alte.groupHidden, false, lang + ': group visible without manifest');
+			assert.equal(alte.gelaende.hidden, false, lang + ': Gelände visible without manifest');
+			assert.notEqual(alte.gelaende.display, 'none');
+			assert.equal(alte.gelaende.disabled, true, lang + ': Gelände disabled without manifest');
+			assert.ok(alte.gelaende.title.length > 0, lang + ': Gelände hint present');
+			assert.ok(alte.gelaende.aria.includes(alte.gelaende.title), lang + ': aria repeats hint');
+			assert.equal(alte.spielkarte.hidden, false, lang + ': Spielkarte visible without manifest');
+			assert.notEqual(alte.spielkarte.display, 'none');
+			assert.equal(alte.spielkarte.disabled, false);
+			assert.equal(alte.spielkarte.pressed, 'true', lang + ': game map active without manifest');
+			assert.equal(new Set([alte.gelaende.top, alte.spielkarte.top, alte.adler.top]).size, 1,
+				lang + ': fallback group stays on one row');
+			if (lang === 'de') {
+				await page.screenshot({ path: path.join(screens, 'karte-bree-ohne-terrain.png') });
+			}
+			await context.close();
+		}
+
+		/* Mobile: 3D hidden below 1000px, both old buttons visible. */
 		{
 			const context = await kontext(browser, 390, 844, 'dark');
 			const page = await context.newPage();
@@ -349,6 +399,91 @@ async function adlerZustand(page) {
 			await context.close();
 		}
 
+		/* Real terrain cache: Gelände active and tiles loaded on Auenland and Bree. */
+		{
+			const context = await kontext(browser, 1280, 900, 'dark');
+			const page = await context.newPage();
+			const tileFehler = [];
+			page.on('response', (response) => {
+				if (response.url().includes('/gelaende/') && response.status() >= 400) {
+					tileFehler.push(response.status() + ' ' + response.url());
+				}
+			});
+			await page.goto(`${base}/de/karte/?vorkarte=268437678`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437678);
+			await page.waitForFunction(() => {
+				const g = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+				return g && !g.hidden && !g.disabled;
+			});
+			const shireLink = await adlerZustand(page);
+			assert.equal(shireLink.hidden, false);
+			assert.equal(decodeViewer(shireLink.href).searchParams.get('area'), 'area:The Shire:The Hill');
+			const gruppe = await page.evaluate(() => {
+				const kids = [...document.querySelectorAll('#kartenansicht > :not([hidden])')].map((el) => {
+					const rect = el.getBoundingClientRect();
+					return { text: el.textContent.trim(), top: Math.round(rect.top),
+						height: Math.round(rect.height), display: getComputedStyle(el).display };
+				});
+				return { kids, overflow: document.documentElement.scrollWidth > innerWidth };
+			});
+			assert.deepEqual(gruppe.kids.map((k) => k.text), ['Gelände', 'Spielkarte', '3D']);
+			assert.equal(new Set(gruppe.kids.map((k) => k.top)).size, 1, 'Auenland group one row');
+			assert.equal(new Set(gruppe.kids.map((k) => k.height)).size, 1, 'Auenland group one height');
+			assert.equal(gruppe.overflow, false);
+
+			await page.locator('#kartenansicht [data-kartenansicht="gelaende"]').click();
+			await page.waitForFunction(() => {
+				const g = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+				return g.getAttribute('aria-pressed') === 'true'
+					&& document.getElementById('welt').dataset.kartenansicht === 'gelaende';
+			}, null, { timeout: 20000 });
+			await page.waitForFunction(() => {
+				const imgs = [...document.querySelectorAll('.gelaende-kacheln img')];
+				return imgs.length > 0 && imgs.some((img) => img.complete && img.naturalWidth > 0);
+			}, null, { timeout: 20000 });
+			await page.waitForTimeout(500);
+			const tile = await page.evaluate(() => {
+				const imgs = [...document.querySelectorAll('.gelaende-kacheln img')];
+				return { count: imgs.length, loaded: imgs.filter((img) => img.complete && img.naturalWidth > 0).length };
+			});
+			assert.ok(tile.loaded > 0, 'Auenland terrain tiles load');
+			assert.deepEqual(tileFehler, [], 'no terrain tile errors');
+			await page.screenshot({ path: path.join(screens, 'karte-aueland-gelaende.png') });
+
+			await page.locator('#kartenansicht [data-kartenansicht="karte"]').click();
+			await page.waitForFunction(() => {
+				const k = document.querySelector('#kartenansicht [data-kartenansicht="karte"]');
+				return k.getAttribute('aria-pressed') === 'true'
+					&& document.getElementById('welt').dataset.kartenansicht === 'karte';
+			}, null, { timeout: 20000 });
+
+			await page.goto(`${base}/de/karte/?vorkarte=268437716`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437716);
+			await page.waitForFunction(() => {
+				const g = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+				return g && !g.hidden && !g.disabled;
+			});
+			await page.locator('#kartenansicht [data-kartenansicht="gelaende"]').click();
+			await page.waitForFunction(() => {
+				const g = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+				return g.getAttribute('aria-pressed') === 'true'
+					&& document.getElementById('welt').dataset.kartenansicht === 'gelaende';
+			}, null, { timeout: 20000 });
+			await page.waitForFunction(() => {
+				const imgs = [...document.querySelectorAll('.gelaende-kacheln img')];
+				return imgs.length > 0 && imgs.some((img) => img.complete && img.naturalWidth > 0);
+			}, null, { timeout: 20000 });
+			assert.equal(decodeViewer((await adlerZustand(page)).href).searchParams.get('area'),
+				'area:Bree-land:Bree');
+			await page.locator('#kartenansicht [data-kartenansicht="karte"]').click();
+			await page.waitForFunction(() => {
+				const k = document.querySelector('#kartenansicht [data-kartenansicht="karte"]');
+				return k.getAttribute('aria-pressed') === 'true';
+			}, null, { timeout: 20000 });
+			await page.screenshot({ path: path.join(screens, 'karte-bree-de-toolbar.png') });
+			await context.close();
+		}
+
 		/* Map changes, ambiguous/event/overview maps and indoor maps. */
 		{
 			const context = await kontext(browser, 1280, 900, 'dark');
@@ -356,20 +491,43 @@ async function adlerZustand(page) {
 			await page.goto(`${base}/de/karte/#map-268437716`, { waitUntil: 'domcontentloaded' });
 			await karteBereit(page, 268437716);
 			assert.equal((await adlerZustand(page)).hidden, false);
-			// Switch to the Breeland zone map (no level-2 area) -> hidden.
+			// Switch to the Breeland zone map -> deterministic Bree-land representative.
 			await page.goto(`${base}/de/karte/#map-268437653`, { waitUntil: 'domcontentloaded' });
 			await karteBereit(page, 268437653);
-			assert.equal((await adlerZustand(page)).hidden, true, 'zone map has no level-2 area');
-			// Switch to Archet (unique area) -> visible with Archet's key.
+			const breeland = await adlerZustand(page);
+			assert.equal(breeland.hidden, false, 'zone map resolves to a covered area');
+			assert.match(decodeViewer(breeland.href).searchParams.get('area'), /^area:Bree-land:/);
+			// Switch to Archet (exact level-2 area) -> Archet's key.
 			await page.goto(`${base}/de/karte/#map-268437719`, { waitUntil: 'domcontentloaded' });
 			await karteBereit(page, 268437719);
 			const archet = await adlerZustand(page);
 			assert.equal(archet.hidden, false);
 			assert.equal(decodeViewer(archet.href).searchParams.get('area'), 'area:Bree-land:Archet');
+			// Switch to the Shire zone map -> covered Shire representative.
+			await page.goto(`${base}/de/karte/#map-268437678`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437678);
+			const shire = await adlerZustand(page);
+			assert.equal(shire.hidden, false, 'Auenland map gets a 3D link');
+			const shireUrl = decodeViewer(shire.href);
+			assert.equal(shireUrl.searchParams.get('region'), 'region:Eriador');
+			assert.equal(shireUrl.searchParams.get('area'), 'area:The Shire:The Hill');
+			// Switch to the Bruchtal main map -> Rivendell Valley.
+			await page.goto(`${base}/de/karte/#map-268437713`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437713);
+			const bruchtal = await adlerZustand(page);
+			assert.equal(bruchtal.hidden, false, 'Bruchtal main map gets a 3D link');
+			const bruchtalUrl = decodeViewer(bruchtal.href);
+			assert.equal(bruchtalUrl.searchParams.get('region'), 'region:Eriador');
+			assert.equal(bruchtalUrl.searchParams.get('area'), 'area:The Trollshaws:Rivendell Valley');
+			// Another level-1 zone map resolves to a valid area in its zone.
+			await page.goto(`${base}/de/karte/?vorkarte=268437615`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437615);
+			const angmar = await adlerZustand(page);
+			assert.equal(angmar.hidden, false, 'Angmar zone map gets a 3D link');
+			assert.match(decodeViewer(angmar.href).searchParams.get('area'), /^area:Angmar:/);
 
-			for (const [mapId, label] of [[268437713, 'ambiguous Bruchtal'],
-				[268445611, 'event Frostbluff'], [268437557, 'overview Eriador'],
-				[268437615, 'zone Angmar']]) {
+			for (const [mapId, label] of [[268445611, 'event Frostbluff'],
+				[268437557, 'overview Eriador']]) {
 				await page.goto(`${base}/de/karte/?vorkarte=${mapId}`, { waitUntil: 'domcontentloaded' });
 				await karteBereit(page, mapId);
 				const z = await adlerZustand(page);
@@ -408,7 +566,8 @@ async function adlerZustand(page) {
 			await context.close();
 		}
 
-		/* Adventure overview: link follows selected area; ambiguous Bruchtal hides. */
+		/* Adventure overview: link follows selected area; Bruchtal resolves, an
+		   uncovered area keeps no link. */
 		{
 			const context = await kontext(browser, 1440, 1000, 'dark');
 			const page = await context.newPage();
@@ -420,9 +579,16 @@ async function adlerZustand(page) {
 			await page.locator('.region-liste .welt-gebiet').filter({ hasText: 'Bruchtal' }).first().locator('.wg-details').click();
 			await page.waitForTimeout(150);
 			let link = page.locator('[data-adler-link]');
-			assert.equal(await link.isVisible(), false, 'Bruchtal adventure area is ambiguous');
+			assert.equal(await link.isVisible(), true, 'Bruchtal adventure area resolves');
+			assert.equal(decodeViewer(await link.getAttribute('href')).searchParams.get('area'),
+				'area:The Trollshaws:Rivendell Valley');
 			await page.locator('[data-zurueck]').click();
-			await page.locator('.region-liste .welt-gebiet').count();
+			await page.locator('[data-region="268437557"]').click();
+			await page.locator('.region-liste .welt-gebiet').filter({ hasText: 'Ring von Isengart' }).first().locator('.wg-details').click();
+			await page.waitForTimeout(150);
+			link = page.locator('[data-adler-link]');
+			assert.equal(await link.isVisible(), false, 'uncovered adventure area keeps no link');
+			await page.locator('[data-zurueck]').click();
 			await page.locator('[data-region="268437557"]').click();
 			await page.locator('.region-liste .welt-gebiet').filter({ hasText: 'Bree' }).first().locator('.wg-details').click();
 			await page.waitForTimeout(150);
@@ -446,15 +612,29 @@ async function adlerZustand(page) {
 			assert.equal(allgemein, viewerBase, 'general travel link has no query');
 			assert.equal(queryKeys(allgemein).length, 0);
 			assert.equal(await page.locator('.reise-adler a').getAttribute('target'), '_blank');
-			assert.equal(await page.locator('.reise-karte').count(), 2);
-			const spezifisch = await page.locator('.reise-adler-link').evaluateAll((as) => as.map((a) => ({
-				href: a.getAttribute('href'), target: a.target, rel: a.rel, text: a.textContent.trim() })));
-			assert.equal(spezifisch.length, 1, 'only the unambiguous route map gets a specific link');
-			assert.deepEqual(queryKeys(spezifisch[0].href), ['region', 'area']);
-			assert.equal(decodeViewer(spezifisch[0].href).searchParams.get('area'), 'area:Bree-land:Bree');
-			assert.equal(spezifisch[0].target, '_blank');
-			assert.equal(spezifisch[0].rel, 'noopener');
-			assert.equal(spezifisch[0].text, texts.de.action);
+			const karten = await page.locator('.reise-karte').evaluateAll((nodes) => nodes.map((node) => {
+				const katalog = node.querySelector('.reise-karte-link')?.getAttribute('href') || '';
+				const mapId = (katalog.match(/\/gebiet\/(\d+)\//) || [])[1];
+				const a = node.querySelector('.reise-adler-link');
+				return { mapId, href: a?.getAttribute('href') || null,
+					target: a?.target || '', rel: a?.rel || '', text: a?.textContent.trim() || '' };
+			}));
+			assert.equal(karten.length, 2);
+			for (const karte of karten) {
+				const covered = coverage.maps[karte.mapId];
+				if (!covered) {
+					assert.equal(karte.href, null, 'uncovered route map keeps no link');
+					continue;
+				}
+				assert.ok(karte.href, 'covered route map gets a specific link');
+				assert.deepEqual(queryKeys(karte.href), ['region', 'area']);
+				const url = decodeViewer(karte.href);
+				assert.equal(url.searchParams.get('region'), covered.region);
+				assert.equal(url.searchParams.get('area'), covered.area);
+				assert.equal(karte.target, '_blank');
+				assert.equal(karte.rel, 'noopener');
+				assert.equal(karte.text, texts.de.action);
+			}
 			await page.screenshot({ path: path.join(screens, 'reise.png') });
 			await context.close();
 		}
@@ -504,9 +684,9 @@ async function adlerZustand(page) {
 			assert.equal(await page.locator('.llb-ort .llb-aktionen a.llb-ort-adler').count(), 1);
 			assert.equal(await page.locator('.landmarken-ansicht a.llb-ort-adler').count(), 1);
 			await page.screenshot({ path: path.join(screens, 'landmarke.png') });
-			await page.goto(`${base}/de/landmarke/70003C51/`, { waitUntil: 'domcontentloaded' });
+			await page.goto(`${base}/de/landmarke/70024FFA/`, { waitUntil: 'domcontentloaded' });
 			assert.equal(await page.locator('a[href*="8946"]').count(), 0,
-				'Breeland map is ambiguous and must not link');
+				'event map landmark must not link');
 			await context.close();
 		}
 

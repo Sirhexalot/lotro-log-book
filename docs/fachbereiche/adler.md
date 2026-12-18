@@ -35,12 +35,22 @@ Included are only complete areas (labels in all three languages, map ID, frame,
 block window, cache region) that are not Festival Grounds/event areas and match
 a level-2 areatree node in all three languages (same key, parent, normalised
 label and client IDs). The current result is 615 areas, 4 excluded event areas
-and 11 incomplete `Rohan - Eastemnet` areas. Map IDs resolve to a covered
-level-2 area only when unambiguous: an exact level-2 areatree map link wins,
-otherwise a single Adler map owner counts. 120 map IDs resolve, 74 ambiguous
-or overview maps stay without a link (including Bruchtal `268437713`, shared
-by Delossad and Rivendell Valley, and the Breeland zone map `268437653`).
-Event map `268445611` is excluded as event content.
+and 11 incomplete `Rohan - Eastemnet` areas.
+
+Map IDs resolve deterministically to a covered level-2 area: a covered exact
+level-2 areatree map node wins first (Bree `268437716` -> `area:Bree-land:Bree`);
+otherwise covered areas directly mapped to the map in the Adler export are
+candidates (Bruchtal `268437713` -> `area:The Trollshaws:Rivendell Valley`, The
+Shire `268437678` -> `area:The Shire:The Hill`), and a level-1 zone map without
+direct owners falls back to its covered level-2 zone children (Central Gondor
+`268450882` -> `area:Central Gondor:Pelargir`). Among several candidates the
+area with the most evidenced entries in the Adler export
+(`evidence.quest_deed_entries`) wins, ties broken by area key. Single Adler map
+owners keep the old `unique` rule. Result: 200 map IDs resolve (115
+`exact-level2`, 59 `adler-map`, 19 `unique`, 7 `zone-descendant`), 184 of 186
+level-1/2 maps are covered. Gaps: Ringló Vale `268450894` and Ikorbân Valley
+`268454617` have no covered area; the Eriador overview `268437557` (tier 1,
+three instance-like owners) and event/interior maps stay without a link.
 
 ## Surfaces
 

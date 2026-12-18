@@ -40,8 +40,13 @@ class AbdeckungTest(unittest.TestCase):
         self.assertEqual(counts['areas_covered'], 615)
         self.assertEqual(len(self.doc['areas']), 615)
         self.assertEqual(counts['maps'], len(self.doc['maps']))
-        self.assertEqual(counts['maps'], 120)
-        self.assertEqual(counts['maps_ambiguous'], 74)
+        self.assertEqual(counts['maps'], 200)
+        self.assertEqual(counts['maps_by_source'], {
+            'adler-map': 59, 'exact-level2': 115, 'unique': 19, 'zone-descendant': 7})
+        self.assertEqual(counts['level_maps_checked'], 186)
+        self.assertEqual(counts['level_maps_resolved'], 184)
+        self.assertEqual(counts['level_maps_unresolved'], 2)
+        self.assertEqual(counts['maps_ambiguous'], 1)
 
     def test_gaps_are_named_not_silently_dropped(self):
         self.assertEqual(len(self.doc['gaps']['event']), 4)
@@ -51,7 +56,13 @@ class AbdeckungTest(unittest.TestCase):
         self.assertIn('area:Rohan - Eastemnet:Dwergfant', self.doc['gaps']['incomplete'])
         for key in self.doc['gaps']['event'] + self.doc['gaps']['incomplete']:
             self.assertNotIn(key, self.doc['areas'])
-        self.assertIn('268437653', self.doc['gaps']['maps_ambiguous'])
+        self.assertEqual(self.doc['gaps']['maps_level_unresolved'],
+                         ['268450894', '268454617'])
+        self.assertIn('268437557', self.doc['gaps']['maps_ambiguous'])
+        self.assertEqual(self.doc['gaps']['maps_ambiguous']['268437557'],
+                         ["area:Ered Luin:The Keg-race of Thorin's Hall",
+                          'area:The Shire:Northcotton Farm',
+                          'area:Dunland:The Pristine Glade'])
 
     def test_covered_areas_are_only_level2_and_carry_region_and_area(self):
         for key, row in self.doc['areas'].items():
@@ -60,19 +71,47 @@ class AbdeckungTest(unittest.TestCase):
             self.assertTrue(row['area'].startswith('area:'))
             self.assertRegex(row['map'], r'^\d+$')
 
-    def test_bruchtal_and_bree_resolution(self):
+    def test_bruchtal_shire_bree_and_representative_rule(self):
         bruchtal = self.doc['areas'].get('area:The Trollshaws:Rivendell Valley')
         self.assertIsNotNone(bruchtal)
         self.assertEqual(bruchtal['region'], 'region:Eriador')
         self.assertEqual(bruchtal['map'], '268437713')
-        # Bree is an exact level-2 areatree map, though its map ID is shared
+        # Bree stays the exact level-2 areatree map, though its map ID is shared
         # by several Bree-land areas in the Adler export.
         self.assertEqual(self.doc['maps']['268437716']['key'], 'area:Bree-land:Bree')
         self.assertEqual(self.doc['maps']['268437716']['region'], 'region:Eriador')
-        # Bruchtal's map is shared by Delossad and Rivendell Valley -> hidden.
-        self.assertNotIn('268437713', self.doc['maps'])
-        # Event map stays out of the map table.
+        self.assertEqual(self.doc['maps']['268437716']['source'], 'exact-level2')
+        # The Bruchtal main map resolves deterministically to Rivendell Valley
+        # (45 evidenced entries vs. Delossad's 1).
+        self.assertEqual(self.doc['maps']['268437713']['key'],
+                         'area:The Trollshaws:Rivendell Valley')
+        self.assertEqual(self.doc['maps']['268437713']['region'], 'region:Eriador')
+        self.assertEqual(self.doc['maps']['268437713']['source'], 'adler-map')
+        # The Shire zone map resolves to a covered Shire area: The Hill has the
+        # most evidenced entries (145) of the 15 Shire areas on this map.
+        self.assertEqual(self.doc['maps']['268437678']['key'], 'area:The Shire:The Hill')
+        self.assertEqual(self.doc['maps']['268437678']['region'], 'region:Eriador')
+        self.assertTrue(self.doc['maps']['268437678']['key'].startswith('area:The Shire:'))
+        # Zone descendants fill a zone map without direct Adler owners.
+        self.assertEqual(self.doc['maps']['268450882']['key'], 'area:Central Gondor:Pelargir')
+        self.assertEqual(self.doc['maps']['268450882']['source'], 'zone-descendant')
+        # The Eriador overview drawing is not a landscape map and stays out.
+        self.assertNotIn('268437557', self.doc['maps'])
+        # Event maps stay out of the map table.
         self.assertNotIn('268445611', self.doc['maps'])
+        self.assertNotIn('268454775', self.doc['maps'])
+
+    def test_every_resolved_map_points_to_a_covered_level2_area(self):
+        for map_id, row in self.doc['maps'].items():
+            self.assertIn(row['key'], self.doc['areas'], map_id)
+            area = self.doc['areas'][row['key']]
+            self.assertEqual(row['region'], area['region'], map_id)
+            self.assertEqual(row['area'], area['area'], map_id)
+            self.assertEqual(row['area'], row['key'], map_id)
+            self.assertIn(row['source'], {'exact-level2', 'adler-map', 'zone-descendant', 'unique'})
+
+    def test_generation_is_deterministic(self):
+        self.assertEqual(adler_abdeckung.erzeuge(), self.doc)
 
     def test_generated_files_match_the_source(self):
         self.assertEqual((ROOT / 'web/adler-gebiete.json').read_text(encoding='utf-8'),
@@ -87,8 +126,10 @@ class AbdeckungTest(unittest.TestCase):
         # Interior room picture and event map are not part of the coverage maps.
         self.assertIsNone(adler_abdeckung.adler_fuer_ort({'image': '1879048557.png'}))
         self.assertIsNone(adler_abdeckung.adler_fuer_ort({'image': '268445611.png'}))
-        # Ambiguous Bruchtal map stays without a link.
-        self.assertIsNone(adler_abdeckung.adler_fuer_ort({'image': '268437713.png'}))
+        # Bruchtal main map now resolves to Rivendell Valley; Eriador overview stays out.
+        self.assertEqual(adler_abdeckung.adler_fuer_ort({'image': '268437713.png'})['area'],
+                         'area:The Trollshaws:Rivendell Valley')
+        self.assertIsNone(adler_abdeckung.adler_fuer_ort({'image': '268437557.png'}))
         self.assertIsNone(adler_abdeckung.adler_fuer_ort({'image': None, 'map_url': None}))
 
 
@@ -129,13 +170,17 @@ class PhpAdlerTest(unittest.TestCase):
     def test_map_lookup_uses_resolved_areas_only(self):
         out = php('echo json_encode([Llb\\Adler::linkFuerKarte("268437716", "127.0.0.1"), '
                   'Llb\\Adler::linkFuerKarte("268437713", "127.0.0.1"), '
+                  'Llb\\Adler::linkFuerKarte("268437678", "127.0.0.1"), '
                   'Llb\\Adler::linkFuerKarte("268445611", "127.0.0.1"), '
+                  'Llb\\Adler::linkFuerKarte("268437557", "127.0.0.1"), '
                   'Llb\\Adler::linkFuerArea("area:The Trollshaws:Rivendell Valley", "127.0.0.1")]);')
         rows = json.loads(out)
         self.assertIn('area=area%3ABree-land%3ABree', rows[0])
-        self.assertIsNone(rows[1])
-        self.assertIsNone(rows[2])
-        self.assertIn('area=area%3AThe%20Trollshaws%3ARivendell%20Valley', rows[3])
+        self.assertIn('area=area%3AThe%20Trollshaws%3ARivendell%20Valley', rows[1])
+        self.assertIn('area=area%3AThe%20Shire%3AThe%20Hill', rows[2])
+        self.assertIsNone(rows[3])  # event
+        self.assertIsNone(rows[4])  # Eriador overview
+        self.assertIn('area=area%3AThe%20Trollshaws%3ARivendell%20Valley', rows[5])
 
 
 if __name__ == '__main__':
