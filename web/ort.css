@@ -162,3 +162,8 @@
 @media (max-width: 700px) {
 	.wo-ort-aktionen { flex-direction: column; gap: 2px; }
 }
+
+/* "In 3D ansehen" beside the map action: only for an evidenced outdoor place
+   whose map is unambiguously covered by the Adler viewer. */
+.llb-ort-adler { white-space: nowrap; }
+.llb-ort-wahl .ort-wahl-adler { grid-column: 1 / -1; margin-top: 0; }

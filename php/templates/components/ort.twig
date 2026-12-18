@@ -44,7 +44,8 @@
 {%- if punkte %}{% if koordinaten or (kartenname and not kette) %} · {% endif %}{{ labels.points_count|replace({'%s': punkte}) }}{% endif %}
 {%- if hinweis %}{% if koordinaten or punkte or (kartenname and not kette) %} · {% endif %}{{ hinweis }}{% endif %}
 </p>{% endif %}
-{% if ziel %}<p class="llb-aktionen"><a href="{{ ziel }}" class="llb-knopf">{{ labels.map }}</a></p>{% endif %}
+{% set adler_url = adler_link_ort(place) %}
+{% if ziel or adler_url %}<p class="llb-aktionen">{% if ziel %}<a href="{{ ziel }}" class="llb-knopf">{{ labels.map }}</a>{% endif %}{% if adler_url %}<a href="{{ adler_url }}" class="llb-knopf llb-ort-adler" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ t('app.adler_3d') }}</a>{% endif %}</p>{% endif %}
 {% if place.travel_url|default('') or place.occurrences_url|default('') %}<p class="llb-ort-neben">
 {%- if place.travel_url|default('') %}<a href="{{ place.travel_url }}">{{ labels.route }}</a>{% endif %}
 {%- if place.occurrences_url|default('') %}<a href="{{ place.occurrences_url }}">{{ labels.occurrences }}</a>{% endif %}
@@ -58,12 +59,14 @@
 {% set erst = mit_bild|first %}
 {% set waehlbar = mit_bild|length > 1 %}
 {% set erst_pin = erst and erst.pin_x is not null and erst.pin_y is not null %}
+{% set mit_adler = orte|filter(platz => adler_link_ort(platz)) %}
+{% set erst_adler = erst ? adler_link_ort(erst) : '' %}
 <div class="llb-ort llb-ort-wahl{% if rahmen %} llb-flaeche{% else %} llb-ort-eingebettet{% endif %}" data-ort-karte>
 {% if erst %}
 {{ karte.karte(lang, erst.image, '', erst.pin_x|default(0), erst.pin_y|default(0), '', false, '', '', '', '', 'data-ort-bild', erst_pin ? 'data-ort-pin' : 'data-ort-pin hidden') }}
 {% endif %}
 <ul class="llb-ort-wahl-liste">
-{% for place in orte %}<li{% if (erst and place is same as(erst)) or (not erst and loop.first) %} class="ist-aktiv"{% endif %}>
+{% for place in orte %}{% set place_adler = adler_link_ort(place) %}<li{% if (erst and place is same as(erst)) or (not erst and loop.first) %} class="ist-aktiv"{% endif %}{% if place_adler %} data-adler-url="{{ place_adler }}"{% endif %}>
 {% set bild = place.image|default('') %}
 {# A place without a picture, or the only picture, is a statement, not a button. #}
 {% if waehlbar and bild %}<button type="button" class="ort-zeile" data-bild="{{ bild }}" data-pin-x="{{ place.pin_x is not null ? place.pin_x|pin : '' }}" data-pin-y="{{ place.pin_y is not null ? place.pin_y|pin : '' }}">{% else %}<div class="ort-zeile ort-zeile-fest">{% endif %}
@@ -74,6 +77,7 @@
 <span class="ort-aktionen">{% if place.map_url|default('') %}<a href="{{ place.map_url }}">{{ labels.map }}</a>{% endif %}{% if place.travel_url|default('') %}<a href="{{ place.travel_url }}">{{ labels.route }}</a>{% endif %}</span>
 </li>{% endfor %}
 </ul>
+{% if mit_adler %}<p class="llb-aktionen ort-wahl-adler" data-ort-adler-feld{% if not erst_adler %} hidden{% endif %}><a class="llb-knopf llb-ort-adler" data-ort-adler{% if erst_adler %} href="{{ erst_adler }}"{% else %} hidden{% endif %} target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ t('app.adler_3d') }}</a></p>{% endif %}
 </div>
 {% endmacro %}
 
@@ -89,7 +93,8 @@
 <span class="wo-ort-name">{% if place.ort|default('') %}{{ place.ort }}{% elseif place.chain|default([]) %}{% for teil in place.chain %}{% if not loop.first %} › {% endif %}{{ teil.name is defined ? teil.name : teil }}{% endfor %}{% elseif place.map_name|default('') %}{{ place.map_name }}{% endif %}</span>
 {% if place.ort|default('') and place.chain|default([]) %}<span class="wo-ort-meta">{% for teil in place.chain %}{% if not loop.first %} › {% endif %}{{ teil.name is defined ? teil.name : teil }}{% endfor %}</span>{% endif %}
 {% if place.coords|default('') %}<span class="wo-ort-meta">{{ place.coords }}</span>{% endif %}
-<span class="wo-ort-aktionen">{% if place.map_url|default('') %}<a href="{{ place.map_url }}">{{ labels.map }}</a>{% endif %}{% if place.travel_url|default('') %}<a href="{{ place.travel_url }}">{{ labels.route }}</a>{% endif %}</span>
+{% set adler_url = adler_link_ort(place) %}
+<span class="wo-ort-aktionen">{% if place.map_url|default('') %}<a href="{{ place.map_url }}">{{ labels.map }}</a>{% endif %}{% if place.travel_url|default('') %}<a href="{{ place.travel_url }}">{{ labels.route }}</a>{% endif %}{% if adler_url %}<a href="{{ adler_url }}" class="llb-ort-adler" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ t('app.adler_3d') }}</a>{% endif %}</span>
 </li>{% endfor %}
 </ul>
 </details>{% endif %}

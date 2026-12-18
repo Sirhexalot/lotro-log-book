@@ -1168,7 +1168,7 @@ td.haken-zelle.teil { color: var(--laufend); }
 .kartenkopf .geber-schalter { pointer-events: auto; }
 .kartenkopf .notizen { position: static; }
 .kartenkopf .notizen-feld { top: calc(100% + 6px); right: auto; bottom: auto; left: 0; width: min(300px, calc(100cqw - 12px)); }
-.kartenkopf button { min-height: 30px; padding: 4px 6px; font-size: var(--text-bedienung); line-height: var(--zeile-einfach); }
+.kartenkopf button, .kartenkopf .adler-link { min-height: 30px; padding: 4px 6px; font-size: var(--text-bedienung); line-height: var(--zeile-einfach); }
 .kartenkopf .gelaende-zoom button { min-width: 30px; padding: 4px 6px; }
 /* Same container as the header, so the trail starts above the first column. */
 .karten-pfad .katalog-pfad {
@@ -1221,7 +1221,7 @@ td.haken-zelle.teil { color: var(--laufend); }
 .leiste-rechts { display: inline-flex; align-items: center; gap: 8px; }
 .karte-stufe { min-width: 0; flex: 0 0 auto; text-align: left; padding: 0; border: 0; border-radius: 0; background: var(--llb-palette-transparent); white-space: nowrap; font-variant-numeric: tabular-nums; font-size: inherit; line-height: var(--zeile-einfach); }
 .kartenansicht, .gelaende-zoom { background: var(--llb-palette-transparent); border-radius: 3px; }
-.kartenansicht button, .gelaende-zoom button { font-size: var(--text-bedienung); line-height: var(--zeile-einfach); }
+.kartenansicht button, .kartenansicht .adler-link, .gelaende-zoom button { font-size: var(--text-bedienung); line-height: var(--zeile-einfach); }
 .kartenkopf .geber-schalter { min-height: 30px; font-size: var(--text-bedienung); line-height: var(--zeile-einfach); }
 .kartenkopf .geber-schalter[aria-pressed="true"] { border-color: var(--akzent); color: var(--akzent); }
 .kartenkopf .geber-schalter[aria-pressed="false"] { color: var(--schwach); }

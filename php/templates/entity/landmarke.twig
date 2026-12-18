@@ -44,9 +44,11 @@
          data-north="{{ page.landmark_map.bounds[0] }}" data-west="{{ page.landmark_map.bounds[1] }}"
          data-south="{{ page.landmark_map.bounds[2] }}" data-east="{{ page.landmark_map.bounds[3] }}">
     <h2>{{ lang == 'de' ? 'Landmarken in diesem Gebiet' : (lang == 'fr' ? 'Sites de cette zone' : 'Landmarks in this area') }}</h2>
+    {% set adler_landkarte = adler_link_map(page.landmark_map.id) %}
     <div class="landmarken-ansicht" role="group" aria-label="{{ lang == 'de' ? 'Kartenansicht' : (lang == 'fr' ? 'Vue de la carte' : 'Map view') }}">
         <button type="button" data-landmarken-art="spiel" aria-pressed="true">{{ lang == 'de' ? 'Spielkarte' : (lang == 'fr' ? 'Carte du jeu' : 'Game map') }}</button>
         <button type="button" data-landmarken-art="gelaende" aria-pressed="false"{% if not page.landmark_map.terrain %} disabled{% endif %}>{{ lang == 'de' ? 'Gelände' : (lang == 'fr' ? 'Terrain' : 'Terrain') }}</button>
+        {% if adler_landkarte %}<a class="llb-knopf llb-ort-adler" href="{{ adler_landkarte }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ t('app.adler_3d') }}</a>{% endif %}
     </div>
     <div class="landmarken-bild">
         <img src="/karten/{{ lang }}/{{ page.landmark_map.image|replace({'.png': '.webp'}) }}"

@@ -92,7 +92,7 @@
 					<h3 data-vorschau-titel></h3>
 					<p class="schwach" data-vorschau-meta></p>
 					<p data-vorschau-text></p>
-					<div class="welt-knoepfe"><a class="llb-knopf" data-art="haupt" data-groesse="klein" data-karte-link>{{ lw.map_open }}</a><a class="llb-knopf" data-groesse="klein" data-gebiet-link>{{ lw.map_area }}</a></div>
+					<div class="welt-knoepfe"><a class="llb-knopf" data-art="haupt" data-groesse="klein" data-karte-link>{{ lw.map_open }}</a><a class="llb-knopf" data-groesse="klein" data-gebiet-link>{{ lw.map_area }}</a><a class="llb-knopf" data-groesse="klein" data-adler-link href="#" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}" hidden>{{ t('app.adler_3d') }}</a></div>
 					<p class="schwach">{{ lw.map_tip }}</p>
 				</div>
 			</div>
@@ -116,5 +116,6 @@
 <script src="{{ catalogue_url }}?v={{ asset_stand }}" defer></script>
 <script src="/abenteuer-logik.js?v={{ asset_stand }}" defer></script>
 <script src="/abenteuer.js?v={{ asset_stand }}" defer></script>
+<script src="/adler-gebiete.js?v={{ asset_stand }}" defer></script>
 <script src="/abenteuer-karte.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

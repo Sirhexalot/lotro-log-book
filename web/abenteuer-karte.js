@@ -462,6 +462,21 @@
 				areaLink.hidden = true;
 			}
 		}
+		var adlerLink = preview.querySelector('[data-adler-link]');
+		if (adlerLink) {
+			var adlerUrl = null;
+			if (root.MQL_ADLER && root.MQL_ADLER.istAktiv && root.MQL_ADLER.istAktiv()
+				&& root.MQL_ADLER.linkFuerKarte) {
+				adlerUrl = root.MQL_ADLER.linkFuerKarte(area.id);
+			}
+			if (root.MQL_ADLER && root.MQL_ADLER.setzeLink) {
+				root.MQL_ADLER.setzeLink(adlerLink, adlerUrl);
+			} else if (adlerUrl) {
+				adlerLink.href = adlerUrl; adlerLink.hidden = false;
+			} else {
+				adlerLink.removeAttribute('href'); adlerLink.hidden = true;
+			}
+		}
 		setImage(area);
 	}
 

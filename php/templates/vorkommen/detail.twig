@@ -34,7 +34,8 @@
     <img src="{{ karte.spiel }}" data-spiel="{{ karte.spiel }}" data-gelaende="{{ karte.gelaende }}" alt="{{ karte.name }}" width="1024" height="768" loading="lazy" decoding="async">
     <canvas aria-hidden="true"></canvas>
 </div>
-<p><a class="llb-knopf" data-art="rand" href="{{ karte.map_url }}">{{ gw.map }}</a></p>
+{% set adler_karte = adler_link_map(karte.id) %}
+<p><a class="llb-knopf" data-art="rand" href="{{ karte.map_url }}">{{ gw.map }}</a>{% if adler_karte %} <a class="llb-knopf llb-ort-adler" data-art="rand" href="{{ adler_karte }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ t('app.adler_3d') }}</a>{% endif %}</p>
 </section>
 {% else %}
 <section class="katalog-abschnitt llb-flaeche"><p>{{ gw.no_spots }}</p></section>

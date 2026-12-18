@@ -12,6 +12,22 @@
 	function bild(host) { return host.querySelector('[data-ort-bild]'); }
 	function pin(host) { return host.querySelector('[data-ort-pin]'); }
 
+	function adlerLink(host, zeile) {
+		var feld = host.querySelector('[data-ort-adler-feld]');
+		var link = host.querySelector('[data-ort-adler]');
+		if (!feld || !link) { return; }
+		var url = zeile ? zeile.getAttribute('data-adler-url') : '';
+		if (url) {
+			link.setAttribute('href', url);
+			link.hidden = false;
+			feld.hidden = false;
+		} else {
+			link.removeAttribute('href');
+			link.hidden = true;
+			feld.hidden = true;
+		}
+	}
+
 	function zeige(host, knopf) {
 		var datei = knopf.getAttribute('data-bild');
 		var karte = bild(host);
@@ -36,12 +52,15 @@
 		});
 		var zeile = knopf.closest('li');
 		if (zeile) { zeile.classList.add('ist-aktiv'); }
+		adlerLink(host, zeile);
 	}
 
 	function bind(host) {
 		host.querySelectorAll('button.ort-zeile').forEach(function (knopf) {
 			knopf.addEventListener('click', function () { zeige(host, knopf); });
 		});
+		var aktiv = host.querySelector('.llb-ort-wahl-liste li.ist-aktiv');
+		if (aktiv) { adlerLink(host, aktiv); }
 	}
 
 	function start() {

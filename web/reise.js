@@ -483,6 +483,18 @@
 			liste.appendChild(punkt);
 		});
 		fuss.appendChild(liste);
+		if (window.MQL_ADLER && window.MQL_ADLER.istAktiv && window.MQL_ADLER.istAktiv()
+			&& window.MQL_ADLER.linkFuerKarte) {
+			var adlerUrl = window.MQL_ADLER.linkFuerKarte(karte.i);
+			if (adlerUrl) {
+				var adlerLink = eltern('a', t('adler_3d'), 'reise-adler-link');
+				adlerLink.href = adlerUrl;
+				adlerLink.target = '_blank';
+				adlerLink.rel = 'noopener';
+				adlerLink.title = t('adler_hinweis');
+				fuss.appendChild(adlerLink);
+			}
+		}
 		bild.appendChild(fuss);
 		return bild;
 	}

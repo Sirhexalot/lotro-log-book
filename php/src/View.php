@@ -28,6 +28,34 @@ final class View
         ]);
         // Features that wait for a deliberate switch (see Llb\Feature).
         $this->twig->addGlobal('ki_sichtbar', Feature::kiSeiten());
+        // Adler 3D viewer: local loopback on, public off unless overridden.
+        $webRoot = getenv('LLB_WEB') ?: dirname(__DIR__, 2) . '/web';
+        $this->twig->addGlobal('adler', Adler::kontext());
+        $this->twig->addGlobal('adler_js', Adler::konfigurationJson());
+        $this->twig->addFunction(new \Twig\TwigFunction(
+            'adler_link',
+            static fn (?string $region = null, ?string $area = null): string =>
+                Adler::link($region, $area) ?? ''
+        ));
+        $this->twig->addFunction(new \Twig\TwigFunction(
+            'adler_allgemein',
+            static fn (): string => Adler::allgemein() ?? ''
+        ));
+        $this->twig->addFunction(new \Twig\TwigFunction(
+            'adler_link_area',
+            static fn (mixed $areaKey): string =>
+                Adler::linkFuerArea($areaKey, null, $webRoot) ?? ''
+        ));
+        $this->twig->addFunction(new \Twig\TwigFunction(
+            'adler_link_map',
+            static fn (mixed $mapId): string =>
+                Adler::linkFuerKarte($mapId, null, $webRoot) ?? ''
+        ));
+        $this->twig->addFunction(new \Twig\TwigFunction(
+            'adler_link_ort',
+            static fn (mixed $ort): string =>
+                Adler::linkFuerOrt($ort, null, $webRoot) ?? ''
+        ));
         // Our own wording: `t('filter.reset')` reads i18n/<sprache>.json for the
         // language of the page (`lang` in the context, or an explicit language).
         $this->twig->addFunction(new \Twig\TwigFunction(

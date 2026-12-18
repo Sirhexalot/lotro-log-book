@@ -55,6 +55,7 @@
 <script src="/listen-sprache.js?v={{ asset_stand }}" defer></script>
 <script src="/areatree-{{ lang }}.js?v={{ asset_stand }}" defer></script>
 <script src="/geografie.js?v={{ asset_stand }}" defer></script>
+<script>window.MQL_ADLER_KONFIG = {{ adler_js|raw }};</script>
 {{ scripts|raw }}
 {% if related_lists|default([]) %}
 <script type="application/json" id="related-lists">{{ related_json|raw }}</script>

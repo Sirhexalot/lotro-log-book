@@ -1,0 +1,472 @@
+'use strict';
+/* Adler 3D viewer integration on the local preview.
+ *
+ *   NODE_PATH=/opt/homebrew/lib/node_modules node tests/browser_adler.js http://127.0.0.1:8817
+ *
+ * Covers the start page action, the map toolbar's third link, new tab and
+ * keyboard focus, resolution on desktop/mobile and light/dark, map switches,
+ * event/indoor/ambiguous maps without false links, adventure, travel planner,
+ * resources, landmark and the shared place component. Writes screenshots to
+ * ~/.cache/llb-screens/adler-<datum>/.
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const { chromium } = require('playwright');
+
+const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817').replace(/\/$/, '');
+const viewerBase = 'http://127.0.0.1:8946/prototyp/adler-kompakt-eriador.html';
+const screens = path.join(os.homedir(), '.cache', 'llb-screens', 'adler-2026-12-18');
+fs.mkdirSync(screens, { recursive: true });
+
+const coverage = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'adler-gebiete.json'), 'utf8'));
+const texts = {
+	de: { action: 'In 3D ansehen', aria: 'In 3D ansehen – öffnet in einem neuen Tab', start: 'Flieg wie ein Adler durch Mittelerde' },
+	en: { action: 'View in 3D', aria: 'View in 3D – opens in a new tab', start: 'Fly like an eagle over Middle-earth' },
+	fr: { action: 'Voir en 3D', aria: 'Voir en 3D – ouvre dans un nouvel onglet', start: 'Envolez-vous comme un aigle au-dessus de la Terre du Milieu' },
+};
+const ROUTES = {
+	de: { map: 'karte', adventure: 'abenteuer', travel: 'reise', resources: 'vorkommen', landmark: 'landmarke', item: 'gegenstand', vendor: 'haendler' },
+	en: { map: 'map', adventure: 'adventure', travel: 'travel', resources: 'resources', landmark: 'landmark', item: 'item', vendor: 'vendor' },
+	fr: { map: 'carte', adventure: 'aventure', travel: 'voyage', resources: 'ressources', landmark: 'site', item: 'objet', vendor: 'marchand' },
+};
+
+function decodeViewer(href) {
+	assert.ok(href && href.startsWith(viewerBase), 'not a viewer URL: ' + href);
+	const url = new URL(href);
+	assert.equal(url.origin + url.pathname, viewerBase);
+	return url;
+}
+function queryKeys(href) {
+	return [...new URL(href).searchParams.keys()];
+}
+
+async function kontext(browser, width, height, theme) {
+	const context = await browser.newContext({ viewport: { width, height } });
+	if (theme) {
+		await context.addInitScript((wert) => {
+			try { localStorage.setItem('mql.theme', wert); } catch (e) { /* egal */ }
+		}, theme);
+	}
+	return context;
+}
+
+async function karteBereit(page, mapId) {
+	await page.waitForFunction((id) => document.querySelector('#welt')?.dataset.karte === String(id),
+		mapId, { timeout: 30000 });
+	await page.waitForTimeout(250);
+}
+
+async function adlerZustand(page) {
+	return page.evaluate(() => {
+		const a = document.getElementById('adler-link');
+		if (!a) { return null; }
+		const st = getComputedStyle(a);
+		return { hidden: a.hidden, display: st.display, href: a.getAttribute('href'),
+			target: a.target, rel: a.rel, text: a.textContent.trim(),
+			box: a.getBoundingClientRect().toJSON(), groupHidden: document.getElementById('kartenansicht').hidden };
+	});
+}
+
+(async () => {
+	const browser = await chromium.launch({ channel: 'chrome' });
+	try {
+		/* A public host gets no local viewer URL and no start feature: no dead
+		   public links until the production routes are wired. */
+		const publicHost = await new Promise((resolve, reject) => {
+			const adresse = new URL(base);
+			const anfrage = http.request({
+				hostname: adresse.hostname, port: adresse.port || 80,
+				path: '/de/karte/?vorkarte=268437716', headers: { Host: 'llb.sirhexalot.de' },
+			}, (antwort) => {
+				let inhalt = '';
+				antwort.setEncoding('utf8');
+				antwort.on('data', (teil) => { inhalt += teil; });
+				antwort.on('end', () => resolve(inhalt));
+			});
+			anfrage.on('error', reject);
+			anfrage.end();
+		});
+		assert.ok(!publicHost.includes('127.0.0.1:8946'), 'public HTML must not embed local viewer URL');
+		assert.ok(publicHost.includes('"aktiv":false'), 'public configuration must stay inactive');
+		const publicStart = await new Promise((resolve, reject) => {
+			const adresse = new URL(base);
+			const anfrage = http.request({
+				hostname: adresse.hostname, port: adresse.port || 80, path: '/de/',
+				headers: { Host: 'llb.sirhexalot.de' },
+			}, (antwort) => {
+				let inhalt = '';
+				antwort.setEncoding('utf8');
+				antwort.on('data', (teil) => { inhalt += teil; });
+				antwort.on('end', () => resolve(inhalt));
+			});
+			anfrage.on('error', reject);
+			anfrage.end();
+		});
+		assert.ok(!publicStart.includes('start-adler') && !publicStart.includes('127.0.0.1:8946'),
+			'public start page must not show the local Adler feature');
+
+		/* Viewer and local preview both answer. */
+		for (const [regionKey, areaKey] of [['region:Eriador', 'area:Bree-land:Bree']]) {
+			const antwort = await fetch(viewerBase + '?region=' + encodeURIComponent(regionKey)
+				+ '&area=' + encodeURIComponent(areaKey));
+			assert.equal(antwort.status, 200, 'Adler viewer on 8946 must answer');
+		}
+
+		/* Start page: DE/EN/FR, exactly one action to the explicit Bruchtal key. */
+		for (const lang of ['de', 'en', 'fr']) {
+			const context = await kontext(browser, 1280, 900, lang === 'de' ? 'light' : 'dark');
+			const page = await context.newPage();
+			const fehler = [];
+			page.on('pageerror', (e) => fehler.push(e.message));
+			await page.goto(`${base}/${lang}/`, { waitUntil: 'domcontentloaded' });
+			const box = page.locator('.start-adler');
+			await box.waitFor();
+			await page.locator('.familien').waitFor();
+			const lage = await page.evaluate(() => {
+				const hero = document.querySelector('.hero').getBoundingClientRect();
+				const adler = document.querySelector('.start-adler').getBoundingClientRect();
+				const familien = document.querySelector('.familien').getBoundingClientRect();
+				return { heroBottom: hero.bottom, adlerTop: adler.top, adlerBottom: adler.bottom,
+					familienTop: familien.top, viewport: innerHeight };
+			});
+			assert.ok(lage.adlerTop >= lage.heroBottom - 1, lang + ': feature stands after the hero');
+			assert.ok(lage.adlerBottom <= lage.familienTop + 1, lang + ': feature stands before the families');
+			assert.ok(lage.adlerTop < lage.viewport && lage.adlerBottom <= lage.viewport,
+				lang + ': feature is immediately visible at 1280x900');
+			assert.match(await box.locator('h2').innerText(), new RegExp(texts[lang].start.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+			assert.equal(await box.locator('a').count(), 1, lang + ': exactly one start action');
+			const a = box.locator('a').first();
+			assert.equal(await a.getAttribute('target'), '_blank');
+			assert.equal(await a.getAttribute('rel'), 'noopener');
+			assert.equal((await a.innerText()).trim(), texts[lang].action);
+			const url = decodeViewer(await a.getAttribute('href'));
+			assert.deepEqual([...url.searchParams.keys()], ['region', 'area']);
+			assert.equal(url.searchParams.get('region'), 'region:Eriador');
+			assert.equal(url.searchParams.get('area'), 'area:The Trollshaws:Rivendell Valley');
+			assert.ok(coverage.areas[url.searchParams.get('area')], 'explicit start area covered');
+			assert.deepEqual(fehler, []);
+			await page.screenshot({ path: path.join(screens, `start-${lang}.png`) });
+			await context.close();
+		}
+
+		/* Start page on mobile: the feature follows the hero before the families. */
+		{
+			const context = await kontext(browser, 390, 844, 'dark');
+			const page = await context.newPage();
+			await page.goto(`${base}/de/`, { waitUntil: 'domcontentloaded' });
+			await page.locator('.start-adler').waitFor();
+			const lage = await page.evaluate(() => {
+				const hero = document.querySelector('.hero').getBoundingClientRect();
+				const adler = document.querySelector('.start-adler').getBoundingClientRect();
+				const familien = document.querySelector('.familien').getBoundingClientRect();
+				return { heroBottom: hero.bottom, adlerTop: adler.top, adlerBottom: adler.bottom,
+					familienTop: familien.top, scroll: document.documentElement.scrollWidth > innerWidth };
+			});
+			assert.ok(lage.adlerTop >= lage.heroBottom - 1, 'mobile feature after hero');
+			assert.ok(lage.adlerBottom <= lage.familienTop + 1, 'mobile feature before families');
+			assert.equal(lage.scroll, false, 'mobile start page has no horizontal overflow');
+			await page.screenshot({ path: path.join(screens, 'start-de-mobil.png') });
+			await context.close();
+		}
+
+		/* Main map: third link, themes, languages and resolution. */
+		for (const lang of ['de', 'en', 'fr']) {
+			for (const theme of (lang === 'de' ? ['dark', 'light'] : ['dark'])) {
+				const context = await kontext(browser, 1280, 900, theme);
+				const page = await context.newPage();
+				const fehler = [];
+				page.on('pageerror', (e) => fehler.push(e.message));
+				await page.goto(`${base}/${lang}/${ROUTES[lang].map}/?vorkarte=268437716`, { waitUntil: 'domcontentloaded' });
+				await karteBereit(page, 268437716);
+				const zustand = await adlerZustand(page);
+				assert.equal(zustand.hidden, false, lang + ': Bree map link visible');
+				assert.notEqual(zustand.display, 'none');
+				assert.equal(zustand.target, '_blank');
+				assert.equal(zustand.rel, 'noopener');
+				assert.equal(zustand.text, '3D');
+				assert.ok((await page.locator('#adler-link').getAttribute('aria-label') || '').includes(texts[lang].action));
+				const url = decodeViewer(zustand.href);
+				assert.equal(url.searchParams.get('region'), 'region:Eriador');
+				assert.equal(url.searchParams.get('area'), 'area:Bree-land:Bree');
+				assert.deepEqual(queryKeys(zustand.href), ['region', 'area']);
+				assert.ok(zustand.box.height >= 28 && zustand.box.right <= 1280, 'toolbar intact');
+				assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+				// Focusable keyboard link and a new tab target.
+				await page.locator('#adler-link').focus();
+				assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'adler-link');
+				assert.deepEqual(fehler, []);
+				await page.screenshot({ path: path.join(screens, `karte-bree-${lang}-${theme}.png`) });
+				await context.close();
+			}
+		}
+
+		/* Mobile: hidden below 1000px, no horizontal overflow. */
+		{
+			const context = await kontext(browser, 390, 844, 'dark');
+			const page = await context.newPage();
+			await page.goto(`${base}/de/karte/?vorkarte=268437716`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437716);
+			const zustand = await adlerZustand(page);
+			assert.equal(zustand.display, 'none', 'mobile hides the 3D link');
+			assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+			await page.locator('#mobil-reiter [data-pane="karte"]').click();
+			await page.waitForTimeout(200);
+			await page.screenshot({ path: path.join(screens, 'karte-bree-mobil.png') });
+			await context.close();
+		}
+
+		/* With terrain data present the group keeps Gelände | Spielkarte | 3D
+		   on one desktop row without overflow; the link itself simply says 3D. */
+		{
+			const context = await kontext(browser, 1280, 900, 'dark');
+			await context.route('**/gelaende/manifest.json', (route) => route.fulfill({
+				status: 200, contentType: 'application/json',
+				body: JSON.stringify({
+					schema: 2, version: 'abcdef123456',
+					maps: { '268437716': [1, -54.633327, -28.08, -47.80666, -33.2, 0, 0] },
+					regions: {},
+				}),
+			}));
+			const page = await context.newPage();
+			await page.goto(`${base}/de/karte/?vorkarte=268437716`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437716);
+			await page.waitForFunction(() => {
+				const gruppe = document.getElementById('kartenansicht');
+				const gelaende = document.querySelector('[data-kartenansicht="gelaende"]');
+				const karte = document.querySelector('[data-kartenansicht="karte"]');
+				return gruppe && !gruppe.hidden && !gelaende.hidden && !karte.hidden
+					&& !document.getElementById('adler-link').hidden;
+			});
+			const gruppe = await page.evaluate(() => {
+				const box = document.getElementById('kartenansicht').getBoundingClientRect();
+				const kopf = document.querySelector('.kartenkopf').getBoundingClientRect();
+				const kinder = [...document.querySelectorAll('#kartenansicht > :not([hidden])')].map((el) => {
+					const rect = el.getBoundingClientRect();
+					return { text: el.textContent.trim(), top: Math.round(rect.top),
+						height: Math.round(rect.height), left: rect.left, right: rect.right,
+						display: getComputedStyle(el).display };
+				});
+				return { box: box.toJSON(), kopf: kopf.toJSON(), kinder,
+					overflow: document.documentElement.scrollWidth > innerWidth };
+			});
+			assert.deepEqual(gruppe.kinder.map((k) => k.text), ['Gelände', 'Spielkarte', '3D']);
+			assert.equal(new Set(gruppe.kinder.map((k) => k.top)).size, 1, 'group stays on one row');
+			assert.equal(new Set(gruppe.kinder.map((k) => k.height)).size, 1, 'group shares one height');
+			assert.ok(gruppe.kinder.every((k) => k.display !== 'none'));
+			assert.ok(gruppe.box.right <= gruppe.kopf.right - 2 && gruppe.box.left >= gruppe.kopf.left,
+				'toolbar group stays inside the toolbar');
+			assert.equal(gruppe.overflow, false, 'no horizontal overflow with visible map buttons');
+			const link = page.locator('#adler-link');
+			assert.equal((await link.innerText()).trim(), '3D');
+			assert.ok((await link.getAttribute('aria-label') || '').includes('In 3D ansehen'));
+			await page.screenshot({ path: path.join(screens, 'karte-bree-de-toolbar.png') });
+			await context.close();
+		}
+
+		/* Map changes, ambiguous/event/overview maps and indoor maps. */
+		{
+			const context = await kontext(browser, 1280, 900, 'dark');
+			const page = await context.newPage();
+			await page.goto(`${base}/de/karte/#map-268437716`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437716);
+			assert.equal((await adlerZustand(page)).hidden, false);
+			// Switch to the Breeland zone map (no level-2 area) -> hidden.
+			await page.goto(`${base}/de/karte/#map-268437653`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437653);
+			assert.equal((await adlerZustand(page)).hidden, true, 'zone map has no level-2 area');
+			// Switch to Archet (unique area) -> visible with Archet's key.
+			await page.goto(`${base}/de/karte/#map-268437719`, { waitUntil: 'domcontentloaded' });
+			await karteBereit(page, 268437719);
+			const archet = await adlerZustand(page);
+			assert.equal(archet.hidden, false);
+			assert.equal(decodeViewer(archet.href).searchParams.get('area'), 'area:Bree-land:Archet');
+
+			for (const [mapId, label] of [[268437713, 'ambiguous Bruchtal'],
+				[268445611, 'event Frostbluff'], [268437557, 'overview Eriador'],
+				[268437615, 'zone Angmar']]) {
+				await page.goto(`${base}/de/karte/?vorkarte=${mapId}`, { waitUntil: 'domcontentloaded' });
+				await karteBereit(page, mapId);
+				const z = await adlerZustand(page);
+				assert.equal(z.hidden, true, label + ' must not show a 3D link');
+				assert.equal(z.href, null, label + ' must not keep an href');
+			}
+
+			// Gondor and Mordor covered maps.
+			for (const [mapId, region, area, datei] of [
+				[268450932, 'region:Gondor', 'area:Eastern Gondor:Osgiliath', 'karte-gondor.png'],
+				[268452254, 'region:Mordor', 'area:Mordor:Udûn', 'karte-mordor.png'],
+			]) {
+				await page.goto(`${base}/de/karte/?vorkarte=${mapId}`, { waitUntil: 'domcontentloaded' });
+				await karteBereit(page, mapId);
+				const z = await adlerZustand(page);
+				assert.equal(z.hidden, false, datei);
+				const url = decodeViewer(z.href);
+				assert.equal(url.searchParams.get('region'), region);
+				assert.equal(url.searchParams.get('area'), area);
+				await page.screenshot({ path: path.join(screens, datei) });
+			}
+
+			// Indoor room over a covered map: hide while the room is open, restore
+			// when it closes.
+			await page.goto(`${base}/de/karte/?vorkarte=268437716&innenkarte=1879048557&umgebung=268437716`,
+				{ waitUntil: 'domcontentloaded' });
+			await page.locator('.innenkarte-ansicht').waitFor({ timeout: 20000 });
+			const innen = await adlerZustand(page);
+			assert.equal(innen.hidden, true, 'indoor map hides the 3D link');
+			assert.equal(innen.href, null);
+			await page.locator('.innenkarte-schliessen').click();
+			await page.waitForTimeout(250);
+			const zurueck = await adlerZustand(page);
+			assert.equal(zurueck.hidden, false, 'closing the indoor view restores the link');
+			assert.equal(decodeViewer(zurueck.href).searchParams.get('area'), 'area:Bree-land:Bree');
+			await context.close();
+		}
+
+		/* Adventure overview: link follows selected area; ambiguous Bruchtal hides. */
+		{
+			const context = await kontext(browser, 1440, 1000, 'dark');
+			const page = await context.newPage();
+			const fehler = [];
+			page.on('pageerror', (e) => fehler.push(e.message));
+			await page.goto(`${base}/de/abenteuer/`, { waitUntil: 'domcontentloaded' });
+			await page.waitForFunction(() => window.MQL_ABENTEUER_KARTE && window.MQL_ABENTEUER_STAND);
+			await page.locator('[data-region="268437557"]').click();
+			await page.locator('.region-liste .welt-gebiet').filter({ hasText: 'Bruchtal' }).first().locator('.wg-details').click();
+			await page.waitForTimeout(150);
+			let link = page.locator('[data-adler-link]');
+			assert.equal(await link.isVisible(), false, 'Bruchtal adventure area is ambiguous');
+			await page.locator('[data-zurueck]').click();
+			await page.locator('.region-liste .welt-gebiet').count();
+			await page.locator('[data-region="268437557"]').click();
+			await page.locator('.region-liste .welt-gebiet').filter({ hasText: 'Bree' }).first().locator('.wg-details').click();
+			await page.waitForTimeout(150);
+			link = page.locator('[data-adler-link]');
+			assert.equal(await link.isVisible(), true);
+			assert.equal(decodeViewer(await link.getAttribute('href')).searchParams.get('area'), 'area:Bree-land:Bree');
+			assert.equal(await link.getAttribute('target'), '_blank');
+			assert.equal(await link.getAttribute('rel'), 'noopener');
+			assert.deepEqual(fehler, []);
+			await page.screenshot({ path: path.join(screens, 'abenteuer-bree.png') });
+			await context.close();
+		}
+
+		/* Travel planner: general link without query and specific map links. */
+		{
+			const context = await kontext(browser, 1400, 950, 'dark');
+			const page = await context.newPage();
+			await page.goto(`${base}/de/reise/?von=S%C3%BCdbree&nach=Magh%20Ashtu`, { waitUntil: 'domcontentloaded' });
+			await page.waitForSelector('.reise-karte', { timeout: 20000 });
+			const allgemein = await page.locator('.reise-adler a').getAttribute('href');
+			assert.equal(allgemein, viewerBase, 'general travel link has no query');
+			assert.equal(queryKeys(allgemein).length, 0);
+			assert.equal(await page.locator('.reise-adler a').getAttribute('target'), '_blank');
+			assert.equal(await page.locator('.reise-karte').count(), 2);
+			const spezifisch = await page.locator('.reise-adler-link').evaluateAll((as) => as.map((a) => ({
+				href: a.getAttribute('href'), target: a.target, rel: a.rel, text: a.textContent.trim() })));
+			assert.equal(spezifisch.length, 1, 'only the unambiguous route map gets a specific link');
+			assert.deepEqual(queryKeys(spezifisch[0].href), ['region', 'area']);
+			assert.equal(decodeViewer(spezifisch[0].href).searchParams.get('area'), 'area:Bree-land:Bree');
+			assert.equal(spezifisch[0].target, '_blank');
+			assert.equal(spezifisch[0].rel, 'noopener');
+			assert.equal(spezifisch[0].text, texts.de.action);
+			await page.screenshot({ path: path.join(screens, 'reise.png') });
+			await context.close();
+		}
+
+		/* Resource detail: one link per unambiguously covered map section. */
+		{
+			const context = await kontext(browser, 1280, 1000, 'dark');
+			const page = await context.newPage();
+			await page.goto(`${base}/de/vorkommen/7002E9FD/`, { waitUntil: 'domcontentloaded' });
+			await page.waitForSelector('[data-vorkommen-karte]');
+			const sections = await page.locator('[data-vorkommen-karte]').evaluateAll((nodes) => nodes.map((node) => ({
+				id: node.dataset.map,
+				href: node.querySelector('a[href*="8946"]')?.getAttribute('href') || null,
+			})));
+			assert.ok(sections.length >= 10);
+			for (const row of sections) {
+				const covered = coverage.maps[row.id];
+				if (covered) {
+					assert.ok(row.href, 'covered map missing link: ' + row.id);
+					const url = decodeViewer(row.href);
+					assert.equal(url.searchParams.get('region'), covered.region);
+					assert.equal(url.searchParams.get('area'), covered.area);
+				} else {
+					assert.equal(row.href, null, 'ambiguous map got a link: ' + row.id);
+				}
+			}
+			await page.screenshot({ path: path.join(screens, 'vorkommen.png') });
+			await context.close();
+		}
+
+		/* Landmark detail: place block and sibling map section resolve Old Forest;
+		   an ambiguous Breeland landmark gets no link. */
+		{
+			const context = await kontext(browser, 1280, 1000, 'dark');
+			const page = await context.newPage();
+			await page.goto(`${base}/de/landmarke/70003BCA/`, { waitUntil: 'domcontentloaded' });
+			const links = page.locator('a[href*="8946"]');
+			assert.equal(await links.count(), 2, 'place block and landmark map section');
+			for (let i = 0; i < 2; i++) {
+				const a = links.nth(i);
+				assert.equal(await a.getAttribute('target'), '_blank');
+				assert.equal(await a.getAttribute('rel'), 'noopener');
+				const url = decodeViewer(await a.getAttribute('href'));
+				assert.equal(url.searchParams.get('area'), 'area:Bree-land:Old Forest');
+				assert.equal((await a.innerText()).trim(), texts.de.action);
+			}
+			assert.equal(await page.locator('.llb-ort .llb-aktionen a.llb-ort-adler').count(), 1);
+			assert.equal(await page.locator('.landmarken-ansicht a.llb-ort-adler').count(), 1);
+			await page.screenshot({ path: path.join(screens, 'landmarke.png') });
+			await page.goto(`${base}/de/landmarke/70003C51/`, { waitUntil: 'domcontentloaded' });
+			assert.equal(await page.locator('a[href*="8946"]').count(), 0,
+				'Breeland map is ambiguous and must not link');
+			await context.close();
+		}
+
+		/* Place component: single covered place, interior place without link,
+		   and picker updates the shared link when the row changes. */
+		{
+			const context = await kontext(browser, 1280, 1000, 'dark');
+			const page = await context.newPage();
+			await page.goto(`${base}/de/gegenstand/700308E8/`, { waitUntil: 'domcontentloaded' });
+			const direkt = page.locator('.llb-ort .llb-aktionen a.llb-ort-adler');
+			assert.equal(await direkt.count(), 1);
+			assert.equal(decodeViewer(await direkt.getAttribute('href')).searchParams.get('area'),
+				'area:Croftlands:Sutcrofts');
+			assert.equal(await direkt.getAttribute('target'), '_blank');
+			await page.goto(`${base}/de/gegenstand/70000D75/`, { waitUntil: 'domcontentloaded' });
+			assert.equal(await page.locator('a[href*="8946"]').count(), 0,
+				'interior place must not get a 3D link');
+
+			await page.goto(`${base}/de/haendler/70025780/`, { waitUntil: 'load' });
+			const woTab = page.locator('[data-reiter-knopf="wo"]');
+			await woTab.click();
+			await page.waitForTimeout(300);
+			if (!(await page.locator('#haendler-tab-wo').isVisible())) {
+				await woTab.click();
+			}
+			await page.locator('#haendler-tab-wo').waitFor({ state: 'visible', timeout: 10000 });
+			const shared = page.locator('[data-ort-adler]');
+			assert.equal(await shared.isHidden(), true, 'first place is interior -> hidden');
+			await page.locator('.llb-ort-wahl-liste button.ort-zeile').nth(1).click();
+			await page.waitForTimeout(200);
+			assert.equal(await shared.isVisible(), true);
+			assert.equal(decodeViewer(await shared.getAttribute('href')).searchParams.get('area'),
+				"area:Moria:Durin's Way");
+			assert.equal(await shared.getAttribute('target'), '_blank');
+			await page.screenshot({ path: path.join(screens, 'ort-wahl.png') });
+			await page.locator('.llb-ort-wahl-liste button.ort-zeile').nth(0).click();
+			await page.waitForTimeout(200);
+			assert.equal(await shared.isHidden(), true);
+			await context.close();
+		}
+
+		console.log('Adler integration: start, map, surfaces and screenshots OK -> ' + screens);
+	} finally {
+		await browser.close();
+	}
+})().catch((error) => { console.error(error); process.exitCode = 1; });

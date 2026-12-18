@@ -216,7 +216,11 @@
 				stage.classList.toggle('gelaende-aktiv', active);
 				terrainButton.disabled = !usable(); terrainButton.title = usable() ? '' : words[6];
 				terrainButton.setAttribute('aria-pressed', String(active)); gameButton.setAttribute('aria-pressed', String(!active));
-				controls.hidden = !manifest || !current;
+				// Without a terrain manifest the view buttons are hidden, but the group
+				// stays available for the independent Adler 3D link.
+				controls.hidden = manifest ? !current : false;
+				terrainButton.hidden = !manifest || !current;
+				gameButton.hidden = !manifest || !current;
 				// Reserve the same toolbar space in both views; never cover the image.
 				zoomControls.hidden = !current; zoomControls.classList.toggle('inaktiv', !current);
 				plus.disabled = !current || scale >= maximum()-.001; minus.disabled = !current || scale <= 1.001; fit.disabled = !current || scale <= 1.001;
@@ -291,7 +295,12 @@
 			var ready = fetch('/gelaende/manifest.json').then(function(r){if(!r.ok){throw new Error('Terrain manifest unavailable');}return r.json();}).then(function(data){
 				if((data.schema!==1&&data.schema!==2)||!data.maps||!data.regions||!/^[a-f0-9]+$/.test(data.version)){throw new Error('Invalid terrain manifest');}
 				manifest=data;settled=true;apply();
-			}).catch(function(){settled=true;controls.hidden=true;zoomControls.hidden=true;});
+			}).catch(function(){
+				settled=true;
+				// Without terrain tiles the two view buttons have nothing to switch;
+				// keep the group visible so an independent 3D link can still stand here.
+				controls.hidden=false;terrainButton.hidden=true;gameButton.hidden=true;zoomControls.hidden=true;
+			});
 			return {
 				ready:ready,
 				hasResources:function(id){return !settled?undefined:manifest&&Array.isArray(manifest.resourceMaps)?manifest.resourceMaps.indexOf(String(id))>=0:null;},

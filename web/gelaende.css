@@ -25,3 +25,22 @@
 @media(max-width:1000px) {
 	.kartenansicht button,.gelaende-zoom button { min-height:44px; }
 }
+
+/* Third control in the map view group: the Adler 3D link opens a new tab.
+   The bar keeps one row; below 1000px the link is hidden like the vendor switch. */
+.kartenansicht .adler-link {
+	display:inline-flex; align-items:center; min-height:30px;
+	padding:4px 6px; border:1px solid var(--rand-bedienung);
+	border-radius:0 3px 3px 0; margin-left:-1px;
+	background:var(--fläche-hell); color:var(--text); text-decoration:none;
+	font-size:var(--text-bedienung); line-height:var(--zeile-einfach); white-space:nowrap;
+}
+.kartenansicht .adler-link:hover,
+.kartenansicht .adler-link:focus-visible {
+	background:var(--hover-flaeche); color:var(--akzent); border-color:var(--akzent);
+}
+.kartenansicht .adler-link:focus-visible { outline:1px solid var(--akzent); outline-offset:1px; }
+.kartenansicht .adler-link[hidden] { display:none; }
+@media(max-width:1000px) {
+	.kartenansicht .adler-link { display:none; }
+}

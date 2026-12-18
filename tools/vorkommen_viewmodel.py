@@ -19,6 +19,10 @@ try:
     from .sortierung import schluessel
 except ImportError:
     from sortierung import schluessel
+try:
+    from adler_abdeckung import gebiet_fuer_karte
+except ImportError:
+    from tools.adler_abdeckung import gebiet_fuer_karte
 
 from build_katalogseiten import route
 
@@ -129,8 +133,10 @@ def baue(daten: dict, lang: str, maps: dict, web: Path,
             gelaende = ('/gelaende/%s/gross/%s.webp' % (gelaende_version, map_id)
                         if gelaende_version else '')
             region = str(eintrag.get('region') or '')
+            adler_row = gebiet_fuer_karte(map_id)
             map_rows.append({
                 'id': map_id,
+                'adler_key': (adler_row or {}).get('area') or '',
                 'name': map_name or map_id,
                 'region': region,
                 'count': len(typen[map_id]),

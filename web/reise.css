@@ -416,3 +416,11 @@ main.reise {
 @media (prefers-reduced-motion: reduce) {
 	.reise-welt { transition: none; }
 }
+
+/* General 3D link in the planner panel and specific links on route map cards. */
+.reise-adler { margin: 8px 0 0; }
+.reise-adler-link {
+	display: inline-block; margin-top: 6px; color: var(--text-bedienung);
+	text-decoration: underline; font-size: var(--text-klein);
+}
+.reise-adler-link:hover, .reise-adler-link:focus-visible { color: var(--akzent); }

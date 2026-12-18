@@ -45,6 +45,18 @@
 		</ul>
 	</section>
 
+	{% if adler.aktiv and adler.bruchtal %}
+	<section class="start-adler" aria-labelledby="adler-titel">
+		<div class="start-adler-inhalt llb-flaeche">
+			<div>
+				<h2 id="adler-titel">{{ start.adlerTitel }}</h2>
+				<p>{{ start.adlerText }}</p>
+			</div>
+			<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="{{ adler.bruchtal }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ start.adlerAktion }}</a>
+		</div>
+	</section>
+	{% endif %}
+
 	<section class="fortschritt-start-schritte llb-flaeche" data-start-schritte hidden>
 		<h2>{{ start.steps }}</h2>
 		<ul class="fortschritt-rat-liste" data-start-schritte-inhalt></ul>

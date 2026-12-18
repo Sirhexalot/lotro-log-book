@@ -22,6 +22,10 @@ from build_katalogseiten import WORDS, route, escape  # noqa: E402
 from giver_viewmodel import giver_url  # noqa: E402
 from vendor_viewmodel import vendor_url  # noqa: E402
 from platzhalter import ist_platzhalter  # noqa: E402
+try:
+    from adler_abdeckung import adler_fuer_ort, karte_aus_ort  # noqa: E402
+except ImportError:
+    from tools.adler_abdeckung import adler_fuer_ort, karte_aus_ort  # noqa: E402
 import seo  # noqa: E402
 from tools.sortierung import schluessel  # noqa: E402
 try:
@@ -95,6 +99,12 @@ def vendor_source_places(pages: dict | None, mit_bild: bool = True) -> dict:
                    'coords': place.get('coords') or '',
                    'map_url': place.get('map_url'),
                    'travel_url': place.get('travel_url')}
+            map_id = karte_aus_ort(place)
+            if map_id:
+                row['map'] = map_id
+            treffer = adler_fuer_ort(place)
+            if treffer:
+                row['adler_key'] = treffer['area']
             if mit_bild:
                 row.update({'map_name': place.get('map_name') or None,
                             'image': place.get('image') or None,
@@ -537,6 +547,10 @@ def quest_view(builder: ViewBuilder, quest: dict, givers: list | None = None,
         }
         if spot:
             map_entry = builder.maps.get(str(spot[0]))
+            place['map'] = str(spot[0])
+            treffer = adler_fuer_ort({'map': spot[0]})
+            if treffer:
+                place['adler_key'] = treffer['area']
             place['coords'] = coords(spot[1], spot[2])
             if map_entry and all(map_entry.get(k) is not None
                                  for k in ('north', 'south', 'west', 'east')):
@@ -1151,6 +1165,10 @@ def landmark_view(builder: ViewBuilder, entry: dict) -> dict:
            'map_name': None, 'map_url': None, 'region': None, 'coords': None}
     if karte:
         ort['map_name'] = karte.get('name')
+        ort['map'] = str(entry.get('map'))
+        treffer = adler_fuer_ort({'map': entry.get('map')})
+        if treffer:
+            ort['adler_key'] = treffer['area']
         ort['image'] = karte.get('bild')
         map_page = builder.map_link(entry.get('map'), karte.get('name') or '')
         ort['map_url'] = map_page['url'] if map_page else None

@@ -463,3 +463,27 @@ body.landing .fortschritt-start-schritte { margin-block: 12px 0; }
 	.zahlen small { font-size: var(--text-bedienung); }
 	body.landing main { padding: 0 16px 40px; }
 }
+
+/* Adler feature on the landing page: visible only while the local 3D viewer
+   is switched on for loopback; one action starts at the explicit Bruchtal area. */
+.start-adler { margin-top: 24px; }
+.start-adler-inhalt {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px 24px;
+	flex-wrap: wrap;
+	padding: 16px 20px;
+}
+.start-adler-inhalt h2 {
+	margin: 0 0 6px;
+	font-family: var(--schrift-serif);
+	font-size: var(--text-abschnitt);
+	line-height: var(--zeile-titel);
+}
+.start-adler-inhalt p { margin: 0; color: var(--schwach); }
+.start-adler-inhalt .llb-knopf { flex: 0 0 auto; }
+@media (max-width: 700px) {
+	.start-adler-inhalt { align-items: flex-start; }
+	.start-adler-inhalt .llb-knopf { width: 100%; justify-content: center; }
+}

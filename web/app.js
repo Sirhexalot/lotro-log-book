@@ -1551,6 +1551,7 @@
 		} else {
 			zustand.karte = null;
 			if (gelaende) { gelaende.clear(); }
+			aktualisiereAdlerLink(null);
 			marker.textContent = '';
 			buehne.classList.add('keinbild');
 			hinweis.textContent = t('keine_karte');
@@ -1607,6 +1608,7 @@
 		};
 		bild.src = webp;
 		if (gelaende) { gelaende.setMap(karte); }
+		aktualisiereAdlerLink(karte);
 		zeichneKartenBreadcrumb();
 		zeichneMarker();
 		zeichneDetail();
@@ -1618,6 +1620,28 @@
 				var raum = innenkarteRaum(innenkarteDirektId);
 				if (raum) { innenkarteOeffnen([raum], innenkarteDirektUmgebung); }
 			});
+		}
+	}
+
+	// --- Adler 3D link --------------------------------------------------
+	// The viewer takes a region and a level-2 area. Only maps resolved to a
+	// covered area in `adler-gebiete.js` get a link; overview, event and indoor
+	// maps stay without one.
+	function aktualisiereAdlerLink(karte) {
+		var anker = document.getElementById('adler-link');
+		if (!anker) { return; }
+		var innen = typeof innenkarteAnsicht !== 'undefined' && innenkarteAnsicht;
+		var ziel = null;
+		if (!innen && karte && window.MQL_ADLER && window.MQL_ADLER.istAktiv && window.MQL_ADLER.istAktiv()) {
+			var kennung = karte.idx != null ? karte.idx : karte.id;
+			if (window.MQL_ADLER.linkFuerKarte) { ziel = window.MQL_ADLER.linkFuerKarte(kennung); }
+		}
+		if (window.MQL_ADLER && window.MQL_ADLER.setzeLink) {
+			window.MQL_ADLER.setzeLink(anker, ziel);
+		} else if (ziel) {
+			anker.setAttribute('href', ziel); anker.hidden = false;
+		} else {
+			anker.removeAttribute('href'); anker.hidden = true;
 		}
 	}
 
@@ -2737,6 +2761,7 @@
 			innenkarteAnsicht.parentNode.removeChild(innenkarteAnsicht);
 		}
 		innenkarteAnsicht = null;
+		if (typeof zustand !== 'undefined') { aktualisiereAdlerLink(zustand.karte); }
 	}
 
 	/** A room named by a direct link, whether or not an entrance leads there.
@@ -2852,6 +2877,7 @@
 			zeigeBild(eintraege[0]);
 		}
 		innenkarteAnsicht = ansicht;
+		aktualisiereAdlerLink(null);
 		buehne.appendChild(ansicht);
 	}
 

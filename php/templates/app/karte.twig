@@ -128,6 +128,7 @@
 					<div class="kartenansicht" id="kartenansicht" role="group" aria-label="Kartenansicht" hidden>
 						<button type="button" data-kartenansicht="gelaende" aria-pressed="false">Gelände</button>
 						<button type="button" data-kartenansicht="karte" aria-pressed="true">Spielkarte</button>
+						<a id="adler-link" class="adler-link" data-t="adler_3d_kurz" target="_blank" rel="noopener" aria-label="{{ t('app.adler_3d_aria') }}" title="{{ t('app.adler_3d_aria') }}" hidden>{{ t('app.adler_3d_kurz') }}</a>
 					</div>
 					<div class="gelaende-zoom" id="gelaende-zoom" hidden>
 						<button type="button" data-zoom="in">+</button><button type="button" data-zoom="out">−</button><button type="button" data-zoom="fit">⌖</button>
@@ -174,6 +175,7 @@
 {% block skripte %}
 <script src="/klappe.js?v={{ asset_stand }}" defer></script>
 <script src="/gelaende.js?v={{ asset_stand }}" defer></script>
+<script src="/adler-gebiete.js?v={{ asset_stand }}" defer></script>
 <script src="/symbole.js?v={{ asset_stand }}" defer></script>
 <script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
 <script src="/sprache.js?v={{ asset_stand }}" defer></script>

@@ -678,3 +678,6 @@
 .abenteuer-welt a.llb-knopf { color: var(--akzent); }
 .abenteuer-welt a.llb-knopf[data-art="haupt"]:hover { color: var(--grund); }
 .abenteuer-welt a.llb-knopf:hover { color: var(--akzent); }
+
+/* The selected area's Adler link reuses the preview action row. */
+.welt-knoepfe [data-adler-link][hidden] { display: none; }

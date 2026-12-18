@@ -38,6 +38,7 @@
 			<button type="submit" class="reise-knopf" data-t="reise_knopf">Weg zeigen</button>
 		</form>
 
+		{% if adler.aktiv and adler.allgemein %}<p class="reise-adler"><a class="llb-knopf" data-art="rand" data-groesse="klein" href="{{ adler.allgemein }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ t('app.adler_allgemein') }}</a></p>{% endif %}
 		<p class="reise-hilfe" data-t-html="reise_von_hilfe"></p>
 		<section id="reise-ergebnis" class="reise-ergebnis" aria-live="polite"></section>
 
@@ -66,5 +67,6 @@
 <script src="/speicher.js?v={{ asset_stand }}" defer></script>
 <script src="/menue.js?v={{ asset_stand }}" defer></script>
 <script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
+<script src="/adler-gebiete.js?v={{ asset_stand }}" defer></script>
 <script src="/reise.js?v={{ asset_stand }}" defer></script>
 {% endblock %}

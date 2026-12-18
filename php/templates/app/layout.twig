@@ -69,6 +69,8 @@
 </footer>
 {# The build used to set this inline; the map reads it for its images. #}
 <script>window.MQL_BILD_PFAD = 'karten/{{ lang }}/';</script>
+<script>window.MQL_ADLER_KONFIG = {{ adler_js|raw }};</script>
+<script src="/adler-link.js?v={{ asset_stand }}" defer></script>
 <script src="/statistik.js?v={{ asset_stand }}" defer></script>
 <script src="/sprachwahl.js?v={{ asset_stand }}" defer></script>
 <script src="/status.js?v={{ asset_stand }}" defer></script>
