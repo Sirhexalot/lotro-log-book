@@ -214,15 +214,23 @@
 				world.classList.toggle('gelaende-aktiv', active);
 				world.classList.toggle('karten-zoom-aktiv', !!current && !active);
 				stage.classList.toggle('gelaende-aktiv', active);
-				terrainButton.disabled = !usable(); terrainButton.title = usable() ? '' : words[6];
+				terrainButton.disabled = !usable();
+				if (usable()) {
+					terrainButton.title = '';
+					terrainButton.removeAttribute('aria-label');
+				} else {
+					terrainButton.title = words[6];
+					terrainButton.setAttribute('aria-label', words[0] + ' – ' + words[6]);
+				}
 				terrainButton.setAttribute('aria-pressed', String(active)); gameButton.setAttribute('aria-pressed', String(!active));
-				// Without a terrain manifest the view buttons are hidden, but the group
-				// stays available for the independent Adler 3D link.
-				controls.hidden = manifest ? !current : false;
-				terrainButton.hidden = !manifest || !current;
-				gameButton.hidden = !manifest || !current;
+				// Both old buttons stay visible even without a terrain manifest; the
+				// third slot (Adler 3D) is independent of them. Without a manifest the
+				// game map stays active and "Gelände" is visibly disabled.
+				controls.hidden = !current;
+				terrainButton.hidden = false;
+				gameButton.hidden = false;
 				// Reserve the same toolbar space in both views; never cover the image.
-				zoomControls.hidden = !current; zoomControls.classList.toggle('inaktiv', !current);
+				zoomControls.hidden = !current || !manifest; zoomControls.classList.toggle('inaktiv', !current || !manifest);
 				plus.disabled = !current || scale >= maximum()-.001; minus.disabled = !current || scale <= 1.001; fit.disabled = !current || scale <= 1.001;
 				status.textContent = failed ? words[7] : '';
 				if (!active) { clear(); }
@@ -296,10 +304,7 @@
 				if((data.schema!==1&&data.schema!==2)||!data.maps||!data.regions||!/^[a-f0-9]+$/.test(data.version)){throw new Error('Invalid terrain manifest');}
 				manifest=data;settled=true;apply();
 			}).catch(function(){
-				settled=true;
-				// Without terrain tiles the two view buttons have nothing to switch;
-				// keep the group visible so an independent 3D link can still stand here.
-				controls.hidden=false;terrainButton.hidden=true;gameButton.hidden=true;zoomControls.hidden=true;
+				settled=true; manifest=null; apply();
 			});
 			return {
 				ready:ready,

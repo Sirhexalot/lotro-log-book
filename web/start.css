@@ -465,25 +465,36 @@ body.landing .fortschritt-start-schritte { margin-block: 12px 0; }
 }
 
 /* Adler feature on the landing page: visible only while the local 3D viewer
-   is switched on for loopback; one action starts at the explicit Bruchtal area. */
+   is switched on for loopback; one action starts at the explicit Bruchtal area.
+   The 1200x675 WebP keeps its aspect ratio from first paint (width/height). */
 .start-adler { margin-top: 24px; }
 .start-adler-inhalt {
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 	align-items: center;
-	justify-content: space-between;
-	gap: 16px 24px;
-	flex-wrap: wrap;
+	gap: 24px;
 	padding: 16px 20px;
 }
-.start-adler-inhalt h2 {
+.start-adler-bild { margin: 0; min-width: 0; }
+.start-adler-bild img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	border: 1px solid var(--rand);
+	border-radius: 4px;
+}
+.start-adler-text { min-width: 0; }
+.start-adler-text h2 {
 	margin: 0 0 6px;
 	font-family: var(--schrift-serif);
 	font-size: var(--text-abschnitt);
 	line-height: var(--zeile-titel);
 }
-.start-adler-inhalt p { margin: 0; color: var(--schwach); }
-.start-adler-inhalt .llb-knopf { flex: 0 0 auto; }
+.start-adler-text p { margin: 0 0 12px; color: var(--schwach); }
+.start-adler-text .llb-knopf { flex: 0 0 auto; }
 @media (max-width: 700px) {
-	.start-adler-inhalt { align-items: flex-start; }
-	.start-adler-inhalt .llb-knopf { width: 100%; justify-content: center; }
+	.start-adler-inhalt { grid-template-columns: 1fr; gap: 16px; align-items: start; }
+	.start-adler-text .llb-knopf { width: 100%; justify-content: center; }
 }

@@ -48,11 +48,14 @@
 	{% if adler.aktiv and adler.bruchtal %}
 	<section class="start-adler" aria-labelledby="adler-titel">
 		<div class="start-adler-inhalt llb-flaeche">
-			<div>
+			<figure class="start-adler-bild">
+				<img src="/start-bilder/adler-start.webp" alt="{{ start.adlerAlt }}" width="1200" height="675" decoding="async">
+			</figure>
+			<div class="start-adler-text">
 				<h2 id="adler-titel">{{ start.adlerTitel }}</h2>
 				<p>{{ start.adlerText }}</p>
+				<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="{{ adler.bruchtal }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ start.adlerAktion }}</a>
 			</div>
-			<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="{{ adler.bruchtal }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ start.adlerAktion }}</a>
 		</div>
 	</section>
 	{% endif %}

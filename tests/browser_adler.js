@@ -138,6 +138,19 @@ async function adlerZustand(page) {
 				lang + ': feature is immediately visible at 1280x900');
 			assert.match(await box.locator('h2').innerText(), new RegExp(texts[lang].start.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 			assert.equal(await box.locator('a').count(), 1, lang + ': exactly one start action');
+			const bild = box.locator('img');
+			assert.equal(await bild.count(), 1, lang + ': feature carries a real image');
+			assert.equal(await bild.getAttribute('src'), '/start-bilder/adler-start.webp');
+			assert.equal(await bild.getAttribute('width'), '1200');
+			assert.equal(await bild.getAttribute('height'), '675');
+			const alt = (await bild.getAttribute('alt') || '').trim();
+			assert.ok(alt.length > 20, lang + ': localized alt text present');
+			if (lang === 'de') { assert.match(alt, /Bree/); }
+			if (lang === 'en') { assert.match(alt, /Bree/); }
+			if (lang === 'fr') { assert.match(alt, /Bree/); }
+			await bild.evaluate((img) => img.decode ? img.decode().catch(() => {}) : null);
+			const bildMasse = await bild.evaluate((img) => ({ w: img.naturalWidth, h: img.naturalHeight }));
+			assert.deepEqual(bildMasse, { w: 1200, h: 675 });
 			const a = box.locator('a').first();
 			assert.equal(await a.getAttribute('target'), '_blank');
 			assert.equal(await a.getAttribute('rel'), 'noopener');
@@ -168,6 +181,9 @@ async function adlerZustand(page) {
 			assert.ok(lage.adlerTop >= lage.heroBottom - 1, 'mobile feature after hero');
 			assert.ok(lage.adlerBottom <= lage.familienTop + 1, 'mobile feature before families');
 			assert.equal(lage.scroll, false, 'mobile start page has no horizontal overflow');
+			const bildBox = await page.locator('.start-adler-bild img').boundingBox();
+			assert.ok(bildBox && bildBox.width > 200 && Math.abs(bildBox.width / bildBox.height - 16 / 9) < 0.03,
+				'mobile image keeps 16:9 without layout shift');
 			await page.screenshot({ path: path.join(screens, 'start-de-mobil.png') });
 			await context.close();
 		}
@@ -188,6 +204,36 @@ async function adlerZustand(page) {
 				assert.equal(zustand.rel, 'noopener');
 				assert.equal(zustand.text, '3D');
 				assert.ok((await page.locator('#adler-link').getAttribute('aria-label') || '').includes(texts[lang].action));
+				// The two old map buttons stay visible even without /gelaende/manifest.json:
+				// game map active, terrain visible and disabled with its hint.
+				const alteKnoepfe = await page.evaluate(() => {
+					const box = (el) => {
+						const rect = el.getBoundingClientRect();
+						return { hidden: el.hidden, display: getComputedStyle(el).display,
+							disabled: el.disabled, pressed: el.getAttribute('aria-pressed'),
+							title: el.title, aria: el.getAttribute('aria-label') || '',
+							top: Math.round(rect.top), height: Math.round(rect.height) };
+					};
+					const gruppe = document.getElementById('kartenansicht');
+					const gelaende = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+					const spielkarte = document.querySelector('#kartenansicht [data-kartenansicht="karte"]');
+					const adler = document.getElementById('adler-link');
+					return { groupHidden: gruppe.hidden,
+						gelaende: box(gelaende), spielkarte: box(spielkarte), adler: box(adler) };
+				});
+				assert.equal(alteKnoepfe.groupHidden, false, lang + ': map view group stays visible');
+				assert.equal(alteKnoepfe.gelaende.hidden, false, lang + ': Gelände stays visible');
+				assert.notEqual(alteKnoepfe.gelaende.display, 'none');
+				assert.equal(alteKnoepfe.gelaende.disabled, true, lang + ': Gelände disabled without manifest');
+				assert.ok(alteKnoepfe.gelaende.title.length > 0, lang + ': Gelände carries a hint');
+				assert.ok(alteKnoepfe.gelaende.aria.includes(alteKnoepfe.gelaende.title),
+					lang + ': Gelände aria-label repeats the hint');
+				assert.equal(alteKnoepfe.spielkarte.hidden, false, lang + ': Spielkarte stays visible');
+				assert.notEqual(alteKnoepfe.spielkarte.display, 'none');
+				assert.equal(alteKnoepfe.spielkarte.disabled, false);
+				assert.equal(alteKnoepfe.spielkarte.pressed, 'true', lang + ': game map stays active');
+				assert.equal(new Set([alteKnoepfe.gelaende.top, alteKnoepfe.spielkarte.top, alteKnoepfe.adler.top]).size, 1,
+					lang + ': old buttons and 3D share one row');
 				const url = decodeViewer(zustand.href);
 				assert.equal(url.searchParams.get('region'), 'region:Eriador');
 				assert.equal(url.searchParams.get('area'), 'area:Bree-land:Bree');
@@ -235,8 +281,8 @@ async function adlerZustand(page) {
 			await karteBereit(page, 268437716);
 			await page.waitForFunction(() => {
 				const gruppe = document.getElementById('kartenansicht');
-				const gelaende = document.querySelector('[data-kartenansicht="gelaende"]');
-				const karte = document.querySelector('[data-kartenansicht="karte"]');
+				const gelaende = document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]');
+				const karte = document.querySelector('#kartenansicht [data-kartenansicht="karte"]');
 				return gruppe && !gruppe.hidden && !gelaende.hidden && !karte.hidden
 					&& !document.getElementById('adler-link').hidden;
 			});
@@ -262,7 +308,44 @@ async function adlerZustand(page) {
 			const link = page.locator('#adler-link');
 			assert.equal((await link.innerText()).trim(), '3D');
 			assert.ok((await link.getAttribute('aria-label') || '').includes('In 3D ansehen'));
+			const aktiv = await page.evaluate(() => ({
+				gelaendeDisabled: document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]').disabled,
+				gelaendePressed: document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]').getAttribute('aria-pressed'),
+				spielkartePressed: document.querySelector('#kartenansicht [data-kartenansicht="karte"]').getAttribute('aria-pressed'),
+			}));
+			assert.equal(aktiv.gelaendeDisabled, false, 'terrain button usable with manifest');
+			assert.equal(aktiv.gelaendePressed, 'false');
+			assert.equal(aktiv.spielkartePressed, 'true');
 			await page.screenshot({ path: path.join(screens, 'karte-bree-de-toolbar.png') });
+
+			// Mobile: 3D stays hidden, but both old buttons remain visible and usable.
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.locator('#mobil-reiter [data-pane="karte"]').click();
+			await page.waitForTimeout(350);
+			const mobil = await page.evaluate(() => {
+				const sicht = (el) => {
+					const r = el.getBoundingClientRect();
+					return { hidden: el.hidden, display: getComputedStyle(el).display,
+						width: r.width, height: r.height };
+				};
+				return {
+					gruppe: sicht(document.getElementById('kartenansicht')),
+					gelaende: sicht(document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]')),
+					spielkarte: sicht(document.querySelector('#kartenansicht [data-kartenansicht="karte"]')),
+					adler: sicht(document.getElementById('adler-link')),
+					overflow: document.documentElement.scrollWidth > innerWidth,
+				};
+			});
+			assert.equal(mobil.gruppe.hidden, false);
+			assert.equal(mobil.adler.display, 'none', 'mobile hides the 3D link');
+			assert.notEqual(mobil.gelaende.display, 'none', 'mobile keeps Gelände');
+			assert.notEqual(mobil.spielkarte.display, 'none', 'mobile keeps Spielkarte');
+			assert.ok(mobil.gelaende.width > 0 && mobil.spielkarte.width > 0);
+			assert.equal(mobil.overflow, false);
+			await page.locator('#kartenansicht [data-kartenansicht="gelaende"]').click();
+			await page.waitForFunction(() => document.querySelector('#kartenansicht [data-kartenansicht="gelaende"]').getAttribute('aria-pressed') === 'true');
+			await page.locator('#kartenansicht [data-kartenansicht="karte"]').click();
+			await page.waitForFunction(() => document.querySelector('#kartenansicht [data-kartenansicht="karte"]').getAttribute('aria-pressed') === 'true');
 			await context.close();
 		}
 
