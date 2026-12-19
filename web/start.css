@@ -494,7 +494,20 @@ body.landing .fortschritt-start-schritte { margin-block: 12px 0; }
 }
 .start-adler-text p { margin: 0 0 12px; color: var(--schwach); }
 .start-adler-text .llb-knopf { flex: 0 0 auto; }
+/* The text behind the feature, directly below it: calm surface, reading
+   measure near 68 characters, no repeated heading. */
+.start-adler-inspiration {
+	margin-top: 12px;
+	padding: 16px 20px;
+}
+.start-adler-inspiration-text {
+	max-width: 68ch;
+	margin-inline: auto;
+}
+.start-adler-inspiration p { margin: 0 0 12px; color: var(--text); }
+.start-adler-inspiration p:last-child { margin-bottom: 0; font-weight: var(--gewicht-medium); }
 @media (max-width: 700px) {
 	.start-adler-inhalt { grid-template-columns: 1fr; gap: 16px; align-items: start; }
 	.start-adler-text .llb-knopf { width: 100%; justify-content: center; }
+	.start-adler-inspiration { padding: 16px; }
 }

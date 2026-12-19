@@ -60,6 +60,16 @@
 	</section>
 	{% endif %}
 
+	{% if adler.aktiv %}
+	<div class="start-adler-inspiration llb-flaeche">
+		<div class="start-adler-inspiration-text">
+			{% for absatz in start.adlerInspiration %}
+			<p>{{ absatz }}</p>
+			{% endfor %}
+		</div>
+	</div>
+	{% endif %}
+
 	<section class="fortschritt-start-schritte llb-flaeche" data-start-schritte hidden>
 		<h2>{{ start.steps }}</h2>
 		<ul class="fortschritt-rat-liste" data-start-schritte-inhalt></ul>
@@ -75,6 +85,9 @@
 					<li><a href="{{ links.map }}">{{ start.quests }}</a> · <a href="{{ links.deeds }}">{{ start.deeds }}</a></li>
 					<li><a href="{{ epik }}">{{ start.epic }}</a></li>
 					<li><a href="{{ links.travel }}">{{ start.travel }}</a></li>
+					{% if adler.aktiv %}
+					<li><a href="{{ links.adler3d }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ start.adlerWeltLink }}</a></li>
+					{% endif %}
 				</ul>
 				<figure class="bild">
 					<a href="{{ breeland }}">

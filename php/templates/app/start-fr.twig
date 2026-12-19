@@ -1,6 +1,6 @@
 {% extends 'app/start.twig' %}
 {% set links = {
-	map: '/fr/carte/', deeds: '/fr/carte/prouesses/', search: '/fr/recherche/', progress: '/fr/progression/',
+	map: '/fr/carte/', deeds: '/fr/carte/prouesses/', search: '/fr/recherche/', progress: '/fr/progression/', adler3d: '/fr/eagle/3d/',
 	landmarks: '/fr/site/', items: '/fr/recherche-objets/', barter: '/fr/troc/',
 	resources: '/fr/ressources/', recipes: '/fr/artisanat/recettes/', rewards: '/fr/recompenses/',
 	titles: '/fr/titre/', virtues: '/fr/vertu/', mounts: '/fr/monture/', travel: '/fr/voyage/', reputation: '/fr/reputation/', chat: '/fr/dans-le-chat/'
@@ -13,10 +13,18 @@
 	map: 'Ouvrir la carte', progress: 'Voir votre progression', import: 'Importer la progression',
 	quests: 'Quêtes', questsDone: 'terminées', deeds: 'Prouesses', deedsDone: 'terminées',
 	landmarks: 'Sites remarquables', landmarksDone: 'découvertes confirmées', craft: 'Artisanat', craftDone: 'paliers maîtrisés',
-	adlerTitel: 'Envolez-vous comme un aigle au-dessus de la Terre du Milieu',
+	adlerTitel: 'Envolez-vous comme un aigle à travers la Terre du Milieu.',
 	adlerText: 'Découvrez la Terre du Milieu vue du ciel et commencez votre vol à Fondcombe.',
 	adlerAlt: 'Vue aérienne de Bree avec ses maisons, ses rues et ses arbres dans le monde 3D du visualiseur Adler.',
 	adlerAktion: 'Voir en 3D',
+	adlerWeltLink: 'Aigle 3D',
+	adlerInspiration: [
+		'Vous avez toujours rêvé de survoler LOTRO et de voir à quoi ressemble le monde vu d’en haut ? C’est l’idée derrière Adler, un visualiseur 3D que j’ai créé pour le LOTRO Log Book. Vous pouvez survoler des lieux que vous connaissez par cœur et repérer des choses que vous n’auriez peut-être jamais rencontrées à pied.',
+		'J’ai pris beaucoup de plaisir à le construire, et une première version est disponible pour que vous puissiez l’essayer. C’est encore un début : les PNJ et les animaux manquent, la Terre du Milieu est donc un peu plus calme que d’habitude.',
+		'Au programme ensuite : la végétation au sol, les animations, le ciel, et de quoi faire tourner tout cela plus fluidement. Et puis reste une question à laquelle je n’ai pas encore de réponse : à quoi ressemble le vol en intérieur ? La Moria à elle seule devrait m’occuper un long moment.',
+		'Si vous l’essayez, j’aimerais beaucoup savoir où vous avez volé en premier et ce qui vous a marqué. Et si vous souhaitez participer à son développement, envoyez-moi un message.',
+		'Bon vol !'
+	],
 	steps: 'Prochaines étapes', moreSteps: 'Voir toutes les suggestions', explore: 'Que souhaitez-vous faire ?',
 	world: 'Monde', epic: 'Histoire épique', travel: 'Préparer un trajet entre écuries',
 	breeLink: 'Le Pays de Bree sur la carte',
