@@ -22,7 +22,7 @@ Local development can use the prototype server on `http://127.0.0.1:8946`.
 - Production pins `LLB_ADLER_VIEWER_URL` to
   `https://llb.sirhexalot.de/adler/preview/code/e78916c21aff2e0fe08c282a94cb066fefe81901fcfa9365b08844026eaf294d/`
   for existing map and place viewer links and `LLB_ADLER_3D_BASIS` to
-  `https://llb.sirhexalot.de/adler/preview/code/b45360e706492d6feb7f77cc6f2805b4bcc6f07b71d09b5ee1cc642934f26311/`
+  `https://llb.sirhexalot.de/adler/preview/code/82f5878bc826e6edfd5f6031a61135ac847ea0a94b417948446e48dc1aa0ed13/`
   for the standalone 3D routes and localized tab title. The PHP routing block sets both URLs and
   `LLB_ADLER_AKTIV=1` before the generic localized-route rule.
 - The page, homepage card and launch actions are localized. The World menu
@@ -70,7 +70,16 @@ page CTA, the start-page feature, its World card and the World menu's
 **Über den 3D-Atlas** use the localized routes/information page. Existing map
 3D buttons and older `?region=&area=` links remain unchanged on the earlier
 `e789…` viewer. The standalone title is localized and follows the selected
-place (for example, DE `Bree · Flieg wie ein Adler durch Mittelerde`).
+place (for example, DE `Bree · Flieg wie ein Adler durch Mittelerde`). The
+final viewer build `82f5878…` also includes the Fangorn fix; its release files
+were verified by the Eagle subchat as 55/55 HTTP 200 with matching bytes and
+SHA hashes. The 19.12.2026 live check confirmed the Bree and Fangorn routes and
+localized place titles in DE/EN/FR, with no failed requests or browser
+exceptions. The information page/slider passed in all three languages; the
+complete live release gate passed 27 page, 36 entity, 99 list, 18 redirect,
+19 use-case, import and seven visual-reference checks, plus the 392,640-URL
+inventory. The three start-page visual references were refreshed after
+reviewing the localized Adler feature in the screenshots.
 
 ## Coverage (`tools/adler_abdeckung.py`)
 

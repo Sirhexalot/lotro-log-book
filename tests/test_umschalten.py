@@ -35,7 +35,7 @@ class UmschaltenTest(unittest.TestCase):
         self.assertIn(
             'SetEnv LLB_ADLER_3D_BASIS '
             'https://llb.sirhexalot.de/adler/preview/code/'
-            'b45360e706492d6feb7f77cc6f2805b4bcc6f07b71d09b5ee1cc642934f26311/',
+            '82f5878bc826e6edfd5f6031a61135ac847ea0a94b417948446e48dc1aa0ed13/',
             neu,
         )
         self.assertLess(neu.index('SetEnv LLB_ADLER_AKTIV'),
