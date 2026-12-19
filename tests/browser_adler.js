@@ -14,6 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
+const https = require('node:https');
 const { chromium } = require('playwright');
 
 const base = (process.argv[2] || process.env.LLB_URL || 'http://127.0.0.1:8817').replace(/\/$/, '');
@@ -73,12 +74,14 @@ async function adlerZustand(page) {
 (async () => {
 	const browser = await chromium.launch({ channel: 'chrome' });
 	try {
-		/* A public host gets no local viewer URL and no start feature: no dead
-		   public links until the production routes are wired. */
+		/* Production enables the released viewer and localized information
+		   route; local preview hosts keep the feature disabled unless opted in. */
+		const productionHost = new URL(base).hostname === 'llb.sirhexalot.de';
 		const publicHost = await new Promise((resolve, reject) => {
 			const adresse = new URL(base);
-			const anfrage = http.request({
-				hostname: adresse.hostname, port: adresse.port || 80,
+			const transport = adresse.protocol === 'https:' ? https : http;
+			const anfrage = transport.request({
+				hostname: adresse.hostname, port: adresse.port || (adresse.protocol === 'https:' ? 443 : 80),
 				path: '/de/karte/?vorkarte=268437716', headers: { Host: 'llb.sirhexalot.de' },
 			}, (antwort) => {
 				let inhalt = '';
@@ -90,11 +93,13 @@ async function adlerZustand(page) {
 			anfrage.end();
 		});
 		assert.ok(!publicHost.includes('127.0.0.1:8946'), 'public HTML must not embed local viewer URL');
-		assert.ok(publicHost.includes('"aktiv":false'), 'public configuration must stay inactive');
+		assert.equal(publicHost.includes('"aktiv":true'), productionHost,
+			'public configuration follows the production rollout; local preview stays inactive');
 		const publicStart = await new Promise((resolve, reject) => {
 			const adresse = new URL(base);
-			const anfrage = http.request({
-				hostname: adresse.hostname, port: adresse.port || 80, path: '/de/',
+			const transport = adresse.protocol === 'https:' ? https : http;
+			const anfrage = transport.request({
+				hostname: adresse.hostname, port: adresse.port || (adresse.protocol === 'https:' ? 443 : 80), path: '/de/',
 				headers: { Host: 'llb.sirhexalot.de' },
 			}, (antwort) => {
 				let inhalt = '';
@@ -105,8 +110,10 @@ async function adlerZustand(page) {
 			anfrage.on('error', reject);
 			anfrage.end();
 		});
-		assert.ok(!publicStart.includes('start-adler') && !publicStart.includes('127.0.0.1:8946'),
-			'public start page must not show the local Adler feature');
+		assert.equal(publicStart.includes('start-adler'), productionHost,
+			'start-page feature matches production rollout');
+		assert.ok(!publicStart.includes('127.0.0.1:8946'),
+			'start page must never expose the local viewer URL');
 
 		/* The local terrain cache is linked for the preview. */
 		const terrainAntwort = await fetch(base + '/gelaende/manifest.json');
