@@ -28,8 +28,9 @@
 	}
 
 	function allgemein() {
-		if (!aktiv || !basis) { return null; }
-		return /^https?:\/\//i.test(viewer) ? viewer : basis + viewer;
+		if (!aktiv) { return null; }
+		if (/^https?:\/\//i.test(viewer)) { return viewer; }
+		return basis ? basis + viewer : null;
 	}
 
 	/** Specific URL with region and area only; otherwise the general link. */

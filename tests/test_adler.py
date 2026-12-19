@@ -243,6 +243,12 @@ class PhpAdlerTest(unittest.TestCase):
                    'LLB_ADLER_VIEWER_URL': 'https://llb.sirhexalot.de/adler/code/r42/'})
         self.assertEqual(out, 'https://llb.sirhexalot.de/adler/code/r42/'
                               '?region=region%3AEriador&area=area%3ABree-land%3ABree')
+        out = php('echo json_encode(Llb\\Adler::kontext("llb.sirhexalot.de"));',
+                  {'LLB_ADLER_AKTIV': '1',
+                   'LLB_ADLER_VIEWER_URL': 'https://llb.sirhexalot.de/adler/code/r42/'})
+        context = json.loads(out)
+        self.assertEqual(context['basis'], '')
+        self.assertEqual(context['viewer'], 'https://llb.sirhexalot.de/adler/code/r42/')
 
     def test_adler_3d_fixture_is_served_with_base_and_localized_metadata(self):
         code = '''$html = \\Llb\\Adler3d::render(

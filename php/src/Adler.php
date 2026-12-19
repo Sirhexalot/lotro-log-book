@@ -270,13 +270,16 @@ final class Adler
     public static function kontext(?string $host = null, ?string $webRoot = null): array
     {
         $aktiv = self::aktiv($host);
-        $basis = $aktiv ? self::basis($host) : '';
+        $viewer = $aktiv ? self::viewer($host) : '';
+        // Absolute viewer URLs stand on their own. Do not expose the local
+        // development host in public page configuration.
+        $basis = $aktiv && !preg_match('~^https?://~i', $viewer) ? self::basis($host) : '';
         $bruchtal = $aktiv ? self::link(self::BRUCHTAL_REGION, self::BRUCHTAL_AREA, $host) : null;
         return [
             'aktiv' => $aktiv,
             'basis' => $basis,
-            'viewer' => $aktiv ? self::viewer($host) : '',
-            'allgemein' => $aktiv ? self::viewer($host) : '',
+            'viewer' => $viewer,
+            'allgemein' => $viewer,
             'bruchtal' => $bruchtal ?: '',
             'routen' => self::ROUTEN,
         ];
