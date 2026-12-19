@@ -21,9 +21,9 @@ Local development can use the prototype server on `http://127.0.0.1:8946`.
   disabled on public hosts unless `LLB_ADLER_AKTIV` explicitly enables it.
 - Production pins `LLB_ADLER_VIEWER_URL` to
   `https://llb.sirhexalot.de/adler/preview/code/e78916c21aff2e0fe08c282a94cb066fefe81901fcfa9365b08844026eaf294d/`
-  for the existing LLB viewer links and `LLB_ADLER_3D_BASIS` to
-  `https://llb.sirhexalot.de/adler/preview/code/d3e168d226dae9c46f2e2b6e85eb10563890cc5c2c9fb236274768db9e1e64e4/`
-  for the standalone 3D routes. The PHP routing block sets both URLs and
+  for existing map and place viewer links and `LLB_ADLER_3D_BASIS` to
+  `https://llb.sirhexalot.de/adler/preview/code/b45360e706492d6feb7f77cc6f2805b4bcc6f07b71d09b5ee1cc642934f26311/`
+  for the standalone 3D routes and localized tab title. The PHP routing block sets both URLs and
   `LLB_ADLER_AKTIV=1` before the generic localized-route rule.
 - The page, homepage card and launch actions are localized. The World menu
   keeps one Adler entry, **Über den 3D-Atlas**, which opens the information
@@ -69,7 +69,8 @@ to `/…/3d/eriador/bree-land/bree/`. The standalone viewer links from the landi
 page CTA, the start-page feature, its World card and the World menu's
 **Über den 3D-Atlas** use the localized routes/information page. Existing map
 3D buttons and older `?region=&area=` links remain unchanged on the earlier
-`e789…` viewer until the later path migration.
+`e789…` viewer. The standalone title is localized and follows the selected
+place (for example, DE `Bree · Flieg wie ein Adler durch Mittelerde`).
 
 ## Coverage (`tools/adler_abdeckung.py`)
 
