@@ -36,7 +36,7 @@ RewriteRule ^(phpdata|php|vendor|phptmp)(/|$) - [F]
 # The Adler feature uses the explicitly released, versioned viewer build.
 SetEnv LLB_ADLER_AKTIV 1
 SetEnv LLB_ADLER_VIEWER_URL https://llb.sirhexalot.de/adler/preview/code/e78916c21aff2e0fe08c282a94cb066fefe81901fcfa9365b08844026eaf294d/
-SetEnv LLB_ADLER_3D_BASIS https://llb.sirhexalot.de/adler/preview/code/d3e168d226dae9c46f2e2b6e85eb10563890cc5c2c9fb236274768db9e1e64e4/
+SetEnv LLB_ADLER_3D_BASIS https://llb.sirhexalot.de/adler/preview/code/b45360e706492d6feb7f77cc6f2805b4bcc6f07b71d09b5ee1cc642934f26311/
 # PHP redirects the root to the visitor's localized home page.
 RewriteRule ^$ /index.php [END]
 RewriteRule ^(start(-(en|fr))?|index|gegenstaende|handwerk|reise|ruf|belohnungen|spielstand|companion|plugin|suche|gegenstand)\\.html$ /index.php [END]
