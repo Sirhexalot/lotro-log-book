@@ -112,6 +112,16 @@ final class Router
                 'app' => ($m[2] ?? '') !== '' ? 'bausteine-tailwind' : 'bausteine',
                 'lang' => $m[1]];
         }
+        // The standalone 3D viewer keeps its readable route and any slug
+        // tail; slugs are interpreted by the viewer, not catalogue data.
+        foreach (Catalogue::LANGS as $lang) {
+            $prefix = preg_quote($this->catalogue->appRoute($lang, 'adler') . '3d', '~');
+            if (preg_match('~^' . $prefix . '(?:/([a-z0-9][a-z0-9-]*(?:/[a-z0-9][a-z0-9-]*)*))?/?$~', $path, $m)
+                && (($m[1] ?? '') === '' || preg_match('~^[a-z0-9][a-z0-9-]*(?:/[a-z0-9][a-z0-9-]*)*$~', $m[1]) === 1)) {
+                return ['status' => 200, 'app' => 'adler-3d', 'lang' => $lang,
+                    'subpath' => $m[1] ?? ''];
+            }
+        }
         if (preg_match('~^/([a-z]{2})/?$~', $path, $m) && $this->catalogue->isLang($m[1])) {
             return ['status' => 200, 'app' => 'start', 'lang' => $m[1]];
         }

@@ -29,6 +29,10 @@ foreach (json_decode($argv[1], true) as $pfad) {
     parse_str(parse_url($pfad, PHP_URL_QUERY) ?? '', $query);
     $antwort = $r->resolve(parse_url($pfad, PHP_URL_PATH), $query);
     $out[$pfad] = [$antwort['status'], $antwort['redirect'] ?? null];
+    if (($antwort['app'] ?? null) === 'adler-3d') {
+        $out[$pfad][] = $antwort['lang'];
+        $out[$pfad][] = $antwort['subpath'];
+    }
 }
 echo json_encode($out);
 '''
@@ -91,6 +95,38 @@ class RouterTest(unittest.TestCase):
         antworten = self.aufloesen(pfade)
         for pfad in pfade:
             self.assertEqual(antworten[pfad][0], 200, pfad)
+
+    def test_eagle_feature_routes_are_localized_and_canonical(self):
+        routes = ['/de/adler/', '/en/eagle/', '/fr/eagle/']
+        answers = self.aufloesen(routes + [route.rstrip('/') for route in routes])
+        for route in routes:
+            self.assertEqual(answers[route][0], 200, route)
+            self.assertEqual(answers[route.rstrip('/')],
+                             [301, route])
+
+    def test_adler_3d_routes_keep_localized_slugs_and_query_in_place(self):
+        paths = [
+            '/de/adler/3d/',
+            '/en/eagle/3d/eriador/bree-land/bree/?npc=70000123&block=12&npcRegion=eriador',
+            '/fr/eagle/3d/rhovanion/',
+            '/de/adler/',
+        ]
+        answers = self.aufloesen(paths)
+        self.assertEqual(answers[paths[0]], [200, None, 'de', ''])
+        self.assertEqual(answers[paths[1]], [200, None, 'en', 'eriador/bree-land/bree'])
+        self.assertEqual(answers[paths[2]], [200, None, 'fr', 'rhovanion'])
+        # The existing localized information page is still its normal app route.
+        self.assertEqual(answers[paths[3]], [200, None])
+
+    def test_adler_3d_does_not_accept_unsafe_or_unknown_language_paths(self):
+        paths = [
+            '/de/adler/3d/../secret/',
+            '/de/adler/3d/%2e%2e/secret/',
+            '/es/eagle/3d/eriador/',
+        ]
+        answers = self.aufloesen(paths)
+        for path in paths:
+            self.assertEqual(answers[path][0], 404, path)
 
     def test_former_quest_finder_addresses_redirect_permanently(self):
         # One hop, no chain, query string kept: old links keep their filters.

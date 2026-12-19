@@ -45,7 +45,7 @@
 		</ul>
 	</section>
 
-	{% if adler.aktiv and adler.bruchtal %}
+	{% if adler.aktiv %}
 	<section class="start-adler" aria-labelledby="adler-titel">
 		<div class="start-adler-inhalt llb-flaeche">
 			<figure class="start-adler-bild">
@@ -54,20 +54,10 @@
 			<div class="start-adler-text">
 				<h2 id="adler-titel">{{ start.adlerTitel }}</h2>
 				<p>{{ start.adlerText }}</p>
-				<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="{{ adler.bruchtal }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ start.adlerAktion }}</a>
+				<a class="llb-knopf" data-art="haupt" data-groesse="gross" href="{{ links.adlerInfo }}">{{ start.adlerAktion }}</a>
 			</div>
 		</div>
 	</section>
-	{% endif %}
-
-	{% if adler.aktiv %}
-	<div class="start-adler-inspiration llb-flaeche">
-		<div class="start-adler-inspiration-text">
-			{% for absatz in start.adlerInspiration %}
-			<p>{{ absatz }}</p>
-			{% endfor %}
-		</div>
-	</div>
 	{% endif %}
 
 	<section class="fortschritt-start-schritte llb-flaeche" data-start-schritte hidden>
@@ -86,7 +76,7 @@
 					<li><a href="{{ epik }}">{{ start.epic }}</a></li>
 					<li><a href="{{ links.travel }}">{{ start.travel }}</a></li>
 					{% if adler.aktiv %}
-					<li><a href="{{ links.adler3d }}" target="_blank" rel="noopener" title="{{ t('app.adler_hinweis') }}">{{ start.adlerWeltLink }}</a></li>
+					<li><a href="{{ links.adlerInfo }}">{{ start.adlerWeltLink }}</a></li>
 					{% endif %}
 				</ul>
 				<figure class="bild">

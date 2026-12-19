@@ -5,7 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from umschalten import ALTE_ENDE, ALTE_START, MARKE_ENDE, MARKE_START, neuer_inhalt
+from umschalten import (ALTE_ADLER_VORSCHAU, ALTE_ENDE, ALTE_START,
+                        MARKE_ENDE, MARKE_START, neuer_inhalt)
 
 
 class UmschaltenTest(unittest.TestCase):
@@ -24,6 +25,21 @@ class UmschaltenTest(unittest.TestCase):
         self.assertIn(MARKE_START, neu)
         self.assertIn('RewriteRule ^(de|en|fr)(/|$) /index.php [END]', neu)
         self.assertIn('RewriteRule ^(phpdata|php|vendor|phptmp)(/|$) - [F]', neu)
+        self.assertIn('SetEnv LLB_ADLER_AKTIV 1', neu)
+        self.assertIn(
+            'SetEnv LLB_ADLER_VIEWER_URL '
+            'https://llb.sirhexalot.de/adler/preview/code/'
+            'e78916c21aff2e0fe08c282a94cb066fefe81901fcfa9365b08844026eaf294d/',
+            neu,
+        )
+        self.assertIn(
+            'SetEnv LLB_ADLER_3D_BASIS '
+            'https://llb.sirhexalot.de/adler/preview/code/'
+            'd3e168d226dae9c46f2e2b6e85eb10563890cc5c2c9fb236274768db9e1e64e4/',
+            neu,
+        )
+        self.assertLess(neu.index('SetEnv LLB_ADLER_AKTIV'),
+                        neu.index('RewriteRule ^(de|en|fr)(/|$)'))
         # Everything around the block is left alone.
         self.assertIn('# host redirect', neu)
         self.assertIn('# compression', neu)
@@ -34,6 +50,21 @@ class UmschaltenTest(unittest.TestCase):
         zweimal = neuer_inhalt(einmal)
         self.assertEqual(einmal, zweimal)
         self.assertEqual(einmal.count(MARKE_START), 1)
+
+    def test_legacy_adler_loader_exception_is_removed_but_viewer_asset_rule_stays(self):
+        alt = '\n'.join([
+            'RewriteEngine On',
+            'RewriteRule ^adler/npc-direct-batch-data/assets/(meshes|textures)/(.*)$ /adler/npc-direct-batch-data/$1/$2 [END]',
+            ALTE_ADLER_VORSCHAU,
+            MARKE_START,
+            'old block',
+            MARKE_ENDE,
+        ])
+        neu = neuer_inhalt(alt)
+        self.assertNotIn(ALTE_ADLER_VORSCHAU, neu)
+        self.assertIn('RewriteRule ^adler/npc-direct-batch-data/assets/', neu)
+        self.assertLess(neu.index('SetEnv LLB_ADLER_AKTIV 1'),
+                        neu.index('RewriteRule ^(de|en|fr)(/|$)'))
 
     def test_file_without_a_block_gets_one_appended(self):
         neu = neuer_inhalt('RewriteEngine On\n')

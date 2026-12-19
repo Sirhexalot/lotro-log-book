@@ -170,6 +170,7 @@ final class Shell
             ]],
             ['key' => 'welt', 'text' => $w['familie_welt'], 'tabs' => [
                 ['reise', $app('reise'), Texte::get($lang, 'app.menue_reise'), Texte::get($lang, 'app.d_reise')],
+                ['adler-info', $app('adler'), Texte::get($lang, 'app.adler_menue_info'), Texte::get($lang, 'app.adler_menue_info_beschreibung')],
                 ['giver', $app('givers'), Givers::words($lang)['title'], Texte::get($lang, 'app.d_auftraggeber')],
                 ['l', $this->catalogue->route($lang, 'l'), Texte::get($lang, 'app.menue_landmarken'), Texte::get($lang, 'app.d_landmarken')],
                 ['housing', $app('housing'), Texte::get($lang, 'app.menue_haeuser'), Texte::get($lang, 'app.d_haeuser')],
@@ -210,6 +211,7 @@ final class Shell
             'mount' => 'belohnungen',
             'finden', 'finden-taten', 'kampfgruppen', 'instances', 'bosses' => 'aufgaben',
             'klassen' => 'welt',
+            'adler' => 'welt',
             'ratgeber', 'spielstand', 'adventures' => 'charakter',
             'giver' => 'welt', 'l' => 'welt', 'f' => 'welt', 'housing' => 'welt',
             'vendor' => 'gegenstaende', 'barter' => 'gegenstaende', 'barterware' => 'gegenstaende', 'vorkommen' => 'gegenstaende',
@@ -228,10 +230,12 @@ final class Shell
         foreach ($this->menuData() as $family) {
             $key = $family['key'];
             $flyout = '';
-            foreach ($family['tabs'] as [$tabKind, $href, $title, $description]) {
+            foreach ($family['tabs'] as $tab) {
+                [$tabKind, $href, $title, $description, $target] = array_pad($tab, 5, null);
                 // Both finder addresses share one menu entry.
                 $tabAktiv = $tabKind === $kind || ($tabKind === 'finden' && $kind === 'finden-taten');
                 $flyout .= '<a href="' . esc($href) . '"'
+                    . ($target ? ' target="' . esc($target) . '" rel="noopener"' : '')
                     . ($tabAktiv ? ' aria-current="page"' : '')
                     . '><strong>' . esc($title) . '</strong><span>' . esc($description) . '</span></a>';
             }
@@ -336,7 +340,8 @@ final class Shell
             'kampfgruppen' => ['aufgaben', Texte::get($lang, 'app.menue_kampfgruppen')],
             'instances' => ['aufgaben', Texte::get($lang, 'app.menue_instanzen')],
             'bosses' => ['aufgaben', Texte::get($lang, 'app.menue_bosse')],
-            'reise' => ['welt', Texte::get($lang, 'app.menue_reise')],
+             'reise' => ['welt', Texte::get($lang, 'app.menue_reise')],
+             'adler' => ['welt', Texte::get($lang, 'app.adler_menue_info')],
              'givers' => ['welt', Givers::words($lang)['title']],
             'landmarks' => ['welt', Texte::get($lang, 'app.menue_landmarken')],
             'housing' => ['welt', Texte::get($lang, 'housing.title')],

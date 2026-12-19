@@ -2,11 +2,13 @@
 import json
 import os
 import subprocess
+import tempfile
 import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+PHP_DATA = Path(os.environ.get('LLB_DATA') or Path.home() / '.cache' / 'llb-php' / 'phpdata')
 for pfad in (ROOT, ROOT / 'tools'):
     if str(pfad) not in sys.path:
         sys.path.insert(0, str(pfad))
@@ -120,6 +122,22 @@ class AbdeckungTest(unittest.TestCase):
         self.assertEqual(js, adler_abdeckung._js_text(self.doc))
         self.assertIn('window.MQL_ADLER_GEBIETE = ', js)
 
+    def test_adler_page_loads_the_shared_shell_and_surface_styles(self):
+        template = (ROOT / 'php/templates/app/adler.twig').read_text(encoding='utf-8')
+        for stylesheet in ('gemeinsam.css', 'flaeche.css', 'adler.css'):
+            with self.subTest(stylesheet=stylesheet):
+                self.assertIn(f'href="/{stylesheet}?v={{{{ asset_stand }}}}"', template)
+        # style.css owns the map application grid (`main` columns) and must not
+        # squeeze the landing page into a narrow stretched column.
+        self.assertNotIn('href="/style.css?', template)
+        for script in ('texte-i18n.js', 'sprache.js', 'speicher.js',
+                       'menue.js', 'familienmenue.js'):
+            with self.subTest(script=script):
+                self.assertIn(f'src="/{script}?v={{{{ asset_stand }}}}"', template)
+        # The app layout supplies the shared button and logo-tile styles.
+        layout = (ROOT / 'php/templates/app/layout.twig').read_text(encoding='utf-8')
+        self.assertIn('href="/knopf.css?v={{ asset_stand }}"', layout)
+
     def test_place_helper_accepts_only_outdoor_resolved_maps(self):
         bree = adler_abdeckung.adler_fuer_ort({'image': '268437716.png'})
         self.assertEqual(bree['area'], 'area:Bree-land:Bree')
@@ -134,6 +152,70 @@ class AbdeckungTest(unittest.TestCase):
 
 
 class PhpAdlerTest(unittest.TestCase):
+    def test_front_controller_serves_fixture_loader_at_deep_route_without_redirect(self):
+        if not (PHP_DATA / 'labels.json').is_file():
+            self.skipTest('phpdata fehlt (tools/build_php_data.py)')
+        code_version = 'c' * 64
+        url = ('https://llb.sirhexalot.de/adler/preview/code/'
+               + code_version + '/')
+        routes = [
+            ('/de/adler/3d/', 'de', ''),
+            ('/en/eagle/3d/eriador/bree-land/bree/'
+             '?npc=70000123&block=12&npcRegion=eriador', 'en',
+             'eriador/bree-land/bree'),
+            ('/fr/eagle/3d/rhovanion/', 'fr', 'rhovanion'),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture_root = Path(temporary)
+            code_dir = fixture_root / 'adler' / 'preview' / 'code' / code_version
+            code_dir.mkdir(parents=True)
+            (code_dir / 'adler-kompakt-eriador.html').write_text(
+                '<!doctype html><html lang="de"><head><title>Fixture viewer</title>'
+                '</head><body><main id="viewer">fixture application</main></body></html>',
+                encoding='utf-8')
+            cache = fixture_root / 'twig'
+            cache.mkdir()
+            script = (
+                '$_SERVER["REQUEST_URI"] = $argv[1]; '
+                '$_SERVER["HTTP_HOST"] = "llb.sirhexalot.de"; '
+                '$_SERVER["HTTP_ACCEPT_LANGUAGE"] = "en"; '
+                'parse_str(parse_url($argv[1], PHP_URL_QUERY) ?? "", $_GET); '
+                'include "php/public/index.php"; '
+                'echo "\\n__CHECK__" . json_encode(['
+                '(http_response_code() ?: 200), $_SERVER["REQUEST_URI"], $_GET]);'
+            )
+            env = dict(os.environ)
+            env.update({
+                'LLB_ROOT': str(ROOT),
+                'LLB_VENDOR': str(ROOT / 'vendor'),
+                'LLB_WEB': str(ROOT / 'web'),
+                'LLB_DATA': str(PHP_DATA),
+                'LLB_CACHE': str(cache),
+                'LLB_BASE': 'https://llb.sirhexalot.de',
+                'LLB_ADLER_3D_BASIS': url,
+                'LLB_ADLER_3D_CODE_ROOT': str(fixture_root),
+            })
+            for route, lang, suffix in routes:
+                with self.subTest(route=route):
+                    result = subprocess.run(
+                        ['php', '-r', script, route], cwd=ROOT, env=env,
+                        check=True, text=True, capture_output=True)
+                    html, check = result.stdout.split('\n__CHECK__', 1)
+                    status, request_uri, query = json.loads(check)
+                    slug = f'/{lang}/{"adler" if lang == "de" else "eagle"}/3d/'
+                    if suffix:
+                        slug += suffix + '/'
+                    self.assertIn('<base href="' + url + '">', html)
+                    self.assertIn(f'canonical" href="https://llb.sirhexalot.de{slug}"', html)
+                    self.assertIn(f'<html lang="{lang}">', html)
+                    self.assertIn('<main id="viewer">fixture application</main>', html)
+                    self.assertNotIn('Interner Fehler', html)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(request_uri, route)
+                    if lang == 'en':
+                        self.assertEqual(query, {
+                            'npc': '70000123', 'block': '12', 'npcRegion': 'eriador'})
+
     def test_loopback_is_on_and_public_hosts_are_off(self):
         out = php('echo json_encode([Llb\\Adler::aktiv("127.0.0.1:8817"), '
                   'Llb\\Adler::aktiv("localhost"), Llb\\Adler::aktiv("::1"), '
@@ -154,6 +236,66 @@ class PhpAdlerTest(unittest.TestCase):
         self.assertEqual(ctx['allgemein'], '')
         self.assertEqual(ctx['bruchtal'], '')
         self.assertEqual(ctx['routen'], {'de': '/de/adler/', 'en': '/en/eagle/', 'fr': '/fr/eagle/'})
+
+    def test_configured_viewer_url_is_used_without_hardcoding_a_port(self):
+        out = php('echo Llb\\Adler::link("region:Eriador", "area:Bree-land:Bree", "example.org");',
+                  {'LLB_ADLER_AKTIV': '1',
+                   'LLB_ADLER_VIEWER_URL': 'https://llb.sirhexalot.de/adler/code/r42/'})
+        self.assertEqual(out, 'https://llb.sirhexalot.de/adler/code/r42/'
+                              '?region=region%3AEriador&area=area%3ABree-land%3ABree')
+
+    def test_adler_3d_fixture_is_served_with_base_and_localized_metadata(self):
+        code = '''$html = \\Llb\\Adler3d::render(
+            'en', 'eriador/bree-land/bree', $argv[1], 'https://llb.sirhexalot.de',
+            'https://llb.sirhexalot.de/adler/preview/code/' . str_repeat('a', 64) . '/');
+            echo $html === null ? 'NULL' : $html;'''
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            code_dir = root / 'adler' / 'preview' / 'code' / ('a' * 64)
+            code_dir.mkdir(parents=True)
+            fixture = ('<!doctype html><html lang="de"><head>'
+                       '<meta charset="utf-8">'
+                       '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                       '<link rel="icon" href="./favicon.svg">'
+                       '<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>'
+                       '<script type="module" src="./app.js"></script></head>'
+                       '<body><main id="viewer">unchanged viewer body</main></body></html>')
+            (code_dir / 'adler-kompakt-eriador.html').write_text(fixture, encoding='utf-8')
+            result = subprocess.run(
+                ['php', '-r', "require 'vendor/autoload.php'; " + code, str(root)],
+                cwd=ROOT, check=True, text=True, capture_output=True)
+        html = result.stdout
+        self.assertIn('<html lang="en">', html)
+        base_tag = '<base href="https://llb.sirhexalot.de/adler/preview/code/' + 'a' * 64 + '/">'
+        self.assertIn(base_tag, html)
+        self.assertLess(html.index(base_tag), html.index('<link rel="icon" href="./favicon.svg">'),
+                        'base href must precede URL-bearing tags')
+        self.assertLess(html.index(base_tag), html.index('<script type="importmap">'),
+                        'base href must precede the import map')
+        self.assertGreater(html.index(base_tag), html.index('<meta charset="utf-8">'))
+        self.assertGreater(html.index(base_tag), html.index('<meta name="viewport"'))
+        self.assertIn('href="./favicon.svg"', html)
+        self.assertIn('src="./app.js"', html)
+        self.assertIn('<main id="viewer">unchanged viewer body</main>', html)
+        self.assertIn('rel="canonical" href="https://llb.sirhexalot.de/en/eagle/3d/eriador/bree-land/bree/"', html)
+        for lang, route in (('de', 'adler'), ('en', 'eagle'), ('fr', 'eagle')):
+            self.assertIn(f'hreflang="{lang}" href="https://llb.sirhexalot.de/{lang}/{route}/3d/eriador/bree-land/bree/"', html)
+        self.assertEqual(html.count('<base '), 1)
+
+    def test_adler_3d_fixture_refuses_untrusted_code_origins(self):
+        code = '''echo \\Llb\\Adler3d::render(
+            'de', '', $argv[1], 'https://llb.sirhexalot.de',
+            'https://example.invalid/adler/preview/code/' . str_repeat('b', 64) . '/') ?? 'NULL';'''
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            code_dir = root / 'adler' / 'preview' / 'code' / ('b' * 64)
+            code_dir.mkdir(parents=True)
+            (code_dir / 'adler-kompakt-eriador.html').write_text(
+                '<html><head></head><body></body></html>', encoding='utf-8')
+            result = subprocess.run(
+                ['php', '-r', "require 'vendor/autoload.php'; " + code, str(root)],
+                cwd=ROOT, check=True, text=True, capture_output=True)
+        self.assertEqual(result.stdout, 'NULL')
 
     def test_encoding_matches_encode_uri_component_and_only_region_area(self):
         out = php('echo Llb\\Adler::encodeURIComponent("area:King\'s Gondor:A & B (x)*!~");')

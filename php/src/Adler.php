@@ -93,6 +93,25 @@ final class Adler
     }
 
     /**
+     * Viewer entry point. Production can set LLB_ADLER_VIEWER_URL to a released
+     * versioned loader (for example https://llb.sirhexalot.de/adler/code/<hash>/).
+     * Local development retains the separately served prototype by default.
+     */
+    public static function viewer(?string $host = null): string
+    {
+        $configured = self::umgebung('LLB_ADLER_VIEWER_URL');
+        if ($configured !== null) {
+            if (preg_match('~^https?://~i', $configured)) {
+                return $configured;
+            }
+            if (str_starts_with($configured, '/')) {
+                return self::basis($host) . $configured;
+            }
+        }
+        return self::basis($host) . self::VIEWER_PFAD;
+    }
+
+    /**
      * Encode a query value exactly like JavaScript's encodeURIComponent().
      */
     public static function encodeURIComponent(string $value): string
@@ -124,7 +143,7 @@ final class Adler
         if (!self::aktiv($host)) {
             return null;
         }
-        return self::basis($host) . self::VIEWER_PFAD;
+        return self::viewer($host);
     }
 
     /** Viewer address with only region and area; missing/invalid -> general. */
@@ -256,8 +275,8 @@ final class Adler
         return [
             'aktiv' => $aktiv,
             'basis' => $basis,
-            'viewer' => self::VIEWER_PFAD,
-            'allgemein' => $aktiv ? $basis . self::VIEWER_PFAD : '',
+            'viewer' => $aktiv ? self::viewer($host) : '',
+            'allgemein' => $aktiv ? self::viewer($host) : '',
             'bruchtal' => $bruchtal ?: '',
             'routen' => self::ROUTEN,
         ];

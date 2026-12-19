@@ -1,0 +1,148 @@
+.adler-seite { width: min(var(--huelle), calc(100% - 32px)); margin: 24px auto 48px; }
+
+.adler-hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+	align-items: stretch;
+	padding: 0;
+	overflow: hidden;
+}
+
+.adler-slider {
+	position: relative;
+	min-width: 0;
+	min-height: 520px;
+	background: var(--fläche-hell);
+	overflow: hidden;
+}
+.adler-slider-bilder { position: absolute; inset: 0; }
+.adler-slide {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity .38s ease, visibility 0s linear .38s;
+}
+.adler-slide[data-aktiv] {
+	opacity: 1;
+	visibility: visible;
+	transition: opacity .38s ease, visibility 0s linear 0s;
+}
+.adler-slide img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+}
+.adler-slide figcaption {
+	position: absolute;
+	left: 16px;
+	bottom: 16px;
+	padding: 6px 10px;
+	border-radius: 999px;
+	background: rgba(20, 24, 33, .78);
+	color: #fff;
+	font-size: var(--text-kompakt);
+	line-height: 1.3;
+	backdrop-filter: blur(4px);
+}
+.adler-slider-pfeil {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid rgba(255, 255, 255, .28);
+	border-radius: 50%;
+	background: rgba(20, 24, 33, .62);
+	color: #fff;
+	cursor: pointer;
+	transition: background .18s ease, border-color .18s ease;
+}
+.adler-slider-pfeil:hover { background: rgba(20, 24, 33, .86); border-color: rgba(255, 255, 255, .55); }
+.adler-slider-pfeil:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.adler-slider-pfeil svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.adler-slider-zurueck { left: 12px; }
+.adler-slider-weiter { right: 12px; }
+.adler-slider-punkte {
+	position: absolute;
+	left: 50%;
+	bottom: 16px;
+	transform: translateX(-50%);
+	display: flex;
+	gap: 8px;
+	padding: 6px 8px;
+	border-radius: 999px;
+	background: rgba(20, 24, 33, .52);
+}
+.adler-slider-punkte button {
+	width: 28px;
+	height: 18px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	cursor: pointer;
+	position: relative;
+}
+.adler-slider-punkte button::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 7px;
+	height: 4px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, .5);
+	transition: background .18s ease;
+}
+.adler-slider-punkte button[aria-current="true"]::after { background: #fff; }
+.adler-slider-punkte button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.adler-hero-text {
+	padding: clamp(24px, 3.2vw, 40px);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	min-width: 0;
+}
+.adler-dach { margin: 0 0 8px; color: var(--akzent); font-weight: 600; }
+.adler-hero-text h2 {
+	margin: 0 0 12px;
+	font-size: var(--text-titel);
+	line-height: var(--zeile-titel);
+}
+.adler-lead { margin: 0; max-width: 46ch; font-size: 1.08rem; }
+.adler-hero .llb-aktionen { margin-top: 16px; }
+.adler-desktop-hinweis { margin: 10px 0 0; color: var(--schwach); font-size: var(--text-bedienung); }
+.adler-geschichte-text {
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--rand);
+	font-size: var(--text-fliesstext-kompakt);
+}
+.adler-geschichte-text p { margin: 0 0 10px; }
+.adler-geschichte-text p:last-child { margin-bottom: 0; }
+
+@media (max-width: 900px) {
+	.adler-hero { grid-template-columns: 1fr; }
+	.adler-slider { min-height: 0; aspect-ratio: 16 / 10; }
+	.adler-hero-text { padding: 20px; }
+	.adler-hero-text h2 { font-size: var(--text-abschnitt-gross); line-height: var(--zeile-titel); }
+}
+@media (max-width: 700px) {
+	.adler-slider { aspect-ratio: 16 / 10; }
+	.adler-hero .llb-aktionen .llb-knopf { width: 100%; justify-content: center; }
+	.adler-slide figcaption { left: 10px; bottom: 10px; }
+	.adler-slider-pfeil { width: 40px; height: 40px; }
+	.adler-slider-punkte { bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.adler-slide, .adler-slider-pfeil, .adler-slider-punkte button::after { transition: none; }
+}

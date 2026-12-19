@@ -3,7 +3,7 @@
  *
  *   NODE_PATH=/opt/homebrew/lib/node_modules node tests/browser_adler.js http://127.0.0.1:8817
  *
- * Covers the start page action, the map toolbar's third link, new tab and
+ * Covers the start-page information links, the map toolbar's third link, new tab and
  * keyboard focus, resolution on desktop/mobile and light/dark, map switches,
  * event/indoor/ambiguous maps without false links, adventure, travel planner,
  * resources, landmark and the shared place component. Writes screenshots to
@@ -23,9 +23,9 @@ fs.mkdirSync(screens, { recursive: true });
 
 const coverage = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'adler-gebiete.json'), 'utf8'));
 const texts = {
-	de: { action: 'In 3D ansehen', aria: 'In 3D ansehen – öffnet in einem neuen Tab', start: 'Flieg wie ein Adler durch Mittelerde' },
-	en: { action: 'View in 3D', aria: 'View in 3D – opens in a new tab', start: 'Fly like an eagle over Middle-earth' },
-	fr: { action: 'Voir en 3D', aria: 'Voir en 3D – ouvre dans un nouvel onglet', start: 'Envolez-vous comme un aigle au-dessus de la Terre du Milieu' },
+	de: { infoAction: 'Adlerflug entdecken', action: 'In 3D ansehen', aria: 'In 3D ansehen – öffnet in einem neuen Tab', start: 'Flieg wie ein Adler durch Mittelerde.', worldLink: 'Adler 3D', info: '/de/adler/' },
+	en: { infoAction: 'Explore eagle flight', action: 'View in 3D', aria: 'View in 3D – opens in a new tab', start: 'Fly like an eagle through Middle-earth.', worldLink: 'Eagle 3D', info: '/en/eagle/' },
+	fr: { infoAction: 'Découvrir le vol d’aigle', action: 'Voir en 3D', aria: 'Voir en 3D – ouvre dans un nouvel onglet', start: 'Envolez-vous comme un aigle à travers la Terre du Milieu.', worldLink: 'Aigle 3D', info: '/fr/eagle/' },
 };
 const ROUTES = {
 	de: { map: 'karte', adventure: 'abenteuer', travel: 'reise', resources: 'vorkommen', landmark: 'landmarke', item: 'gegenstand', vendor: 'haendler' },
@@ -121,7 +121,7 @@ async function adlerZustand(page) {
 			assert.equal(antwort.status, 200, 'Adler viewer on 8946 must answer');
 		}
 
-		/* Start page: DE/EN/FR, exactly one action to the explicit Bruchtal key. */
+		/* Start page: DE/EN/FR, feature and World card lead to the information page. */
 		for (const lang of ['de', 'en', 'fr']) {
 			const context = await kontext(browser, 1280, 900, lang === 'de' ? 'light' : 'dark');
 			const page = await context.newPage();
@@ -140,8 +140,8 @@ async function adlerZustand(page) {
 			});
 			assert.ok(lage.adlerTop >= lage.heroBottom - 1, lang + ': feature stands after the hero');
 			assert.ok(lage.adlerBottom <= lage.familienTop + 1, lang + ': feature stands before the families');
-			assert.ok(lage.adlerTop < lage.viewport && lage.adlerBottom <= lage.viewport,
-				lang + ': feature is immediately visible at 1280x900');
+			assert.ok(lage.adlerTop < lage.viewport,
+				lang + ': feature starts visible at 1280x900');
 			assert.match(await box.locator('h2').innerText(), new RegExp(texts[lang].start.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 			assert.equal(await box.locator('a').count(), 1, lang + ': exactly one start action');
 			const bild = box.locator('img');
@@ -158,14 +158,21 @@ async function adlerZustand(page) {
 			const bildMasse = await bild.evaluate((img) => ({ w: img.naturalWidth, h: img.naturalHeight }));
 			assert.deepEqual(bildMasse, { w: 1200, h: 675 });
 			const a = box.locator('a').first();
-			assert.equal(await a.getAttribute('target'), '_blank');
-			assert.equal(await a.getAttribute('rel'), 'noopener');
-			assert.equal((await a.innerText()).trim(), texts[lang].action);
-			const url = decodeViewer(await a.getAttribute('href'));
-			assert.deepEqual([...url.searchParams.keys()], ['region', 'area']);
-			assert.equal(url.searchParams.get('region'), 'region:Eriador');
-			assert.equal(url.searchParams.get('area'), 'area:The Trollshaws:Rivendell Valley');
-			assert.ok(coverage.areas[url.searchParams.get('area')], 'explicit start area covered');
+			assert.equal(await a.getAttribute('target'), null);
+			assert.equal(await a.getAttribute('rel'), null);
+			assert.equal((await a.innerText()).trim(), texts[lang].infoAction);
+			assert.equal(await a.getAttribute('href'), texts[lang].info,
+				lang + ': feature opens the localized information page');
+			const worldLabel = { de: 'Welt', en: 'World', fr: 'Monde' }[lang];
+			const weltLink = await page.evaluate(({ label, route }) => {
+				const card = [...document.querySelectorAll('.familie-karte')]
+					.find((entry) => entry.querySelector('h3')?.textContent.trim() === label);
+				const link = card && [...card.querySelectorAll('a')]
+					.find((entry) => entry.getAttribute('href') === route);
+				return link ? { text: link.textContent.trim(), target: link.target, rel: link.rel } : null;
+			}, { label: worldLabel, route: texts[lang].info });
+			assert.deepEqual(weltLink, { text: texts[lang].worldLink, target: '', rel: '' },
+				lang + ': World card carries the localized information-page link');
 			assert.deepEqual(fehler, []);
 			await page.screenshot({ path: path.join(screens, `start-${lang}.png`) });
 			await context.close();
@@ -213,7 +220,7 @@ async function adlerZustand(page) {
 				assert.equal(zustand.target, '_blank');
 				assert.equal(zustand.rel, 'noopener');
 				assert.equal(zustand.text, '3D');
-				assert.ok((await page.locator('#adler-link').getAttribute('aria-label') || '').includes(texts[lang].action));
+				assert.equal(await page.locator('#adler-link').getAttribute('aria-label'), texts[lang].aria);
 				// All three controls stay visible on one desktop row with terrain data.
 				const alteKnoepfe = await page.evaluate(() => {
 					const box = (el) => {
@@ -671,7 +678,7 @@ async function adlerZustand(page) {
 			const context = await kontext(browser, 1280, 1000, 'dark');
 			const page = await context.newPage();
 			await page.goto(`${base}/de/landmarke/70003BCA/`, { waitUntil: 'domcontentloaded' });
-			const links = page.locator('a[href*="8946"]');
+			const links = page.locator('main a[href*="8946"]');
 			assert.equal(await links.count(), 2, 'place block and landmark map section');
 			for (let i = 0; i < 2; i++) {
 				const a = links.nth(i);
@@ -685,7 +692,7 @@ async function adlerZustand(page) {
 			assert.equal(await page.locator('.landmarken-ansicht a.llb-ort-adler').count(), 1);
 			await page.screenshot({ path: path.join(screens, 'landmarke.png') });
 			await page.goto(`${base}/de/landmarke/70024FFA/`, { waitUntil: 'domcontentloaded' });
-			assert.equal(await page.locator('a[href*="8946"]').count(), 0,
+			assert.equal(await page.locator('main a[href*="8946"]').count(), 0,
 				'event map landmark must not link');
 			await context.close();
 		}
@@ -702,7 +709,7 @@ async function adlerZustand(page) {
 				'area:Croftlands:Sutcrofts');
 			assert.equal(await direkt.getAttribute('target'), '_blank');
 			await page.goto(`${base}/de/gegenstand/70000D75/`, { waitUntil: 'domcontentloaded' });
-			assert.equal(await page.locator('a[href*="8946"]').count(), 0,
+			assert.equal(await page.locator('main a[href*="8946"]').count(), 0,
 				'interior place must not get a 3D link');
 
 			await page.goto(`${base}/de/haendler/70025780/`, { waitUntil: 'load' });

@@ -29,7 +29,7 @@
 
 	function allgemein() {
 		if (!aktiv || !basis) { return null; }
-		return basis + viewer;
+		return /^https?:\/\//i.test(viewer) ? viewer : basis + viewer;
 	}
 
 	/** Specific URL with region and area only; otherwise the general link. */

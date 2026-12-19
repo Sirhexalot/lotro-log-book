@@ -33,6 +33,10 @@ PHP_BLOCK = '''# Catalog, application pages and sitemaps are rendered by PHP. Th
 # files stay on disk as a rollback and are never served again.
 # Code, data and cache live in the document root but are not web content.
 RewriteRule ^(phpdata|php|vendor|phptmp)(/|$) - [F]
+# The Adler feature uses the explicitly released, versioned viewer build.
+SetEnv LLB_ADLER_AKTIV 1
+SetEnv LLB_ADLER_VIEWER_URL https://llb.sirhexalot.de/adler/preview/code/e78916c21aff2e0fe08c282a94cb066fefe81901fcfa9365b08844026eaf294d/
+SetEnv LLB_ADLER_3D_BASIS https://llb.sirhexalot.de/adler/preview/code/d3e168d226dae9c46f2e2b6e85eb10563890cc5c2c9fb236274768db9e1e64e4/
 # PHP redirects the root to the visitor's localized home page.
 RewriteRule ^$ /index.php [END]
 RewriteRule ^(start(-(en|fr))?|index|gegenstaende|handwerk|reise|ruf|belohnungen|spielstand|companion|plugin|suche|gegenstand)\\.html$ /index.php [END]
@@ -46,9 +50,18 @@ MARKE_START = '# BEGIN LLB PHP URLS'
 MARKE_ENDE = '# END LLB PHP URLS'
 ALTE_START = '# BEGIN LLB ENTITY URLS'
 ALTE_ENDE = '# END LLB ENTITY URLS'
+ALTE_ADLER_VORSCHAU = (
+    'RewriteRule ^de/adler/?$ /adler/preview/adler-kompakt-eriador.html '
+    '[END,E=ADLER_PREVIEW:1]'
+)
 
 
 def neuer_inhalt(alt: str) -> str:
+    # This one legacy exception used to keep the German loader away from PHP.
+    # Keep the loader files themselves available under /adler/preview/; the
+    # localized route now belongs to the application like /en/eagle/ and /fr/eagle/.
+    alt = '\n'.join(line for line in alt.splitlines()
+                    if line.strip() != ALTE_ADLER_VORSCHAU)
     block = MARKE_START + '\n' + PHP_BLOCK + '\n' + MARKE_ENDE
     if MARKE_START in alt:
         anfang = alt.index(MARKE_START)

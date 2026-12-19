@@ -1,0 +1,69 @@
+{% extends 'app/layout.twig' %}
+
+{% block koerper_attribute %} class="seite-adler" data-seite="adler"{% endblock %}
+{% block stile %}
+<link rel="stylesheet" href="/gemeinsam.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/flaeche.css?v={{ asset_stand }}">
+<link rel="stylesheet" href="/adler.css?v={{ asset_stand }}">
+{% endblock %}
+
+{% block haupt %}
+<main class="adler-seite">
+	<section class="adler-hero llb-flaeche" aria-labelledby="adler-titel">
+		<div class="adler-slider" data-adler-slider role="region" aria-roledescription="carousel" aria-label="{{ t('app.adler_slider_aria') }}" tabindex="0">
+			<div class="adler-slider-bilder">
+				<figure class="adler-slide" data-adler-slide data-aktiv>
+					<img src="/start-bilder/adler-bree.webp" alt="{{ t('app.adler_bild_alt') }}" width="1600" height="900" fetchpriority="high" decoding="async">
+					<figcaption>{{ t('app.adler_bild_bree') }}</figcaption>
+				</figure>
+				<figure class="adler-slide" data-adler-slide>
+					<img src="/start-bilder/adler-bruchtal.webp" alt="{{ t('app.adler_bild_alt_rivendell') }}" width="1600" height="1000" loading="lazy" decoding="async">
+					<figcaption>{{ t('app.adler_bild_rivendell') }}</figcaption>
+				</figure>
+				<figure class="adler-slide" data-adler-slide>
+					<img src="/start-bilder/adler-isengart.webp" alt="{{ t('app.adler_bild_alt_isengard') }}" width="1600" height="1000" loading="lazy" decoding="async">
+					<figcaption>{{ t('app.adler_bild_isengard') }}</figcaption>
+				</figure>
+				<figure class="adler-slide" data-adler-slide>
+					<img src="/start-bilder/adler-forochel.webp" alt="{{ t('app.adler_bild_alt_forochel') }}" width="1600" height="900" loading="lazy" decoding="async">
+					<figcaption>{{ t('app.adler_bild_forochel') }}</figcaption>
+				</figure>
+			</div>
+			<button type="button" class="adler-slider-pfeil adler-slider-zurueck" data-adler-zurueck aria-label="{{ t('app.adler_slider_vorher') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+			<button type="button" class="adler-slider-pfeil adler-slider-weiter" data-adler-weiter aria-label="{{ t('app.adler_slider_nachher') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+			<div class="adler-slider-punkte" role="group" aria-label="{{ t('app.adler_slider_aria') }}">
+				<button type="button" data-adler-punkt="0" aria-current="true" aria-label="{{ t('app.adler_bild_bree') }}"></button>
+				<button type="button" data-adler-punkt="1" aria-label="{{ t('app.adler_bild_rivendell') }}"></button>
+				<button type="button" data-adler-punkt="2" aria-label="{{ t('app.adler_bild_isengard') }}"></button>
+				<button type="button" data-adler-punkt="3" aria-label="{{ t('app.adler_bild_forochel') }}"></button>
+			</div>
+		</div>
+		<div class="adler-hero-text">
+			<p class="adler-dach">{{ t('app.adler_dach') }}</p>
+			<h2 id="adler-titel">{{ t('app.adler_titel') }}</h2>
+			<p class="adler-lead">{{ t('app.adler_intro') }}</p>
+			<div class="llb-aktionen">
+				{% if links.viewer %}
+				<a class="llb-knopf adler-fliegen-link" data-art="haupt" data-groesse="gross" href="{{ links.adler3d }}" target="_blank" rel="noopener">{{ t('app.adler_fliegen') }}</a>
+				{% endif %}
+			</div>
+			{% if not links.viewer %}<p class="llb-hinweis" data-ton="hell">{{ t('app.adler_nicht_verfuegbar') }}</p>{% endif %}
+			<p class="adler-desktop-hinweis">{{ t('app.adler_desktop_hinweis') }}</p>
+			<div class="adler-geschichte-text">
+				<p>{{ t('app.adler_entdecken_text') }}</p>
+				<p>{{ t('app.adler_geschichte_2') }}</p>
+				<p>{{ t('app.adler_geschichte_3') }}</p>
+			</div>
+		</div>
+	</section>
+</main>
+{% endblock %}
+
+{% block skripte %}
+<script src="/texte-i18n.js?v={{ asset_stand }}" defer></script>
+<script src="/sprache.js?v={{ asset_stand }}" defer></script>
+<script src="/speicher.js?v={{ asset_stand }}" defer></script>
+<script src="/menue.js?v={{ asset_stand }}" defer></script>
+<script src="/familienmenue.js?v={{ asset_stand }}" defer></script>
+<script src="/adler.js?v={{ asset_stand }}" defer></script>
+{% endblock %}

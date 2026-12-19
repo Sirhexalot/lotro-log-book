@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 use Llb\Catalogue;
+use Llb\Adler3d;
 use Llb\Data;
 use Llb\Feedback;
 use Llb\Mcp;
@@ -279,6 +280,8 @@ if (isset($result['fragment'])) {
     return;
 }
 $html = match (true) {
+    ($result['app'] ?? null) === 'adler-3d' => Adler3d::render(
+        $result['lang'], $result['subpath'] ?? '', $root, $base),
     isset($result['app']) => $page->renderApp($result['lang'], $result['app']),
     isset($result['list']) => $page->renderList($result['list']),
     default => $page->render($result['kind'], $result['id']),
@@ -301,6 +304,10 @@ if (isset($result['app']) && $result['app'] === 'feedback') {
     header('Expires: Thu, 01 Jan 1970 00:00:00 GMT');
 } elseif (isset($result['app']) && in_array($result['app'], ['karte', 'taten'], true)) {
     // The map shell is frequently updated; do not let the browser reuse old HTML.
+    header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: Thu, 01 Jan 1970 00:00:00 GMT');
+} elseif (isset($result['app']) && $result['app'] === 'adler-3d') {
     header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     header('Expires: Thu, 01 Jan 1970 00:00:00 GMT');

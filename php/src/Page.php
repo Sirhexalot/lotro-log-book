@@ -248,6 +248,7 @@ final class Page
             'klassen' => 'klassen',
             'ratgeber' => 'ratgeber',
             'chat' => 'chat-' . $lang,
+            'adler' => 'adler',
             default => $page,
         };
         // The title and description live in build_seo.PAGES, exported with the labels.
@@ -258,6 +259,7 @@ final class Page
             'finden', 'finden-taten' => 'finden.html',
             'klassen' => 'klassen.html',
             'ratgeber' => 'ratgeber.html',
+            'adler' => 'adler.html',
             default => $page . '.html',
         };
         $seo = $this->catalogue->appSeo($datei, $lang) ?? ['title' => 'LOTRO Log Book', 'description' => ''];
@@ -369,6 +371,17 @@ final class Page
                 ][$lang],
             ];
         }
+        if ($page === 'adler') {
+            $seo = [
+                'title' => ['de' => 'Adlerflug in Mittelerde', 'en' => 'Eagle flight across Middle-earth',
+                    'fr' => 'Vol d’aigle en Terre du Milieu'][$lang],
+                'description' => [
+                    'de' => 'Entdecke Mittelerde im 3D-Flugmodus des LOTRO Log Book. Deine erste Tour startet am Westtor von Bree.',
+                    'en' => 'Explore Middle-earth in the LOTRO Log Book 3D flight mode. Your first tour starts at Bree’s Westgate.',
+                    'fr' => 'Explorez la Terre du Milieu en 3D avec LOTRO Log Book. Votre première tour commence à la porte Ouest de Bree.',
+                ][$lang],
+            ];
+        }
         $sprachen = [];
         foreach (Catalogue::LANGS as $other) {
             $sprachen[] = [
@@ -428,6 +441,18 @@ final class Page
         if ($page === 'start') {
             $context['zahlen'] = $this->startZahlen($lang);
             $context['beliebt'] = $this->beliebt($lang);
+        }
+        if ($page === 'adler') {
+            $region = Adler::schluessel($_GET['region'] ?? null);
+            $area = Adler::schluessel($_GET['area'] ?? null);
+			$context['links'] = [
+				'viewer' => Adler::allgemein(),
+                'adler3d' => $this->catalogue->appRoute($lang, 'adler') . '3d/eriador/bree-land/bree/',
+                'bruchtal' => Adler::link(Adler::BRUCHTAL_REGION, Adler::BRUCHTAL_AREA),
+                'start' => $region !== null && $area !== null
+                    ? Adler::link($region, $area)
+                    : Adler::link(Adler::BRUCHTAL_REGION, Adler::BRUCHTAL_AREA),
+            ];
         }
         if ($page === 'gegenstandssuche') {
             $filtered = array_intersect_key($_GET, array_fill_keys(

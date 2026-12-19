@@ -38,17 +38,17 @@
 		de: { start: '', karte: 'karte', finden: 'finden', 'finden-taten': 'finden/taten', taten: 'karte/taten', gegenstandssuche: 'gegenstandssuche', klassen: 'klassen',
 			handwerk: 'handwerk/rezepte', reise: 'reise', ruf: 'ruf', belohnungen: 'belohnungen',
 			spielstand: 'spielstand', companion: 'companion', plugin: 'plugin', suche: 'suche', feedback: 'feedback', chat: 'im-chat',
-			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber',
+			instances: 'instanz', bosses: 'boss', adventures: 'abenteuer', ratgeber: 'ratgeber', adler: 'adler',
 			vorkommen: 'vorkommen', kampfgruppen: 'kampfgruppen', housing: 'haus' },
 		en: { start: '', karte: 'map', finden: 'find', 'finden-taten': 'find/deeds', taten: 'map/deeds', gegenstandssuche: 'item-search', klassen: 'classes',
 			handwerk: 'crafting/recipes', reise: 'travel', ruf: 'reputation', belohnungen: 'rewards',
 			spielstand: 'progress', companion: 'companion', plugin: 'plugin', suche: 'search', feedback: 'feedback', chat: 'in-chat',
-			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor',
+			instances: 'instance', bosses: 'bosses', adventures: 'adventure', ratgeber: 'advisor', adler: 'eagle',
 			vorkommen: 'resources', kampfgruppen: 'warbands', housing: 'housing' },
 		fr: { start: '', karte: 'carte', finden: 'trouver', 'finden-taten': 'trouver/prouesses', taten: 'carte/prouesses', gegenstandssuche: 'recherche-objets', klassen: 'classes',
 			handwerk: 'artisanat/recettes', reise: 'voyage', ruf: 'reputation', belohnungen: 'recompenses',
 			spielstand: 'progression', companion: 'companion', plugin: 'plugin', suche: 'recherche', feedback: 'retour', chat: 'dans-le-chat',
-			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller',
+			instances: 'instance', bosses: 'bosses', adventures: 'aventure', ratgeber: 'conseiller', adler: 'eagle',
 			vorkommen: 'ressources', kampfgruppen: 'troupes-de-guerre', housing: 'maison' }
 	};
 	function app(seite) {
@@ -94,6 +94,7 @@
 			{ seite: 'bosses', href: app('bosses'), text: t('menue_bosse'), desc: 'd_bosse' }] },
 		{ key: 'welt', text: t('nav_welt'), tab: [
 			{ seite: 'reise', href: app('reise'), text: t('menue_reise'), desc: 'd_reise' },
+			{ seite: 'adler-info', href: app('adler'), text: t('adler_menue_info'), desc: 'adler_menue_info_beschreibung' },
 			{ seite: 'auftraggeber', href: pfad('auftraggeber'), text: t('menue_auftraggeber'), desc: 'd_auftraggeber' },
 			{ seite: 'landmarke', href: pfad('landmarke'), text: t('menue_landmarken'), desc: 'd_landmarken' },
 			{ seite: 'housing', href: app('housing'), text: t('menue_haeuser'), desc: 'd_haeuser' },
@@ -159,6 +160,7 @@
 			gruppe.tab.forEach(function (punkt) {
 				var a = document.createElement('a');
 				a.href = punkt.href;
+				if (punkt.target) { a.target = punkt.target; a.rel = punkt.rel || 'noopener'; }
 				var name = document.createElement('strong');
 				name.textContent = punkt.text;
 				var beschreibung = document.createElement('span');
